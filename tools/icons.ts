@@ -100,7 +100,7 @@ export async function writeIcons({
  * and the launchers round the corners themselves.
  */
 export function recordShapes(favicon: string): string {
-  const grounds = favicon.match(/<rect\b[^>]*\/>/g) ?? [];
+  const grounds = favicon.match(/<rect\b[^>]*\/>/gu) ?? [];
   if (grounds.length !== 1)
     throw new Error(`Expected the favicon to have one <rect>, its ground; it has ${grounds.length}.`);
   return favicon.replace(grounds[0], "");
@@ -109,13 +109,13 @@ export function recordShapes(favicon: string): string {
 /** The folders of a listing's languages, as libs/texts writes them: Play shows its images per language. */
 async function listingLanguages(play: string): Promise<string[]> {
   const languages = (await readdir(play, { withFileTypes: true }).catch(() => []))
-    .filter((entry) => entry.isDirectory() && /^[a-z]{2}-[A-Z]{2}$/.test(entry.name))
+    .filter((entry) => entry.isDirectory() && /^[a-z]{2}-[A-Z]{2}$/u.test(entry.name))
     .map((entry) => entry.name);
   if (languages.length === 0)
     throw new Error(
       `Expected Play's listing in ${play} to have a folder per language, as libs/texts writes it; it has none.`,
     );
-  return languages.sort();
+  return languages.toSorted();
 }
 
 /**
@@ -134,13 +134,13 @@ function featureGraphic(shapes: string): string {
   const recordTop = top + mark.height + gap;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
 <svg x="${(width - mark.width) / 2}" y="${top}" width="${mark.width}" height="${mark.height}" viewBox="${WORDMARK_VIEW_BOX}" fill="${WORDMARK_COLOUR}">${WORDMARK_SHAPES}</svg>
-${shapes.replace(/<svg\b/, `<svg x="${(width - square) / 2}" y="${recordTop - (square - across) / 2}" width="${square}" height="${square}"`)}
+${shapes.replace(/<svg\b/u, `<svg x="${(width - square) / 2}" y="${recordTop - (square - across) / 2}" width="${square}" height="${square}"`)}
 </svg>`;
 }
 
 function padded(shapes: string, scale: number): string {
-  const viewBox = shapes.match(/viewBox="([^"]*)"/);
-  const [x, y, width, height] = (viewBox?.[1] ?? "").split(/[\s,]+/).map(Number);
+  const viewBox = shapes.match(/viewBox="([^"]*)"/u);
+  const [x, y, width, height] = (viewBox?.[1] ?? "").split(/[\s,]+/u).map(Number);
   if (viewBox === null || [x, y, width, height].some((n) => n === undefined || Number.isNaN(n))) {
     throw new Error("Expected the favicon's <svg> to have a viewBox of four numbers.");
   }

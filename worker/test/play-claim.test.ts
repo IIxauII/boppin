@@ -1,4 +1,4 @@
-import { env } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
 const ORIGIN = "https://boppin.test";
@@ -8,7 +8,7 @@ const CLAIM_FILE = "/.well-known/assetlinks.json";
 const PACKAGE_NAME = "de.boppin";
 const HANDLE_ALL_URLS = "delegate_permission/common.handle_all_urls";
 /** A certificate's SHA-256 as Play Console's App integrity page shows it. */
-const FINGERPRINT_FORMAT = /^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/;
+const FINGERPRINT_FORMAT = /^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/u;
 /** The key the release run signs with, made in #223: Play re-signs what phones get with its own key, so a claim naming this one fails. */
 const UPLOAD_KEY = "29:6E:E1:56:29:87:1F:10:3B:F0:26:FD:BC:96:3E:4B:A9:13:05:72:D6:3A:38:0A:68:21:C4:37:FF:F0:3A:E7";
 
@@ -30,7 +30,7 @@ describe("Play's claim file", () => {
     const response = await fetchClaimFile();
     expect(response.status).toBe(200);
     expect(response.headers.get("Location")).toBeNull();
-    expect(response.headers.get("Content-Type")).toMatch(/^application\/json\b/);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/json\b/u);
   });
 
   // Which links the boppin app opens is its manifest's to say (#218): this file only vouches for the app.

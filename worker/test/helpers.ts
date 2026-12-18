@@ -150,7 +150,7 @@ export function trackedBody(parts: string[] = [], options: { failWith?: Error } 
 
 /** A route that throws makes the request reject, as a timeout or a network error does. */
 export function recordedFetcher(routes: Record<string, Recorded | (() => Recorded)>): FakeFetcher {
-  const prefixes = Object.keys(routes).sort((a, b) => b.length - a.length);
+  const prefixes = Object.keys(routes).toSorted((a, b) => b.length - a.length);
   const calls: string[] = [];
   return {
     calls,

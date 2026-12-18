@@ -23,8 +23,8 @@ function page(image: Image, language: Language = "en", size = LARGEST_IPHONE): s
 
 /** The window's width and height, and how much the screen in it is shrunk, from a page's HTML. */
 function windowOf(html: string): { width: number; height: number; scale: number } {
-  const [, width, height] = /class="window" style="[^"]*width:([\d.]+)px;height:([\d.]+)px/.exec(html)!;
-  const [, scale] = /\.screen\{[^}]*scale\(([\d.]+)\)/.exec(html)!;
+  const [, width, height] = /class="window" style="[^"]*width:([\d.]+)px;height:([\d.]+)px/u.exec(html)!;
+  const [, scale] = /\.screen\{[^}]*scale\(([\d.]+)\)/u.exec(html)!;
   return { width: Number(width), height: Number(height), scale: Number(scale) };
 }
 
@@ -100,13 +100,13 @@ describe("a listing image's pictures", () => {
   it("shows the Bop page and Song search as the Screens run took them, and draws the share sheet and the chat", () => {
     const pictures = (image: Image) =>
       [INGREDIENTS.bopPage, INGREDIENTS.songSearch].filter((picture) => page(image).includes(picture));
-    expect(IMAGES.map(pictures)).toEqual([[], [], [INGREDIENTS.bopPage], [INGREDIENTS.songSearch]]);
+    expect(IMAGES.map((image) => pictures(image))).toEqual([[], [], [INGREDIENTS.bopPage], [INGREDIENTS.songSearch]]);
   });
 
   it("runs one record across the first three images, and leaves the fourth without it", () => {
     expect(IMAGES.map((image) => page(image).includes('class="record"'))).toEqual([true, true, true, false]);
     const lefts = IMAGES.slice(0, 3).map((image) =>
-      Number(/class="record"[^>]*left:(-?[\d.]+)px/.exec(page(image))![1]),
+      Number(/class="record"[^>]*left:(-?[\d.]+)px/u.exec(page(image))![1]),
     );
     // Each a poster's width and the store's gap further left: one record, laid across the strip.
     expect([lefts[0]! - lefts[1]!, lefts[1]! - lefts[2]!]).toEqual([342, 342]);
@@ -138,7 +138,7 @@ describe("a listing image's size", () => {
   it("draws the share sheet and the chat as tall as a phone's screen on Play's poster too", () => {
     for (const image of ["share", "send"] as const)
       expect(page(image, "en", { width: 1080, height: 1920 })).toMatch(
-        /class="screen drawn[^"]*" style="height:717px"/,
+        /class="screen drawn[^"]*" style="height:717px"/u,
       );
   });
 });

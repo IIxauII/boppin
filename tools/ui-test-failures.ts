@@ -17,10 +17,10 @@ const REASON_LENGTH = 100;
 const REASONS_SHOWN = 3;
 
 // The "-[" keeps out the workflow's own script, which a job's log repeats and which greps for these lines.
-const ENDED = /Test Case '-\[(\S+) (\w+)\]' (started|passed|failed|skipped)(?: \(Iteration (\d+) of \d+\))?/;
-const SAID = / error: -\[(\S+) (\w+)\] : (.*)$/;
+const ENDED = /Test Case '-\[(\S+) (\w+)\]' (started|passed|failed|skipped)(?: \(Iteration (\d+) of \d+\))?/u;
+const SAID = / error: -\[(\S+) (\w+)\] : (.*)$/u;
 // What tools/android-ui-tests.ts writes of each test after each try (`triedLine`).
-const TRIED = /UI test ([^\s#]+)#(\S+) (passed|failed|skipped) on try (\d+)(?:: (.*))?/;
+const TRIED = /UI test ([^\s#]+)#(\S+) (passed|failed|skipped) on try (\d+)(?:: (.*))?/u;
 /** `Class.method`, without the module or package: two classes may each have a test of one name. */
 const named = (moduleAndClass = "", method = "") => `${moduleAndClass.split(".").at(-1)}.${method}`;
 
@@ -74,9 +74,9 @@ export interface Tried {
   reason: string;
 }
 
-const TESTCASE = /<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g;
-const ATTRIBUTE = /([\w:-]+)\s*=\s*"([^"]*)"/g;
-const FAILURE = /<(failure|error)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/;
+const TESTCASE = /<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/gu;
+const ATTRIBUTE = /([\w:-]+)\s*=\s*"([^"]*)"/gu;
+const FAILURE = /<(failure|error)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/u;
 
 /** Every test of one JUnit XML file, as the Android Gradle plugin writes one per device. */
 export function junitTests(xml: string): Tried[] {
@@ -92,7 +92,7 @@ export function junitTests(xml: string): Tried[] {
           .find((line) => line !== "") ?? "";
       return { test: `${classname}#${name}`, ended: "failed", reason };
     }
-    return { test: `${classname}#${name}`, ended: /<skipped\b/.test(body) ? "skipped" : "passed", reason: "" };
+    return { test: `${classname}#${name}`, ended: /<skipped\b/u.test(body) ? "skipped" : "passed", reason: "" };
   });
 }
 
@@ -102,8 +102,8 @@ function attributesOf(text: string): Record<string, string> {
 
 function unescaped(text: string): string {
   return text
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, decimal: string) => String.fromCodePoint(Number(decimal)))
+    .replaceAll(/&#x([0-9a-f]+);/giu, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replaceAll(/&#(\d+);/gu, (_, decimal: string) => String.fromCodePoint(Number(decimal)))
     .replaceAll("&lt;", "<")
     .replaceAll("&gt;", ">")
     .replaceAll("&quot;", '"')
@@ -121,8 +121,8 @@ export function secondTry(failed: Tried[], again: Tried[]): { passedAgain: strin
   const passed = new Set(again.filter((tried) => tried.ended === "passed").map((tried) => tried.test));
   const shown = (tried: Tried) => named(...(tried.test.split("#") as [string, string]));
   return {
-    passedAgain: failed.filter((tried) => passed.has(tried.test)).map(shown),
-    failedTwice: failed.filter((tried) => !passed.has(tried.test)).map(shown),
+    passedAgain: failed.filter((tried) => passed.has(tried.test)).map((tried) => shown(tried)),
+    failedTwice: failed.filter((tried) => !passed.has(tried.test)).map((tried) => shown(tried)),
   };
 }
 
@@ -164,13 +164,13 @@ export function countJob(count: JobCount, log: string): void {
 export function tableLines(job: string, count: JobCount): string[] {
   const failing = [...count.tests]
     .filter(([, test]) => test.failed + test.passedAgain > 0)
-    .sort(([a, x], [b, y]) => y.failed + y.passedAgain - (x.failed + x.passedAgain) || a.localeCompare(b));
+    .toSorted(([a, x], [b, y]) => y.failed + y.passedAgain - (x.failed + x.passedAgain) || a.localeCompare(b));
   const lines = [
     `${job}: ${count.jobs} ${count.jobs === 1 ? "job" : "jobs"}, ${failing.length === 0 ? "no test failed" : "failed | failed, then passed | ran"}`,
   ];
   for (const [name, test] of failing) {
     lines.push(`  ${pad(test.failed)} | ${pad(test.passedAgain)} | ${pad(test.ran)}  ${name}`);
-    const reasons = [...test.reasons].sort(([, x], [, y]) => y - x);
+    const reasons = [...test.reasons].toSorted(([, x], [, y]) => y - x);
     for (const [reason, times] of reasons.slice(0, REASONS_SHOWN)) lines.push(`      ${pad(times)} x ${reason}`);
     if (reasons.length > REASONS_SHOWN) lines.push(`          and ${reasons.length - REASONS_SHOWN} more`);
   }

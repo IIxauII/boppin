@@ -12,7 +12,7 @@ ${comment} \`mise run //libs/look:write\`, never here. \`mise run check\` fails 
 type DocStyle = "/**" | "///";
 
 export function doc(text: string, indent: string, style: DocStyle): string[] {
-  const words = text.split(/\s+/);
+  const words = text.split(/\s+/u);
   const lead = style === "///" ? `${indent}/// ` : `${indent} * `;
   const lines: string[] = [];
   let line = "";
@@ -73,7 +73,7 @@ function about(value: Value, build: Build): string {
 }
 
 export function camelToKebab(name: string): string {
-  return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+  return name.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
 }
 
 const LENGTH_UNITS: Record<Build, [length: string, text: string]> = {

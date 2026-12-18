@@ -69,7 +69,7 @@ test("the record under the pointer", async ({ openBopPage }) => {
   await test.step("under the pointer the record turns at 5 rpm, and with the pointer in a corner it leans nearly its 6°", async () => {
     await moveTo(corner);
     await page.clock.runFor(RECORD_SETTLES);
-    const [leanX, leanY] = (await lean()).map(parseFloat);
+    const [leanX, leanY] = (await lean()).map((angle) => Number(angle.replace("deg", "")));
     expect.soft(await rpm()).toEqual([5]);
     expect.soft(leanX).toBeGreaterThan(5);
     expect.soft(leanX).toBeLessThanOrEqual(6);

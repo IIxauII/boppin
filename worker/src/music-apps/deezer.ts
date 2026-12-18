@@ -20,7 +20,7 @@ export function deezerLook(fetcher: Fetcher): DeezerLook {
       const song = (await getByIsrc(fetcher, isrc))?.song ?? null;
       if (song === null) throw refused("isrcNotFound", { isrc });
       // The ID becomes part of a link and a database key, so a malformed answer is Deezer's failure, not a miss.
-      if (!/^\d+$/.test(song.trackId))
+      if (!/^\d+$/u.test(song.trackId))
         throw new Error(`Deezer answered ISRC ${isrc} with track ID ${JSON.stringify(song.trackId)}`);
       const track: TrackOf<"deezer"> = {
         kind: "track",
@@ -237,7 +237,9 @@ async function trackAt(fetcher: Fetcher, path: string): Promise<TrackAnswer | nu
 }
 
 async function search(fetcher: Fetcher, artist: string, title: string): Promise<Candidate[]> {
-  return (await searchTracks(fetcher, `${artist} ${titleForSearch(title)}`.trim(), 15)).map(toCandidate);
+  return (await searchTracks(fetcher, `${artist} ${titleForSearch(title)}`.trim(), 15)).map((track) =>
+    toCandidate(track),
+  );
 }
 
 async function searchTracks(fetcher: Fetcher, query: string, limit: number): Promise<DeezerTrack[]> {
@@ -262,7 +264,7 @@ export interface SongHit {
 export async function searchSongs(fetcher: Fetcher, words: string, limit: number): Promise<SongHit[]> {
   // The ID becomes the link a pick posts back, so only a plain number makes a hit.
   return (await searchTracks(fetcher, words, limit))
-    .filter((track) => /^\d+$/.test(String(track.id)))
+    .filter((track) => /^\d+$/u.test(String(track.id)))
     .map((track) => {
       const { isrc, title, artist, album } = toCandidate(track);
       return {

@@ -309,7 +309,7 @@ function text(value: unknown): string | null {
 
 /** ISO 8601, as TIDAL gives it: `PT3M33S`. */
 function durationMs(value: unknown): number | null {
-  const parts = typeof value === "string" ? /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/.exec(value) : null;
+  const parts = typeof value === "string" ? /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/u.exec(value) : null;
   if (parts === null) return null;
   const [, hours = "0", minutes = "0", seconds = "0"] = parts;
   const ms = Math.round(((Number(hours) * 60 + Number(minutes)) * 60 + Number(seconds)) * 1000);

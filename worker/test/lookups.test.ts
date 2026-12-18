@@ -1,4 +1,4 @@
-import { env } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { parseLink, type TrackRef } from "@boppin/paste";
 import { ISRC_SOURCES } from "../src/isrc-sources";

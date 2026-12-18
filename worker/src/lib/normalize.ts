@@ -1,3 +1,4 @@
+import { anyCase } from "@boppin/paste";
 import type { Candidate, TrackMeta } from "../types";
 
 export const DURATION_TOLERANCE_MS = 3000;
@@ -16,38 +17,40 @@ const LETTER_MAP: Record<string, string> = {
 };
 
 // Version notes that describe the same recording in another music app.
-const NOISE =
-  /\b(?:(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?re-?master(?:ed)?(?:\s+(?:version|edition|\d{4}))?|radio\s+(?:edit|version|mix)|single\s+(?:version|edit)|album\s+version|original\s+(?:version|mix)|(?:mono|stereo)(?:\s+(?:version|mix))?|explicit|clean(?:\s+version)?|bonus\s+track|deluxe(?:\s+(?:edition|version))?)\b/i;
-const FEATURING = /^\s*(?:feat\.?|ft\.?|featuring|with)\s/i;
+const NOISE = anyCase(
+  /\b(?:(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?re-?master(?:ed)?(?:\s+(?:version|edition|\d{4}))?|radio\s+(?:edit|version|mix)|single\s+(?:version|edit)|album\s+version|original\s+(?:version|mix)|(?:mono|stereo)(?:\s+(?:version|mix))?|explicit|clean(?:\s+version)?|bonus\s+track|deluxe(?:\s+(?:edition|version))?)\b/u,
+);
+const FEATURING = /^\s*(?:feat\.?|ft\.?|featuring|with)\s/iu;
 
 function fold(text: string): string {
   return text
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
+    .replaceAll(/[̀-ͯ]/gu, "")
     .toLowerCase()
-    .replace(/[ßøæœłđðþı]/g, (c) => LETTER_MAP[c] ?? c);
+    .replaceAll(/[ßøæœłđðþı]/gu, (c) => LETTER_MAP[c] ?? c);
 }
 
 function squash(text: string): string {
   return text
-    .replace(/&/g, " and ")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replaceAll("&", " and ")
+    .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
-    .replace(/\s+/g, " ");
+    .replaceAll(/\s+/gu, " ");
 }
 
-const NOISE_ALL = new RegExp(NOISE.source, "gi");
+const NOISE_ALL = new RegExp(NOISE.source, "gu");
+const NOISE_LEFT_OVER = anyCase(/\b(?:version|edition|\d{4})\b/gu);
 
 /** True when `part` says nothing beyond a version note: "2011 Remaster" yes, "Clean Bandit Remix" no. */
 function isOnlyNoise(part: string): boolean {
   if (!NOISE.test(part)) return false;
-  const rest = part.replace(NOISE_ALL, " ").replace(/\b(?:version|edition|\d{4})\b/gi, " ");
+  const rest = part.replaceAll(NOISE_ALL, " ").replaceAll(NOISE_LEFT_OVER, " ");
   return !/[\p{L}\p{N}]/u.test(rest);
 }
 
 /** "Radio Edit - feat. X" is noise; "Live - 2011 Remaster" is not, because "Live" names another recording. */
 function isNoise(segment: string): boolean {
-  const parts = segment.split(/\s+-\s+|[;/]/).filter((part) => part.trim().length > 0);
+  const parts = segment.split(/\s+-\s+|[;/]/u).filter((part) => part.trim().length > 0);
   for (const part of parts) {
     // A featuring credit runs to the end of the segment, whatever it contains ("feat. AC/DC").
     if (FEATURING.test(part)) return true;
@@ -62,7 +65,7 @@ function isNoise(segment: string): boolean {
  */
 export function normalizeTitle(title: string): string {
   let text = fold(title);
-  text = text.replace(/[([]([^()[\]]*)[)\]]/g, (whole, inner: string) => (isNoise(inner) ? " " : whole));
+  text = text.replaceAll(/[([]([^()[\]]*)[)\]]/gu, (whole, inner: string) => (isNoise(inner) ? " " : whole));
   for (;;) {
     const cut = text.lastIndexOf(" - ");
     if (cut < 1 || !isNoise(text.slice(cut + 3))) break;
@@ -73,13 +76,13 @@ export function normalizeTitle(title: string): string {
 
 /** Unlike `normalizeTitle`, keeps the original spelling: this is what goes into a music app's search box. */
 export function titleForSearch(title: string): string {
-  let text = title.replace(/[([]([^()[\]]*)[)\]]/g, (whole, inner: string) => (isNoise(inner) ? " " : whole));
+  let text = title.replaceAll(/[([]([^()[\]]*)[)\]]/gu, (whole, inner: string) => (isNoise(inner) ? " " : whole));
   for (;;) {
     const cut = text.lastIndexOf(" - ");
     if (cut < 1 || !isNoise(text.slice(cut + 3))) break;
     text = text.slice(0, cut);
   }
-  text = text.trim().replace(/\s+/g, " ");
+  text = text.trim().replaceAll(/\s+/gu, " ");
   return text.length > 0 ? text : title;
 }
 
@@ -89,8 +92,8 @@ export function normalizeArtist(artist: string): string {
 
 export function splitArtists(artist: string): string[] {
   return fold(artist)
-    .split(/\s*(?:,|;|\/|&|\+|\band\b|\bx\b|\bvs\.?|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b)\s*/)
-    .map(squash)
+    .split(/\s*(?:,|;|\/|&|\+|\band\b|\bx\b|\bvs\.?|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b)\s*/u)
+    .map((name) => squash(name))
     .filter((name) => name.length > 0);
 }
 

@@ -1,6 +1,6 @@
 const ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 export const SHARE_ID_LENGTH = 8;
-export const SHARE_ID_PATTERN = /^[0-9A-Za-z]{8}$/;
+export const SHARE_ID_PATTERN = /^[0-9A-Za-z]{8}$/u;
 
 export function newShareId(): string {
   let id = "";

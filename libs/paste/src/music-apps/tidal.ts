@@ -9,7 +9,7 @@ function trackId(segments: readonly string[]): string | null {
   if (rest[0] === "album" && rest[2] === "track") rest = rest.slice(2);
   if (rest.at(-1) === "u") rest = rest.slice(0, -1);
   const [type, id] = rest;
-  return rest.length === 2 && type === "track" && /^\d+$/.test(id!) ? id! : null;
+  return rest.length === 2 && type === "track" && /^\d+$/u.test(id!) ? id! : null;
 }
 
 /** No short links: Tidal's wait until a real one has been seen. */

@@ -32,7 +32,7 @@ const LEAVES_BUTTON = icon(LEAVES_PATH, "leaves", 18);
  */
 function readerPhone(userAgent: string | null): StoreListing["phone"] | null {
   if (userAgent === null) return null;
-  if (/iPhone|iPod|iPad/.test(userAgent)) return "iPhone";
+  if (/iPhone|iPod|iPad/u.test(userAgent)) return "iPhone";
   if (userAgent.includes("Android")) return "Android";
   return null;
 }
@@ -103,7 +103,7 @@ function body(view: SettingsView, stores: readonly StoreListing[], language: Lan
 
 /** Every shown store listing, for every reader: an agent reading the markdown poses as no phone. */
 function storesMarkdown(storeListings: readonly StoreListing[]): string[] {
-  return byPhone(storeListings.filter(shown)).flatMap(([phone, listings]) => [
+  return byPhone(storeListings.filter((listing) => shown(listing))).flatMap(([phone, listings]) => [
     `## ${mdText(TEXTS.en.boppinFor({ phone }))}`,
     listings
       .flatMap((listing) => entries(listing, "en"))

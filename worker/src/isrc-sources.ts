@@ -242,7 +242,7 @@ function askingOrder<T extends IsrcSourcePlan>(sources: readonly T[], track: Tra
   const step = (source: IsrcSourcePlan) => (source.wait === "queued" ? 2 : source.kind === "by-track" ? 0 : 1);
   return sources
     .filter((source) => source.kind !== "by-track" || source.musicApp === track.musicApp)
-    .sort((a, b) => step(a) - step(b));
+    .toSorted((a, b) => step(a) - step(b));
 }
 
 /** Null when `ms` runs out first. */

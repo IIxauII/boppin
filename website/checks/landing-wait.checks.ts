@@ -40,7 +40,7 @@ const holds = (page: Page) =>
       box: input.value,
       ink: getComputedStyle(input).color === muted ? "grey" : "full",
       told: form.querySelector(".bopping[role=status]")?.textContent ?? null,
-      note: document.getElementById("error")?.textContent ?? null,
+      note: document.querySelector("#error")?.textContent ?? null,
       tryAgain: tryAgain !== null && tryAgain.checkVisibility() ? tryAgain.textContent : null,
       focused: document.activeElement === input,
     };
@@ -280,7 +280,7 @@ test("a refusal's note fades in, with Reduce Motion too, and never shows with th
       const everyKeyframes = ["offset", "computedOffset", "easing", "composite"];
       const changes = (animation.effect as KeyframeEffect)
         .getKeyframes()
-        .flatMap(Object.keys)
+        .flatMap((keyframe) => Object.keys(keyframe))
         .filter((name) => !everyKeyframes.includes(name));
       animation.pause();
       animation.currentTime = 0;

@@ -72,7 +72,7 @@ for (const workflow of WORKFLOWS) {
       // A log GitHub has deleted, after the repo's retention time. Anything else, such as a rate limit,
       // ends the count: a table from the logs that happened to arrive would understate every test. The
       // status is read off gh's error text, the only place gh gives it.
-      if (!/HTTP (404|410)/.test(stderrOf(error))) throw error;
+      if (!/HTTP (404|410)/u.test(stderrOf(error))) throw error;
       gone += 1;
       return;
     }
@@ -84,7 +84,7 @@ for (const workflow of WORKFLOWS) {
   console.log(
     `${workflow}: ${runs.length} runs since ${since} that ended in success or failure${gone > 0 ? `, ${gone} jobs' logs not read` : ""}`,
   );
-  for (const [name, count] of [...counts].sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [name, count] of [...counts].toSorted(([a], [b]) => a.localeCompare(b))) {
     for (const line of tableLines(name, count)) console.log(line);
   }
   console.log("");

@@ -1,4 +1,5 @@
-import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { looksEnded, resetBops } from "./bops";
 import { HEALTHY, recordedFetcher, testRouter } from "./helpers";
@@ -32,7 +33,7 @@ function setup() {
 }
 
 function boxValue(page: string): string | null {
-  return /<input id="url"[^>]*value="([^"]*)"/.exec(page)?.[1] ?? null;
+  return /<input id="url"[^>]*value="([^"]*)"/u.exec(page)?.[1] ?? null;
 }
 
 beforeEach(async () => {
@@ -61,7 +62,7 @@ describe("words posted to the paste box's form", () => {
 
     await submit("blinding lights");
 
-    expect(JSON.stringify(logged)).not.toMatch(/blinding/i);
+    expect(JSON.stringify(logged)).not.toMatch(/blinding/iu);
   });
 
   it("are refused as words only: a posted link still makes its bop", async () => {

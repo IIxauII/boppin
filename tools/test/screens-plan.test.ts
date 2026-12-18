@@ -20,7 +20,7 @@ function run(
     const job = jobs.find((each) => each.name === name);
     if (job) job.conclusion = conclusion;
   }
-  const artifacts = PASSES.filter((name) => !change.unsaved?.includes(name)).flatMap((name) => [
+  const artifacts = PASSES.filter((name) => change.unsaved?.includes(name) !== true).flatMap((name) => [
     { name: `${app}-screens-pictures-${name}`, expired: change.expired?.includes(name) ?? false },
     { name: `${app}-screens-${name}`, expired: false },
   ]);

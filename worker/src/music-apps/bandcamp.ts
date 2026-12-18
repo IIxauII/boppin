@@ -105,7 +105,7 @@ function parseTrackPage(html: string): TrackMeta | null {
     artist: text(field(field(data, "byArtist"), "name")) ?? "",
     album: text(field(field(data, "inAlbum"), "name")),
     // Bandcamp writes `P00H03M15S`, without the T an ISO 8601 time needs.
-    durationMs: typeof duration === "string" ? isoDurationMs(duration.replace(/^P(?!T)/, "PT")) : null,
+    durationMs: typeof duration === "string" ? isoDurationMs(duration.replace(/^P(?!T)/u, "PT")) : null,
     artworkUrl: image?.startsWith("https://") === true ? image : null,
     isrc: isrc === null ? null : asIsrc(isrc),
   };

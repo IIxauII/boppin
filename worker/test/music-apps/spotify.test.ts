@@ -110,7 +110,7 @@ describe("Spotify look: the pasted track (recorded responses)", () => {
   });
 
   it.each([
-    ["has no data script", { body: embedHtml.replace(/<script id="__NEXT_DATA__"[\s\S]*?<\/script>/, "") }],
+    ["has no data script", { body: embedHtml.replace(/<script id="__NEXT_DATA__"[\s\S]*?<\/script>/u, "") }],
     ["has a data script that isn't JSON", { body: dataScript('{"props":') }],
     ["has a data script without a track", { body: dataScript('{"props":{"pageProps":{}}}') }],
     ["has a data script that is JSON null", { body: dataScript("null") }],

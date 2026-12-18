@@ -42,14 +42,6 @@
     "typescript/no-unsafe-type-assertion": "off",
     // From outside the three categories; to go on everywhere but in the tests and page checks.
     "typescript/no-non-null-assertion": "off",
-    // #444
-    "eslint/require-unicode-regexp": "off",
-    "typescript/no-deprecated": "off",
-    "typescript/strict-boolean-expressions": "off",
-    "unicorn/no-array-callback-reference": "off",
-    "unicorn/no-array-sort": "off",
-    "unicorn/prefer-query-selector": "off",
-    "unicorn/prefer-string-replace-all": "off",
     // #445 in the Worker, #446 in the other folders
     "typescript/prefer-readonly-parameter-types": "off"
   },

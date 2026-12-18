@@ -36,7 +36,7 @@ const boxes = (page: Page) =>
   page.locator("a.music-app").evaluateAll((all) =>
     all.map((a) => {
       const r = a.getBoundingClientRect();
-      return [r.x, r.y, r.width, r.height].map(Math.round).join(",");
+      return [r.x, r.y, r.width, r.height].map((edge) => Math.round(edge)).join(",");
     }),
   );
 /** Records every change to the page outside Apple's button, from now on. */
@@ -159,7 +159,7 @@ test('from Germany, the look finds a link for a music app behind "More apps"', a
     expect.soft(await tidal.isVisible()).toBe(false);
   });
   await test.step('"More apps" says how many it holds', async () => {
-    expect.soft((await moreApps.innerText()).replace(/\s+/g, " ").trim()).toBe("More apps 6");
+    expect.soft((await moreApps.innerText()).replaceAll(/\s+/gu, " ").trim()).toBe("More apps 6");
   });
 
   (await live).send(wire.found([TIDAL_LINK]));
@@ -211,7 +211,7 @@ for (const [colorScheme, ink] of [
     await test.step(`${colorScheme}: "More apps" shows no TIDAL mark`, async () => {
       const stack = await page
         .locator("details.more .stack > span")
-        .evaluateAll((all) => all.map((span) => span.className).join(" "));
+        .evaluateAll((all) => all.map((span) => span.getAttribute("class")).join(" "));
       expect.soft(stack).toBe("music-app-soundcloud music-app-qobuz music-app-audiomack music-app-bandcamp");
     });
   });
@@ -273,7 +273,7 @@ test("with reduced motion it changes without the fade", async ({ openBopPage, si
   await appleTurnsReal(page);
   expect(await page.evaluate(() => window.heldFade)).toEqual({ fades: 0, go: 1, find: 0 });
   expect(await page.locator(`${APPLE_BUTTON} .go`).evaluate((svg) => getComputedStyle(svg).transitionDuration)).toMatch(
-    /^0s/,
+    /^0s/u,
   );
 });
 

@@ -172,7 +172,7 @@ function closed(server: Server): Promise<void> {
 /** `folder` is `libs/<library>/answers/saved` or `libs/<library>/answers/by-hand`. */
 async function answersIn(folder: string): Promise<NamedAnswer[]> {
   const library = basename(resolve(folder, "../.."));
-  const files = (await readdir(folder, { recursive: true })).filter((file) => file.endsWith(".json")).sort();
+  const files = (await readdir(folder, { recursive: true })).filter((file) => file.endsWith(".json")).toSorted();
   return Promise.all(
     files.map(async (file) => ({
       name: `${library}/${file.slice(0, -".json".length).split(sep).join("/")}`,
@@ -221,7 +221,7 @@ function wordsIn(text: string | null): string | null {
   const words = text
     .trim()
     .toLowerCase()
-    .split(/\s+/)
+    .split(/\s+/u)
     .filter((word) => word !== "");
-  return words.length === 0 || words.some((word) => /[/:]/.test(word)) ? null : words.join("-");
+  return words.length === 0 || words.some((word) => /[/:]/u.test(word)) ? null : words.join("-");
 }

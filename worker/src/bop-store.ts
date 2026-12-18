@@ -167,7 +167,7 @@ export function bopStore(deps: BopStoreDeps): BopStore {
     for (const name of names) {
       const finder = queued.find((candidate) => candidate.name === name);
       let outcome: "queued" | "answered" | "unasked" | "failed" = "unasked";
-      if (finder?.canRun(details)) {
+      if (finder?.canRun(details) === true) {
         try {
           outcome = (await lineOf(deps.lines, name).enqueue(name, id)) ? "queued" : "answered";
         } catch (error) {

@@ -48,7 +48,7 @@ function caseBuilds(repo: Repo, subject: string, problems: string[]): Map<string
     if (file === null) continue;
     const builds = new Set<Build>();
     (file.cases ?? []).forEach(({ builds: named }, index) => {
-      if (!Array.isArray(named) || named.length === 0 || !named.every(isBuild)) {
+      if (!Array.isArray(named) || named.length === 0 || !named.every((build) => isBuild(build))) {
         problems.push(`${path}: case ${index + 1} names no builds, or one that isn't ${BUILDS.join(", ")}`);
         return;
       }

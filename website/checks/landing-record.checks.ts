@@ -218,11 +218,11 @@ const watchReveals = (context: BrowserContext) =>
                     .flatMap(
                       (animation) =>
                         (animation.effect as KeyframeEffect).pseudoElement?.match(
-                          /^::view-transition-[a-z-]+\((.+)\)$/,
+                          /^::view-transition-[a-z-]+\((.+)\)$/u,
                         )?.[1] ?? [],
                     ),
                 ),
-              ].sort(),
+              ].toSorted(),
             }),
             () => ({ transition: "skipped", groups: [] }),
           ),

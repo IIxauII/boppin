@@ -1,4 +1,5 @@
-import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LONGEST_PASTE, REFUSAL_CODES, type RefusalCode } from "@boppin/paste";
 import longestPaste from "@boppin/paste/cases/longest-paste.json";
@@ -92,7 +93,7 @@ const PASTERS: readonly {
       ),
     async ended(response) {
       if (response.ok) {
-        expect((await response.json<BopAnswer>()).bop.id).toMatch(/^[0-9A-Za-z]{8}$/);
+        expect((await response.json<BopAnswer>()).bop.id).toMatch(/^[0-9A-Za-z]{8}$/u);
         return { bop: true, cache: response.headers.get("X-Boppin-Cache") };
       }
       const { refusal } = await response.json<RefusalAnswer>();
@@ -124,7 +125,7 @@ beforeEach(resetBops);
 it("reads every rule case file with a case naming the Worker", () => {
   const files = import.meta.glob<{ cases: Case[] }>("../../libs/*/cases/*.json", { eager: true, import: "default" });
   const naming = Object.entries(files).filter(([, json]) => json.cases.some((one) => one.builds.includes("worker")));
-  expect(naming.map(([path]) => path).sort()).toEqual(READ);
+  expect(naming.map(([path]) => path).toSorted()).toEqual(READ);
 });
 
 describe("the wait (libs/paste/cases/the-wait.json)", () => {
@@ -188,7 +189,7 @@ describe("the longest paste (libs/paste/cases/longest-paste.json)", () => {
   }));
 
   it("has a case of each end naming the Worker", () => {
-    expect(cases.map((one) => one.then).sort()).toEqual(["pasteTooLong", "read"]);
+    expect(cases.map((one) => one.then).toSorted()).toEqual(["pasteTooLong", "read"]);
   });
 
   describe.each(PASTERS)("$name", (paster) => {

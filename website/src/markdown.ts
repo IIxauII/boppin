@@ -6,22 +6,22 @@ import type { PageOptions } from "./layout";
 
 // Values the frontmatter and the markdown body carry are written by boppin or come from a music
 // app; either way they are text, never markup.
-const MARKDOWN_SPECIALS = /[\\`*_[\]<>|~&]/g;
+const MARKDOWN_SPECIALS = /[\\`*_[\]<>|~&]/gu;
 // Text can start a line ("- Intro" with no artist), where these would make it a heading or a list.
-const BLOCK_START = /^(?:[#+=-]|\d+(?=[.)]))/;
+const BLOCK_START = /^(?:[#+=-]|\d+(?=[.)]))/u;
 
 export function mdText(text: string): string {
   const escaped = text
-    .replace(/\s+/g, " ")
+    .replaceAll(/\s+/gu, " ")
     .trim()
-    .replace(MARKDOWN_SPECIALS, (char) => `\\${char}`);
-  return escaped.replace(BLOCK_START, (start) => (/^\d/.test(start) ? `${start}\\` : `\\${start}`));
+    .replaceAll(MARKDOWN_SPECIALS, (char) => `\\${char}`);
+  return escaped.replace(BLOCK_START, (start) => (/^\d/u.test(start) ? `${start}\\` : `\\${start}`));
 }
 
 /** A link destination stays one token: no space, angle bracket or parenthesis to end it early. */
 export function mdLink(text: string, url: string): string {
-  const destination = url.replace(
-    /[\s()<>]/g,
+  const destination = url.replaceAll(
+    /[\s()<>]/gu,
     (char) => `%${(char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(2, "0")}`,
   );
   return `[${mdText(text)}](${destination})`;
@@ -81,7 +81,7 @@ const inline = (inner: string) =>
 export function docMarkdown(markup: string): string {
   let out = "";
   let previous = "";
-  for (const [, tag = "p", inner = ""] of markup.matchAll(/<(h[1-3]|p|li)\b[^>]*>([\s\S]*?)<\/\1>/g)) {
+  for (const [, tag = "p", inner = ""] of markup.matchAll(/<(h[1-3]|p|li)\b[^>]*>([\s\S]*?)<\/\1>/gu)) {
     // List items of one list sit on consecutive lines; every other block is its own paragraph.
     if (out !== "") out += tag === "li" && previous === "li" ? "\n" : "\n\n";
     out += `${BLOCK_PREFIX[tag] ?? ""}${inline(inner)}`;

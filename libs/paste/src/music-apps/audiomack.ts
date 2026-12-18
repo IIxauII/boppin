@@ -1,7 +1,7 @@
 import type { SourceMusicAppLinks } from "../source-music-app-links";
 
 const HOSTS = new Set(["audiomack.com", "www.audiomack.com"]);
-const SLUG = /^[\w.-]+$/;
+const SLUG = /^[\w.-]+$/u;
 
 /**
  * A song's artist and slug, from its link (`/<artist>/song/<slug>`), the older form

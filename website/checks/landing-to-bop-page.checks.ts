@@ -129,7 +129,7 @@ for (const [answer, message] of [
     await page.keyboard.press("Enter");
     await expect(page.locator("#error")).toHaveText(message);
     const at = await page.evaluate(() => ({
-      note: document.getElementById("error")!.getBoundingClientRect().bottom,
+      note: document.querySelector("#error")!.getBoundingClientRect().bottom,
       field: document.querySelector(".field")!.getBoundingClientRect(),
       height: innerHeight,
     }));
@@ -179,7 +179,7 @@ test("back from the bop page shows the landing page at rest: the paste box empty
   await expect(page).toHaveURL(LANDING);
   await page.waitForLoadState();
   const back = await page.evaluate(() => {
-    const input = document.getElementById("url") as HTMLInputElement;
+    const input = document.querySelector<HTMLInputElement>("#url")!;
     return {
       text: input.value,
       busy: input.form!.classList.contains("busy"),

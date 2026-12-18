@@ -29,7 +29,7 @@ export const musicBrainzSearches: MusicBrainzSearch[] = [];
  * called. Until a test says otherwise, MusicBrainz knows no ISRC, and its search finds no recording.
  */
 export function musicBrainzFetch(url: string): Promise<Response> | null {
-  const isrc = /^https:\/\/musicbrainz\.org\/ws\/2\/isrc\/([^?]+)/.exec(url)?.[1];
+  const isrc = /^https:\/\/musicbrainz\.org\/ws\/2\/isrc\/([^?]+)/u.exec(url)?.[1];
   const search = url.startsWith("https://musicbrainz.org/ws/2/recording?")
     ? new URL(url).searchParams.get("query")
     : null;

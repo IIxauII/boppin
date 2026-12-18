@@ -207,7 +207,7 @@ test("Tab reaches Copy, then Share, and each shows a focus ring", async ({ openB
     if (focus.name === "Share") break;
   }
   expect(
-    walk.filter((step) => step.name),
+    walk.filter((step) => step.name !== null && step.name !== ""),
     JSON.stringify(walk),
   ).toEqual([
     { name: "Copy link", outline: "solid 2px" },
