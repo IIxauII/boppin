@@ -43,8 +43,12 @@ class ShareSheet(private val tag: String) {
         device.wait(Until.hasObject(By.res(SHEET_ROW)), ANSWER_TIMEOUT_MILLIS)
         repeat(4) {
             // The rows below the screen's edge may not be there at all until the sheet opens to them.
-            heldStill(::shareEntryOrFold)?.takeIf(::onScreen)?.let { return it }
-            showMore()
+            try {
+                heldStill(::shareEntryOrFold)?.takeIf(::onScreen)?.let { return it }
+                showMore()
+            } catch (_: StaleObjectException) {
+                Log.i(tag, "The share sheet rebuilt its rows while boppin was looked for")
+            }
         }
         return null
     }
@@ -176,23 +180,17 @@ class ShareSheet(private val tag: String) {
     private fun heldStill(find: () -> UiObject2?): UiObject2? {
         var last: Rect? = null
         repeat(20) {
-            val found = try {
-                find()?.let { it to it.visibleBounds }
-            } catch (_: StaleObjectException) {
-                null
-            }
-            if (found != null && found.second == last) return found.first
-            last = found?.second
+            val found = find()
+            val bounds = found?.visibleBounds
+            if (bounds != null && bounds == last) return found
+            last = bounds
             Thread.sleep(250)
         }
         return null
     }
 
-    /**
-     * The ids of a row's name, as boppin alone is also the launcher's icon, seen before the sheet is drawn, and the
-     * fold's title, android:id/title.
-     */
     private companion object {
+        // The ids of a row's name: the launcher's icon, there while no sheet is, and the fold's title say boppin too.
         const val SHEET_ROW = "android:id/text1"
         const val FOLD_ROW = "android:id/text"
         val SHEET_OR_FOLD_ROW: Pattern = Pattern.compile("$SHEET_ROW|$FOLD_ROW")
