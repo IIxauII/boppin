@@ -14,7 +14,6 @@ const failed = (method: string) =>
   `<testcase name="${method}" classname="de.boppin.ScreensTest" time="3.4"><failure>java.lang.AssertionError: no &quot;Paste&quot; box
 \tat de.boppin.ScreensTest.${method}(ScreensTest.kt:80)</failure></testcase>`;
 
-/** One try as Gradle runs it: it empties its folders, then writes the results, the pictures taken and the report. */
 interface Try {
   readonly status: number;
   readonly cases: readonly string[];

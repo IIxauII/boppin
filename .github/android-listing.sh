@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# usage: .github/android-listing.sh <folder>
-# Play's listing as one folder fastlane reads, for the Android Release workflow's submission and the Android Listing
-# workflow: the texts, the release note, the icon and the feature graphic from android/fastlane/metadata/android/, and
-# the screenshots .github/listing-images.sh fetches, for the languages that have texts. Both run it before their job
-# reads any secret or logs in to Google, so a listing that can't be had stops the run before anything is sent.
-#
-# Needs only bash and git, from the repository's root, with origin to fetch the screenshots branch from.
 set -euo pipefail
 
 listing="$1"

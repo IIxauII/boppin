@@ -1,5 +1,4 @@
-// One file at the root for every Node folder: it belongs to no mise project, so a change to it runs every check.
-// The version is pinned exactly in package.json: below 1.0, any release may format differently.
+// package.json pins oxfmt's exact version: below 1.0, any release may format differently.
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 120,
@@ -15,15 +14,11 @@
   "ignorePatterns": [
     "ios/",
     "android/",
-    // Written by a script or the Worker's tests, which would write them back.
     "libs/texts/generated/",
     "libs/*/answers/saved/",
     "website/src/look.ts",
-    // What generate.ts must write, to the character.
     "libs/texts/test/fixtures/expected/",
-    // Recorded responses, kept as they came.
     "worker/test/fixtures/",
-    // Served as they are.
     "website/public/",
     "pnpm-lock.yaml",
     "mise.lock",

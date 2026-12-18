@@ -1,26 +1,22 @@
-# Its last job is a required check in main's "Protect main" ruleset, by the job's name: rename one, rename both.
-# Starts on every PR, so the check always reports; the work itself runs only when the PR affects the iOS
-# boppin app (.github/app-affected.sh).
 name: iOS Build
 
 on:
+  # No `paths`: a required check that never reports blocks the PR.
   pull_request:
 
 permissions:
   contents: read
 
-# A push replaces the run for the commit before it.
 concurrency:
   group: ios-build-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-# bash with -e and pipefail, so any failing command fails its step.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
 
-# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
-# and mise reports each install there. Tool versions and downloads come from mise.lock.
+# For privacy: mise's versions host counts users and installs from its request logs.
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
@@ -32,7 +28,6 @@ jobs:
     outputs:
       ios: ${{ steps.affected.outputs.affected }}
     steps:
-      # The PR merged into its base, as GitHub checks it out by default, with the history to reach the base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -49,7 +44,6 @@ jobs:
   build:
     needs: affected
     if: needs.affected.outputs.ios == 'true'
-    # iOS 26 builds with Xcode 27.2, found on this image (#17).
     runs-on: xcode-27
     timeout-minutes: 30
     env:
@@ -59,16 +53,13 @@ jobs:
         with:
           persist-credentials: false
 
-      # First, as it takes seconds. The swift-format that comes with Xcode, by ios/.swift-format.
       - name: The Swift is formatted and has no lint finding
         run: swift format lint --strict --recursive ios
 
-      # On the runner's macOS, so no simulator is booted.
       - name: Unit tests
         working-directory: ios/BoppinKit
         run: swift test
 
-      # For testing, so the UI tests the iOS Screens workflow runs compile here on every PR too.
       - name: Build the boppin app and its UI tests
         run: >-
           xcodebuild build-for-testing
@@ -78,8 +69,8 @@ jobs:
           -destination 'generic/platform=iOS Simulator'
           -derivedDataPath "$RUNNER_TEMP/DerivedData"
 
-      # Apple refuses an upload whose app has no icon, TestFlight included (#101). The asset catalog
-      # compiler names the icon in the built app's Info.plist only when it put one in the app.
+      # Apple refuses an upload whose app has no icon (#101), and the asset catalog compiler names the icon in the built
+      # app's Info.plist only when it put one in the app.
       - name: The app icon is in the boppin app
         run: |
           app="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Boppin.app"
@@ -87,8 +78,8 @@ jobs:
           [ "$name" = AppIcon ] || { echo "::error::The boppin app's icon is \"$name\", not AppIcon"; exit 1; }
           echo "The boppin app's icon: $name"
 
-      # The texts are BoppinKit's, so these folders, holding only the app's name, are all that give the
-      # app's own bundle its languages, for the App Store's list (#163).
+      # The App Store lists the languages of the app's own bundle, and the texts are in BoppinKit's, so only these
+      # folders give it any (#163).
       - name: The boppin app's own bundle is English and German
         run: |
           app="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Boppin.app"
@@ -98,7 +89,6 @@ jobs:
           done
           echo "The boppin app's own bundle: en.lproj and de.lproj"
 
-      # Open in boppin hands what was shared over as boppin://paste?text=…; without the scheme iOS opens nothing.
       - name: The boppin app declares the scheme boppin
         run: |
           app="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Boppin.app"
@@ -107,10 +97,6 @@ jobs:
             || { echo "::error::The boppin app doesn't declare the scheme boppin in CFBundleURLTypes"; exit 1; }
           echo "The boppin app declares the scheme boppin"
 
-      # The share sheet lists it by this name, with the boppin app's icon. Texts reads BoppinKit's bundle,
-      # which a share extension that links the package must carry too, or the Share entry stops on its first word.
-      # Its full-screen key is undocumented and read only inside NSExtensionAttributes (#242): elsewhere iOS
-      # ignores it, and the Share card sits at the foot of the system's opaque sheet with no error anywhere.
       - name: The Share entry is in the boppin app, named boppin, full screen, with its texts
         run: |
           share="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Boppin.app/PlugIns/Share.appex"
@@ -118,20 +104,18 @@ jobs:
           [ "$name" = boppin ] || { echo "::error::The Share entry is named \"$name\", not boppin"; exit 1; }
           point="$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$share/Info.plist")"
           [ "$point" = com.apple.share-services ] || { echo "::error::The Share entry is a $point extension, not a share extension"; exit 1; }
+          # The key is undocumented, and outside NSExtensionAttributes iOS ignores it without an error (#242).
           full="$(plutil -extract NSExtension.NSExtensionAttributes.NSExtensionShareWantsFullScreenPresentation raw "$share/Info.plist" || echo missing)"
           [ "$full" = true ] \
             || { echo "::error::The Share entry's NSExtension › NSExtensionAttributes › NSExtensionShareWantsFullScreenPresentation is $full, not true"; exit 1; }
+          # Without its own copy of BoppinKit's bundle, the Share entry stops on its first text.
           [ -n "$(find "$share" -name 'Localizable.strings*' -path '*BoppinKit*' -print -quit)" ] \
             || { echo "::error::The Share entry has no BoppinKit texts"; find "$share" -maxdepth 3; exit 1; }
           echo "The Share entry: $name, a $point extension, full screen, with BoppinKit's texts"
 
-      # An action is listed by its title, the CFBundleDisplayName of each language's InfoPlist.strings, which the texts
-      # script writes, so it is compared with the texts files. Its full-screen key is Apple's for an action, read only as
-      # a direct child of NSExtension: inside NSExtensionAttributes, where the Share entry's goes, iOS ignores it (#242).
       - name: Share boppin link and Open in boppin are in the boppin app, actions with their titles, symbols, full screen and texts
         run: |
           plugins="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Boppin.app/PlugIns"
-          # Each action as its bundle, the text of its title, its symbol and its name.
           while IFS='|' read -r bundle text meant_symbol name; do
             action="$plugins/$bundle.appex"
             [ -f "$action/Info.plist" ] || { echo "::error::The boppin app has no PlugIns/$bundle.appex"; exit 1; }
@@ -146,6 +130,7 @@ jobs:
             symbol="$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleSymbolName raw "$action/Info.plist" || echo missing)"
             [ "$symbol" = "$meant_symbol" ] \
               || { echo "::error::$name's CFBundleIcons › CFBundlePrimaryIcon › CFBundleSymbolName is $symbol, not $meant_symbol"; exit 1; }
+            # iOS ignores an action's key inside NSExtensionAttributes, where the Share entry's goes (#242).
             full="$(plutil -extract NSExtension.NSExtensionActionWantsFullScreenPresentation raw "$action/Info.plist" || echo missing)"
             [ "$full" = true ] \
               || { echo "::error::$name's NSExtension › NSExtensionActionWantsFullScreenPresentation is $full, not true"; exit 1; }
@@ -157,8 +142,6 @@ jobs:
           Open|openInBoppinTitle|arrow.up.forward.app|Open in boppin
           ACTIONS
 
-  # deploy.yml runs `mise run check` only when boppin.de is affected, and a hand edit to the String
-  # Catalog affects only the iOS boppin app, so this is where that edit fails.
   texts:
     needs: affected
     if: needs.affected.outputs.ios == 'true'
@@ -171,11 +154,11 @@ jobs:
 
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
-      # The script needs Node alone, no install.
       - name: The String Catalog and the actions' titles are what the texts files write
         run: node libs/texts/generate.ts --check
 
   result:
+    # The "Protect main" ruleset requires this check by its name: rename both together.
     name: iOS Build
     needs: [affected, build, texts]
     if: always()

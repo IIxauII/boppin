@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readPng } from "../compare/png.ts";
 
-// Written by encoders that aren't this one: Python's zlib with each of PNG's five row filters set by hand
-// (rows 0 to 4 use filters 0 to 4, the data split over two IDAT chunks after a tEXt chunk), and Chromium's canvas.
+// Written by encoders other than ours: Python's zlib, with rows 0 to 4 set to PNG's filters 0 to 4 and the data split
+// over two IDAT chunks after a tEXt chunk, and Chromium's canvas.
 const PYTHON_RGB =
   "iVBORw0KGgoAAAANSUhEUgAAAAMAAAAFCAIAAAAPE8H1AAAAD3RFWHRDb21tZW50AGZpeHR1cmWXD8ZYAAAABUlEQVR4nGNgYBBm010AAAAySURBVD/hxn6ih/0EI7fNCTcGVSBi4jZl4DZV5Tb1YhbLS9GUPqUpHcsCEmNQ5WbwAgAZ9Am6M74SbgAAAABJRU5ErkJggg==";
 const PYTHON_RGBA =

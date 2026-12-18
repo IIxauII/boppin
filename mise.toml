@@ -1,4 +1,3 @@
-# package.json "engines" stays the compatibility floor (Node 22.12+, not 23); this file pins what we develop on.
 # Kept to plain settings, [tools] and [tasks] so it loads without `mise trust`.
 
 monorepo_root = true
@@ -17,22 +16,19 @@ config_roots = [
   "libs/texts",
   "android",
 ]
-# A Markdown file selects no project for `--affected`, even beside code: no build, test or script reads one.
-# Left in, a docs line in no project would select every project. Markdown in website/public/ or in a folder
-# of ios/ or android/ still selects its project: every file there ships, as a static file or inside a boppin app.
+# A change to a file in no project selects every project, so a docs line would too, but Markdown in website/public/
+# or in a folder of ios/ or android/ ships.
 affected_ignore = ["*.md", "!website/public/**", "!ios/*/**", "!android/*/**"]
-# A folder's own tools are locked in the root mise.lock too, the default from mise 2027.6.0.
+# The default from mise 2027.6.0.
 lockfile = true
 
-# The root package.json would make the root a project that owns every file outside the others,
-# such as the deploy workflow or mise.lock. Out of the graph, such a file belongs to no project,
-# and `--affected` then selects every project.
+# The root package.json would make the root a project that owns files such as mise.lock, and a change to one would
+# no longer select every project.
 [monorepo.projects."node:boppin"]
 remove = true
 
-# No package manager describes the boppin apps, so mise learns their folders here: a file in one selects
-# no other project. Whether an app's own workflows start is .github/app-affected.sh's to say, by path, so
-# neither names the libraries it reads: by mise's graph an Android text started the iOS jobs.
+# Neither app names the libraries it reads: by mise's graph an Android text started the iOS jobs, so
+# .github/app-affected.sh decides by path.
 [monorepo.projects."custom:ios"]
 root = "ios"
 
@@ -49,8 +45,7 @@ shellcheck = "0.12.0"
 description = "Install every folder's dependencies exactly as pnpm-lock.yaml records them"
 run = "pnpm install --frozen-lockfile"
 
-# Twice: oxfmt 0.83.0 breaks some long method chains in its first pass and folds them in its second,
-# and format-check would fail in between.
+# Twice: oxfmt 0.83.0 breaks some long method chains in its first pass and folds them in its second.
 [tasks.format]
 description = "Format the Node folders, the config files and the JSON, by the root .oxfmtrc.jsonc"
 run = ["pnpm exec oxfmt", "pnpm exec oxfmt"]
@@ -59,8 +54,7 @@ run = ["pnpm exec oxfmt", "pnpm exec oxfmt"]
 description = "Fail on a file `mise run format` would change"
 run = "pnpm exec oxfmt --check"
 
-# Each Node folder named, not //...:check: that would also pick up a native folder's check,
-# and this one has to run where no Xcode or Android SDK is installed. //android:check needs neither, but a JDK.
+# Not `//...:check`: that would take in //android:check, which needs a JDK.
 [tasks.check]
 description = "The format, every Node folder's check and the workflows' lint: the local gate before a PR"
 depends = [
@@ -80,14 +74,12 @@ depends = [
 description = "Run actionlint on the workflows and composite actions, and shellcheck on their scripts and the repo's shell files"
 run = "bash .github/lint.sh"
 
-# Needs `mise run browsers` once. Not a `depends` on the website's task: that would drop what follows `--`,
-# such as `-g "<words of a check's name>"` to run one check alone.
+# Not a `depends` on the website's task: that would drop what follows `--`, such as `-g "<a check's name>"`.
 [tasks.page-checks]
 description = "Run the bop and landing pages' scripts in Chromium"
 dir = "website"
 run = "pnpm exec playwright test"
 
-# Run it once per machine. The website and the tools pin the same Playwright, so one Chromium serves both.
 [tasks.browsers]
 description = "Install Chromium for Playwright, with its system libraries and fonts (needs sudo)"
 dir = "website"

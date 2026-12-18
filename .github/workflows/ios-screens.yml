@@ -1,59 +1,35 @@
-# Started by the `screens` label on a PR: the agents' token gets 403 on workflow_dispatch (#17). To run it
-# again on a later commit, take the label off and put it back. One label serves both boppin apps: a PR that
-# doesn't affect the iOS boppin app boots no simulator (the affected job), and Android Screens does the same.
-# On a PR, one job on a simulator on the newest iOS, then the comparison: `light-and-dark` runs the UI tests
-# whole, light, and takes every screen, then runs them dark, where each takes its screens again and stops there,
-# since a tap does in dark what it does in light. One after the other on one runner, not side by side on two
-# (owner's decision, 10 Dec 2026): the account runs five macOS jobs at once, every PR's iOS Build waits for one,
-# and a second job built the app and booted a simulator again. Taking both in one pass, the simulator turned dark
-# and back around each picture, was tried in #325: `simctl ui appearance` stalled for up to two minutes in both
-# runs, each time with the Share entry on screen. The job audits each screen's accessibility in both themes, and
-# `compare` compares the pictures with the references ios/references.txt names. The files go to the run; the
-# agent puts them on the screenshots branch. No job records a video of its own (owner's decision, 11 Dec 2026):
-# XCTest records each test and keeps the video of one that failed, in the result bundle.
-# Every night on main, and on a PR by the `screens-nightly` label, two other jobs: `largest-text`, light at the
-# largest text size, and `safari`, the tests that leave the boppin app for Safari, which failed most often and
-# seldom for a reason in the PR. Their screens are audited and saved to the run, never compared: references
-# are a PR run's pictures, so a screen a PR changed would fail every night until someone recorded it again.
-# A commit that differs from the references' commit in ios/references.txt alone has that commit's screens: its
-# run boots no simulator and compares the pictures the run on that commit took (the plan job). Without it,
-# recording a new set of references cost a second run of the jobs, to take the same pictures again.
 name: iOS Screens
 
 on:
+  # A label, since the agents' token gets 403 on workflow_dispatch (#17).
   pull_request:
     types: [labeled]
-  # Off the full hour, when GitHub starts scheduled runs late, and half an hour before iOS Devices's
-  # nightly run, whose Mac jobs would wait behind these.
+  # Off the full hour, when GitHub starts scheduled runs late, and half an hour before iOS Devices, whose jobs
+  # wait for the same Mac runners.
   schedule:
     - cron: "17 2 * * *"
 
 permissions:
   contents: read
 
-# The label in the group: any other label starts a run too, and must not cancel this one. A nightly run has
-# neither a PR nor a label.
+# Any other label starts a run too, and must not cancel this one.
 concurrency:
   group: ios-screens-${{ github.event.pull_request.number || 'main' }}-${{ github.event.label.name || 'nightly' }}
   cancel-in-progress: true
 
-# bash with -e and pipefail, so any failing command fails its step.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
 
-# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
-# and mise reports each install there. Tool versions and downloads come from mise.lock.
+# For privacy: mise's versions host counts users and installs from its request logs.
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
-  # The PR branch's commit, not the merge with main a pull_request event checks out: the pictures are
-  # named for it. A nightly run's is main's.
+  # On a PR, github.sha is the merge with main, not the PR branch's commit.
   SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
-  # Not in the scheduled nightly run, which has no PR. A failed one costs the simulators, never hides them: the jobs after it
-  # run unless it says "false".
   affected:
     if: github.event.label.name == 'screens' || github.event.label.name == 'screens-nightly'
     runs-on: ubuntu-latest
@@ -61,7 +37,6 @@ jobs:
     outputs:
       ios: ${{ steps.affected.outputs.affected }}
     steps:
-      # The PR merged into its base, as GitHub checks it out by default, with the history to reach the base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -75,20 +50,14 @@ jobs:
           doing: Taking the screens
           not-doing: No screens taken
 
-  # Whether this run takes its own pictures (tools/screens-plan.ts). On Linux, so it never waits for a Mac runner.
-  # `path` is "reuse" when the comparison takes another run's pictures, `run` that run, `commit` the commit they
-  # are of. Anything else, also no outputs at all, is a full run. Only for the `screens` label: the nightly
-  # jobs compare nothing.
   plan:
     needs: affected
     if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.ios != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # A plan that can't be made costs the fast path, never the run: the passes then run as if it weren't here.
     continue-on-error: true
     permissions:
       contents: read
-      # The runs on the references' commit, their jobs and their artifacts.
       actions: read
     outputs:
       path: ${{ steps.plan.outputs.path }}
@@ -108,26 +77,20 @@ jobs:
 
   pass:
     needs: [affected, plan]
-    # After a failed plan too, and after one skipped, as in a nightly run: only a plan that says reuse, or a PR
-    # that doesn't affect the iOS boppin app, leaves the simulators out.
+    # Asked with `!=`, so the screens are still taken when `affected` or `plan` failed and has no outputs.
     if: >-
       ${{ !cancelled() && needs.plan.outputs.path != 'reuse' && needs.affected.outputs.ios != 'false'
       && (github.event_name == 'schedule' || github.event.label.name == 'screens' || github.event.label.name == 'screens-nightly') }}
     name: ${{ matrix.name }}
     strategy:
-      # Of the nightly two, a failing job doesn't stop the other.
       fail-fast: false
       matrix:
-        # The `screens` label's job, or the nightly two. `dark: too` adds the dark pass, in which each test stops
-        # after its last screen; `services: off` boots the simulator without the background services
-        # ios/simulator-services-off.txt names, measured in this job alone; `safari: only` runs the tests in LEAVE_FOR_SAFARI alone, which every other job skips. The largest
-        # text size pass is light (#53), and its tests of any screen but the Paste box, the Bop page and the Share
-        # card skip themselves.
+        # Light and dark share one job, since the account runs only five macOS jobs at once.
         include: >-
           ${{ fromJSON(github.event.label.name == 'screens'
           && '[{"name":"light-and-dark","theme":"light","dark":"too","services":"off"}]'
           || '[{"name":"largest-text","theme":"light","text":"largest"},{"name":"safari","theme":"light","safari":"only"}]') }}
-    # The runner the references are recorded on: a new image, or another runner, records a new set first.
+    # The references are recorded on this runner: a new image, or another runner, needs a new set first.
     runs-on: xcode-27
     timeout-minutes: 45
     env:
@@ -136,9 +99,8 @@ jobs:
       DARK: ${{ matrix.dark || 'no' }}
       SAFARI: ${{ matrix.safari || 'skip' }}
       SERVICES: ${{ matrix.services || 'on' }}
-      # The tests that leave the boppin app for Safari, to share from it or because a music app's link opens
-      # there: Safari's first launch on a simulator just booted has taken over a minute, and the first three failed
-      # more often than the thirteen others together. A new test that leaves for Safari is named here.
+      # Every test that leaves for Safari goes here, to run only at night: Safari's first launch on a simulator
+      # just booted has taken over a minute, so they fail most often, seldom for a reason in the PR.
       LEAVE_FOR_SAFARI: >-
         testNextTimeIsAskedOnceOnComingBackFromAMusicApp
         testOpeningAClaimedLinkAutoOpensTheSavedMusicApp
@@ -146,11 +108,9 @@ jobs:
         testSharingFromSafariThroughShareBoppinLinkOpensTheSecondShareSheet
         testSharingFromSafariThroughOpenInBoppinLandsOnTheBopPage
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      # The newest iOS on this image, on one iPhone (#53).
       DEVICE: iPhone 17
       RUNTIME: iOS 27.2
-      # localhost, not 127.0.0.1: since iOS 17, App Transport Security blocks plain http to an IP address
-      # unless Info.plist allows it, and lets an unqualified name like localhost through.
+      # Not 127.0.0.1: since iOS 17, App Transport Security blocks plain http to an IP address, but not to localhost.
       STAND_IN: http://localhost:8787
       OUT: ${{ github.workspace }}/out
     steps:
@@ -165,14 +125,12 @@ jobs:
           folders: screens looked-at
           summary: "Screens of ${{ env.SHA }}, the PR branch's commit: name its screenshots and references for it."
 
-      # Before the simulator: beside one just booted, Node's first start took over a minute, and alone from 5 to over
-      # 11 seconds.
+      # Before the simulator boots: beside one just booted, Node's first start took over a minute.
       - name: Start the stand-in server
         uses: ./.github/actions/stand-in
 
-      # In each job, and before its simulator boots: alone the build takes 2 minutes, less than a job of its
-      # own handing the products over, and beside a simulator just booted it took 6 to 9.
-      # The build settings reach the app's Info.plist (BuildSettings in BoppinKit).
+      # In each job, since the 2 minute build takes less than handing its products over, and before the simulator
+      # boots, since beside one it took 6 to 9.
       - name: Build the boppin app and its UI tests
         run: >-
           xcodebuild build-for-testing
@@ -184,7 +142,6 @@ jobs:
           BOPPIN_API_BASE="$STAND_IN"
           BOPPIN_SCREENS_RUN=YES
 
-      # A fresh simulator with a fixed status bar, so the clock and battery never make a screen differ.
       - name: Boot the simulator
         run: |
           # An image may also hold a runtime of the same name built for one device model only.
@@ -195,12 +152,9 @@ jobs:
           [ -n "$runtime" ] || { echo "::error::No $RUNTIME simulator for the $DEVICE on this runner"; xcrun simctl list runtimes; exit 1; }
           echo "Runtime: $runtime"
           udid="$(xcrun simctl create boppin-screens "$DEVICE" "$runtime")"
-          # A simulator just booted starts some 250 processes that index, sync and draw widgets, and on the
-          # runner's three cores they held the load near 370 for the whole of the tests. Its launchd reads this
-          # file when it starts and leaves the services it names off: the job took 22 minutes in place of 34,
-          # with every screen the same as its reference (11 Dec 2026). The file is on the Mac, outside the
-          # simulator's own folder. The names are from the MIT-licensed simslim's lists (MobAI-App/simslim),
-          # without its Safari and App Store ones; its licence is in ios/simulator-services-off.LICENSE.
+          # The simulator's launchd reads this file when it starts and leaves the services it names off, which took
+          # the job from 34 minutes to 22. The names are from the MIT-licensed simslim (MobAI-App/simslim), whose
+          # licence is in ios/simulator-services-off.LICENSE.
           if [ "$SERVICES" = off ]; then
             store="/private/var/tmp/com.apple.CoreSimulator.SimDevice.$udid"
             mkdir -p "$store"
@@ -223,7 +177,6 @@ jobs:
           xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
             --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
           echo "UDID=$udid" >> "$GITHUB_ENV"
-          # A new image whose launchd no longer reads the file would only make the job slow again: say so.
           if [ "$SERVICES" = off ]; then
             perl -e 'alarm 60; exec @ARGV' xcrun simctl spawn "$udid" launchctl print-disabled system > "$RUNNER_TEMP/disabled.txt" 2>&1 || true
             off="$(grep -c '=> disabled' "$RUNNER_TEMP/disabled.txt" || true)"
@@ -231,11 +184,7 @@ jobs:
             [ "$off" -ge 100 ] || echo "::warning title=Screens::The simulator's launchd holds $off services off, not the $(grep -c . ios/simulator-services-off.txt) ios/simulator-services-off.txt names: the job runs as slowly as without the file."
           fi
 
-      # Safari's first launch on a simulator just booted has taken over a minute, longer than a test waits for it:
-      # in the job whose tests leave for it, it is opened here once, on the stand-in's own page, and closed again. The
-      # stand-in's log has the page's request once from the stand-in action's own curl, and a second time when Safari
-      # has loaded it. A warm-up only: when the simulator won't open the page, which it has refused with a timeout, or
-      # the step runs out of its minutes, the tests still run. It has taken up to 2 minutes.
+      # Safari's first launch on a simulator just booted has taken longer than a test waits for it.
       - name: Open Safari once
         if: matrix.safari == 'only'
         timeout-minutes: 3
@@ -248,6 +197,7 @@ jobs:
             sleep 5
           done
           if [ "$opened" = yes ]; then
+            # The first request in the log is the stand-in action's own curl, the second is Safari's.
             for _ in $(seq 90); do
               [ "$(asked)" -lt 2 ] || break
               sleep 1
@@ -256,24 +206,11 @@ jobs:
           [ "$(asked)" -ge 2 ] || echo "::warning title=Screens::Safari didn't load the stand-in's page before the tests (the simulator opened it: $opened), so its first launch is theirs to wait for."
           xcrun simctl terminate "$UDID" com.apple.mobilesafari || true
 
-      # The simulator's appearance and text size are set before the app launches: the appearance set from
-      # inside a test left the app light on iOS 27.2. A failing pass doesn't skip the next, so its screens are
-      # still compared.
-      # TEST_RUNNER_ variables reach the UI tests without the prefix; AUDIT has each screen's accessibility
-      # audited, on this newest iOS only. Screens that aren't boppin's own, such as the system's share sheet, go
-      # to looked-at/, never compared.
-      # A test that hangs is stopped after 4 minutes and the others still run; the longest has taken under 3. The
-      # step itself is stopped after 35, so a simulator that hangs leaves the job time to save what it has: one
-      # that ran into the job's own limit saved nothing and held the run for its whole length. At the median the
-      # light pass took 14 minutes and the dark one 9, and on a slow runner xcodebuild took 6 more before the first
-      # test started; with the services off, 8 to 13 and 4 to 6.
-      # A test that fails is run once more, and the step passes when it passes then: on a slow runner the
-      # simulator's first launch of Safari or of the boppin app has outlasted a test's wait, and one such test
-      # failed a run that took 20 minutes to repeat. A test that passed only then is named in a warning, also
-      # when another test failed twice. The step's 35 minutes stay: a test that hangs twice, or many failing
-      # twice, can run into them, in a job that was failing anyway.
+      # A failed test runs once more: on a slow runner the first launch of Safari or the boppin app has outlasted a
+      # test's wait.
       - name: UI tests
         id: tests
+        # Below the job's own limit, since a job that runs into that saves nothing.
         timeout-minutes: 35
         run: |
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
@@ -291,12 +228,9 @@ jobs:
           size=large
           [ "$TEXT" != largest ] || size=accessibility-extra-extra-extra-large
           xcrun simctl ui "$UDID" content_size "$size"
-          # The second pattern is for a test stopped at its time allowance or whose runner died, in case it has no
-          # "failed" line of its own.
           ended() { grep -o -E "$2" "$1" | grep -o -E "test[A-Za-z0-9_]+" | sort -u || true; }
-          # The job's own theme, whole; then in the job that takes both, dark for the pictures alone. A log and a
-          # result bundle each: xcodebuild refuses a bundle that is there, and a test that failed light and passed
-          # dark didn't pass when run once more.
+          # One theme after the other: switched around each picture, `simctl ui appearance` stalled for up to two
+          # minutes (#325).
           passes=("$THEME")
           [ "$DARK" != too ] || passes+=(dark)
           for theme in "${passes[@]}"; do
@@ -304,7 +238,10 @@ jobs:
             pictures_only=NO
             if [ "$DARK" = too ] && [ "$theme" = dark ]; then pass="-dark"; pictures_only=YES; fi
             log="$OUT/xcodebuild$pass.log"
+            # Not from inside a test: on iOS 27.2 that left the app light.
             xcrun simctl ui "$UDID" appearance "$theme"
+            # xcodebuild hands TEST_RUNNER_ variables to the tests without the prefix, and refuses a result bundle
+            # that is already there.
             TEST_RUNNER_THEME="$theme" TEST_RUNNER_TEXT_SIZE="$TEXT" TEST_RUNNER_PICTURES_ONLY="$pictures_only" TEST_RUNNER_AUDIT=YES \
               TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" \
               TEST_RUNNER_STAND_IN="$STAND_IN" \
@@ -317,13 +254,12 @@ jobs:
               -retry-tests-on-failure \
               -test-iterations 2 \
               -resultBundlePath "$OUT/Screens$pass.xcresult" 2>&1 | tee "$log" || status=$?
+            # A test stopped at its time allowance, or whose runner died, may have no "failed" line of its own.
             again="$(comm -12 <(ended "$log" "Test Case '[^']+' failed|Restarting after unexpected exit, crash, or test timeout in [^;]+") <(ended "$log" "Test Case '[^']+' passed") | xargs)"
             [ -z "$again" ] || echo "::warning title=Screens::Failed, then passed when run once more ($theme): $again"
           done
           exit "${status:-0}"
 
-      # The pictures alone, for the compare job: a job's result bundle is 50 MB and more. Not from a nightly job:
-      # tools/screens-plan.ts takes every job that isn't plan or compare for one that saves them.
       - name: Hand the pictures to the comparison
         if: always() && steps.tests.outcome != 'skipped' && github.event.label.name == 'screens'
         uses: ./.github/actions/hand-over-pictures
@@ -337,23 +273,19 @@ jobs:
         with:
           name: ios-screens-${{ matrix.name }}
 
-  # On Linux: the comparison reads PNG files with Node alone, and a Linux runner never waits behind the Mac jobs.
   compare:
     needs: [affected, plan, pass]
-    # After a failed job too: the screens it took are still compared. And after skipped passes: the pictures
-    # are then another run's. Never in a nightly run, whose screens are only looked at.
+    # A nightly run compares nothing: the references are a PR run's pictures, so a screen a PR changed would fail
+    # every night until someone recorded it again.
     if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.ios != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
-      # Another run's artifacts are downloaded with the token; this run's own need none.
       actions: read
     env:
       OUT: ${{ github.workspace }}/out
-      # Empty when this run took its own pictures.
       REUSED_RUN: ${{ needs.plan.outputs.path == 'reuse' && needs.plan.outputs.run || '' }}
-      # The commit the pictures are of: the references' commit when they are another run's.
       PICTURES_OF: ${{ needs.plan.outputs.path == 'reuse' && needs.plan.outputs.commit || github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

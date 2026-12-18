@@ -2,30 +2,21 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { type Picture, readPng, writePng } from "./png.ts";
 
-/**
- * How far a screen may stray from its reference and still be the same. Kept small: references are recorded
- * on the runner that compares with them, so the same screen draws the same pixels. Tune on real runs (#53).
- * `channel`: the most a pixel's red, green, blue or alpha may be off and the pixel still count as the same.
- * `share`: the most pixels, as a share of all of them, that may differ and the screen still be the same.
- */
 export interface Tolerance {
   readonly channel: number;
   readonly share: number;
 }
 
+/** Small, since the runner that compares also recorded the references: the same screen draws the same pixels. */
 export const TOLERANCE: Tolerance = { channel: 4, share: 0.0001 };
 
-/** `missing`: a reference with no screen of its name; `unreferenced`: a screen with no reference of its name. */
 export type Verdict = "same" | "different" | "missing" | "unreferenced";
 
 export interface ScreenReport {
   readonly name: string;
   readonly verdict: Verdict;
-  /** Of a different screen, the share of its pixels that differ. */
   readonly differingShare?: number;
-  /** Of a different screen, the picture marking its differing pixels. */
   readonly diff?: string;
-  /** Of a different screen that can't be compared pixel by pixel, why. */
   readonly reason?: string;
 }
 
@@ -37,7 +28,6 @@ export interface Report {
 export interface Folders {
   readonly references: string;
   readonly screens: string;
-  /** Where the diff pictures go. */
   readonly out: string;
 }
 
@@ -102,7 +92,6 @@ export function reportLines(report: Report): string[] {
   return lines;
 }
 
-/** Counts the differing pixels and draws them over a faded copy of the reference. */
 function difference(reference: Picture, screen: Picture, channel: number): { differing: number; diff: Picture } {
   const rgba = new Uint8Array(reference.rgba.length);
   let differing = 0;

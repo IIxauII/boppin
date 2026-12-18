@@ -1,16 +1,10 @@
-// The scenario lists beside each subject's rule cases (libs/<subject>/scenarios.json), checked by its test inside
-// `mise run check`: a scenario a build has names the test that covers it there, or a gap written down with why.
-// A test is named by its file and the words of its name, as "website/test/rule-cases.test.ts#reads every rule case".
 import { field } from "./json.ts";
 
 export const BUILDS = ["worker", "website", "ios", "android"] as const;
 export type Build = (typeof BUILDS)[number];
 
-/** What the check reads, by paths relative to the repo's root. */
 export interface Repo {
-  /** The names in a folder, or none for a folder that isn't there. */
   readonly list: (folder: string) => readonly string[];
-  /** A file's text, or null for a file that isn't there. */
   readonly read: (path: string) => string | null;
 }
 
@@ -32,7 +26,6 @@ function parsed(repo: Repo, path: string, say: Say): unknown {
   }
 }
 
-/** The `cases` of a case file or a scenario: none when it names none. */
 function casesOf(value: unknown, where: string, say: Say): unknown[] {
   const cases = field(value, "cases") ?? [];
   if (Array.isArray(cases)) return cases;
@@ -40,7 +33,6 @@ function casesOf(value: unknown, where: string, say: Say): unknown[] {
   return [];
 }
 
-/** Each case's builds, by case file: every case names at least one build, and only builds. */
 function caseBuilds(repo: Repo, subject: string, say: Say): Map<string, Set<Build>> {
   const byFile = new Map<string, Set<Build>>();
   for (const name of repo.list(`libs/${subject}/cases`).filter((file) => file.endsWith(".json"))) {
@@ -71,7 +63,6 @@ function testProblems(repo: Repo, where: string, build: Build, test: unknown): s
   return text.includes(words) ? [] : [`${where}: ${build}'s test file ${path} has no "${words}"`];
 }
 
-/** What is wrong with a scenario's tests and gaps: each of its builds has one or the other, and no other build has any. */
 function coverProblems(repo: Repo, where: string, builds: readonly Build[], entry: unknown): string[] {
   const tests = field(entry, "tests");
   const gaps = field(entry, "gaps");
@@ -89,7 +80,6 @@ function coverProblems(repo: Repo, where: string, builds: readonly Build[], entr
   return problems;
 }
 
-/** By case file, the builds whose scenarios run its cases. */
 function checkList(
   repo: Repo,
   subject: string,
@@ -136,7 +126,6 @@ function subjectProblems(repo: Repo, subject: string): string[] {
   return problems;
 }
 
-/** Every problem with the scenario lists and the cases' builds; none when each is whole. */
 export function scenarioProblems(repo: Repo): string[] {
   return repo
     .list("libs")

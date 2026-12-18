@@ -1,33 +1,27 @@
-# Its last job is a required check in main's "Protect main" ruleset, by the job's name: rename one, rename both.
-# Starts on every PR, so the check always reports; the work itself runs only when the PR affects the Android
-# boppin app (.github/app-affected.sh).
-# On main too, after a merge that affects the app: a cache saved on main is the only one every PR can read, and
-# one a PR's run saves is that PR's alone. Without main's, each PR's first build downloaded Gradle and every
-# library again, about 3 minutes against 1.5, and ten PRs' copies of 745 MB each filled the repo's 10 GB of caches.
 name: Android Build
 
 on:
+  # No `paths`: a required check that never reports blocks the PR.
   pull_request:
+  # Only a cache saved on main is one every PR can read: without it, each PR's first build takes about 3 minutes
+  # instead of 1.5 and saves its own 745 MB of the repo's 10 GB of caches.
   push:
     branches: [main]
 
 permissions:
   contents: read
 
-# A push to a PR replaces the run for the commit before it. A merge on main has a group of its own, so the
-# next merge never cancels the run that saves the cache.
+# A merge on main has a group of its own, so the next merge never cancels the run that saves the cache.
 concurrency:
   group: android-build-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
-# bash with -e and pipefail, so any failing command fails its step.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
 
-# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
-# and mise reports each install there. Tool versions and downloads come from mise.lock.
-# Gradle has no such switch to turn: it publishes a Build Scan only when asked with --scan.
+# For privacy: mise's versions host counts users and installs from its request logs.
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
@@ -39,8 +33,6 @@ jobs:
     outputs:
       android: ${{ steps.affected.outputs.affected }}
     steps:
-      # The PR merged into its base, as GitHub checks it out by default (on main, the merge itself), with the
-      # history to reach the base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -69,9 +61,6 @@ jobs:
         with:
           persist-credentials: false
 
-      # The cache holds Gradle itself and the libraries it downloaded. A run reads the cache its own branch or
-      # main saved under the same key, and saves one only when it read none: main's run saves the one every PR
-      # reads, and a PR that changes a file listed below builds without one once and saves its own.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -84,9 +73,7 @@ jobs:
             android/gradle/libs.versions.toml
             android/gradle/wrapper/gradle-wrapper.properties
 
-      # The jar is a binary in the repo that every build runs, and no review reads it: Gradle publishes
-      # the checksum of each version's jar. The distribution it downloads is checked by the wrapper
-      # itself, against `distributionSha256Sum`.
+      # Every build runs this jar, and no review can read a binary.
       - name: The Gradle wrapper's jar is the one Gradle published
         run: |
           version="$(sed -n 's|^distributionUrl=.*/gradle-\(.*\)-bin\.zip$|\1|p' gradle/wrapper/gradle-wrapper.properties)"
@@ -94,27 +81,23 @@ jobs:
           published="$(curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$version-wrapper.jar.sha256")"
           echo "$published  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
 
-      # On the runner's JVM, so no emulator is booted. The runner's image carries the Android SDK.
       - name: Unit tests
         run: ./gradlew testDebugUnitTest
 
-      # The UI tests too, so they compile on every PR, and the cache this job saves holds the libraries the Android
-      # Screens workflow's tests need: Screens finds this job's cache under the same key and saves none of its own,
+      # The UI tests too, so the cache this job saves holds their libraries: Android Screens reads it and saves none,
       # and Maven Central has turned its downloads away with 429 Too Many Requests.
       - name: Build the boppin app and its UI tests
         run: ./gradlew assembleDebug assembleDebugAndroidTest
 
-      # After the tests and the build, so a finding hides neither, and in their job, so the cache it saves on main
-      # holds lint's own libraries too. Gradle names only the first finding, so the whole report follows: each one's
-      # rule, file and line.
+      # In this job, so the cache it saves on main holds lint's own libraries too.
       - name: Android's own lint finds nothing
         run: |
           ./gradlew lintDebug && exit 0
+          # Gradle names only the first finding.
           report=app/build/reports/lint-results-debug.txt
           [ ! -f "$report" ] || cat "$report"
           exit 1
 
-  # A job of its own, so a file that isn't formatted hides no failing test. It needs no Android SDK and no Gradle.
   format:
     needs: affected
     if: needs.affected.outputs.android == 'true'
@@ -129,12 +112,11 @@ jobs:
         with:
           install: false
 
-      # mise installs ktlint and its Java for the task. The log names each file that isn't formatted;
-      # `mise run //android:format` formats them.
       - name: The Kotlin and Gradle files are formatted
         run: mise run //android:check
 
   result:
+    # The "Protect main" ruleset requires this check by its name: rename both together.
     name: Android Build
     needs: [affected, build, format]
     if: always()

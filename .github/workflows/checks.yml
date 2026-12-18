@@ -1,25 +1,22 @@
-# Its last job is a required check in main's "Protect main" ruleset, by the job's name: rename one, rename both.
-# Starts on every PR, so the check always reports; the work itself runs only when mise finds something affected.
 name: Checks
 
 on:
+  # No `paths`: a required check that never reports blocks the PR.
   pull_request:
 
 permissions:
   contents: read
 
-# A push replaces the run for the commit before it.
 concurrency:
   group: checks-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-# bash with -e and pipefail, so any failing command fails its step.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
 
-# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
-# and mise reports each install there. Tool versions and downloads come from mise.lock.
+# For privacy: mise's versions host counts users and installs from its request logs.
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
@@ -32,7 +29,6 @@ jobs:
       check: ${{ steps.affected.outputs.check }}
       page_checks: ${{ steps.affected.outputs.page_checks }}
     steps:
-      # The PR merged into its base, as GitHub checks it out by default, with the history to reach the base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -42,10 +38,7 @@ jobs:
         with:
           install: false
 
-      # Any affected project starts the checks, a boppin app too: a Node folder's check reads
-      # outside its own project, such as the marks, the app icon and the String Catalog in ios/,
-      # and Google Play's listing in android/.
-      # Markdown affects nothing (affected_ignore in the root mise.toml).
+      # A boppin app starts the checks too, because the Node folders' checks read files in ios/ and android/.
       - name: Ask mise what the PR affects
         id: affected
         env:
@@ -65,7 +58,6 @@ jobs:
             echo "Nothing to run: this PR affects no project."
           fi | tee -a "$GITHUB_STEP_SUMMARY"
 
-  # Every Node folder's check and the workflows' lint, not only the affected folders' checks.
   check:
     needs: affected
     if: needs.affected.outputs.check == 'true'
@@ -83,7 +75,6 @@ jobs:
       - name: Typecheck and test
         run: mise run check
 
-  # Beside the checks, not after them: each takes about a minute.
   page-checks:
     needs: affected
     if: needs.affected.outputs.page_checks == 'true'
@@ -98,14 +89,11 @@ jobs:
 
       - run: mise run install
 
-      # The pages' inlined script is a string to tsc and never runs in vitest, so a typo in it
-      # passes `mise run check`.
       - name: Page checks in Chromium
         run: |
           mise run browsers
           mise run page-checks
 
-      # Each failed check's screenshot and trace: `pnpm exec playwright show-trace <trace.zip>` in website/.
       - name: Save the failed checks' traces to the run
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -114,9 +102,9 @@ jobs:
           path: website/checks/results/
           if-no-files-found: ignore
 
-  # A job after a failed one is skipped, and a skipped required check counts as passed, so this one
-  # runs always() and fails unless each job above passed or was rightly skipped.
+  # GitHub counts a skipped required check as passed, so this job runs even after a failed one.
   result:
+    # The "Protect main" ruleset requires this check by its name: rename both together.
     name: Checks
     needs: [affected, check, page-checks]
     if: always()

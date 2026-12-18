@@ -1,16 +1,9 @@
-// usage: node tools/count-ui-test-failures.ts [days]
-// How often each UI test failed in both boppin apps' Screens and Devices workflows, per job, over the runs of the
-// last <days> days (30 when left out), and how often it failed, then passed when run once more.
-// Reads each job's log through gh, which must be signed in, from inside the repo. An iOS log holds xcodebuild's
-// output and is a few hundred KB; the artifacts hold the same in result bundles of 50 MB and more. An Android log
-// holds a line per test and try (tools/second-try.ts). Android Devices's runs for a release are Android Release's,
-// and not counted.
 import { run } from "./run.ts";
 import { stderrOf } from "./stderr.ts";
 import { countJob, type JobCount, NO_JOBS, tableLines } from "./ui-test-failures.ts";
 
+// GitHub lists Android Devices's runs for a release under Android Release, so they aren't counted.
 const WORKFLOWS = ["ios-screens.yml", "ios-devices.yml", "android-screens.yml", "android-devices.yml"];
-// GitHub allows more, but each log is a download of its own.
 const AT_ONCE = 6;
 
 const days = Number(process.argv[2] ?? 30);
@@ -20,7 +13,7 @@ if (!Number.isFinite(days) || days <= 0) {
 }
 const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-// gh fills {owner}/{repo} from the checkout's remote.
+// gh itself fills {owner}/{repo}, from the checkout's remote.
 async function github(path: string, ...flags: readonly string[]): Promise<string> {
   const { stdout } = await run("gh", ["api", `repos/{owner}/{repo}/actions/${path}`, ...flags], {
     encoding: "utf8",
@@ -43,14 +36,13 @@ async function each<T>(items: readonly T[], work: (item: T) => Promise<void>): P
 }
 
 for (const workflow of WORKFLOWS) {
-  // A cancelled or skipped run ended no test. Every attempt's jobs, since each ran the tests.
   const runs = await lines(
     `workflows/${workflow}/runs?per_page=100&created=${encodeURIComponent(`>=${since}`)}`,
     '.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure") | .id',
   );
   const jobs: { readonly id: string; readonly name: string }[] = [];
   await each(runs, async (runId) => {
-    // The step has been "UI tests" and "UI tests, light and dark": a job whose tests never started has no log to read.
+    // `filter=all` gives every attempt's jobs, and older runs name the step "UI tests, light and dark".
     const ended = await lines(
       `runs/${runId}/jobs?per_page=100&filter=all`,
       '.jobs[] | select(any(.steps[]?; (.name | startswith("UI tests")) and (.conclusion == "success" or .conclusion == "failure"))) | [.id, .name] | @tsv',
@@ -66,12 +58,11 @@ for (const workflow of WORKFLOWS) {
   await each(jobs, async ({ id, name }) => {
     let log: string;
     try {
-      // The flag: a log carries the colours of the commands it ran, which gh otherwise refuses to print.
+      // Without the flag, gh refuses to print a log's colours.
       log = await github(`jobs/${id}/logs`, "--allow-escape-sequences");
     } catch (error) {
-      // A log GitHub has deleted, after the repo's retention time. Anything else, such as a rate limit,
-      // ends the count: a table from the logs that happened to arrive would understate every test. The
-      // status is read off gh's error text, the only place gh gives it.
+      // Only a log GitHub has deleted is passed over: after any other error, such as a rate limit, a table from the logs
+      // that did arrive would understate every test.
       if (!/HTTP (404|410)/u.test(stderrOf(error))) throw error;
       gone += 1;
       return;

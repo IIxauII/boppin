@@ -1,5 +1,3 @@
-// The compiler settings of every Node folder. One file at the root: it belongs to no mise project, so a change
-// to it counts as a change of them all. It names no runtime: each folder adds the types and libraries of its own.
 {
   "compilerOptions": {
     "target": "ES2022",

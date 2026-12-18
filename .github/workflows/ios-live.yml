@@ -1,13 +1,8 @@
-# The live test (#53): app → boppin.de → app, for real. On a simulator, Safari shares "Blade Runner Blues" to the Share
-# entry, boppin.de makes the short link, and the boppin app opens it as a Claimed link and shows the Bop page
-# (ios/UITests/LiveTests.swift). It needs no secret: boppin.de's API is public.
-# Every night on main; on a PR that changes it; and by hand. Not before an upload, as #121 had it: owner's decision,
-# 10 Dec 2026 (iOS Release's `build` job says why).
 name: iOS Live Test
 
 on:
-  # Off the full hour, when GitHub starts scheduled runs late, and after iOS Screens's and iOS Devices's nightly
-  # runs: with theirs, its Mac job is the account's fifth at once.
+  # GitHub starts scheduled runs late on the full hour, and this stays clear of iOS Screens's and iOS Devices's nightly
+  # runs, as the account runs only 5 macOS jobs at once.
   schedule:
     - cron: "7 3 * * *"
   workflow_dispatch:
@@ -28,12 +23,11 @@ on:
 permissions:
   contents: read
 
-# A push replaces a PR's run; any other run has its own group.
 concurrency:
   group: ios-live-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
-# bash with -e and pipefail, so any failing command fails its step.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
@@ -44,10 +38,8 @@ jobs:
     timeout-minutes: 40
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      # The PR branch's commit, not the merge with main a pull_request event checks out.
       SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       BASE: ${{ inputs.base || 'https://boppin.de' }}
-      # The newest iOS on this image, on the iPhone Screens takes.
       DEVICE: iPhone 17
       OUT: ${{ github.workspace }}/out
     steps:
@@ -62,11 +54,8 @@ jobs:
           folders: screens
           summary: "Live test of ${{ env.SHA }} against ${{ env.BASE }}."
 
-      # A Screens run's build, so each launch starts past the first-open slides with no Saved music app and the
-      # Claimed link shows the Bop page rather than Auto-opening, but talking to boppin.de instead of the stand-in
-      # (BuildSettings in BoppinKit).
-      # Before the simulator boots, as in iOS Screens: beside a simulator just booted this build took a median
-      # of 9 minutes, and alone it takes under 2. So for any simulator, not the one booted below.
+      # BOPPIN_SCREENS_RUN is on purpose: each launch starts past the first-open slides with no Saved music app, so the
+      # Claimed link shows the Bop page rather than Auto-opening.
       - name: Build the boppin app and its UI tests
         run: >-
           xcodebuild build-for-testing
@@ -78,6 +67,7 @@ jobs:
           BOPPIN_API_BASE="$BASE"
           BOPPIN_SCREENS_RUN=YES
 
+      # After the build, which took a median of 9 minutes beside a simulator just booted, and takes under 2 alone.
       - name: Boot the simulator
         run: |
           xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
@@ -92,8 +82,7 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           echo "UDID=$udid" >> "$GITHUB_ENV"
 
-      # TEST_RUNNER_ variables reach the UI tests without the prefix; LIVE is what lets LiveTests run.
-      # By the products' .xctestrun, as iOS Screens runs its tests: the build above names no simulator.
+      # xcodebuild hands TEST_RUNNER_ variables to the UI tests without the prefix.
       - name: Live test
         run: |
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
@@ -105,7 +94,7 @@ jobs:
             -only-testing:UITests/LiveTests \
             -resultBundlePath "$OUT/Live.xcresult" | tee "$OUT/live.log"
 
-      # A skipped test passes xcodebuild: were LIVE ever lost on the way, the run would pass having tested nothing.
+      # xcodebuild passes a skipped test: were LIVE ever lost on the way, the run would pass having tested nothing.
       - name: The live test ran and passed
         run: |
           xcrun xcresulttool get test-results summary --path "$OUT/Live.xcresult" > "$OUT/summary.json"

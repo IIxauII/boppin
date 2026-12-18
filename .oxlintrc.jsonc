@@ -1,34 +1,28 @@
-// One file at the root for every Node folder: it belongs to no mise project, so a change to it
-// counts as a change of them all. Each folder's `lint` task finds it from its own folder.
 {
   "plugins": ["eslint", "typescript", "unicorn", "oxc", "promise", "vitest"],
-  // Every rule is an error, never a warning: a warning fails nothing.
+  // Never "warn": a warning fails nothing.
   "categories": { "correctness": "error", "suspicious": "error", "pedantic": "error" },
   "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
   "rules": {
-    // From outside the three categories.
     "eslint/no-template-curly-in-string": "error",
     "typescript/consistent-type-imports": "error",
     "typescript/no-non-null-assertion": "error",
     "typescript/no-unnecessary-condition": "error",
     "vitest/no-identical-title": "error",
 
-    // A `default` that throws covers what the cases leave out.
     "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }],
     // A Playwright fixture has to destructure its first parameter, even to nothing.
     "eslint/no-empty-pattern": ["error", { "allowObjectPatternsAsParameters": true }],
     // `expect(value, message)` is Vitest's way to say which case of a loop failed.
     "vitest/valid-expect": ["error", { "maxArgs": 2 }],
-    // A helper that asserts is named `expect…`; `check` is the one that isn't.
     "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect*", "check"] }],
 
-    // `allow` holds only types that can't be declared readonly: the platform's, and objects that keep state. On any other
-    // type of boppin's, a method is a finding too: it is declared as a property, `readonly find: (id: string) => …`.
+    // `allow` holds only types that can't be declared readonly: on a type of boppin's, a method passes when it is
+    // declared as a property, `readonly find: (id: string) => …`.
     "typescript/prefer-readonly-parameter-types": [
       "error",
       {
         "allow": [
-          // The language's and the runtime's own, taken as they are handed over.
           "D1Database",
           "DurableObjectId",
           "DurableObjectNamespace",
@@ -47,10 +41,8 @@
           "URL",
           "URLSearchParams",
           "WebSocket",
-          // Bytes have no readonly form.
           "Buffer",
           "Uint8Array",
-          // The browser's own, as a page's script and the page checks take them.
           "Animation",
           "ChildNode",
           "CSSStyleDeclaration",
@@ -67,7 +59,6 @@
           "ShareData",
           "SVGElement",
           "SVGRectElement",
-          // Playwright's own.
           "Browser",
           "BrowserContext",
           "BrowserContextOptions",
@@ -76,7 +67,6 @@
           "Page",
           "Route",
           "WebSocketRoute",
-          // Node's own.
           "IncomingMessage",
           "Server",
           "ServerResponse",
@@ -84,10 +74,9 @@
           "ReadonlyMap",
           "ReadonlySet",
           "TemplateStringsArray",
-          // The Worker's bindings, whose type wrangler writes.
+          // Written by wrangler.
           "Env",
-          // The Durable Objects, whole, as `runInDurableObject` hands them to a test. By file, counted
-          // from `worker/`, so no other type of the name is let through.
+          // By file, counted from `worker/`, so no other type of the name is let through.
           { "from": "file", "name": "BopsObject", "path": "src/bop-object.ts" },
           { "from": "file", "name": "Line", "path": "src/line.ts" },
           { "from": "file", "name": "Line", "path": "src/index.ts" }
@@ -95,7 +84,6 @@
       }
     ],
 
-    // Off for good: each only finds code that is right as it is.
     // The privacy page marks its values with NUL characters on purpose.
     "eslint/no-control-regex": "off",
     // The rule cases name their outcome `then`.
@@ -107,7 +95,6 @@
   },
   "overrides": [
     {
-      // A test says with `!` what it has just set up: a value missing after all fails it there.
       "files": ["**/test/**", "website/checks/**"],
       "rules": { "typescript/no-non-null-assertion": "off" }
     }

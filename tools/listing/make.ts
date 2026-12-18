@@ -1,8 +1,3 @@
-// usage: node tools/listing/make.ts <out-dir>
-// Makes the store listing's images, laid out by poster.ts and taken in Chromium, into
-// <out-dir>/listing/<commit sha>/<store>/<locale>/: the same paths as on the screenshots branch, where they go
-// next; from a tree with uncommitted changes, into <out-dir>/listing/uncommitted/ instead. The Bop page and Song
-// search come from the Screens references that ios/references.txt and android/references.txt name.
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
@@ -14,10 +9,7 @@ import { IMAGES, posterPage, type App, type Ingredients, type Size } from "./pos
 const STORE_NAMES = ["app-store", "google-play"] as const;
 export type Store = (typeof STORE_NAMES)[number];
 
-/**
- * Each store's sizes, largest first. Apple takes the 6.9" and the 6.3" iPhone (1320 x 2868 and 1206 x 2622), Play
- * one phone size at 9:16.
- */
+/** Apple takes the 6.9" and the 6.3" iPhone's sizes, Play one phone size at 9:16. */
 export const STORES = {
   "app-store": [
     { width: 1320, height: 2868 },
@@ -26,17 +18,14 @@ export const STORES = {
   "google-play": [{ width: 1080, height: 1920 }],
 } as const satisfies Record<Store, readonly Size[]>;
 
-/** The boppin app whose Screens pictures each store's images show. */
 export const STORE_APPS = { "app-store": "ios", "google-play": "android" } as const satisfies Record<Store, App>;
 
-/** The listing's locales as fastlane and the screenshots branch name them. */
 const LOCALE_NAMES = ["en-US", "de-DE"] as const;
 export type Locale = (typeof LOCALE_NAMES)[number];
 
-/** The texts' language for each locale. */
 export const LOCALES = { "en-US": "en", "de-DE": "de" } as const satisfies Record<Locale, Language>;
 
-/** A page laid out at a third of the size and taken at three times: whole CSS pixels for each of the sizes. */
+/** Every store size divides by 3, so each page is laid out in whole CSS pixels. */
 export const SCALE = 3;
 
 export interface Shot {
@@ -44,11 +33,9 @@ export interface Shot {
   readonly locale: Locale;
   readonly image: (typeof IMAGES)[number];
   readonly size: Size;
-  /** The file's path under `listing/<commit sha>/`: `<store>/<locale>/<number>-<width>x<height>.png`. */
   readonly path: string;
 }
 
-/** In the order a store shows them, so each file's number is its place. */
 export function plan(): Shot[] {
   return STORE_NAMES.flatMap((store) =>
     LOCALE_NAMES.flatMap((locale) =>
@@ -65,10 +52,7 @@ export function plan(): Shot[] {
   );
 }
 
-/**
- * Throws unless `png` is an 8-bit RGB PNG of `size`: a store refuses a wrong size at upload, and Apple an image
- * with an alpha channel.
- */
+/** A store refuses a wrong size at upload, and Apple an image with an alpha channel. */
 export function checkPng(png: Buffer, size: Size): void {
   if (
     !png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ||
@@ -104,14 +88,12 @@ function git(...args: readonly string[]): Buffer {
   return execFileSync("git", args, { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 });
 }
 
-/** The set's folder in listing/: the commit's sha, or `uncommitted` for a tree with changes. */
 function setFolder(out: string): string {
   const commit = git("rev-parse", "HEAD").toString().trim();
-  // Under a commit's name, a set from uncommitted work would show what that commit never held, and the
-  // screenshots branch keeps a folder for good. The out-dir's own files are left out: it is no part of
-  // the commit, and the docs put it in the tree.
+  // The out-dir may lie in the tree, where its own files would count as uncommitted changes.
   const inTree = relative(ROOT, out);
   const exclude = inTree === "" || inTree.startsWith("..") || isAbsolute(inTree) ? [] : [`:(exclude)${inTree}`];
+  // The screenshots branch keeps a commit's folder for good, so it must not show what that commit never held.
   if (git("status", "--porcelain", "--", ".", ...exclude).length === 0) return commit;
   console.warn(
     "The working tree has changes: the set goes in listing/uncommitted/, to look at, not to push. Commit, then make it again.",
@@ -119,7 +101,6 @@ function setFolder(out: string): string {
   return "uncommitted";
 }
 
-/** What the pages are laid out from, the Screens pictures taken from the screenshots branch as it is now. */
 async function ingredientsByStore(): Promise<Record<Store, Record<Language, Ingredients>>> {
   git("fetch", "--no-recurse-submodules", "origin", "screenshots:refs/remotes/origin/screenshots");
   const font = await readFile(
@@ -165,7 +146,7 @@ async function take(browser: Browser, shot: Shot, ingredients: Ingredients): Pro
 async function make(out: string): Promise<void> {
   const folder = setFolder(out);
   const ingredients = await ingredientsByStore();
-  // Loaded here, not at the top, so the tests import this file without a browser.
+  // Loaded here, not at the top, so the tests import this file without Playwright.
   const { chromium } = await import("playwright");
   const browser = await chromium.launch();
   try {

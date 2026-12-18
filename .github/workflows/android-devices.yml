@@ -1,15 +1,3 @@
-# What Screens doesn't see (#53), shaped like iOS Devices: the UI tests on Android 8, the oldest Android the boppin
-# app takes (minSdk 26), and on the newest Android, on the image and phone Android Screens uses (#228). Their screens
-# are saved to the run to be looked at, never compared: references are Screens's only. The newest Android's job is the
-# release gate's check that the boppin app works on it, without Screens's picture settings (the status bar, dark, the
-# largest text) or its accessibility checks, which run on every PR's Screens run. No test runs on a small Android
-# phone: owner's decision, 10 Dec 2026. What Android 8 can't do is said in the test that leaves it out
-# (app/src/androidTest/).
-# For the Android release's gate (#52, #228) to call with the commit to test, where a failure in either job stops the
-# release; every night on main, by the `devices` label on a PR that affects the Android boppin app, and by hand. Not
-# on every PR: what breaks only on an old Android is rare. To run it again on a later commit of a PR, take the label
-# off and put it back.
-# As in Android Screens, the emulator reaches the stand-in at 10.0.2.2 and nothing on the internet.
 name: Android Devices
 
 on:
@@ -22,8 +10,8 @@ on:
         description: "The commit to test; the calling run's commit when left out"
         required: false
         type: string
-      # Never passed: its default tells a called run from one a PR started. A called run's github context is its
-      # caller's, so a caller started by a PR would otherwise be skipped for want of the label.
+      # A called run's github context is its caller's, so without this a caller started by a PR would be skipped for
+      # want of the label.
       called:
         description: "Leave out: true in every called run"
         required: false
@@ -36,29 +24,24 @@ on:
 permissions:
   contents: read
 
-# As in iOS Devices: a label put back replaces a PR's run; any other run has its own group.
+# Any other label starts a run too, and must not cancel this one.
 concurrency:
   group: android-devices-${{ inputs.sha || (github.event.pull_request.number && format('{0}-{1}', github.event.pull_request.number, github.event.label.name)) || github.run_id }}
   cancel-in-progress: true
 
-# bash with -e and pipefail, so any failing command fails its step.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
 
-# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
-# and mise reports each install there. Tool versions and downloads come from mise.lock.
-# Gradle has no such switch to turn: it publishes a Build Scan only when asked with --scan.
+# For privacy: mise's versions host counts users and installs from its request logs.
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
-  # The PR branch's commit, not the merge with main a pull_request event checks out: the pictures are
-  # named for it.
+  # On a PR, github.sha is the merge with main, not the PR branch's commit.
   SHA: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
 
 jobs:
-  # On a PR's label only. A failed one costs the emulators, never hides them: the jobs after it run unless it
-  # says "false".
   affected:
     if: ${{ !inputs.called && github.event_name == 'pull_request' && github.event.label.name == 'devices' }}
     runs-on: ubuntu-latest
@@ -66,7 +49,6 @@ jobs:
     outputs:
       android: ${{ steps.affected.outputs.affected }}
     steps:
-      # The PR merged into its base, as GitHub checks it out by default, with the history to reach the base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -82,34 +64,32 @@ jobs:
 
   screens:
     needs: affected
-    # On a PR only its own label starts the work, and only when the PR affects the Android boppin app.
+    # `!= 'false'`, so a failed affected job costs the emulators instead of skipping the tests.
     if: >-
       ${{ !cancelled() && (inputs.called || github.event_name != 'pull_request' || github.event.label.name == 'devices')
       && needs.affected.outputs.android != 'false' }}
     name: ${{ matrix.name }}
     strategy:
-      # Each Android's result, even when the other fails.
       fail-fast: false
       matrix:
         include:
-          # On Screens's phone, so a screen that differs from Screens's differs for the Android alone.
+          # Android Screens's phone, so a screen differs from that workflow's for the Android version alone.
           - name: android-8
             image: system-images;android-26;google_apis;x86_64
             device: pixel_9
-          # Android Screens's IMAGE and DEVICE: a change to one goes in the other, and in Android Live Test.
+          # Android Screens, Devices, Live Test and Recordings name the same image and phone: change them together.
           - name: newest-android
             image: system-images;android-37.0;google_apis;x86_64
             device: pixel_9
-    # Its KVM runs the emulator at full speed.
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
       IMAGE: ${{ matrix.image }}
       DEVICE: ${{ matrix.device }}
-      # The runner's own address, as the emulator sees it: the stand-in answers on the runner's 127.0.0.1.
+      # The runner's 127.0.0.1, as the emulator sees it.
       STAND_IN: http://10.0.2.2:8787
       OUT: ${{ github.workspace }}/out
-      # Named, so avdmanager writes the device where the emulator looks for it.
+      # Else avdmanager writes the device where the emulator doesn't look for it.
       ANDROID_AVD_HOME: ${{ github.workspace }}/../avd
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -117,7 +97,7 @@ jobs:
           ref: ${{ env.SHA }}
           persist-credentials: false
 
-      # Reads the cache Android Build saved, as Android Screens does: a change to one cache list goes in the others.
+      # Finds the cache Android Build saved only while both list the same cache-dependency-path.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -135,7 +115,7 @@ jobs:
         with:
           folders: screens
 
-      # As the Android Build workflow checks it: this job runs the jar too, maybe before that one has.
+      # Android Build checks this too, but this job may run the jar first.
       - name: The Gradle wrapper's jar is the one Gradle published
         working-directory: android
         run: |
@@ -147,7 +127,7 @@ jobs:
       - name: Start the stand-in server
         uses: ./.github/actions/stand-in
 
-      # As in Android Screens. The emulator boots while Gradle builds.
+      # No DNS server answers at 127.0.0.1, so the emulator resolves no name on the internet.
       - name: Start the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -164,15 +144,12 @@ jobs:
             > "$OUT/emulator.log" 2>&1 &
           echo "EMULATOR=$!" >> "$GITHUB_ENV"
 
-      # The stand-in's address and the Screens run's stillness reach BuildConfig (android/gradle.properties).
       - name: Build the boppin app and its UI tests
         run: bash tools/android-debug-build.sh Devices -Pboppin.apiBase="$STAND_IN" -Pboppin.screensRun=true
 
-      # No animation and no "not responding" dialog, as in Android Screens. Light, the emulator's own.
       - name: Ready the emulator
         timeout-minutes: 10
         run: |
-          # Waits only while the emulator runs: one that ended wrote why in emulator.log.
           until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
             kill -0 "$EMULATOR" 2>/dev/null || { echo "::error::The emulator ended before it booted"; tail -n 20 "$OUT/emulator.log"; exit 1; }
             sleep 2
@@ -186,8 +163,6 @@ jobs:
           size="$(adb shell wm size | tr -d '\r')"
           echo "Screens of $SHA on Android $release, $DEVICE ($size)." | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # As in Android Screens. Android 8 may have no nc: then the first UI test, which asks the stand-in, proves half
-      # of it, and the run says the other half went unchecked.
       - name: The emulator reaches the stand-in and nothing on the internet
         run: |
           if ! adb shell 'command -v nc' > /dev/null; then
@@ -207,8 +182,7 @@ jobs:
             exit 1
           fi
 
-      # The step is stopped after 25 minutes, so an emulator that hangs leaves the job time to save what it has.
-      # A test that fails is run once more, as in Android Screens, which says how.
+      # Below the job's limit, so an emulator that hangs leaves time to save what there is.
       - name: UI tests
         id: tests
         timeout-minutes: 25
@@ -218,9 +192,6 @@ jobs:
           -Pboppin.screensRun=true
           -Pandroid.testInstrumentationRunnerArguments.theme=light
 
-      # The test storage service hands Gradle each picture under the device's name: the pictures go to screens/,
-      # the test reports and the emulator's log beside them. Nothing here is compared, so the screens Screens only
-      # looks at (looked-at-android-*) go to screens/ with the rest.
       - name: Gather the pictures and reports
         if: always() && steps.tests.outcome != 'skipped'
         run: |

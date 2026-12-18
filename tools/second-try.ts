@@ -1,14 +1,10 @@
-// The Android workflows' second try of a failed UI test (tools/android-ui-tests.ts runs it), as the iOS workflows'
-// xcodebuild -retry-tests-on-failure runs one.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { junitTests, secondTry, type SecondTry, type Tried, triedLine } from "./ui-test-failures.ts";
 
-/** Runs connectedDebugAndroidTest with the workflow's arguments and these, and gives Gradle's exit status. */
 export type Gradle = (only: readonly string[]) => number;
 
-// As long as the workflows' build step (tools/android-debug-build.sh) waits between its tries: Maven Central's 429 has
-// come back 9 s after one.
+// Maven Central's 429 has come back 9 s after one.
 export const BEFORE_GRADLE_AGAIN_SECONDS = Number(
   readFileSync(new URL("./gradle-again-seconds.txt", import.meta.url), "utf8"),
 );
@@ -18,7 +14,6 @@ interface Attempt {
   readonly tried: readonly Tried[];
 }
 
-/** Where Gradle leaves what a try gave, and where the first try's is set aside. */
 function foldersIn(android: string) {
   return {
     results: join(android, "app/build/outputs/androidTest-results/connected"),
@@ -38,6 +33,7 @@ function resultsIn(folder: string): Tried[] {
 
 const testedNothing = ({ status, tried }: Attempt) => status !== 0 && tried.length === 0;
 
+// Gradle empties these before each run.
 const SET_ASIDE = ["results", "pictures", "report"] as const;
 const asideIn = (folders: Folders, name: (typeof SET_ASIDE)[number]) => join(folders.firstTry, name);
 
@@ -59,14 +55,6 @@ function putBack(folders: Folders): void {
   }
 }
 
-/**
- * Runs the UI tests of the Android folder `android`, then once more each test that failed, and gives the exit status:
- * 0 when every test passed, at once or on its second try. A test that passed only then is named in a warning titled
- * `title`, also when another failed twice. Each try says how each test ended, for tools/count-ui-test-failures.ts.
- * Gradle empties its results, pictures and report before each run, so the first try's are set aside and put back
- * beside the second's: a picture the second try took again replaces the first try's, and the first try's report goes
- * in the report's first-try/.
- */
 export function testsWithSecondTry(
   android: string,
   title: string,
@@ -84,8 +72,7 @@ export function testsWithSecondTry(
 
   let first = run(1, []);
   if (testedNothing(first)) {
-    // Nothing was tested, as when Maven Central refused the test runner's own libraries with a 429 before the first test
-    // (Android Screens run 49772490865): Gradle runs once more, as the build step gets three tries.
+    // Maven Central has refused the test runner's own libraries with a 429 (Android Screens run 49772490865).
     say(
       `::warning title=${title}::Gradle ended in ${first.status} before any test ran; running it once more in ${BEFORE_GRADLE_AGAIN_SECONDS} seconds`,
     );

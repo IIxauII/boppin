@@ -13,7 +13,7 @@ inputs:
 runs:
   using: composite
   steps:
-    # The caller's condition decides, also after a failed step: the pictures a failed pass took are still compared.
+    # The caller's condition decides: the pictures a failed pass took are still compared.
     - if: always()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:

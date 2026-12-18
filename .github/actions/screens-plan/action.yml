@@ -20,7 +20,6 @@ outputs:
 runs:
   using: composite
   steps:
-    # Node only: the plan imports nothing installed.
     - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
       with:
         install_args: node

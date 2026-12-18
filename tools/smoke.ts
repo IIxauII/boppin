@@ -1,16 +1,13 @@
-// What boppin.de must answer right after a deploy, read with GETs alone: a paste would start a look,
-// which asks music apps and stores a bop. The Site checks (live-checks.py, live-browser/live-browser.ts) paste.
+// GETs alone: a paste would ask the music apps and store a bop on every deploy.
 import { field } from "./json.ts";
 
 export interface Answer {
   readonly status: number;
   readonly contentType: string | null;
   readonly body: string;
-  /** True when boppin.de's bot challenge answered in the site's place. */
   readonly challenged: boolean;
 }
 
-/** For curl's --write-out, after the body: what `curlAnswer` reads back. */
 export const CURL_WRITE_OUT = "\n%{http_code}\n%{content_type}\n%header{cf-mitigated}";
 
 export function curlAnswer(output: string): Answer {
@@ -26,14 +23,10 @@ export function curlAnswer(output: string): Answer {
   };
 }
 
-/** Rejects when the site gives no answer at all. */
 export type Get = (path: string) => Promise<Answer>;
 
-/** What this checkout says the site answers. */
 export interface Expected {
-  /** The Catalog's music app ids, in any order. */
   readonly musicApps: readonly string[];
-  /** website/public/.well-known/apple-app-site-association, as it is in the checkout. */
   readonly claimFile: string;
 }
 
@@ -49,7 +42,6 @@ const LANDING = "/";
 const MUSIC_APPS = "/api/v1/music-apps";
 const CLAIM_FILE = "/.well-known/apple-app-site-association";
 
-// The form's address carries its endpoint's version, which a later version raises.
 const PASTE_FORM = /<form\b[^>]*\bmethod="post"[^>]*\baction="\/api\/v\d+\/paste"/u;
 const PASTE_BOX = /<input\b[^>]*\bname="url"/u;
 
@@ -95,7 +87,6 @@ function musicApps(expected: readonly string[]): (answer: Answer) => Outcome {
   };
 }
 
-// The file has no extension, so only its line in website/public/_headers gives it this type.
 function claimFile(expected: string): (answer: Answer) => Outcome {
   return (answer) => {
     if (answer.contentType !== "application/json")

@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Runs the six definition-of-done checks against a live base URL with real requests (curl).
-usage: tools/live-checks.py <base> [--pin <ip>] <spotify-url> <apple-url> <deezer-url>"""
 import json, re, subprocess, sys, html as htmlmod, tempfile, time, os, urllib.parse
 
 args = sys.argv[1:]
@@ -15,7 +13,6 @@ UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTM
 results = {}
 
 def catalog_apps():
-    """A bop page has a button for every music app in the Catalog, so check 2 expects the Catalog's ids, read from its source."""
     source = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "libs", "catalog", "src", "catalog.ts")).read()
     catalog = re.search(r"export const CATALOG\b.*?\n\];", source, re.S)
     apps = re.findall(r'\bid: "(\w+)"', catalog.group(0)) if catalog else []
@@ -26,7 +23,6 @@ def catalog_apps():
 MUSIC_APPS = catalog_apps()
 
 def catalog_mismatch(buttons):
-    """What keeps the buttons from being each Catalog music app once, each with an https link; empty when nothing does."""
     names = [b["music_app"] for b in buttons]
     problems = {
         "missing": sorted(set(MUSIC_APPS) - set(names)),
@@ -56,7 +52,6 @@ def post(link):
     return curl(f"{base}/api/paste", "-X", "POST", "--data-urlencode", f"url={link}")
 
 def bop_page(sid):
-    """The bop page as a person sees it: title, artist, cover and each music app button."""
     st, _, page = curl(f"{base}/s/{sid}")
     title = re.search(r'<h1 class="title">(.*?)</h1>', page)
     artist = re.search(r'<p class="artist">(.*?)</p>', page)
@@ -66,7 +61,7 @@ def bop_page(sid):
             "cover": htmlmod.unescape(cover.group(1)) if cover else None, "buttons": buttons, "looking": "data-live=" in page}
 
 def after_look(sid):
-    """Apple's link is found after the paste's answer: read the page until no look runs (at most about 40 s)."""
+    # Apple's link is found only after the paste's answer.
     for _ in range(20):
         shown = bop_page(sid)
         if not shown["looking"]:
@@ -76,7 +71,6 @@ def after_look(sid):
 
 shares = {}
 print(f"== {base} {' '.join(pin)}")
-# The same form POST the page makes.
 for svc, link in links.items():
     st, h, _ = post(link)
     loc = h.get("location", "")
@@ -86,7 +80,6 @@ for svc, link in links.items():
     sid = m.group(1)
     st2, _, page = curl(f"{base}{loc}")
     short = f"{base}/s/{sid}"
-    # The Maker's bop page: Copy filled, copying the short link.
     shown = f'class="round filled" type="button" data-copy="{short}"' in page
     shares[svc] = sid
     ok(1, svc, st == 303 and st2 == 200 and shown, f"POST form -> {st} Location {loc} (cache {h.get('x-boppin-cache')}, upstream calls {h.get('x-boppin-upstream-calls')}); bop page {st2} with Copy filled for {short}: {shown}")
@@ -106,7 +99,7 @@ for svc, sid in shares.items():
 for svc, sid in shares.items():
     d = pages[svc]
     by = {b["music_app"]: b for b in d["buttons"]}
-    # Titles are compared without bracketed notes and without a " - 2013 Remaster" style suffix.
+    # Music apps add bracketed notes and suffixes such as " - 2013 Remaster" to the same song's title.
     norm = lambda text: re.sub(r"[^a-z0-9]+", " ", re.sub(r"\s-\s[^-]*\b(remaster(ed)?|edit|version|mix|mono|stereo)\b.*$", "", re.sub(r"[(\[].*?[)\]]", "", (text or "").lower()))).strip()
     first_artist = norm(d["artist"]).split(" ")[0]
     dz = by.get("deezer", {"search": True, "url": None})
@@ -115,7 +108,6 @@ for svc, sid in shares.items():
     else:
         tid = dz["url"].rsplit("/", 1)[1]
         t = json.loads(subprocess.run(["curl", "-s", "--max-time", "20", f"https://api.deezer.com/track/{tid}"], capture_output=True, text=True).stdout)
-        # The page's title and artist come from the pasted music app, so this compares two music apps.
         same = norm(t.get("title")) == norm(d["title"]) and first_artist in norm(t.get("artist", {}).get("name"))
         ok(3, f"{svc}/deezer", same, f"{dz['url']} -> Deezer says {t.get('title')!r} by {t.get('artist',{}).get('name')!r}, ISRC {t.get('isrc')} (page: {d['title']!r} by {d['artist']!r})")
     ap = by.get("apple", {"search": True, "url": None})
@@ -143,7 +135,6 @@ for svc, sid in shares.items():
     ok(4, svc, passed, f"GET /s/{sid}?music-app={target} -> {st}, Set-Cookie: {h.get('set-cookie')}; second GET /s/{sid} with cookie -> {st2} Location: {h2.get('location')}")
     os.path.exists(jar) and os.remove(jar)
 
-# Link-preview bots must get the page, not the redirect, even with the cookie.
 for name, ua in [("iMessage", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0"), ("WhatsApp", "WhatsApp/2.23.20.0 A")]:
     for svc, sid in shares.items():
         cmd = ["curl", "-s", "--max-time", "30", "-D", "-", "-A", ua, "-H", "Cookie: saved-music-app=deezer"] + pin + [f"{base}/s/{sid}"]

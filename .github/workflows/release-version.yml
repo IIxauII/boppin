@@ -1,6 +1,3 @@
-# The version job of both boppin apps' release workflows (ios-release.yml, android-release.yml): whether the
-# newest main releases the app, and as which version. It reads only and holds no key: the build number is the
-# store's to give, and each app's workflow asks its store for it.
 name: Release Version
 
 on:
@@ -36,19 +33,17 @@ on:
 permissions:
   contents: read
 
-# bash with -e and pipefail, so any failing command fails its step.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
 
-# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
-# and mise reports each install there. Tool versions and downloads come from mise.lock.
+# For privacy: mise's versions host counts users and installs from its request logs.
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
 
 jobs:
-  # semantic-release's dry run over the titles of merges into the app's folder since its last tag (#33).
   version:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -58,7 +53,6 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       sha: ${{ steps.version.outputs.sha }}
     steps:
-      # The newest main, not the commit that started this run, with its history and tags.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
@@ -67,10 +61,9 @@ jobs:
 
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
-      # semantic-release and its two plugins only, the root package's devDependencies.
       - run: pnpm install --frozen-lockfile --filter boppin
 
-      # The inputs reach the shell through env, never pasted into the script.
+      # The inputs go through env, never into the script, so none can run as code.
       - name: Ask semantic-release for the next version
         id: version
         env:
@@ -104,9 +97,8 @@ jobs:
             || fail "No $TAG_PREFIX tag on main: tag main's first commit ${TAG_PREFIX}0.0.0 and push the tag"
 
           for try in 1 2 3 4 5; do
-            # semantic-release checks that it may push to the repository it is given, in a dry run
-            # too, and this job's token may not. So it is given a copy of this checkout, and the
-            # comparison below stands in for its own check that main hasn't moved on.
+            # Even in a dry run, semantic-release checks that it may push, which this job's token may not, so it
+            # gets a local copy, and the comparison with origin below replaces its check that main hasn't moved on.
             rm -rf "$local_main"
             git clone --quiet --bare . "$local_main"
             if ! (cd "$FOLDER" && "$semantic_release" --dry-run --repository-url "file://$local_main") 2>&1 \
