@@ -34,7 +34,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 private const val LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
@@ -88,8 +87,7 @@ class TheRecordTest {
     private val held = HeldAnswers()
     private val box = held.box()
 
-    private fun show() =
-        compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
+    private fun show() = compose.showPasteScreen(box)
 
     private val records get() = compose.onAllNodesWithTag("record").fetchSemanticsNodes()
 
@@ -308,7 +306,7 @@ class TheFlyingRecordTest {
             )
         // The record turns for ever: the test's clock moves only when told.
         compose.mainClock.autoAdvance = false
-        compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
+        compose.showPasteScreen(box)
         compose.mainClock.advanceTimeBy(2_000)
         compose.runOnIdle { box.changed(LINK) }
         val frames = mutableListOf<Pair<DpRect, String?>>()

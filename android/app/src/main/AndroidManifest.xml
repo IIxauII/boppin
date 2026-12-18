@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Android's own backup may keep the Saved music app, the list it counts by and what the first open asked, and
-         carry them to a new phone. -->
+         carry them to a new phone. tools:targetApi tells lint that older Android may ignore what is newer. -->
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="boppin"
         android:localeConfig="@xml/locales_config"
-        android:theme="@style/Theme.Boppin">
+        android:theme="@style/Theme.Boppin"
+        tools:targetApi="33">
 
         <!-- adjustResize hands Compose the keyboard's height on every Android version, for the Suggestions to stop
              above it, and 0 once it goes: under adjustPan, Android 8 sends no new insets when the keyboard goes, and
@@ -39,7 +41,8 @@
             android:name=".ClaimedLinkLeavingAQueryOut"
             android:enabled="@bool/claimLeavesAQueryOut"
             android:exported="true"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".MainActivity"
+            tools:targetApi="35">
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

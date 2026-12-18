@@ -104,6 +104,16 @@ jobs:
       - name: Build the boppin app and its UI tests
         run: ./gradlew assembleDebug assembleDebugAndroidTest
 
+      # After the tests and the build, so a finding hides neither, and in their job, so the cache it saves on main
+      # holds lint's own libraries too. Gradle names only the first finding, so the whole report follows: each one's
+      # rule, file and line.
+      - name: Android's own lint finds nothing
+        run: |
+          ./gradlew lintDebug && exit 0
+          report=app/build/reports/lint-results-debug.txt
+          [ ! -f "$report" ] || cat "$report"
+          exit 1
+
   # A job of its own, so a file that isn't formatted hides no failing test. It needs no Android SDK and no Gradle.
   format:
     needs: affected

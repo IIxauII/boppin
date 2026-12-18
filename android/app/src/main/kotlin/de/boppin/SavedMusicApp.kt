@@ -2,6 +2,7 @@ package de.boppin
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,18 +24,25 @@ class SavedMusicApp(context: Context) {
     fun save(musicApp: MusicApp) {
         // A Bop page can offer a music app the Worker listed only after the list was last read.
         val list = list()?.plus(musicApp.id)
-        kept.edit().putString(ID, musicApp.id).putString(NAME, musicApp.name).putStringSet(LIST, list).apply()
+        kept.edit {
+            putString(ID, musicApp.id)
+            putString(NAME, musicApp.name)
+            putStringSet(LIST, list)
+        }
         current.value = counts()
     }
 
     fun clear() {
-        kept.edit().remove(ID).remove(NAME).apply()
+        kept.edit {
+            remove(ID)
+            remove(NAME)
+        }
         current.value = counts()
     }
 
     /** The Worker's list as read; a list that couldn't be read is never given, and changes nothing. */
     fun listed(musicApps: MusicApps) {
-        kept.edit().putStringSet(LIST, musicApps.musicApps.map { it.id }.toSet()).apply()
+        kept.edit { putStringSet(LIST, musicApps.musicApps.map { it.id }.toSet()) }
         current.value = counts()
     }
 

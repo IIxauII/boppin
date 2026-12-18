@@ -37,6 +37,10 @@ android {
         buildConfig = true
     }
 
+    lint {
+        warningsAsErrors = true
+    }
+
     testOptions {
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
         animationsDisabled = !providers.gradleProperty("boppin.recording").get().toBoolean()

@@ -1,15 +1,19 @@
 ## The Android boppin app
 
 - **Checked on GitHub's runners, on every PR.** The Android Build workflow
-  (`../.github/workflows/android-build.yml`) runs the unit tests and builds the debug app and its UI tests when
-  the PR affects the Android boppin app (`../.github/app-affected.sh`); its last job, "Android Build", is a
-  required check on `main`. It runs on `main` too, after a merge that affects the app, to save the Gradle cache
+  (`../.github/workflows/android-build.yml`) runs the unit tests, builds the debug app and its UI tests,
+  and checks its format and lint when the PR affects the Android boppin app (`../.github/app-affected.sh`); its last
+  job, "Android Build", is a required check on `main`. It runs on `main` too, after a merge that affects the app, to save the Gradle cache
   every PR's run reads. `mise run check` builds nothing here. Read a failure with
   `gh run view <id> --log-failed`.
 - **Formatted by ktlint.** Run `mise run //android:format` before a commit that touches a Kotlin or Gradle file, and
   break by hand the long lines it names. Android Build fails on a file that isn't formatted. ktlint passes a comment,
   or a string alone on its line, that is over 120 columns. A new Kotlin file a script writes goes in
   `.editorconfig`'s list of files left out.
+- **Linted by Android's own lint**, the Android Gradle plugin's. Android Build fails on a warning too, and its log
+  ends with each finding's rule, file and line; `./gradlew lintDebug` runs it where there is an Android SDK. Fix a
+  finding, or leave it out with its reason beside it: in `app/lint.xml` for a rule or a file, with `@SuppressLint` for
+  one place in the code. A resource the code finds by name alone goes in `app/src/main/res/raw/keep.xml`.
 - **Written by a script, changed at its source, never here.** A written source file says so at its head; these can't:
   - `fastlane/metadata/` (the texts files), and
     the launcher icon in `app/src/main/res/mipmap-*/` and Play's icon and feature graphic in
@@ -22,7 +26,8 @@
   checks (Google's Accessibility Test Framework) for the UI tests. No crash or analytics
   library, and no GPL or AGPL code.
 - **Usage reporting is off in every tool with a switch** (#53). Gradle publishes a Build Scan only
-  when asked: never pass `--scan`, and add no Develocity plugin.
+  when asked: never pass `--scan`, and add no Develocity plugin. The Android Gradle plugin and its lint report their
+  use only where a person opted in to it in Android Studio (`hasOptedIn` in `~/.android/analytics.settings`).
 - **UI tests** (`app/src/androidTest/`): a screen added to the boppin app gets a `capture` in
   `ScreensTest.kt`, whose head says what a test must do, or, for the Share card, in
   `ShareEntryScreensTest.kt`. The store listing's screens are `ListingScreensTest.kt`'s, in English and German. No test may count on what another left on the emulator: the orchestrator

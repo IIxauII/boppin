@@ -43,7 +43,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -79,7 +78,7 @@ class PasteScreenTest {
                 liveBop = { _, _ -> emptyFlow() },
                 suggest = { Answers.suggestions("words.json") }
             )
-        compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
+        compose.showPasteScreen(box)
     }
 
     private fun typeWords() {
@@ -196,7 +195,7 @@ class PasteScreenTest {
     private fun showAWaitThatNeverEnds(): Pair<PasteBox, TestScope> {
         val clock = TestScope()
         val box = PasteBox(clock, makeBop = { awaitCancellation() }, liveBop = { _, _ -> emptyFlow() })
-        compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
+        compose.showPasteScreen(box)
         return box to clock
     }
 
@@ -321,7 +320,7 @@ class PasteScreenTest {
                 makeBop = { PasteOutcome.Refused(Refusal.noConnection) },
                 liveBop = { _, _ -> emptyFlow() }
             )
-        compose.setContent { BoppinTheme { PasteScreen(noAnswer, SettingsModel(RuntimeEnvironment.getApplication())) } }
+        compose.showPasteScreen(noAnswer)
         compose.onNodeWithTag("paste-box").performTextInput(LINK)
         compose.waitUntilAtLeastOneExists(hasTestTag("try-again"), 5_000)
         compose.onNodeWithTag("refusal").assertDoesNotExist()

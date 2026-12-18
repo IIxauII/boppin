@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Android's own lint leaves out, each with its reason. Every other rule it has on by default fails Android Build. -->
+<lint>
+    <!-- These four fail on what was released since, not on what a change did: a newer library, Gradle or Android
+         plugin, or a newer Android SDK on GitHub's runner. -->
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <issue id="OldTargetApi" severity="ignore" />
+
+    <!-- A bitmap in drawable/ is read as 160 dpi, which the grain's tile is drawn for: one pixel is one dp
+         (../libs/look/scripts/files.ts). In drawable-mdpi/ lint would ask for denser copies. -->
+    <issue id="IconLocation">
+        <ignore path="**/paper_grain.png" />
+    </issue>
+
+    <!-- Lint wants no vector over 200 dp, so it draws fast. The wordmark is up to 220 dp wide on screen, and Compose
+         would draw a smaller file smaller than that. -->
+    <issue id="VectorRaster">
+        <ignore path="**/wordmark.xml" />
+    </issue>
+</lint>

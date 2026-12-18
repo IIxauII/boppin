@@ -6,3 +6,6 @@
 
 # swift-format formats the iOS boppin app (#451)
 5a9ec9d5cf9fa5096b7cd9c4e90d1d6b22cbc929
+
+# ktlint formats the Android boppin app (#454)
+ea5cd551df9bdd8597e9b4ba109815e83af40d65

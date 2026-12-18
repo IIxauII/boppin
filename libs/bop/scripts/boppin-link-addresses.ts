@@ -57,12 +57,14 @@ ${components.map((component) => `          ${inline(component)}`).join(",\n")}
 `;
 }
 
-function claimAlias(name: string, enabled: string, data: string[]): string {
+function claimAlias(name: string, enabled: string, data: string[], targetApi?: number): string {
+  // Tells Android's lint which Android the alias is on from, so it takes attributes as new as that.
+  const target = targetApi === undefined ? "" : `\n            tools:targetApi="${targetApi}"`;
   return `        <activity-alias
             android:name=".${name}"
             android:enabled="@bool/${enabled}"
             android:exported="true"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".MainActivity"${target}>
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -89,7 +91,7 @@ function androidClaim(): string {
   ];
   return [
     `        ${MANIFEST_START}`,
-    claimAlias("ClaimedLinkLeavingAQueryOut", "claimLeavesAQueryOut", leavingAQueryOut),
+    claimAlias("ClaimedLinkLeavingAQueryOut", "claimLeavesAQueryOut", leavingAQueryOut, 35),
     "",
     claimAlias("ClaimedLinkTakingEveryQuery", "claimTakesEveryQuery", [path]),
     `        ${MANIFEST_END}`,

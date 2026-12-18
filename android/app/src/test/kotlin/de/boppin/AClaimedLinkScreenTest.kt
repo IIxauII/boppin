@@ -23,7 +23,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 private val LINK = ClaimedLink("Ab3dE9xZ", browserOnly = false)
@@ -51,8 +50,7 @@ class AClaimedLinkScreenTest {
             readBop = { CompletableDeferred<PasteOutcome>().also { reads += it }.await() }
         )
 
-    private fun showPasteScreen() =
-        compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
+    private fun showPasteScreen() = compose.showPasteScreen(box)
 
     private fun open(savedMusicApp: MusicApp?) {
         showPasteScreen()
