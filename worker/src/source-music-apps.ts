@@ -20,12 +20,8 @@ import type { Fetcher, TrackMeta } from "./types";
 
 interface SourceReader<P extends string> {
   /**
-   * Throws a `Refusal` with the message for the person who pasted when the music app has no song at the link or isn't
-   * answering; any other throw is the music app failing.
-   *
-   * A method, not a function-typed property: only a method's parameters are compared both ways, which
-   * lets one music app's entry sit in a list of all. The `source` step's find by `id` keeps another music app's
-   * track away from it. `Readonly`, below, makes it readonly and leaves it a method.
+   * A method, not a function-typed property: TypeScript compares only a method's parameters both ways, which lets one
+   * music app's entry sit in a list of all.
    */
   source(
     track: TrackOf<P>,
@@ -38,23 +34,16 @@ export interface SourceMusicApp<P extends string = SourceMusicAppId> extends Nee
   readonly links: SourceMusicAppLinks;
 }
 
-/** Requests through `fetcher`, `apple` and `tidal` are counted. */
 export interface SourceMusicAppTools {
   readonly fetcher: Fetcher;
   readonly apple: AppleLook;
-  /** Holds the Tidal finder's token. */
   readonly tidal: TidalLook;
-  /** The source music app's own, by the names it gave. */
   readonly secrets: SecretValues;
   readonly log: Log;
 }
 
 type Entries = { [P in SourceMusicAppId]: Omit<SourceMusicApp<P>, "links"> };
 
-/**
- * Keyed by source music app, so a row's `id` is its key and every source music app the link reader knows has
- * one. A row's links are the library's for its key, never picked by hand.
- */
 function table(entries: Entries): Entries {
   return entries;
 }
@@ -74,12 +63,6 @@ const ENTRIES = table({
   },
 });
 
-/**
- * Every source music app boppin has. Each `env` gives its own through `switchedOn` (`src/secrets.ts`): a
- * paste from one left out is refused like a paste from a music app boppin can't read from. Its link is
- * still recognised: the link reader goes by `@boppin/paste`'s table, not by an `env`'s. In that
- * table's order, which what to paste instead after a refusal names them in (`src/refusal-text.ts`).
- */
 export const SOURCE_MUSIC_APPS: readonly SourceMusicApp[] = SOURCE_MUSIC_APP_IDS.map((id): SourceMusicApp => ({
   ...ENTRIES[id],
   links: SOURCE_MUSIC_APP_LINKS[id],

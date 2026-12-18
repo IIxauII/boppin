@@ -130,7 +130,6 @@ describe("a refusal from an app endpoint", () => {
 });
 
 describe("an ended version", () => {
-  // No version is ended in the deployed Worker: this test ends one for itself.
   const ended = { endedVersions: new Set(["/api/v1/music-apps"]) };
 
   it("answers 410 appTooOld, so the boppin app says to update boppin", async () => {

@@ -144,7 +144,6 @@ describe("the ISRC a re-check finds", () => {
     const { bop: free } = await store.recordPaste(noIsrc("b"));
     clock = testStart() + DAY;
 
-    // Another bop holds GBARL0600786: the ISRC stays empty, but the rest of the re-check is written.
     const afterTaken = await store.recordLook({ bop: taken, source: null, ...onDeezer("GBARL0600786"), failed: false });
     expect(afterTaken?.recording).toMatchObject({ isrc: null, checkedAt: testStart() + DAY });
     expect(afterTaken?.links.find((link) => link.musicApp === "deezer")).toEqual(DEEZER);
@@ -190,7 +189,6 @@ describe("re-check timing", () => {
 
 describe("a bop due for a music app a finder covers", () => {
   it("is due for a Catalog music app some finder covers that the bop's rows lack, and asks about it", async () => {
-    // A bop stored before Deezer was in the Catalog.
     await storeRows(stored(), [SPOTIFY, APPLE]);
     let clock = testStart();
     const store = testBopStore(() => clock);

@@ -35,7 +35,6 @@ const APPLE: MusicAppLink = {
 
 const object = () => env.BOPS.getByName(RECORDING.id);
 
-/** A paste's look, wanted while Apple has no real link. A bop it joins is due unless `dueIfCheckedBy` says otherwise. */
 const lock = (now: number, dueIfCheckedBy = now) => ({
   now,
   until: now + LOOK,
@@ -123,7 +122,6 @@ describe("a look's lock and when the bop was last checked", () => {
   });
 });
 
-/** A bop page's socket: every message it got, and whether the object closed it. */
 async function connect(): Promise<{ readonly messages: readonly unknown[]; readonly closed: Promise<void> }> {
   const response = await object().fetch(
     new Request(`https://boppin.test/s/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }),
@@ -132,7 +130,6 @@ async function connect(): Promise<{ readonly messages: readonly unknown[]; reado
   return listenTo(response.webSocket!);
 }
 
-/** Lets the object's sends reach the socket. */
 const settle = () => scheduler.wait(20);
 
 describe("an open bop page's socket", () => {

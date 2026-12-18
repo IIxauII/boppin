@@ -12,12 +12,8 @@ import { linesBase, linesWaiting, resetLines } from "./lines";
 let began = Date.now();
 
 /**
- * The runtime's time when the test began (`resetBops`): where a test's clock starts, to be stepped
- * forward from there. A bop and a line go by the runtime's time in ways no clock handed to a store
- * changes: the look lock is the alarm of the bop's object, the object answers a bop page's
- * socket by `Date.now`, and a line stamps a failed answer by `Date.now`. So a lock taken on a
- * clock more than its 35 s behind has run out as it is taken, and on one a day behind a line's
- * failure no longer moves the bop's check back. The seconds a test itself takes are inside both.
+ * A test's clock starts here, not at a fixed time: alarms and lines go by the runtime's time, so a look lock taken on a
+ * clock more than 35 s behind has run out already, and a day behind, a line's failure no longer moves the check back.
  */
 export function testStart(): number {
   return began;
@@ -26,7 +22,6 @@ export function testStart(): number {
 export function testBopStore(
   now: () => number = testStart,
   log: Log = () => {},
-  /** Already switched on. Without them, the ones the tests' lines go by. */
   finders?: readonly AnyFinder[],
 ): BopStore {
   if (finders !== undefined) return bopStore({ db: env.DB, bops: env.BOPS, lines: env.LINES, finders, now, log });
@@ -34,7 +29,6 @@ export function testBopStore(
   return lookParts(env, { allFinders, secrets, now, log }).store();
 }
 
-/** A link found for a song, for a test that only asks whether the music app has one. */
 export function foundLink(musicApp: MusicAppId): MusicAppLink {
   return { musicApp, trackId: "1", url: `https://example.test/${musicApp}`, match: "fuzzy" };
 }
@@ -50,15 +44,11 @@ export async function seedBop(meta: TrackMeta, link: MusicAppLink): Promise<Bop>
   return bop;
 }
 
-/**
- * Past the store's rules, as an older boppin stored them: any links, search rows included. Nothing
- * goes into the index, so it is found by ID only.
- */
+/** Writes past the store's rules, as an older boppin did, and not into the index, so the bop is found by ID only. */
 export async function storeRows(recording: Recording, links: readonly MusicAppLink[]): Promise<void> {
   await env.BOPS.getByName(recording.id).record(recording, links, null);
 }
 
-/** Each link's match, by its music app. */
 export function matches(bop: { readonly links: readonly MusicAppLink[] }): Record<string, string> {
   return Object.fromEntries(bop.links.map((link) => [link.musicApp, link.match]));
 }
@@ -81,12 +71,7 @@ export function storedTables(id: string): Promise<string[]> {
   );
 }
 
-/**
- * Until every bop's look has ended, its queued finders' answers included, and the lines have
- * drained. A bop holds its alarm from the look's start to its end. This is for a look a test
- * can't await, such as one after the Worker's answer: a look still running when its file ends
- * fails the run in vitest's teardown, so each module the paste tests share waits here after a file's last test. Under vitest's 10 s hook timeout, so this error shows.
- */
+/** A look still running when its test file ends fails the run in vitest's teardown. */
 export async function looksEnded(timeoutMs = 5_000): Promise<void> {
   const until = Date.now() + timeoutMs;
   while (Date.now() < until) {
@@ -99,10 +84,10 @@ export async function looksEnded(timeoutMs = 5_000): Promise<void> {
     if (!running.includes(true) && !(await linesWaiting())) return;
     await scheduler.wait(25);
   }
+  // Shows only while `timeoutMs` is under vitest's 10 s hook timeout.
   throw new Error("a look never ended");
 }
 
-/** Accepts a socket the bop's object answered with, keeping each message it sends. */
 export function listenTo(socket: WebSocket): { messages: unknown[]; closed: Promise<void> } {
   const messages: unknown[] = [];
   const closed = new Promise<void>((resolve) => {
@@ -117,7 +102,6 @@ export function listenTo(socket: WebSocket): { messages: unknown[]; closed: Prom
   return { messages, closed };
 }
 
-/** Also empties the lines, which answer into the bops, and starts the test's time (`testStart`). */
 export async function resetBops(): Promise<void> {
   await resetLines();
   await env.DB.batch(
@@ -139,7 +123,6 @@ export type FailingTable =
   | { readonly index: "bop_by_isrc" | "bop_by_track" | "bop_by_pasted_link" }
   | { readonly bop: string; readonly table: "bop" | "link" };
 
-/** `when` is a trigger's WHEN clause over NEW. */
 export async function failWrites(
   where: FailingTable,
   event: "INSERT" | "UPDATE",

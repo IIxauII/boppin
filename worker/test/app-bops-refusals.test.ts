@@ -27,8 +27,6 @@ const PASTE_SONG_LINK = {
 };
 const PASTE_SONG_LINK_OR_SONG = { ...PASTE_SONG_LINK, kind: "songLinkOrSong" };
 
-// Every code a paste ends in. The others are no paste's: songSearchNeedsScript is the browser's
-// without a script, noSuchEndpoint and appTooOld any app endpoint's (app-endpoints.test.ts).
 const REFUSED: Array<
   [code: string, pasted: string, routes: Record<string, Recorded>, status: number, refusal: Record<string, unknown>]
 > = [
@@ -106,7 +104,6 @@ const REFUSED: Array<
     502,
     { values: {}, canRetry: true, pasteInstead: null },
   ],
-  // A step that fails without a Refusal: here Deezer's answer for an ISRC is malformed.
   [
     "lookFailed",
     "GBARL0600786",

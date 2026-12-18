@@ -8,7 +8,6 @@ beforeEach(resetBops);
 
 describe("reading a bop", () => {
   it("shows a search link, built from the bop's details, for every Catalog music app its rows lack, in Catalog order", async () => {
-    // A bop stored before Deezer and YouTube Music and the rest were in the Catalog.
     await storeRows(stored(), [APPLE, SPOTIFY]);
     const bop = await testBopStore().find({ id: stored().id });
     expect(bop?.links.map((link) => link.musicApp)).toEqual(CATALOG.map((musicApp) => musicApp.id));
@@ -34,7 +33,6 @@ describe("reading a bop", () => {
   });
 
   it("shows a bop whose rows cover the whole Catalog just as its rows hold it, when the search rows match its details", async () => {
-    // The rows an older boppin wrote for a paste that found Deezer and Apple: a search row for every other music app.
     const rows = CATALOG.map((musicApp) => olderRow(musicApp.id));
     const backwards = [...rows];
     backwards.reverse();
@@ -45,7 +43,6 @@ describe("reading a bop", () => {
 
 describe("a search row an older boppin stored", () => {
   it("ignores a search row an older boppin stored, showing a search link built from the bop's details now", async () => {
-    // Stored when only the title was known.
     const legacy: MusicAppLink = {
       musicApp: "tidal",
       trackId: null,

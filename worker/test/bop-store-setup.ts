@@ -10,7 +10,6 @@ import { linesDrained } from "./lines";
 
 afterAll(() => linesDrained());
 
-/** What today's finders cover: none of them names a secret. */
 export const COVERED_MUSIC_APPS = coveredMusicApps(FINDERS);
 
 export const MINUTE = 60 * 1000;
@@ -72,7 +71,6 @@ export function look(overrides: Partial<PasteLook> = {}): PasteLook {
 
 export const NOTHING = { links: [], details: {} };
 
-/** A real link for every music app but Spotify, the pasted one: nothing left for any look to find. */
 export const EVERY_OTHER_MUSIC_APP: MusicAppLink[] = [
   DEEZER,
   APPLE,
@@ -91,15 +89,12 @@ export const EVERY_OTHER_MUSIC_APP: MusicAppLink[] = [
   },
 ];
 
-/** The row an older boppin stored: a search row for a music app its paste found no link for. */
 export const olderRow = (musicApp: MusicAppId) =>
   [SPOTIFY, DEEZER, APPLE].find((link) => link.musicApp === musicApp) ?? searchLink(musicApp, RICK);
 
-/** The bop, but with a search link for each of `musicApps` and a real one for every other. */
 export const searchingOn = (bop: Bop, musicApps: readonly MusicAppId[]): Bop => ({
   ...bop,
   links: bop.links.map((link) => ({ ...link, match: musicApps.includes(link.musicApp) ? "search" : "fuzzy" })),
 });
 
-/** A bop's recording as an older boppin stored it when the test began. */
 export const stored = () => ({ id: "Ab3dE9xZ", ...RICK, createdAt: testStart(), checkedAt: testStart() });

@@ -18,7 +18,6 @@ const EVERY_MUSIC_APP: readonly MusicAppId[] = [
   "bandcamp",
   "qqmusic",
 ];
-/** A link for every music app, stored in the Catalog's own order. */
 const FULL_BOP: Bop = {
   ...BOP,
   links: EVERY_MUSIC_APP.map(
@@ -29,7 +28,6 @@ const FULL_BOP: Bop = {
 const musicAppIds = (part: string) =>
   [...part.matchAll(/<a class="music-app [^>]*data-music-app="(\w+)"/gu)].map((match) => match[1] ?? "");
 
-/** A bop page's music apps top to bottom: the buttons that show, and the ones behind "More apps". */
 function musicApps(page: string): { shown: string[]; more: string[] } {
   const [shown = "", more = ""] = page.split("<details");
   return { shown: musicAppIds(shown), more: musicAppIds(more) };
@@ -108,14 +106,12 @@ describe('bopPageRoute: the music apps behind "More apps"', () => {
   });
 });
 
-/** One music app's button on a bop page, from its opening tag to its closing one. */
 function musicAppRow(page: string, musicApp: MusicAppId): string {
   return new RegExp(`<a class="music-app [^>]*data-music-app="${musicApp}".*?</a>`, "su").exec(page)?.[0] ?? "";
 }
 
 describe("bopPageRoute: a music app's row, whether it plays in the country or not", () => {
   it("puts the music apps that don't play in the reader's country after the ones that do, looking the same", async () => {
-    // South Korea: no Amazon Music, Deezer, Tidal or Qobuz.
     const response = await visit(ID, store(false, FULL_BOP).open, { country: "KR" });
     const page = await response.text();
     expect(musicApps(page)).toEqual({

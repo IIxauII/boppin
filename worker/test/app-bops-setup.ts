@@ -11,13 +11,11 @@ afterAll(() => looksEnded());
 
 export const ORIGIN = "https://boppin.de";
 
-/** "Blade Runner Blues" by Vangelis on Deezer, the song the store listing's images show. */
 export const BLADE_RUNNER_BLUES = "691099";
 
-/** A share ID is random: a saved answer holds this one in its place, so it changes only when the answer does. */
+/** A share ID is random, so a saved answer holds this one in its place and changes only when the answer does. */
 export const SAVED_ID = "Ab3dE9xZ";
 
-/** As a boppin app posts: `{text}` as JSON, from Germany. */
 export function bopsRequest(body: string, headers: Readonly<Record<string, string>> = {}): Request {
   return new Request(`${ORIGIN}/api/v1/bops`, {
     method: "POST",
@@ -33,7 +31,6 @@ export function readRequest(id: string, headers: Readonly<Record<string, string>
   return new Request(`${ORIGIN}/api/v1/bops/${id}`, { headers, cf: { country: "DE" } });
 }
 
-/** `settled` waits for the work each request left running after its answer (`ctx.waitUntil`). */
 export function setup(
   fetcher: Fetcher = recordedFetcher(HEALTHY).fetch,
   options: Parameters<typeof testRouter>[1] = {},

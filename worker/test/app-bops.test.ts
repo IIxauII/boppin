@@ -145,7 +145,6 @@ describe("a post whose caller hangs up", () => {
     const { ctx, kept } = keptContext();
     const post = (context: ExecutionContext) => router.fetch(bopsRequest(textBody(SPOTIFY_LINK)), env, context);
 
-    // Never awaited, as a share entry that gave up never reads it.
     void post(ctx);
     await vi.waitUntil(() => kept.length > 0);
     spotify.release();

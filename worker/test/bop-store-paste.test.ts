@@ -69,7 +69,6 @@ describe("a bop's details from a look", () => {
       isrc: "GBARL0600786",
     });
 
-    // Details the source has win over the ones found.
     const other: MusicAppLink = { ...SPOTIFY, trackId: "x", url: "https://open.spotify.com/track/x" };
     const { bop: full } = await store.recordPaste(
       look({ source: { meta: { ...RICK, isrc: "GBARL0600787" }, link: other }, details: found, pastedLinks: [] }),
