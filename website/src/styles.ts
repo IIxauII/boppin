@@ -7,7 +7,7 @@ import { PASTE_BOX_STYLES } from "./styles/paste-box";
 import { RECORD_STYLES } from "./styles/record";
 import { SETTINGS_STYLES } from "./styles/settings";
 
-// The look has no shadows, no web font and no colour but the album covers' and the music apps' marks'.
+// The look has no shadows and no web font, and its only colour is the album covers and the music apps' marks.
 // The parts' order matters: where two rules weigh the same, the later one wins.
 export const STYLES = `
 ${BASE_STYLES}

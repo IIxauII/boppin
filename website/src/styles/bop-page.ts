@@ -58,7 +58,7 @@ export const BOP_PAGE_STYLES = `.bop-page-wrap{flex:1;width:100%;max-width:${px(
 .pass-on .copy{position:relative;display:flex}
 .pass-on .said{position:absolute;right:0;bottom:calc(100% + ${px(M.copiedAboveCopy)});padding:${px(M.copiedPaddingVertical)} ${px(M.copiedPaddingHorizontal)};border-radius:999px;background:var(--fg);color:var(--bg);
   font-size:${px(M.copiedText)};font-weight:600;line-height:1.2;white-space:nowrap;pointer-events:none;animation:pop ${s(T.copiedIn)} ease-out}
-/* Hidden by opacity, not display, so screen readers keep the status region and read what lands in it. */
+/* By opacity for the same reason as .cover .copied. */
 .pass-on .said:empty{opacity:0}
 @keyframes pop{from{opacity:0;transform:translateY(${px(M.copiedRise)})}}
 .notice{margin-top:16px;padding:10px 14px;border-radius:12px;background:var(--fill);font-size:14px;line-height:1.5;color:var(--muted)}

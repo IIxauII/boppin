@@ -15,7 +15,7 @@ export interface Turntable {
   }) => number;
 }
 
-/** The record script inlines this function's source, so it holds no named function: inlined-rules.ts says why. */
+/** Inlined into a page script: it holds no named function and reads only its arguments (src/inlined-rules.ts). */
 export function turntable(turns: Turns): Turntable {
   return {
     turnsPerMinute(record) {

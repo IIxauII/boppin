@@ -48,7 +48,8 @@ export interface WaitRules {
   readonly shows: (wait: Wait) => Shows;
 }
 
-// The landing script inlines each function below: what that asks of them is in inlined-rules.ts.
+// Inlined into a page script: each function below holds no named function and reads only its arguments
+// (src/inlined-rules.ts).
 
 type ClockRules = Pick<WaitRules, "due" | "clock">;
 

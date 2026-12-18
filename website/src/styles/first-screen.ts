@@ -8,7 +8,7 @@ export const FIRST_SCREEN_STYLES = `@media ${WIDE_PAGE}{
   .landing .wrap{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 }
 /* --rest-height and --rest-inset are the window's height and bottom safe area that the keyboard's script
-   (first-screen.ts) read at rest, as a keyboard changes both. */
+   (src/first-screen.ts) read at rest, as a keyboard changes both. */
 @media ${PHONES_PICK}{
   .landing{--h:var(--rest-height,100dvh);--rest:calc(${px(M.restGap)} + var(--rest-inset,env(safe-area-inset-bottom,0px)));--box-top:calc(var(--h) - var(--rest) - ${px(M.pasteBoxHeight)});
     --top-row:calc(max(16px,env(safe-area-inset-top)) + ${px(M.topRow)});--ride:.28s ${CURVES.move};--wordmark-move:${s(T.wordmarkMove)} ${CURVES.move};
@@ -29,7 +29,7 @@ export const FIRST_SCREEN_STYLES = `@media ${WIDE_PAGE}{
   .keyboard-up .convert{transform:translateY(calc(var(--rest) - var(--keyboard) - ${px(M.keyboardGap)}))}
   .keyboard-up .wrap,.keyboard-up .settings-button,.keyboard-up .deck{translate:0 var(--pan,0px)}
   /* The record waits as big and as high as it lies in the Bop page's sleeve, so this repeats the geometry of
-     .bop-page-wrap, .cover and .cover .disc in styles/bop-page.ts. */
+     .bop-page-wrap, .cover and .cover .disc in src/styles/bop-page.ts. */
   .landing{--cover:min((min(100vw,${px(M.bopPage)}) - ${px(2 * M.bopPagePaddingHorizontal)})*${M.sleeveShare},${px(M.sleeveMost)});--wait-d:calc(var(--cover)*${M.recordInSleeve});
     --wait-y:max(${px(M.bopPagePaddingTop)} + var(--cover)*${M.recordInSleeveInset},var(--top-row) + 8px)}
   /* 134 px is the Bop page's vertical padding and footer, and 694 px its least height. */

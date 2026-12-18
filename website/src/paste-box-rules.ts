@@ -18,10 +18,7 @@ export interface PasteBoxRules {
   readonly onArrival: (text: string, arrived: Arrived) => OnArrival;
 }
 
-/**
- * The page inlines this function's source, so it reads nothing outside its arguments and holds no named function: the
- * Worker's bundler (keepNames) puts a call to its own helper after each one, which the page doesn't have.
- */
+/** Inlined into a page script: it holds no named function and reads only its arguments (src/inlined-rules.ts). */
 export function pasteBoxRules(inputs: RuleInputs): PasteBoxRules {
   const rules: PasteBoxRules = {
     takes(text) {
