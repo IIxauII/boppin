@@ -5,7 +5,7 @@
       "builds": ["website", "ios", "android"],
       "cases": ["saved-music-app-first.json"],
       "tests": {
-        "website": "website/test/rule-cases.test.ts#the Saved music app first (saved-music-app-first.json)",
+        "website": "website/test/rule-cases/catalog.test.ts#the Saved music app first (saved-music-app-first.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/MusicAppOrderTests.swift#theSavedMusicAppGoesFirstThenTheMusicAppsAreCutAtShownAsTheOrderRuleCasesSay",
         "android": "android/app/src/test/kotlin/de/boppin/MusicAppOrderTest.kt#theSavedMusicAppGoesFirstThenTheMusicAppsAreCutAtShownAsTheOrderRuleCasesSay"
       }
@@ -15,7 +15,7 @@
       "builds": ["website", "ios", "android"],
       "cases": ["next-time.json"],
       "tests": {
-        "website": "website/test/rule-cases.test.ts#the save offer (next-time.json)",
+        "website": "website/test/rule-cases/catalog.test.ts#the save offer (next-time.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/FirstOpenTests.swift#nextTimeIsAskedAsTheRuleCasesSay",
         "android": "android/app/src/test/kotlin/de/boppin/FirstOpenTest.kt#nextTimeIsAskedAsTheRuleCasesSay"
       }
@@ -25,7 +25,7 @@
       "builds": ["website", "ios", "android"],
       "cases": ["saved-music-app-listed.json"],
       "tests": {
-        "website": "website/test/rule-cases.test.ts#a Saved music app on the list (saved-music-app-listed.json)",
+        "website": "website/test/rule-cases/catalog.test.ts#a Saved music app on the list (saved-music-app-listed.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/SavedMusicAppTests.swift#aSavedMusicAppCountsWhileTheWorkersListHoldsItAsTheRuleCasesSay",
         "android": "android/app/src/test/kotlin/de/boppin/SavedMusicAppTest.kt#theSavedMusicAppCountsOnlyWhileTheWorkersListHoldsItAsTheRuleCasesSay"
       }

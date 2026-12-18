@@ -20,3 +20,5 @@ export const DEEZERS_REAL_LINK: MusicAppLink = {
   url: DEEZER_TRACK,
   match: "isrc",
 };
+
+export const BOP_WITH_DEEZERS_REAL_LINK: Bop = { recording: RECORDING, links: [DEEZERS_REAL_LINK] };

@@ -48,8 +48,8 @@
   "overrides": [
     {
       // Still to do, like the list above: the folders whose long functions and files are still to be split.
-      // website/ is #463's, worker/src/ and worker/test/music-apps/ #464's, the rest of worker/test/ #465's.
-      "files": ["website/**", "worker/src/**", "worker/test/music-apps/**", "worker/test/*.ts"],
+      // worker/src/ and worker/test/music-apps/ #464's, the rest of worker/test/ #465's.
+      "files": ["worker/src/**", "worker/test/music-apps/**", "worker/test/*.ts"],
       "rules": { "eslint/max-lines": "off", "eslint/max-lines-per-function": "off" }
     },
     {
@@ -62,6 +62,7 @@
     "ios/",
     "libs/texts/generated/",
     "libs/texts/test/fixtures/expected/",
+    "website/src/look.ts",
     "worker/worker-configuration.d.ts"
   ]
 }
