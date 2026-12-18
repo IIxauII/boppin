@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the code finds by name alone, which lint would call unused: the music apps' marks (MusicAppMarks.kt). -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/music_app_*" />

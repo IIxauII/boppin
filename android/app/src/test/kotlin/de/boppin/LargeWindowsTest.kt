@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -64,6 +65,12 @@ class PastTheSlides : ExternalResource() {
         val app = RuntimeEnvironment.getApplication()
         FirstOpen(app, SavedMusicApp(app)).slidesOpened()
     }
+}
+
+/** Shows the first screen with its settings made once, as MainActivity makes them, not again each time it is drawn. */
+internal fun ComposeContentTestRule.showPasteScreen(box: PasteBox) {
+    val settings = SettingsModel(RuntimeEnvironment.getApplication())
+    setContent { BoppinTheme { PasteScreen(box, settings) } }
 }
 
 /** The boppin app's screens in a window of any size, as on a tablet, a foldable or a desktop window (#210). */
@@ -155,7 +162,8 @@ class LargeWindowsTest {
                 makeBop = { PasteOutcome.Made(bop, looking = false) },
                 liveBop = { _, _ -> emptyFlow() }
             )
-        restoration.setContent(inWindow { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) })
+        val settings = SettingsModel(RuntimeEnvironment.getApplication())
+        restoration.setContent(inWindow { PasteScreen(box, settings) })
         compose.onNodeWithTag("paste-box").performTextInput(LINK)
         compose.onNodeWithText("Never Gonna Give You Up").assertIsDisplayed()
 
@@ -169,7 +177,8 @@ class LargeWindowsTest {
         width = 1280.dp
         val held = HeldAnswers()
         val box = held.box()
-        compose.setContent(inWindow { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) })
+        val settings = SettingsModel(RuntimeEnvironment.getApplication())
+        compose.setContent(inWindow { PasteScreen(box, settings) })
         compose.onNodeWithTag("paste-box").performTextInput(LINK)
         compose.waitForIdle()
         return held

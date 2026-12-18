@@ -56,7 +56,7 @@ class MotionTest {
 
     private fun showPasteScreen() {
         compose.mainClock.autoAdvance = false
-        compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
+        compose.showPasteScreen(box)
         compose.mainClock.advanceTimeBy(1_000)
     }
 

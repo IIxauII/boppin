@@ -1,6 +1,7 @@
 package de.boppin
 
 import android.net.Uri
+import androidx.core.net.toUri
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -15,7 +16,7 @@ data class ClaimedLink(val id: String, val browserOnly: Boolean) {
     companion object {
         /** Read as Android reads the address it hands over, which takes an escape no browser would decode as it came. */
         fun of(address: String): ClaimedLink? {
-            val uri = Uri.parse(address)
+            val uri = address.toUri()
             if (uri.scheme != "https" || uri.host?.lowercase() != BoppinLinkAddresses.HOST) return null
             val path = uri.path?.split("/") ?: return null
             val bopPage = path.size == 3 && path[0].isEmpty() && path[1] == BoppinLinkAddresses.BOP_PAGE_FOLDER

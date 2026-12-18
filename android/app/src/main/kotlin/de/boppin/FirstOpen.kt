@@ -2,6 +2,7 @@ package de.boppin
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,7 +34,7 @@ class FirstOpen(context: Context, private val saved: SavedMusicApp) {
 
     fun slidesOpened() {
         slidesShown = true
-        kept.edit().putBoolean(SLIDES_SHOWN, true).apply()
+        kept.edit { putBoolean(SLIDES_SHOWN, true) }
     }
 
     fun chose(musicApp: MusicApp) {
@@ -84,7 +85,7 @@ class FirstOpen(context: Context, private val saved: SavedMusicApp) {
 
     private fun settleNextTime() {
         nextTimeAsked = true
-        kept.edit().putBoolean(NEXT_TIME_ASKED, true).apply()
+        kept.edit { putBoolean(NEXT_TIME_ASKED, true) }
     }
 
     companion object {

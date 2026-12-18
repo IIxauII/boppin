@@ -10,6 +10,10 @@
   break by hand the long lines it names. Android Build fails on a file that isn't formatted. ktlint passes a comment,
   or a string alone on its line, that is over 120 columns. A new Kotlin file a script writes goes in
   `.editorconfig`'s list of files left out.
+- **Linted by Android's own lint**, the Android Gradle plugin's. Android Build fails on a warning too, and its log ends with
+  each finding's rule, file and line; `./gradlew lintDebug` runs it where there is an Android SDK. Fix a finding; a rule
+  is switched off only in `app/lint.xml`, with its reason beside it. A resource the code finds by name alone goes
+  in `app/src/main/res/raw/keep.xml`.
 - **Written by a script, changed at its source, never here.** A written source file says so at its head; these can't:
   - `fastlane/metadata/` (the texts files), and
     the launcher icon in `app/src/main/res/mipmap-*/` and Play's icon and feature graphic in
@@ -22,7 +26,8 @@
   checks (Google's Accessibility Test Framework) for the UI tests. No crash or analytics
   library, and no GPL or AGPL code.
 - **Usage reporting is off in every tool with a switch** (#53). Gradle publishes a Build Scan only
-  when asked: never pass `--scan`, and add no Develocity plugin.
+  when asked: never pass `--scan`, and add no Develocity plugin. The Android Gradle plugin and its lint report their
+  use only where a person opted in to it in Android Studio (`hasOptedIn` in `~/.android/analytics.settings`).
 - **UI tests** (`app/src/androidTest/`): a screen added to the boppin app gets a `capture` in
   `ScreensTest.kt`, whose head says what a test must do, or, for the Share card, in
   `ShareEntryScreensTest.kt`. The store listing's screens are `ListingScreensTest.kt`'s, in English and German. No test may count on what another left on the emulator: the orchestrator
