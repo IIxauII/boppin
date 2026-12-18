@@ -1,6 +1,6 @@
 import Foundation
 
-/// The texts a person reads, from `Localizable.xcstrings`, which `../libs/texts/generate.mjs` writes.
+/// The texts a person reads, from `Localizable.xcstrings`, which `../libs/texts/generate.ts` writes.
 /// The system picks the language: German when the device's order or the boppin app's own language
 /// setting puts it before English, English otherwise.
 public enum Texts {

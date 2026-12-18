@@ -2,7 +2,7 @@ package de.boppin
 
 import android.content.res.Resources
 
-/** What a refusal says, from the string resources `../libs/texts/generate.mjs` writes, in the language `resources` are in. */
+/** What a refusal says, from the string resources `../libs/texts/generate.ts` writes, in the language `resources` are in. */
 object Texts {
     /**
      * What a refusal says under the Paste box: its own text, then what to paste instead. A code this boppin app has no

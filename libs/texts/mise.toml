@@ -2,10 +2,10 @@
 
 [tasks.generate]
 description = "Write each build's texts from en.json and de.json"
-run = "node generate.mjs"
+run = "node generate.ts"
 
 [tasks.typecheck]
-description = "Run tsc over the written texts"
+description = "Run tsc"
 run = "pnpm run typecheck"
 
 [tasks.lint]
@@ -19,7 +19,7 @@ run = "pnpm test"
 # Writes the texts too, so a failed check leaves them current: commit what it changed.
 [tasks.check]
 description = "Write the texts and fail if that changed any, then typecheck, lint and test"
-run = ["node generate.mjs --check", "pnpm run typecheck", "pnpm run lint", "pnpm test"]
+run = ["node generate.ts --check", "pnpm run typecheck", "pnpm run lint", "pnpm test"]
 
 # Not part of check.
 [tasks.coverage]

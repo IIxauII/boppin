@@ -1,4 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["generated", "test/fixtures/expected", "vitest.config.ts"]
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["generate.ts", "generated", "test", "vitest.config.ts"]
 }

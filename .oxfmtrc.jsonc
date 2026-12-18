@@ -19,7 +19,7 @@
     "libs/texts/generated/",
     "libs/*/answers/saved/",
     "website/src/look.ts",
-    // What generate.mjs must write, to the character.
+    // What generate.ts must write, to the character.
     "libs/texts/test/fixtures/expected/",
     // Recorded responses, kept as they came.
     "worker/test/fixtures/",
