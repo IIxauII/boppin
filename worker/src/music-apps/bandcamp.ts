@@ -1,8 +1,3 @@
-/**
- * How boppin reaches Bandcamp: its public track page and its search box's endpoint, with no API
- * and no account. The search endpoint is unofficial, OK'd by the owner for Bandcamp (#87), since
- * Bandcamp has no lookup by ISRC and MusicBrainz holds no Bandcamp links.
- */
 import { asIsrc, linkIn, type TrackOf, bandcampLinks } from "@boppin/paste";
 import { musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { ask, isoDurationMs } from "../lib/http";
@@ -28,7 +23,6 @@ export function bandcampLook(fetcher: Fetcher): BandcampLook {
       const read = await readTrackPage(fetcher, url);
       if (read.kind === "missing") throw noSongAt("bandcamp");
       if (read.kind !== "found") throw musicAppNotAnswering();
-      // The parser built the link from a checked artist and slug, so it is the source link as it is.
       const link: MusicAppLink = { musicApp: "bandcamp", trackId: track.id, url, match: "source" };
       return { meta: read.track, link };
     },
@@ -39,10 +33,6 @@ export interface BandcampLook {
   readonly source: (track: TrackOf<"bandcamp">) => Promise<{ readonly meta: TrackMeta; readonly link: MusicAppLink }>;
 }
 
-/**
- * `unusable`: Bandcamp answered, but not with something boppin can read (its client challenge, a
- * changed shape, a block). `failed`: no answer came (a timeout, a network error, an HTTP error).
- */
 type TrackRead =
   | { readonly kind: "found"; readonly track: TrackMeta }
   | { readonly kind: "missing" }
@@ -51,15 +41,14 @@ type TrackRead =
 type Unusable = { readonly kind: "unusable"; readonly reason: string };
 type Failed = { readonly kind: "failed"; readonly error: Error };
 
-/**
- * The page's first JSON-LD block ends 32 to 36 kB in; its `data-tralbum` ends up to 92 kB in and
- * took up to 14 ms of CPU to read (#107), so the read stops at the block's end.
- */
+/** The read stops at this block's end: `data-tralbum` ends up to 92 kB in and took up to 14 ms of CPU to read. */
 const JSON_LD = '<script type="application/ld+json">';
+/** The JSON-LD block ends 32 to 36 kB in. */
 const READ_LIMIT_BYTES = 64 * 1024;
+/** Unofficial, but Bandcamp has no lookup by ISRC and MusicBrainz holds no Bandcamp links. */
 const SEARCH = "https://bandcamp.com/api/bcsearch_public_api/1/autocomplete_elastic";
 const SEARCH_LIMIT_BYTES = 256 * 1024;
-/** Neither is documented: the search endpoint is unofficial, so these are taken as a block. */
+/** Bandcamp documents neither, so both are taken as a block. */
 const BLOCKED = [403, 429];
 
 /** Some addresses get this page in place of any other, with a 200. */
@@ -122,11 +111,8 @@ interface SearchHit {
 }
 
 /**
- * A hit gives no length, so the best hit on title and artist is read from its track page and judged
- * on the usual rule: two calls at most. An unusable answer finds nothing, so a challenge or a
- * changed shape doesn't make every look fail and come back ten minutes later.
- *
- * Throws when a call gets no answer.
+ * An unusable answer finds nothing instead of throwing, or a challenge or a changed shape would make every look fail
+ * and come back ten minutes later.
  */
 export async function findBandcampLink(fetcher: Fetcher, details: TrackMeta, logTo: Log): Promise<MusicAppLink | null> {
   const hits = await search(fetcher, `${details.artist} ${titleForSearch(details.title)}`.trim());
@@ -136,6 +122,7 @@ export async function findBandcampLink(fetcher: Fetcher, details: TrackMeta, log
   }
   const hit = bestHit(details, hits);
   if (hit === null) return null;
+  // A hit gives no length, so the match is judged on its track page.
   const read = await readTrackPage(fetcher, hit.track.canonical);
   if (read.kind === "failed") throw read.error;
   if (read.kind !== "found") {
@@ -152,7 +139,6 @@ export async function findBandcampLink(fetcher: Fetcher, details: TrackMeta, log
     : null;
 }
 
-/** Throws when the search gets no answer. */
 async function search(fetcher: Fetcher, searchText: string): Promise<SearchHit[] | Unusable> {
   const answer = await ask(fetcher, SEARCH, {
     label: "Bandcamp search",
@@ -183,11 +169,11 @@ function searchHits(body: unknown): SearchHit[] | Unusable {
     const title = text(field(result, "name"));
     const artist = text(field(result, "band_name"));
     const url = text(field(result, "item_url_path"));
-    // One odd hit mustn't hide a good one further down; only a list with none complete has changed.
+    // One odd hit mustn't hide a good one further down, so only a list with none complete counts as changed.
     if (title === null || artist === null || url === null) continue;
     complete += 1;
     const track = bandcampTrack(url);
-    // A label's or an artist's own domain: its link isn't on a host the Catalog takes.
+    // Null for a label's or an artist's own domain, which the Catalog doesn't take.
     if (track !== null) hits.push({ title, artist, track });
   }
   return results.length > 0 && complete === 0 ? SHAPE_CHANGED : hits;
@@ -208,10 +194,8 @@ function bandcampTrack(url: string): TrackOf<"bandcamp"> | null {
 }
 
 /**
- * Covers and edits titled "<artist> - <title>" come first, so the right track is rarely the first
- * hit. The same title by the same artist was the official track for 9 of 10 songs (#107); of two
- * such hits (an edition and its deluxe copy, or a later upload under the artist's name) the
- * search lists the official one first.
+ * Bandcamp lists covers and edits titled "<artist> - <title>" first, but the first hit with the same title by the same
+ * artist was the official track for 9 of 10 songs.
  */
 function bestHit(details: TrackMeta, hits: readonly SearchHit[]): SearchHit | null {
   const plausible = hits.filter(
@@ -226,18 +210,15 @@ function bestHit(details: TrackMeta, hits: readonly SearchHit[]): SearchHit | nu
   );
 }
 
-/**
- * Bandcamp's search box endpoint is unofficial (see this module's head). Its line's gap
- * keeps the two calls of each ask to about one a second.
- */
 export const bandcampFinder: QueuedFinder = {
   name: "bandcamp",
   musicApps: ["bandcamp"],
   secrets: [],
   canRun: canMatchFuzzily,
   queued: {
+    // An ask makes two calls, so this keeps them to about one a second.
     gapMs: 2000,
-    // As for QQ Music: one try keeps a look to two calls.
+    // One try keeps a look to two calls.
     tries: 1,
     askAgainAfterMs: 20 * 60 * 60 * 1000,
   },

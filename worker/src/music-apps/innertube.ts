@@ -1,8 +1,3 @@
-/**
- * InnerTube, the private API behind music.youtube.com: the YouTube Music finder's fallback once the
- * Data API's searches of the day are used up. Unofficial, OK'd by the owner for this fallback alone
- * (#78). The request shape, field paths and costs were measured from a deployed Worker in #90.
- */
 import { NotAnswered } from "../lib/errors";
 import type { Log } from "../lib/log";
 import { ask } from "../lib/http";
@@ -11,15 +6,18 @@ import { pickBestMatch, titleForSearch } from "../lib/normalize";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Candidate, Fetcher, TrackMeta } from "../types";
 
-/** The Worker secret that turns the fallback on when it is `on`: set or deleted without a deploy. */
+/** A Worker secret, so the fallback turns on and off without a deploy. */
 export const INNERTUBE_SWITCH = "YOUTUBE_INNERTUBE";
 
+/**
+ * Unofficial, so only for when the Data API's searches of the day are used up: the request and the field paths here
+ * were measured from a deployed Worker.
+ */
 const SEARCH = "https://music.youtube.com/youtubei/v1/search?prettyPrint=false";
-// The version isn't checked strictly: a year-old one got the same answer (#90).
+// The version isn't checked strictly: a year-old one got the same answer.
 const CLIENT = { clientName: "WEB_REMIX", clientVersion: "1.20261122.17.00", hl: "en", gl: "DE" };
 /** The "Songs" filter: only art tracks, the uploads of an "Artist - Topic" channel. */
 const SONGS_FILTER = "EgWKAQIIAWoMEA4QChADEAQQCRAF";
-/** The Topic rule of the official search, as InnerTube marks an art track. */
 const ART_TRACK = "MUSIC_VIDEO_TYPE_ATV";
 /** Answers measured 98 to 300 kB. */
 const READ_LIMIT_BYTES = 1024 * 1024;
@@ -36,19 +34,13 @@ type ItemRead =
 
 const unusable = (reason: string): Unusable => ({ kind: "unusable", reason });
 
-/**
- * One call, by name: the ISRC as the query found the wrong song or none (#90). Throws `NotAnswered`
- * when InnerTube blocks the call, and when its answer is in a shape boppin doesn't know, logged as
- * `innertube_unusable_answer`: a format change then neither fails every look nor keeps the bop from
- * being searched again for 30 days (owner decision, 2026-11-26, #152). Throws any other error when
- * the call gets no answer.
- */
 export async function findInnerTubeLink(fetcher: Fetcher, details: TrackMeta, log: Log): Promise<MusicAppLink | null> {
   const answer = await ask(fetcher, SEARCH, {
     label: "InnerTube search",
     read: { maxBytes: READ_LIMIT_BYTES },
     json: {
       context: { client: CLIENT },
+      // By name: the ISRC as the query found the wrong song or none.
       query: `${details.artist} ${titleForSearch(details.title)}`,
       params: SONGS_FILTER,
     },
@@ -63,6 +55,7 @@ export async function findInnerTubeLink(fetcher: Fetcher, details: TrackMeta, lo
   const read = answer.body === null ? unusable("too long") : readSongs(answer.body);
   if (read.kind === "unusable") {
     log({ event: "innertube_unusable_answer", finder: "youtube", reason: read.reason });
+    // `NotAnswered`, so a format change neither fails every look nor keeps the bop from a new search for 30 days.
     throw new NotAnswered(`InnerTube's answer is unusable: ${read.reason}`);
   }
   const best = pickBestMatch(details, read.songs);
@@ -92,7 +85,7 @@ function readSongs(text: string): SongsRead {
   if (items.length === 0)
     return sections.some((section) => isNoResults(section)) ? { kind: "songs", songs: [] } : unusable("no song shelf");
   const read = items.map((item) => readItem(field(item, "musicResponsiveListItemRenderer")));
-  // One odd item mustn't hide a good one further down; only a list with none readable has changed.
+  // One odd item mustn't hide a good one further down, so only a list with none readable counts as changed.
   if (read.every((item) => item.kind === "unreadable")) return unusable("no readable song");
   return { kind: "songs", songs: read.flatMap((item) => (item.kind === "song" ? [item.song] : [])) };
 }

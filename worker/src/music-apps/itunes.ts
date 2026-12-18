@@ -1,4 +1,3 @@
-/** The iTunes Search/Lookup API, while it isn't throttling boppin. */
 import { ask } from "../lib/http";
 import { ThrottledError } from "../lib/errors";
 import { field, list, text } from "../lib/json";
@@ -10,26 +9,22 @@ import { artwork600 } from "./apple-artwork";
 const ITUNES = "https://itunes.apple.com";
 
 /**
- * How long one refusal keeps us away from the iTunes API. Deliberately longer than its Retry-After
- * (about a minute): from Cloudflare the API refused 227 of 227 probe requests, so trying again
- * every minute mostly buys another wasted call.
+ * Longer than Apple's Retry-After of about a minute: from Cloudflare the API refused 227 of 227 probes, so trying again
+ * every minute only wastes calls.
  */
 const BACKOFF_SECONDS = 600;
 const GATE_KEY = "https://gate.boppin.invalid/itunes";
 
-/** One per isolate (see ThrottleGate): a broken cache never fails a look. */
 export function itunesGate(sharedCache: () => SharedCache | null): ItunesGate {
   return { [GATE]: new ThrottleGate(GATE_KEY, sharedCache) };
 }
 
 const GATE = Symbol("ItunesGate");
 
-/** Opaque: only `throughGate` reads or closes it. */
 export interface ItunesGate {
   readonly [GATE]: Readonly<ThrottleGate>;
 }
 
-/** Makes a call to the iTunes API unless the gate is closed. Never throws: `ok` is false when the call wasn't made or failed. */
 export type ViaItunes = <T>(
   call: () => Promise<T>,
 ) => Promise<{ readonly ok: true; readonly value: T } | { readonly ok: false }>;
@@ -47,7 +42,7 @@ export function throughGate(deps: {
     } catch (error) {
       if (error instanceof ThrottledError) {
         deps.log({ event: "itunes_throttled", retryAfterSeconds: error.retryAfterSeconds });
-        // Read again: each refusal starts a fresh back-off from when it came.
+        // The clock is read again: the back-off starts when the refusal came, not when the call began.
         await gate.close(deps.now(), BACKOFF_SECONDS);
       } else {
         deps.log({ event: "itunes_failed", error: describe(error) });
