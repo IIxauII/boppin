@@ -6,6 +6,11 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.text.BreakIterator
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -20,11 +25,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import java.text.BreakIterator
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 
 /**
  * The Paste box on the boppin app's first screen: what it holds, where a paste has got to, and what shows by it while a
@@ -46,7 +46,7 @@ class PasteBox(
     text: MutableState<String> = mutableStateOf(""),
     private val readBop: suspend (String) -> PasteOutcome = { PasteOutcome.Refused(Refusal.noConnection) },
     /** Auto-open's 10 s count from when the bop was asked for, by this clock. */
-    private val timeSource: TimeSource = TimeSource.Monotonic,
+    private val timeSource: TimeSource = TimeSource.Monotonic
 ) {
     companion object {
         /** After the last letter typed, before the words are asked for: boppin.de's. */
@@ -67,7 +67,13 @@ class PasteBox(
         data class Waiting(val takingAWhile: Boolean, val cover: String? = null, val claimed: Claimed? = null) : State {
             /** What the record tells a screen reader; `openingIn` names [Claimed.opensIn]. */
             @get:StringRes
-            val says: Int get() = if (claimed == null) Wait.says(takingAWhile) else Wait.saysForAClaimedLink(takingAWhile, opensIn = claimed.opensIn != null)
+            val says: Int get() = if (claimed ==
+                null
+            ) {
+                Wait.says(takingAWhile)
+            } else {
+                Wait.saysForAClaimedLink(takingAWhile, opensIn = claimed.opensIn != null)
+            }
 
             fun said(resources: Resources): String = resources.getString(says, claimed?.opensIn?.name)
         }
@@ -80,7 +86,8 @@ class PasteBox(
          * while a look for the bop runs. A picked Suggestion's cover (`picked`) stays the record's label until the Bop
          * page is there.
          */
-        data class Made(val bop: Bop, val looking: Boolean, val maker: Boolean = true, val picked: String? = null) : State
+        data class Made(val bop: Bop, val looking: Boolean, val maker: Boolean = true, val picked: String? = null) :
+            State
     }
 
     /**
@@ -156,7 +163,8 @@ class PasteBox(
      * while boppin was out of sight is taken on coming back: 10 s or later after the bop was asked for, the Bop page
      * shows alone.
      */
-    val autoOpens: Flow<String> = autoOpened.receiveAsFlow().filter { it.askedAt.elapsedNow() < AutoOpen.WITHIN }.map { it.url }
+    val autoOpens: Flow<String> =
+        autoOpened.receiveAsFlow().filter { it.askedAt.elapsedNow() < AutoOpen.WITHIN }.map { it.url }
 
     private val arrival = Channel<Unit>(Channel.CONFLATED)
 
@@ -193,8 +201,11 @@ class PasteBox(
         val trimmed = new.trim()
         when (PasteBoxRules.onArrival(new, pasted = PasteBoxRules.arrivedPasted(old, new))) {
             PasteBoxRules.OnArrival.Bop -> bop(new)
+
             PasteBoxRules.OnArrival.LinkRow -> show(Panel.LinkRow(trimmed, isrc = false))
+
             PasteBoxRules.OnArrival.IsrcRow -> show(Panel.LinkRow(trimmed, isrc = true))
+
             PasteBoxRules.OnArrival.NoRow -> {
                 val words = PasteBoxRules.songsAskedFor(new) ?: return show(Panel.None)
                 if (words == answeredWords) return stopAsking()
@@ -205,7 +216,9 @@ class PasteBox(
                 val stays =
                     when (val now = shown.value) {
                         Panel.None, is Panel.Songs -> true
+
                         is Panel.LinkRow -> false
+
                         is Panel.Note ->
                             when (now.note) {
                                 is Note.Refused -> true
@@ -225,7 +238,9 @@ class PasteBox(
         if (PasteBoxRules.isLink(trimmed)) return bop(text)
         val row = shown.value as? Panel.LinkRow
         if (row != null && row.link == trimmed) return bop(row.link)
-        val words = PasteBoxRules.songsAskedFor(text) ?: return show(Panel.Note(if (trimmed.isEmpty()) Note.EmptyBox else Note.KeepTyping))
+        val words =
+            PasteBoxRules.songsAskedFor(text)
+                ?: return show(Panel.Note(if (trimmed.isEmpty()) Note.EmptyBox else Note.KeepTyping))
         if (words == answeredWords) return
         show(Panel.Note(Note.Finding), keepAsking = words)
         // At once, as on boppin.de, unless these words are already asked for.
@@ -325,11 +340,19 @@ class PasteBox(
                 if (!isActive) return@launch
                 asking = null
                 when (outcome) {
-                    is SuggestionsOutcome.Songs -> show(if (outcome.songs.isEmpty()) Panel.Note(Note.NoneFound) else Panel.Songs(outcome.songs), answering = words)
+                    is SuggestionsOutcome.Songs -> show(
+                        if (outcome.songs.isEmpty()) Panel.Note(Note.NoneFound) else Panel.Songs(outcome.songs),
+                        answering = words
+                    )
+
                     SuggestionsOutcome.Link -> show(Panel.LinkRow(words, isrc = false))
+
                     SuggestionsOutcome.Isrc -> show(Panel.LinkRow(words, isrc = true))
+
                     // No answer shows nothing: the words are asked for again at the next change.
-                    is SuggestionsOutcome.Refused -> show(if (outcome.refusal.isNoAnswer) Panel.None else Panel.Note(Note.Refused(outcome.refusal)))
+                    is SuggestionsOutcome.Refused -> show(
+                        if (outcome.refusal.isNoAnswer) Panel.None else Panel.Note(Note.Refused(outcome.refusal))
+                    )
                 }
             }
         asking = Asking(words, job)
@@ -357,11 +380,13 @@ class PasteBox(
             when (val outcome = Wait.answer({ current.value = start.copy(takingAWhile = true) }, ask)) {
                 is PasteOutcome.Made -> {
                     refused = null
-                    current.value = State.Made(outcome.bop, outcome.looking, maker = start.claimed == null, picked = start.cover)
+                    current.value =
+                        State.Made(outcome.bop, outcome.looking, maker = start.claimed == null, picked = start.cover)
                     autoOpen = start.claimed?.opensIn?.let { AutoOpenOnce(it.id, askedAt) }
                     autoOpen?.found(outcome.bop, stored = true)
                     if (outcome.looking) listen(outcome.bop, askedAt)
                 }
+
                 is PasteOutcome.Refused -> {
                     refused = asked
                     current.value = State.Refused(outcome.refusal, claimedLink = start.claimed != null)
@@ -413,7 +438,8 @@ object PasteBoxRules {
 
     // `LINK_PATTERN` in ../libs/paste/src/link-url.ts and `ISRC_PATTERN` in ../libs/paste/src/isrc.ts.
     private val link = Regex("""https?://[^\s<>"']+""", RegexOption.IGNORE_CASE)
-    private val isrc = Regex("""(?:isrc[\s:]*)?[a-z]{2}[-\s]?[a-z0-9]{3}[-\s]?\d{2}[-\s]?\d{5}""", RegexOption.IGNORE_CASE)
+    private val isrc =
+        Regex("""(?:isrc[\s:]*)?[a-z]{2}[-\s]?[a-z0-9]{3}[-\s]?\d{2}[-\s]?\d{5}""", RegexOption.IGNORE_CASE)
 
     /**
      * What text that just arrived in the box does by itself: a pasted link or ISRC bops at once, a typed one gets its
@@ -445,7 +471,11 @@ object PasteBoxRules {
         var same = 0
         while (same < shorter && old[same] == new[same]) same++
         var sameAtEnd = 0
-        while (sameAtEnd < shorter - same && old[old.length - 1 - sameAtEnd] == new[new.length - 1 - sameAtEnd]) sameAtEnd++
+        while (sameAtEnd < shorter - same &&
+            old[old.length - 1 - sameAtEnd] == new[new.length - 1 - sameAtEnd]
+        ) {
+            sameAtEnd++
+        }
         val end = new.length - sameAtEnd
         if (end <= same) return false
         // From the start of the character the edit begins in, as part of an emoji can match the one before it.

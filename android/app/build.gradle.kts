@@ -57,7 +57,9 @@ tasks.withType<Test>().configureEach {
     // The unit tests read the Worker's saved answers and the rule cases where they live, in the repo's libs/
     // (root CLAUDE.md, "Saved answers"): a changed one runs them again.
     val repoLibs = rootProject.layout.projectDirectory.dir("../libs")
-    inputs.files(fileTree(repoLibs) { include("*/answers/**", "*/cases/**") }).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree(repoLibs) { include("*/answers/**", "*/cases/**") }).withPathSensitivity(
+        PathSensitivity.RELATIVE
+    )
     systemProperty("boppin.libs", repoLibs.asFile.absolutePath)
 }
 
@@ -69,7 +71,9 @@ val testRunner = files(configurations.matching { it.name.contains("unified-test-
 val downloadTestRunner = tasks.register("downloadTestRunner") {
     doLast {
         val fetched = testRunner.files
-        check(fetched.isNotEmpty()) { "No configuration of the test runner's libraries: the Android plugin renamed them" }
+        check(fetched.isNotEmpty()) {
+            "No configuration of the test runner's libraries: the Android plugin renamed them"
+        }
         logger.lifecycle("The test runner's libraries: ${fetched.size} files")
     }
 }

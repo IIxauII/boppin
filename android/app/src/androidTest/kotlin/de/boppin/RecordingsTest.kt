@@ -162,7 +162,11 @@ class RecordingsTest {
 
     /** As Android hands the boppin app a Claimed link once boppin.de is approved for it (Steps.kt's `openClaimedLink`). */
     private fun openClaimedLink(id: String) {
-        app.scenario.onActivity { it.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://boppin.de/s/$id")).setPackage(it.packageName)) }
+        app.scenario.onActivity {
+            it.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://boppin.de/s/$id")).setPackage(it.packageName)
+            )
+        }
     }
 
     /**
@@ -181,12 +185,16 @@ class RecordingsTest {
 
     private fun keyboardUp(): Boolean {
         var up = false
-        app.scenario.onActivity { up = ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
+        app.scenario.onActivity {
+            up = ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        }
         return up
     }
 
     private fun waitFor(selector: BySelector) =
-        checkNotNull(device.wait(Until.findObject(selector), ANSWER_TIMEOUT_MILLIS)) { "$selector didn't show in ${ANSWER_TIMEOUT_MILLIS / 1000} s" }
+        checkNotNull(device.wait(Until.findObject(selector), ANSWER_TIMEOUT_MILLIS)) {
+            "$selector didn't show in ${ANSWER_TIMEOUT_MILLIS / 1000} s"
+        }
 
     private companion object {
         /** The only text field on the first screen. */
@@ -204,28 +212,47 @@ class RecordingsTest {
  * open, until the test ends, before the boppin app closes.
  */
 class Filmed : TestRule {
-    override fun apply(base: Statement, description: Description): Statement =
-        object : Statement() {
-            override fun evaluate() {
-                assumeTrue("only the Android Recordings workflow films", recording)
-                assumeTrue("the tablet films only the scenes marked WideWindow", !wideWindow || description.getAnnotation(WideWindow::class.java) != null)
-                base.evaluate()
-            }
+    override fun apply(base: Statement, description: Description): Statement = object : Statement() {
+        override fun evaluate() {
+            assumeTrue("only the Android Recordings workflow films", recording)
+            assumeTrue(
+                "the tablet films only the scenes marked WideWindow",
+                !wideWindow || description.getAnnotation(WideWindow::class.java) != null
+            )
+            base.evaluate()
         }
+    }
 
     val camera =
         TestRule { base, description ->
             object : Statement() {
                 override fun evaluate() {
                     val instrumentation = InstrumentationRegistry.getInstrumentation()
-                    val off = Settings.Global.getFloat(instrumentation.targetContext.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-                    val name = description.methodName + (if (wideWindow) "-wide" else "") + if (off) "-animations-off" else "-animations-on"
+                    val off =
+                        Settings.Global.getFloat(
+                            instrumentation.targetContext.contentResolver,
+                            Settings.Global.ANIMATOR_DURATION_SCALE,
+                            1f
+                        ) ==
+                            0f
+                    val name =
+                        description.methodName + (if (wideWindow) "-wide" else "") +
+                            if (off) "-animations-off" else "-animations-on"
                     shell("mkdir -p /sdcard/recordings")
                     // At the tablet's full 2560 x 1600 the emulator's encoder fell behind the motion and the clip
                     // stopped after a second (run 48978407061): wider screens are filmed at half their size.
                     val screen = instrumentation.targetContext.resources.displayMetrics
-                    val size = if (screen.widthPixels > 1920) "--size ${screen.widthPixels / 2}x${screen.heightPixels / 2} " else ""
-                    val film = instrumentation.uiAutomation.executeShellCommand("screenrecord $size/sdcard/recordings/$name.mp4")
+                    val size = if (screen.widthPixels >
+                        1920
+                    ) {
+                        "--size ${screen.widthPixels / 2}x${screen.heightPixels / 2} "
+                    } else {
+                        ""
+                    }
+                    val film =
+                        instrumentation.uiAutomation.executeShellCommand(
+                            "screenrecord $size/sdcard/recordings/$name.mp4"
+                        )
                     // screenrecord's first frames come a moment after it starts.
                     Thread.sleep(500)
                     try {
@@ -233,7 +260,8 @@ class Filmed : TestRule {
                     } finally {
                         shell("pkill -INT screenrecord")
                         // Its output ends once it has written the file whole, and says why where it stopped early.
-                        val said = ParcelFileDescriptor.AutoCloseInputStream(film).use { it.readBytes().decodeToString() }
+                        val said =
+                            ParcelFileDescriptor.AutoCloseInputStream(film).use { it.readBytes().decodeToString() }
                         Log.i("Filmed", "screenrecord for $name: $said")
                     }
                 }

@@ -18,7 +18,7 @@ data class Bop(
     /** How many of `musicApps` come before More apps. */
     val shown: Int,
     /** In the Worker's order for the request's country. */
-    val musicApps: List<MusicAppLink>,
+    val musicApps: List<MusicAppLink>
 )
 
 /** A music app's link on a bop. `id` is text, not a closed list, so a music app a newer Worker adds still shows. */
@@ -27,7 +27,7 @@ data class MusicAppLink(
     val name: String,
     val url: String,
     /** A Real link, not a Search link. */
-    val real: Boolean,
+    val real: Boolean
 )
 
 /**
@@ -39,13 +39,13 @@ data class Refusal(
     val values: Map<String, String> = emptyMap(),
     val canRetry: Boolean,
     /** What the Paste box says to paste instead, after the refusal's own text; null when that says enough. */
-    val pasteInstead: PasteInstead? = null,
+    val pasteInstead: PasteInstead? = null
 ) {
     data class PasteInstead(
         /** `songLink` or `songLinkOrSong`. */
         val kind: String,
         /** In the Worker's order. */
-        val musicApps: List<SourceMusicApp>,
+        val musicApps: List<SourceMusicApp>
     )
 
     data class SourceMusicApp(val id: String, val name: String)
@@ -86,7 +86,8 @@ internal fun pasteOutcome(body: String): PasteOutcome {
  * Worker's change to one music app shouldn't hide the song.
  */
 private fun bop(json: JsonObject): Bop? {
-    val musicApps = (json["musicApps"] as? JsonArray)?.mapNotNull { (it as? JsonObject)?.let(::musicAppLink) } ?: return null
+    val musicApps =
+        (json["musicApps"] as? JsonArray)?.mapNotNull { (it as? JsonObject)?.let(::musicAppLink) } ?: return null
     return Bop(
         id = json.text("id") ?: return null,
         shortLink = json.text("shortLink") ?: return null,
@@ -95,17 +96,16 @@ private fun bop(json: JsonObject): Bop? {
         album = (json.nullableText("album") ?: return null).text,
         cover = json.text("cover"),
         shown = (json["shown"] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull ?: return null,
-        musicApps = musicApps,
+        musicApps = musicApps
     )
 }
 
-private fun musicAppLink(json: JsonObject): MusicAppLink? =
-    MusicAppLink(
-        id = json.text("id") ?: return null,
-        name = json.text("name") ?: return null,
-        url = json.text("url") ?: return null,
-        real = json.boolean("real") ?: return null,
-    )
+private fun musicAppLink(json: JsonObject): MusicAppLink? = MusicAppLink(
+    id = json.text("id") ?: return null,
+    name = json.text("name") ?: return null,
+    url = json.text("url") ?: return null,
+    real = json.boolean("real") ?: return null
+)
 
 /** `{ "refusal": { "code", "values", "canRetry", "pasteInstead" } }` (`../libs/paste/answers/README.md`). */
 internal fun refusalIn(answer: JsonObject): Refusal? {
@@ -122,7 +122,7 @@ internal fun refusalIn(answer: JsonObject): Refusal? {
         // known code's text then misses it and says the generic text.
         values = values.keys.mapNotNull { name -> values.text(name)?.let { name to it } }.toMap(),
         canRetry = json.boolean("canRetry") ?: return null,
-        pasteInstead = pasteInstead,
+        pasteInstead = pasteInstead
     )
 }
 

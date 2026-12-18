@@ -54,7 +54,8 @@ class FirstOpenSlidesTest {
     private val firstOpen = FirstOpen(app, saved)
     private var done = false
 
-    private fun listed(): MusicAppsOutcome = musicAppsOutcome(Answers.file("catalog/answers/saved/v1/music-apps/DE.json").getValue("body").toString())
+    private fun listed(): MusicAppsOutcome =
+        musicAppsOutcome(Answers.file("catalog/answers/saved/v1/music-apps/DE.json").getValue("body").toString())
 
     private fun slides(ask: suspend () -> MusicAppsOutcome) {
         val musicApps = MusicAppsList(CoroutineScope(Dispatchers.Unconfined), saved, ask)
@@ -114,12 +115,19 @@ class FirstOpenSlidesTest {
         val cases = RuleCases.android("catalog/cases/first-open-slides.json")
         assertTrue(cases.size >= 10)
         val restoration = StateRestorationTester(compose)
-        val box = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { awaitCancellation() }, liveBop = { _, _ -> emptyFlow() })
+        val box =
+            PasteBox(
+                CoroutineScope(Dispatchers.Unconfined),
+                makeBop = { awaitCancellation() },
+                liveBop = { _, _ -> emptyFlow() }
+            )
         var settings: SettingsModel? by mutableStateOf(null)
         var task by mutableIntStateOf(0)
         restoration.setContent { settings?.let { key(task) { BoppinTheme { PasteScreen(box, it) } } } }
         for (case in cases) {
-            for (file in listOf("first-open", "saved-music-app")) app.getSharedPreferences(file, Context.MODE_PRIVATE).edit().clear().commit()
+            for (file in listOf("first-open", "saved-music-app")) {
+                app.getSharedPreferences(file, Context.MODE_PRIVATE).edit().clear().commit()
+            }
             var endedByTheSystem = false
             for (step in case.getValue("then").jsonArray) {
                 when (val comes = step.jsonObject.getValue("comes").jsonPrimitive.content) {
@@ -128,11 +136,17 @@ class FirstOpenSlidesTest {
                         settings = SettingsModel(app) { listed() }
                         if (endedByTheSystem) restoration.emulateSavedInstanceStateRestore()
                     }
+
                     "Next" -> compose.onNodeWithText("Next").performClick()
+
                     "Not now" -> compose.onNodeWithText("Not now").performClick()
+
                     "a music app" -> compose.onNodeWithText("Deezer").performScrollTo().performClick()
+
                     "the system ends boppin" -> endedByTheSystem = true
+
                     "the person closes boppin" -> endedByTheSystem = false
+
                     else -> error("no step $comes")
                 }
                 compose.waitForIdle()
@@ -148,12 +162,16 @@ class FirstOpenSlidesTest {
         }
     }
 
-    private fun shows(matcher: SemanticsMatcher): Boolean = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+    private fun shows(matcher: SemanticsMatcher): Boolean =
+        compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
 
     @Test
     fun howToShareNamesOpenInBoppin() {
         slides { listed() }
-        compose.onNodeWithText("To see the song in boppin first, tap Open in boppin.").performScrollTo().assertIsDisplayed()
+        compose
+            .onNodeWithText("To see the song in boppin first, tap Open in boppin.")
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test
@@ -193,7 +211,13 @@ class NextTimeOnTheBopPageTest {
     /** Not before [pastTheSlides] has run. */
     private val settings by lazy { SettingsModel(RuntimeEnvironment.getApplication()) }
     private val made = PasteOutcome.Made(Answers.bop("bop/answers/saved/v1/bops/new-song.json"), looking = false)
-    private val box = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { made }, liveBop = { _, _ -> emptyFlow() }, readBop = { made })
+    private val box =
+        PasteBox(
+            CoroutineScope(Dispatchers.Unconfined),
+            makeBop = { made },
+            liveBop = { _, _ -> emptyFlow() },
+            readBop = { made }
+        )
 
     private fun askedOnTheBopPage() {
         compose.setContent { BoppinTheme { PasteScreen(box, settings) } }

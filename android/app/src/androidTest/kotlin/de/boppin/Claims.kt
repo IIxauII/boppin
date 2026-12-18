@@ -8,9 +8,21 @@ import android.os.Build
  * workflow's Android 8, `pm set-app-link ... always` opens all of a package's claimed links without asking.
  */
 fun approveClaim(packageName: String, host: String) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) shell("pm set-app-links --package $packageName 2 $host") else shell("pm set-app-link $packageName always")
+    if (Build.VERSION.SDK_INT >=
+        Build.VERSION_CODES.S
+    ) {
+        shell("pm set-app-links --package $packageName 2 $host")
+    } else {
+        shell("pm set-app-link $packageName always")
+    }
 }
 
 fun withdrawClaims(packageName: String) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) shell("pm set-app-links --package $packageName 0 all") else shell("pm set-app-link $packageName undefined")
+    if (Build.VERSION.SDK_INT >=
+        Build.VERSION_CODES.S
+    ) {
+        shell("pm set-app-links --package $packageName 0 all")
+    } else {
+        shell("pm set-app-link $packageName undefined")
+    }
 }

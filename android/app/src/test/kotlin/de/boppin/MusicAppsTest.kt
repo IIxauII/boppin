@@ -1,14 +1,15 @@
 package de.boppin
 
+import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
 
 class MusicAppsTest {
-    private fun listed(path: String): MusicAppsOutcome = Answers.serving(Answers.response(path)) { api, _ -> api.musicApps() }
+    private fun listed(path: String): MusicAppsOutcome =
+        Answers.serving(Answers.response(path)) { api, _ -> api.musicApps() }
 
     @Test
     fun theMusicAppsAreListedInTheWorkersOrderForTheCountry() {
@@ -43,9 +44,14 @@ class MusicAppsTest {
 
     @Test
     fun aMusicAppANewerWorkerAddsIsListedAsItComes() {
-        val body = """{"shown":5,"musicApps":[{"id":"spotify","name":"Spotify"},{"id":"napster","name":"Napster","new":true}],"new":1}"""
+        val body =
+            """{"shown":5,"musicApps":[{"id":"spotify","name":"Spotify"},""" +
+                """{"id":"napster","name":"Napster","new":true}],"new":1}"""
         val listed = Answers.serving(Answers.response(200, body)) { api, _ -> api.musicApps() }
-        assertEquals(listOf("spotify", "napster"), (listed as MusicAppsOutcome.Listed).musicApps.musicApps.map { it.id })
+        assertEquals(
+            listOf("spotify", "napster"),
+            (listed as MusicAppsOutcome.Listed).musicApps.musicApps.map { it.id }
+        )
     }
 
     @Test

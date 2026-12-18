@@ -43,7 +43,8 @@ class ShareFlowTest {
         sheet.tapBoppin()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val shortLink = device.wait(Until.findObject(By.textContains("boppin.de/s/Ab3dE9xZ")), ANSWER_TIMEOUT_MILLIS)
+            val shortLink =
+                device.wait(Until.findObject(By.textContains("boppin.de/s/Ab3dE9xZ")), ANSWER_TIMEOUT_MILLIS)
             assertNotNull("no Second share sheet with the short link", shortLink)
             if (device.wait(Until.hasObject(By.textContains("Never Gonna Give You Up")), 5_000) != true) {
                 sheet.failShowingTheSheet("the Second share sheet doesn't name the song")
@@ -51,11 +52,17 @@ class ShareFlowTest {
         } else {
             // Android 10 brought the share sheet's preview of what it shares: Android 8's shows the sheet alone, and
             // the unit test ShareEntryTest checks the link it is handed.
-            assertNotNull("no Second share sheet", device.wait(Until.findObject(By.pkg("android")), ANSWER_TIMEOUT_MILLIS))
+            assertNotNull(
+                "no Second share sheet",
+                device.wait(Until.findObject(By.pkg("android")), ANSWER_TIMEOUT_MILLIS)
+            )
         }
         lookAt("share-second-sheet")
         // Anywhere in the sheet, the rows below the screen's edge too.
         sheet.showMore()
-        assertFalse("boppin is offered in the Second share sheet", device.wait(Until.hasObject(By.text(Boppin.NAME)), 5_000))
+        assertFalse(
+            "boppin is offered in the Second share sheet",
+            device.wait(Until.hasObject(By.text(Boppin.NAME)), 5_000)
+        )
     }
 }

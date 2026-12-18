@@ -47,7 +47,7 @@ class ShareCardTest {
                 ShareCard(
                     state = state,
                     tryAgain = { triedAgain++ },
-                    close = { closed++ },
+                    close = { closed++ }
                 )
             }
         }
@@ -88,13 +88,16 @@ class ShareCardTest {
     /** Every refusal the Worker saved for a paste, those with a hint among them: an album, a music app boppin can't read. */
     @Test
     fun noRefusalOnTheCardSaysWhatToPaste() {
-        val refusals = Answers.files("paste/answers/saved/v1/bops").map(Answers::paste).filterIsInstance<PasteOutcome.Refused>()
+        val refusals =
+            Answers.files("paste/answers/saved/v1/bops").map(Answers::paste).filterIsInstance<PasteOutcome.Refused>()
         assertTrue(refusals.count { it.refusal.pasteInstead != null } > 3)
         show(ShareEntry.State.Refused(refusals.first().refusal))
         for (refused in refusals) {
             state = ShareEntry.State.Refused(refused.refusal)
             compose.waitForIdle()
-            compose.onNodeWithTag("refusal").assert(hasText(Texts.says(refused.refusal, compose.activity.resources, withHint = false)))
+            compose.onNodeWithTag("refusal").assert(
+                hasText(Texts.says(refused.refusal, compose.activity.resources, withHint = false))
+            )
             compose.onAllNodesWithText("Paste", substring = true).assertCountEquals(0)
         }
     }
@@ -111,7 +114,9 @@ class ShareCardTest {
     @Test
     fun theGiveUpSaysAMusicAppIsNotAnsweringWithTryAgain() {
         show(ShareEntry.State.Refused(Refusal.musicAppNotAnswering))
-        compose.onNodeWithTag("refusal").assert(hasText("A music service isn't answering right now. Try again in a minute."))
+        compose.onNodeWithTag("refusal").assert(
+            hasText("A music service isn't answering right now. Try again in a minute.")
+        )
         compose.onNodeWithText("Try again").performClick()
         assertEquals(1, triedAgain)
     }

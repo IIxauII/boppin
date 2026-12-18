@@ -33,9 +33,14 @@ class SuggestionsPanelTest {
     @Test
     fun aSongWhoseCoverFailedIsPickedWithoutIt() {
         repeat(3) { server.enqueue(MockResponse.Builder().code(404).build()) }
-        val song = (Answers.suggestions("words.json") as SuggestionsOutcome.Songs).songs.first().copy(cover = server.url("/cover").toString())
+        val song =
+            (Answers.suggestions("words.json") as SuggestionsOutcome.Songs).songs.first().copy(
+                cover = server.url("/cover").toString()
+            )
         var picked = song
-        compose.setContent { BoppinTheme { SuggestionsPanel(PasteBox.Panel.Songs(listOf(song)), pick = { picked = it }, pickLink = {}) } }
+        compose.setContent {
+            BoppinTheme { SuggestionsPanel(PasteBox.Panel.Songs(listOf(song)), pick = { picked = it }, pickLink = {}) }
+        }
         compose.waitUntil(5_000) {
             compose.onNode(hasText(song.title, substring = true)).performClick()
             picked.cover == null

@@ -88,23 +88,36 @@ private fun HowToShareSlide(button: String, action: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Step(stringResource(R.string.howToShareTapShare)) { StepIcon(R.drawable.ic_share) }
             Step(stringResource(R.string.howToShareTapMore)) { StepIcon(R.drawable.ic_more) }
-            Step(stringResource(R.string.howToShareTapBoppin)) { TurningRecord(tappable = false, modifier = Modifier.size(Look.Measures.slideStepMark)) }
-            Step(stringResource(R.string.howToShareOpenInBoppin, stringResource(R.string.openInBoppinTitle))) { StepIcon(R.drawable.ic_open) }
+            Step(stringResource(R.string.howToShareTapBoppin)) {
+                TurningRecord(tappable = false, modifier = Modifier.size(Look.Measures.slideStepMark))
+            }
+            Step(stringResource(R.string.howToShareOpenInBoppin, stringResource(R.string.openInBoppinTitle))) {
+                StepIcon(R.drawable.ic_open)
+            }
         }
     }
 }
 
 @Composable
 private fun WhereLinksOpenSlide(listed: MusicAppsOutcome?, notNow: () -> Unit, choose: (MusicApp) -> Unit) {
-    Slide(stringResource(R.string.whereLinksOpen), bottom = { WideButton(stringResource(R.string.notNow), filled = false, onClick = notNow) }) {
+    Slide(
+        stringResource(R.string.whereLinksOpen),
+        bottom = { WideButton(stringResource(R.string.notNow), filled = false, onClick = notNow) }
+    ) {
         if (listed !is MusicAppsOutcome.Listed) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(28.dp))
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(28.dp)
+                )
             }
             return@Slide
         }
         val name = stringResource(R.string.musicAppsListLabel)
-        Column(Modifier.semantics { contentDescription = name }, verticalArrangement = Arrangement.spacedBy(Look.Measures.musicAppsGap)) {
+        Column(
+            Modifier.semantics { contentDescription = name },
+            verticalArrangement = Arrangement.spacedBy(Look.Measures.musicAppsGap)
+        ) {
             for (musicApp in listed.musicApps.musicApps) MusicAppRow(musicApp, onClick = { choose(musicApp) })
         }
     }
@@ -116,15 +129,23 @@ private fun WhereLinksOpenSlide(listed: MusicAppsOutcome?, notNow: () -> Unit, c
  */
 @Composable
 private fun Slide(title: String, bottom: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Column(
             Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .widthIn(max = Look.Measures.column)
                 .fillMaxWidth()
-                .padding(start = Look.Measures.columnPadding, end = Look.Measures.columnPadding, top = 40.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(32.dp),
+                .padding(
+                    start = Look.Measures.columnPadding,
+                    end = Look.Measures.columnPadding,
+                    top = 40.dp,
+                    bottom = 12.dp
+                ),
+            verticalArrangement = Arrangement.spacedBy(32.dp)
         ) {
             Text(
                 title,
@@ -132,11 +153,16 @@ private fun Slide(title: String, bottom: @Composable () -> Unit, content: @Compo
                 fontWeight = FontWeight.Bold,
                 letterSpacing = Look.Measures.titleTracking.em,
                 lineHeight = Look.Measures.titleLineHeight.em,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.semantics { heading() }
             )
             content()
         }
-        Box(Modifier.widthIn(max = Look.Measures.column).fillMaxWidth().padding(horizontal = Look.Measures.columnPadding, vertical = 12.dp)) { bottom() }
+        Box(
+            Modifier.widthIn(max = Look.Measures.column).fillMaxWidth().padding(
+                horizontal = Look.Measures.columnPadding,
+                vertical = 12.dp
+            )
+        ) { bottom() }
     }
 }
 
@@ -151,8 +177,19 @@ private fun Step(text: String, icon: @Composable () -> Unit) {
 /** Drawn as a share screen draws its button, in a ring, so the person knows it when they see it. */
 @Composable
 private fun StepIcon(icon: Int) {
-    Box(Modifier.size(Look.Measures.slideStepMark).border(BorderStroke(1.dp, Look.Colours.current.lineStrong), CircleShape), contentAlignment = Alignment.Center) {
-        Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(20.dp))
+    Box(
+        Modifier.size(Look.Measures.slideStepMark).border(
+            BorderStroke(1.dp, Look.Colours.current.lineStrong),
+            CircleShape
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painterResource(icon),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
@@ -171,14 +208,14 @@ private fun WideButton(label: String, filled: Boolean, onClick: () -> Unit) {
                 .border(BorderStroke(1.dp, if (filled) ink else Look.Colours.current.lineStrong), shape)
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Text(
             label,
             color = if (filled) MaterialTheme.colorScheme.background else ink,
             fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -199,14 +236,18 @@ fun NextTimeCard(firstOpen: FirstOpen) {
     Column(
         modifier =
             Modifier
-                .padding(start = Look.Measures.bopPagePaddingHorizontal, end = Look.Measures.bopPagePaddingHorizontal, bottom = 8.dp)
+                .padding(
+                    start = Look.Measures.bopPagePaddingHorizontal,
+                    end = Look.Measures.bopPagePaddingHorizontal,
+                    bottom = 8.dp
+                )
                 .widthIn(max = Look.Measures.bopPage - Look.Measures.bopPagePaddingHorizontal * 2)
                 .fillMaxWidth()
                 .paperGrain(shape = shape)
                 .border(BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground), shape)
                 .semantics { paneTitle = question }
                 .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(question, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)

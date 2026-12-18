@@ -54,7 +54,12 @@ private const val ROW_COVER_PIXELS = 176
  * keyboard away.
  */
 @Composable
-fun SuggestionsPanel(panel: PasteBox.Panel, pick: (Suggestion) -> Unit, pickLink: (String) -> Unit, modifier: Modifier = Modifier) {
+fun SuggestionsPanel(
+    panel: PasteBox.Panel,
+    pick: (Suggestion) -> Unit,
+    pickLink: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
     if (panel == PasteBox.Panel.None) return
     val colours = Look.Colours.current
     val shape = RoundedCornerShape(Look.Measures.suggestionsRadius)
@@ -63,10 +68,11 @@ fun SuggestionsPanel(panel: PasteBox.Panel, pick: (Suggestion) -> Unit, pickLink
             .fillMaxWidth()
             .background(colours.bg, shape)
             .border(BorderStroke(Look.Measures.suggestionsEdge, colours.suggestionsEdge), shape)
-            .padding(Look.Measures.suggestionsPadding),
+            .padding(Look.Measures.suggestionsPadding)
     ) {
         when (panel) {
             PasteBox.Panel.None -> {}
+
             is PasteBox.Panel.Songs ->
                 Rows {
                     val drawn = PasteScreenLayout.drawnUpward(panel.songs)
@@ -75,13 +81,17 @@ fun SuggestionsPanel(panel: PasteBox.Panel, pick: (Suggestion) -> Unit, pickLink
                             val cover = coverLoad(song.cover, CoverTries.Place.Suggestion, ROW_COVER_PIXELS)
                             // A failed cover isn't picked with its song: the record would try it again for its label.
                             val picked = if (cover == CoverLoad.Missing) song.copy(cover = null) else song
-                            SuggestionRow(onClick = { pick(picked) }, readingIndex = PasteScreenLayout.readingIndex(index, drawn.size)) {
+                            SuggestionRow(
+                                onClick = { pick(picked) },
+                                readingIndex = PasteScreenLayout.readingIndex(index, drawn.size)
+                            ) {
                                 Sleeve(cover, Modifier.size(Look.Measures.suggestionCover))
                                 RowText(song.title, song.artist, song.album)
                             }
                         }
                     }
                 }
+
             is PasteBox.Panel.LinkRow ->
                 Rows {
                     SuggestionRow(onClick = { pickLink(panel.link) }) {
@@ -89,11 +99,16 @@ fun SuggestionsPanel(panel: PasteBox.Panel, pick: (Suggestion) -> Unit, pickLink
                             painterResource(R.drawable.ic_link),
                             contentDescription = null,
                             tint = colours.fg,
-                            modifier = Modifier.size(Look.Measures.suggestionCover).wrapContentSize(),
+                            modifier = Modifier.size(Look.Measures.suggestionCover).wrapContentSize()
                         )
-                        RowText(stringResource(if (panel.isrc) R.string.songSearchIsrcRow else R.string.songSearchLinkRow), panel.link, album = null)
+                        RowText(
+                            stringResource(if (panel.isrc) R.string.songSearchIsrcRow else R.string.songSearchLinkRow),
+                            panel.link,
+                            album = null
+                        )
                     }
                 }
+
             is PasteBox.Panel.Note -> NoteText(panel.note)
         }
     }
@@ -121,7 +136,7 @@ private fun Rows(content: @Composable ColumnScope.() -> Unit) {
                 contentDescription = label
                 isTraversalGroup = true
             },
-        content = content,
+        content = content
     )
 }
 
@@ -135,10 +150,13 @@ private fun SuggestionRow(onClick: () -> Unit, readingIndex: Float = 0f, content
                 .fillMaxWidth()
                 .heightIn(min = Look.Measures.suggestionRow)
                 .tappableRow(RoundedCornerShape(Look.Measures.suggestionRowRadius), onClick = onClick)
-                .padding(horizontal = Look.Measures.suggestionRowPaddingHorizontal, vertical = Look.Measures.suggestionRowPaddingVertical),
+                .padding(
+                    horizontal = Look.Measures.suggestionRowPaddingHorizontal,
+                    vertical = Look.Measures.suggestionRowPaddingVertical
+                ),
         horizontalArrangement = Arrangement.spacedBy(Look.Measures.suggestionRowGap),
         verticalAlignment = Alignment.CenterVertically,
-        content = content,
+        content = content
     )
 }
 
@@ -153,10 +171,25 @@ private fun RowScope.RowText(title: String, artist: String, album: String?) {
             fontSize = Look.Measures.suggestionTitle,
             lineHeight = Look.Measures.suggestionTitleLineHeight.em,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = Look.Measures.suggestionTitleTracking.em,
+            letterSpacing = Look.Measures.suggestionTitleTracking.em
         )
-        Text(artist, fontSize = Look.Measures.suggestionArtist, lineHeight = Look.Measures.suggestionArtistLineHeight.em, color = muted)
-        if (album != null) Text(album, fontSize = Look.Measures.suggestionAlbum, lineHeight = Look.Measures.suggestionArtistLineHeight.em, fontStyle = FontStyle.Italic, color = muted)
+        Text(
+            artist,
+            fontSize = Look.Measures.suggestionArtist,
+            lineHeight = Look.Measures.suggestionArtistLineHeight.em,
+            color = muted
+        )
+        if (album !=
+            null
+        ) {
+            Text(
+                album,
+                fontSize = Look.Measures.suggestionAlbum,
+                lineHeight = Look.Measures.suggestionArtistLineHeight.em,
+                fontStyle = FontStyle.Italic,
+                color = muted
+            )
+        }
     }
 }
 
@@ -165,9 +198,12 @@ private fun RowScope.RowText(title: String, artist: String, album: String?) {
 private fun NoteText(note: PasteBox.Note) {
     val muted = Look.Colours.current.muted
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = Look.Measures.suggestionsNotePaddingHorizontal, vertical = Look.Measures.suggestionsNotePaddingVertical),
+        Modifier.fillMaxWidth().padding(
+            horizontal = Look.Measures.suggestionsNotePaddingHorizontal,
+            vertical = Look.Measures.suggestionsNotePaddingVertical
+        ),
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             Texts.says(note, LocalResources.current),
@@ -175,11 +211,15 @@ private fun NoteText(note: PasteBox.Note) {
             fontSize = Look.Measures.suggestionsNote,
             lineHeight = Look.Measures.suggestionsNoteLineHeight.em,
             textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
+            modifier = Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite }
         )
         // Not in a Screens run, where nothing moves on its own.
         if (note == PasteBox.Note.Finding && !BuildConfig.SCREENS_RUN) {
-            CircularProgressIndicator(Modifier.size(Look.Measures.spinner), color = muted, strokeWidth = Look.Measures.spinnerStroke)
+            CircularProgressIndicator(
+                Modifier.size(Look.Measures.spinner),
+                color = muted,
+                strokeWidth = Look.Measures.spinnerStroke
+            )
         }
     }
 }

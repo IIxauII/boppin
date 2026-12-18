@@ -50,7 +50,11 @@ private const val LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
  */
 class AnimationsOff : ExternalResource() {
     override fun before() {
-        Settings.Global.putFloat(RuntimeEnvironment.getApplication().contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        Settings.Global.putFloat(
+            RuntimeEnvironment.getApplication().contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            0f
+        )
     }
 }
 
@@ -89,10 +93,13 @@ class LargeWindowsTest {
     private fun bopPageAt(width: Dp) {
         this.width = width
         val bop = Answers.bop(NEW_SONG)
-        compose.setContent(inWindow { BopPage(bop, maker = true, saved = null, openHowToShare = {}, opened = {}, bottom = {}) })
+        compose.setContent(
+            inWindow { BopPage(bop, maker = true, saved = null, openHowToShare = {}, opened = {}, bottom = {}) }
+        )
     }
 
-    private val cover get() = compose.onNodeWithContentDescription("Cover of Whenever You Need Somebody").getUnclippedBoundsInRoot()
+    private val cover
+        get() = compose.onNodeWithContentDescription("Cover of Whenever You Need Somebody").getUnclippedBoundsInRoot()
     private val title get() = compose.onNodeWithText("Never Gonna Give You Up").getUnclippedBoundsInRoot()
 
     @Test
@@ -127,7 +134,9 @@ class LargeWindowsTest {
     fun moreAppsStaysOpenWhenTheWindowWidensIntoTwoColumns() {
         val restoration = StateRestorationTester(compose)
         val bop = Answers.bop(UNKNOWN_MUSIC_APP)
-        restoration.setContent(inWindow { BopPage(bop, maker = true, saved = null, openHowToShare = {}, opened = {}, bottom = {}) })
+        restoration.setContent(
+            inWindow { BopPage(bop, maker = true, saved = null, openHowToShare = {}, opened = {}, bottom = {}) }
+        )
         compose.onNodeWithText("More apps").performScrollTo().performClick()
         compose.onNode(hasContentDescription("Open in Deezer")).performScrollTo().assertIsDisplayed()
 
@@ -144,7 +153,7 @@ class LargeWindowsTest {
             PasteBox(
                 CoroutineScope(Dispatchers.Unconfined),
                 makeBop = { PasteOutcome.Made(bop, looking = false) },
-                liveBop = { _, _ -> emptyFlow() },
+                liveBop = { _, _ -> emptyFlow() }
             )
         restoration.setContent(inWindow { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) })
         compose.onNodeWithTag("paste-box").performTextInput(LINK)
@@ -183,8 +192,16 @@ class LargeWindowsTest {
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), 5_000)
         compose.waitForIdle()
         val sleeve = cover
-        assertNear(DpRect(left = 165.dp, top = sleeve.top, right = 565.dp, bottom = sleeve.top + 400.dp), sleeve, "the sleeve")
-        assertNear(DpRect(left = 274.76.dp, top = sleeve.top + 12.dp, right = 650.76.dp, bottom = sleeve.top + 388.dp), record, "the record")
+        assertNear(
+            DpRect(left = 165.dp, top = sleeve.top, right = 565.dp, bottom = sleeve.top + 400.dp),
+            sleeve,
+            "the sleeve"
+        )
+        assertNear(
+            DpRect(left = 274.76.dp, top = sleeve.top + 12.dp, right = 650.76.dp, bottom = sleeve.top + 388.dp),
+            record,
+            "the record"
+        )
         assertTrue("one record", compose.onAllNodesWithTag("record").fetchSemanticsNodes().size == 1)
     }
 }

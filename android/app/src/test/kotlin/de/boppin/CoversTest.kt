@@ -1,5 +1,6 @@
 package de.boppin
 
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -14,7 +15,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.time.Duration.Companion.seconds
 
 /** How the sleeve and a Suggestion try their cover ([CoverTries]), on the test's own clock from the first try. */
 class CoversTest {
@@ -44,7 +44,12 @@ class CoversTest {
                 advanceTimeBy(case.getValue("atS").jsonPrimitive.double.seconds)
                 runCurrent()
                 val name = case.toString()
-                val said = mapOf(CoverShows.EmptySleeve to "the empty sleeve", CoverShows.DrawnRecord to "the drawn record", CoverShows.Cover to "the cover")
+                val said =
+                    mapOf(
+                        CoverShows.EmptySleeve to "the empty sleeve",
+                        CoverShows.DrawnRecord to "the drawn record",
+                        CoverShows.Cover to "the cover"
+                    )
                 assertEquals(name, case.getValue("shows").jsonPrimitive.content, said.getValue(cover.shows()))
                 assertEquals(name, case.getValue("tries").jsonPrimitive.int, cover.tries)
             }

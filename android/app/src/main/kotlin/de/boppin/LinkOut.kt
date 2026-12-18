@@ -17,13 +17,12 @@ object LinkOut {
      * when the app that claims it won't be opened by others: the address comes from the Worker, so any app may claim
      * it. `ownTask` opens it in its app's own task rather than on top of boppin, as Auto-open does.
      */
-    fun open(context: Context, url: String, ownTask: Boolean = false): Boolean =
-        try {
-            context.startActivity(intent(url).apply { if (ownTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
-            true
-        } catch (_: ActivityNotFoundException) {
-            false
-        } catch (_: SecurityException) {
-            false
-        }
+    fun open(context: Context, url: String, ownTask: Boolean = false): Boolean = try {
+        context.startActivity(intent(url).apply { if (ownTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
 }

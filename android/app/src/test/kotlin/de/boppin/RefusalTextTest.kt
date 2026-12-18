@@ -3,6 +3,7 @@ package de.boppin
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.LocaleList
+import java.util.Locale
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -15,7 +16,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 class RefusalTextTest {
@@ -47,8 +47,11 @@ class RefusalTextTest {
                         kind = hint.getValue("kind").jsonPrimitive.content,
                         musicApps =
                             hint.getValue("musicApps").jsonArray.map { it.jsonObject }.map {
-                                Refusal.SourceMusicApp(it.getValue("id").jsonPrimitive.content, it.getValue("name").jsonPrimitive.content)
-                            },
+                                Refusal.SourceMusicApp(
+                                    it.getValue("id").jsonPrimitive.content,
+                                    it.getValue("name").jsonPrimitive.content
+                                )
+                            }
                     )
                 }
             val refusal =
@@ -56,11 +59,19 @@ class RefusalTextTest {
                     code = code,
                     values = case.getValue("values").jsonObject.mapValues { it.value.jsonPrimitive.content },
                     canRetry = false,
-                    pasteInstead = pasteInstead,
+                    pasteInstead = pasteInstead
                 )
             val hint = withHint.getValue(on)
-            assertEquals("$code on $on", case.getValue("en").jsonPrimitive.content, Texts.says(refusal, english, withHint = hint))
-            assertEquals("$code on $on", case.getValue("de").jsonPrimitive.content, Texts.says(refusal, german, withHint = hint))
+            assertEquals(
+                "$code on $on",
+                case.getValue("en").jsonPrimitive.content,
+                Texts.says(refusal, english, withHint = hint)
+            )
+            assertEquals(
+                "$code on $on",
+                case.getValue("de").jsonPrimitive.content,
+                Texts.says(refusal, german, withHint = hint)
+            )
         }
     }
 
@@ -90,11 +101,18 @@ class RefusalTextTest {
     fun aCodeNoBoppinAppKnowsSaysTheOneGenericTextWithoutAHint() {
         val refusal = Answers.refusal("paste/answers/by-hand/v1/unknown-code.json")
         assertEquals("boppin can't answer that. Updating boppin may help.", Texts.says(refusal, english))
-        assertEquals("Darauf kann boppin nicht antworten. Ein Update von boppin hilft vielleicht.", Texts.says(refusal, german))
+        assertEquals(
+            "Darauf kann boppin nicht antworten. Ein Update von boppin hilft vielleicht.",
+            Texts.says(refusal, german)
+        )
     }
 
     @Test
     fun updateBoppinSaysSo() {
         val refusal = Answers.refusal("paste/answers/by-hand/v1/app-too-old.json")
-        assertEquals("This version of boppin no longer works. Update boppin to keep using it.", Texts.says(refusal, english))
-    }}
+        assertEquals(
+            "This version of boppin no longer works. Update boppin to keep using it.",
+            Texts.says(refusal, english)
+        )
+    }
+}

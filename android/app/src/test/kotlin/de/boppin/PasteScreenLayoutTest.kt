@@ -40,8 +40,14 @@ class PasteScreenLayoutTest {
         assertTrue(layout.topRowShown)
         assertRecord(x = 76.dp, y = 307.dp, diameter = 480.dp, layout.record)
         val boxTop = layout.boxBottom - PasteScreenLayout.BOX_HEIGHT
-        assertTrue("the box's top crosses the record", layout.record.y < boxTop && boxTop < layout.record.y + layout.record.diameter)
-        assertTrue("the record ends above the box's bottom", layout.record.y + layout.record.diameter < layout.boxBottom)
+        assertTrue(
+            "the box's top crosses the record",
+            layout.record.y < boxTop && boxTop < layout.record.y + layout.record.diameter
+        )
+        assertTrue(
+            "the record ends above the box's bottom",
+            layout.record.y + layout.record.diameter < layout.boxBottom
+        )
         assertEquals(142.dp, layout.wordmarkCenter)
         assertTrue("the wordmark is above the record", layout.wordmarkCenter + 36.dp < layout.record.y)
     }
@@ -80,7 +86,10 @@ class PasteScreenLayoutTest {
 
     @Test
     fun theRecordStaysAtItsRestWhileTheKeyboardIsUp() {
-        assertEquals(PasteScreenLayout(phone, keyboard = 0.dp).record, PasteScreenLayout(phone, keyboard = 280.dp).record)
+        assertEquals(
+            PasteScreenLayout(phone, keyboard = 0.dp).record,
+            PasteScreenLayout(phone, keyboard = 280.dp).record
+        )
     }
 
     /** The box follows the keyboard's own animation, a frame at a time, and never jumps. */
@@ -137,7 +146,10 @@ class PasteScreenLayoutTest {
         val layout = PasteScreenLayout(smallPhone, keyboard = 250.dp)
         assertTrue(layout.keyboardUp)
         assertEquals(310.dp, layout.boxBottom)
-        assertTrue("the box is whole under the top row", layout.boxBottom - PasteScreenLayout.BOX_HEIGHT > layout.suggestionsTop)
+        assertTrue(
+            "the box is whole under the top row",
+            layout.boxBottom - PasteScreenLayout.BOX_HEIGHT > layout.suggestionsTop
+        )
         assertEquals(56.dp, layout.suggestionsTop)
         assertTrue("the Suggestions scroll", layout.room < fiveSuggestions)
         assertTrue("a Suggestion still shows whole", layout.room > 56.dp)
@@ -164,7 +176,6 @@ class PasteScreenLayoutTest {
         assertEquals(PasteScreenLayout.Wordmark.Rest, resting.wordmark)
     }
 
-
     @Test
     fun aTabletOnItsSideKeepsItsTopRowWhileTheKeyboardIsUp() {
         val typing = PasteScreenLayout(tabletOnItsSide, keyboard = 350.dp)
@@ -175,7 +186,10 @@ class PasteScreenLayoutTest {
 
     @Test
     fun theSuggestionsAreDrawnUpwardTheBestMatchNextToTheBox() {
-        assertEquals(listOf("third", "second", "best"), PasteScreenLayout.drawnUpward(listOf("best", "second", "third")))
+        assertEquals(
+            listOf("third", "second", "best"),
+            PasteScreenLayout.drawnUpward(listOf("best", "second", "third"))
+        )
     }
 
     @Test

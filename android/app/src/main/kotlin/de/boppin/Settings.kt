@@ -65,8 +65,10 @@ import kotlinx.coroutines.launch
  * The Saved music app, the first open's slides and question, and the Worker's music apps once read, outliving the
  * activity as the Paste box does.
  */
-class SettingsModel(application: Application, askMusicApps: suspend () -> MusicAppsOutcome = BoppinApi(BuildConfig.API_BASE)::musicApps) :
-    AndroidViewModel(application) {
+class SettingsModel(
+    application: Application,
+    askMusicApps: suspend () -> MusicAppsOutcome = BoppinApi(BuildConfig.API_BASE)::musicApps
+) : AndroidViewModel(application) {
     val saved = SavedMusicApp(application)
     val musicApps = MusicAppsList(viewModelScope, saved, askMusicApps)
     val firstOpen = FirstOpen(application, saved)
@@ -77,7 +79,11 @@ class SettingsModel(application: Application, askMusicApps: suspend () -> MusicA
  * Try again (`../libs/catalog/cases/music-app-list.json`). `saved` is told each list read: it counts only while the list
  * holds it.
  */
-class MusicAppsList(private val scope: CoroutineScope, private val saved: SavedMusicApp, private val ask: suspend () -> MusicAppsOutcome) {
+class MusicAppsList(
+    private val scope: CoroutineScope,
+    private val saved: SavedMusicApp,
+    private val ask: suspend () -> MusicAppsOutcome
+) {
     private val current = MutableStateFlow<MusicAppsOutcome?>(null)
     private var asking: Job? = null
 
@@ -106,12 +112,11 @@ class MusicAppsList(private val scope: CoroutineScope, private val saved: SavedM
 enum class ListShown { BeingRead, TheList, TheReason, Nothing }
 
 /** With no answer only Try again shows, with no sentence. */
-fun MusicAppsOutcome?.shown(): ListShown =
-    when (this) {
-        null -> ListShown.BeingRead
-        is MusicAppsOutcome.Listed -> ListShown.TheList
-        is MusicAppsOutcome.Refused -> if (refusal.isNoAnswer) ListShown.Nothing else ListShown.TheReason
-    }
+fun MusicAppsOutcome?.shown(): ListShown = when (this) {
+    null -> ListShown.BeingRead
+    is MusicAppsOutcome.Listed -> ListShown.TheList
+    is MusicAppsOutcome.Refused -> if (refusal.isNoAnswer) ListShown.Nothing else ListShown.TheReason
+}
 
 /** Only where trying again can help. */
 val MusicAppsOutcome?.offersTryAgain: Boolean
@@ -187,11 +192,20 @@ private fun MusicAppPicker(saved: SavedMusicApp, musicApps: MusicAppsList, onBac
                             Text(musicApp.name, fontSize = 17.sp)
                         }
                     }
+
                 is MusicAppsOutcome.Refused ->
-                    MusicAppsRefused(outcome.refusal, saysWhy = outcome.shown() == ListShown.TheReason, tryAgain = if (outcome.offersTryAgain) musicApps::load else null)
+                    MusicAppsRefused(
+                        outcome.refusal,
+                        saysWhy = outcome.shown() == ListShown.TheReason,
+                        tryAgain = if (outcome.offersTryAgain) musicApps::load else null
+                    )
+
                 null ->
                     Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(28.dp))
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(28.dp)
+                        )
                     }
             }
         }
@@ -213,13 +227,20 @@ private fun Choice(selected: Boolean, onChoose: () -> Unit, label: @Composable (
                 .semantics { this.selected = selected }
                 .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) { label() }
+        Row(
+            Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) { label() }
         RadioButton(
             selected = selected,
             onClick = null,
-            colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.onBackground, unselectedColor = Look.Colours.current.lineStrong),
+            colors = RadioButtonDefaults.colors(
+                selectedColor = MaterialTheme.colorScheme.onBackground,
+                unselectedColor = Look.Colours.current.lineStrong
+            )
         )
     }
 }
@@ -229,10 +250,14 @@ private fun Choice(selected: Boolean, onChoose: () -> Unit, label: @Composable (
 private fun MusicAppsRefused(refusal: Refusal, saysWhy: Boolean, tryAgain: (() -> Unit)?) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = Look.Measures.notePaddingVertical),
-        verticalArrangement = Arrangement.spacedBy(Look.Measures.tryAgainGap),
+        verticalArrangement = Arrangement.spacedBy(Look.Measures.tryAgainGap)
     ) {
         if (saysWhy) {
-            Text(Texts.says(refusal, LocalResources.current), fontSize = Look.Measures.noteText, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Text(
+                Texts.says(refusal, LocalResources.current),
+                fontSize = Look.Measures.noteText,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            )
         }
         if (tryAgain != null) TryAgainButton(tryAgain)
     }
@@ -244,15 +269,36 @@ private fun MusicAppsRefused(refusal: Refusal, saysWhy: Boolean, tryAgain: (() -
  * announces as it opens. It draws no ground of its own: the paper grain behind every screen shows through.
  */
 @Composable
-private fun SettingsPage(title: String, onBack: () -> Unit, titleShown: Boolean = true, rows: @Composable ColumnScope.() -> Unit) {
+private fun SettingsPage(
+    title: String,
+    onBack: () -> Unit,
+    titleShown: Boolean = true,
+    rows: @Composable ColumnScope.() -> Unit
+) {
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = Look.Measures.column).fillMaxWidth().then(if (titleShown) Modifier else Modifier.semantics { paneTitle = title })) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 4.dp, end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            Modifier.widthIn(max = Look.Measures.column).fillMaxWidth().then(
+                if (titleShown) Modifier else Modifier.semantics { paneTitle = title }
+            )
+        ) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 4.dp, end = 20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                    Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back), tint = MaterialTheme.colorScheme.onBackground)
+                    Icon(
+                        painterResource(R.drawable.ic_back),
+                        contentDescription = stringResource(R.string.back),
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
                 }
                 if (titleShown) {
-                    Text(title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp).semantics { heading() })
+                    Text(
+                        title,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 8.dp).semantics { heading() }
+                    )
                 }
             }
             Column(Modifier.verticalScroll(rememberScrollState()), content = rows)
@@ -272,7 +318,7 @@ private fun SettingsRow(label: String, onClick: (() -> Unit)?, end: @Composable 
                 .semantics(mergeDescendants = true) {}
                 .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, fontSize = 17.sp, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
         end()
@@ -282,6 +328,11 @@ private fun SettingsRow(label: String, onClick: (() -> Unit)?, end: @Composable 
 @Composable
 private fun LinkOutRow(label: String, open: () -> Unit) {
     SettingsRow(label, onClick = open) {
-        Icon(painterResource(R.drawable.ic_open), contentDescription = null, tint = Look.Colours.current.muted, modifier = Modifier.size(Look.Measures.endMark))
+        Icon(
+            painterResource(R.drawable.ic_open),
+            contentDescription = null,
+            tint = Look.Colours.current.muted,
+            modifier = Modifier.size(Look.Measures.endMark)
+        )
     }
 }

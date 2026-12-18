@@ -45,48 +45,47 @@ class MusicAppsListTest {
     private val app = RuntimeEnvironment.getApplication()
 
     @Test
-    fun theMusicAppsAreAskedForOnceHoweverOftenTheyAreOpened() =
-        runTest {
-            var asked = 0
-            val list = MusicAppsList(this, SavedMusicApp(app)) {
-                asked++
-                listed
-            }
-            list.loadOnce()
-            advanceUntilIdle()
-            list.loadOnce()
-            advanceUntilIdle()
-            assertEquals(1, asked)
-            assertEquals(listed, list.listed.value)
+    fun theMusicAppsAreAskedForOnceHoweverOftenTheyAreOpened() = runTest {
+        var asked = 0
+        val list = MusicAppsList(this, SavedMusicApp(app)) {
+            asked++
+            listed
         }
+        list.loadOnce()
+        advanceUntilIdle()
+        list.loadOnce()
+        advanceUntilIdle()
+        assertEquals(1, asked)
+        assertEquals(listed, list.listed.value)
+    }
 
     @Test
-    fun tryAgainAsksAgainAndShowsNothingUntilItIsAnswered() =
-        runTest {
-            val answers = ArrayDeque(listOf(offline, listed))
-            val list = MusicAppsList(this, SavedMusicApp(app)) { answers.removeFirst() }
-            list.loadOnce()
-            advanceUntilIdle()
-            assertEquals(offline, list.listed.value)
-            list.load()
-            assertNull(list.listed.value)
-            advanceUntilIdle()
-            assertEquals(listed, list.listed.value)
-        }
+    fun tryAgainAsksAgainAndShowsNothingUntilItIsAnswered() = runTest {
+        val answers = ArrayDeque(listOf(offline, listed))
+        val list = MusicAppsList(this, SavedMusicApp(app)) { answers.removeFirst() }
+        list.loadOnce()
+        advanceUntilIdle()
+        assertEquals(offline, list.listed.value)
+        list.load()
+        assertNull(list.listed.value)
+        advanceUntilIdle()
+        assertEquals(listed, list.listed.value)
+    }
 
     private val reads = mutableListOf<CompletableDeferred<MusicAppsOutcome>>()
 
     private val saved = SavedMusicApp(app)
 
-    private fun heldList() = MusicAppsList(CoroutineScope(Dispatchers.Unconfined), saved) { CompletableDeferred<MusicAppsOutcome>().also { reads += it }.await() }
+    private fun heldList() = MusicAppsList(CoroutineScope(Dispatchers.Unconfined), saved) {
+        CompletableDeferred<MusicAppsOutcome>().also { reads += it }.await()
+    }
 
     private var list by mutableStateOf(heldList())
     private var settingsOpen by mutableStateOf(false)
 
-    private fun settings() =
-        compose.setContent {
-            BoppinTheme { key(list) { if (settingsOpen) SettingsScreen(saved, list, onBack = {}) } }
-        }
+    private fun settings() = compose.setContent {
+        BoppinTheme { key(list) { if (settingsOpen) SettingsScreen(saved, list, onBack = {}) } }
+    }
 
     private fun opens(open: Boolean) {
         settingsOpen = open
@@ -98,7 +97,8 @@ class MusicAppsListTest {
         compose.waitForIdle()
     }
 
-    private fun shows(matcher: SemanticsMatcher): Boolean = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+    private fun shows(matcher: SemanticsMatcher): Boolean =
+        compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
 
     /** To the list itself, on its own page of Settings. */
     private fun goToTheList() {
@@ -129,14 +129,20 @@ class MusicAppsListTest {
             for (step in case.getValue("then").jsonArray) {
                 when (val comes = step.jsonObject.getValue("comes").jsonPrimitive.content) {
                     "opens" -> opens(true)
+
                     "closes" -> opens(false)
+
                     "Try again" -> {
                         goToTheList()
                         compose.onNodeWithText("Try again").performClick()
                     }
+
                     "the list" -> answers(reads.last(), listed)
+
                     "no answer" -> answers(reads.last(), offline)
+
                     "a refusal" -> answers(reads.last(), refused)
+
                     else -> error("no step $comes")
                 }
             }

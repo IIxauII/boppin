@@ -27,7 +27,8 @@ class Dust(diameter: Double) {
         val r = diameter / 2
         val inner = r * Look.Record.dustInner
         val outer = r * Look.Record.dustOuter
-        val radius = inner + (Look.Record.scratchPlace + random.next() * Look.Record.scratchPlaceRange) * (outer - inner)
+        val radius =
+            inner + (Look.Record.scratchPlace + random.next() * Look.Record.scratchPlaceRange) * (outer - inner)
         val start = random.next() * PI * 2
         scratch = Scratch(radius, start, Look.Record.scratchLength + random.next() * Look.Record.scratchLengthRange)
         val count = (PI * (outer * outer - inner * inner) / Look.Record.dustArea).roundToInt()
@@ -36,7 +37,13 @@ class Dust(diameter: Double) {
                 val d = sqrt(inner * inner + random.next() * (outer * outer - inner * inner))
                 val a = random.next() * PI * 2
                 val opacity = Look.Record.speckOpacity + random.next() * Look.Record.speckOpacityRange
-                Speck(d * cos(a), d * sin(a), Look.Record.speckRadius + random.next().pow(Look.Record.speckRadiusPower) * Look.Record.speckRadiusRange, opacity)
+                Speck(
+                    d * cos(a),
+                    d * sin(a),
+                    Look.Record.speckRadius +
+                        random.next().pow(Look.Record.speckRadiusPower) * Look.Record.speckRadiusRange,
+                    opacity
+                )
             }
     }
 
@@ -86,11 +93,10 @@ class Turntable {
         val WAIT = Look.Rules.turnsWaiting
 
         /** The speed the record eases towards. A tap during a wait shows once the wait has ended. */
-        fun turnsPerMinute(waiting: Boolean, tapped: Boolean): Double =
-            when {
-                waiting -> WAIT
-                tapped -> TAP
-                else -> REST
-            }
+        fun turnsPerMinute(waiting: Boolean, tapped: Boolean): Double = when {
+            waiting -> WAIT
+            tapped -> TAP
+            else -> REST
+        }
     }
 }

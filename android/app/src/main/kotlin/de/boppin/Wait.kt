@@ -1,11 +1,11 @@
 package de.boppin
 
 import androidx.annotation.StringRes
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 
 /** A wait for a bop, the Paste box's and the Share entry's alike (`../libs/paste/cases/the-wait.json`). */
 object Wait {
@@ -24,12 +24,11 @@ object Wait {
      * open, "bopping" where there is none, and boppin's own second line from 2 s in.
      */
     @StringRes
-    fun saysForAClaimedLink(takingAWhile: Boolean, opensIn: Boolean): Int =
-        when {
-            takingAWhile -> R.string.boppinTakingAWhile
-            opensIn -> R.string.openingIn
-            else -> R.string.pasteBoxBopping
-        }
+    fun saysForAClaimedLink(takingAWhile: Boolean, opensIn: Boolean): Int = when {
+        takingAWhile -> R.string.boppinTakingAWhile
+        opensIn -> R.string.openingIn
+        else -> R.string.pasteBoxBopping
+    }
 
     /**
      * The answer `makeBop` gives, or the give-up as a music app not answering, which can be tried again.

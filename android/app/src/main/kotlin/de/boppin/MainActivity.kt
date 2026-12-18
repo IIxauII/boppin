@@ -24,7 +24,9 @@ import kotlinx.coroutines.launch
  */
 class MainActivity : ComponentActivity() {
     // Android's own factory keeps the first `Application` it sees in a static: in the unit tests, an earlier test's.
-    private val settings: SettingsModel by viewModels { viewModelFactory { initializer { SettingsModel(application) } } }
+    private val settings: SettingsModel by viewModels {
+        viewModelFactory { initializer { SettingsModel(application) } }
+    }
     private val pasteBox: PasteBoxModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,7 +36,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             BoppinTheme {
                 // boppin.de's paper grain behind every screen that draws no ground of its own.
-                Surface(modifier = Modifier.fillMaxSize().paperGrain(), color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) {
+                Surface(
+                    modifier = Modifier.fillMaxSize().paperGrain(),
+                    color = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onBackground
+                ) {
                     PasteScreen(pasteBox.box, settings)
                 }
             }
@@ -42,7 +48,9 @@ class MainActivity : ComponentActivity() {
         // Not when made again, by a turn of the phone or after Android stopped boppin: the link was opened then.
         if (savedInstanceState == null) open(intent)
         // Held while the screen is away, as across a turn of the phone, and dropped once it is too late (`autoOpens`).
-        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { pasteBox.box.autoOpens.collect(::autoOpen) } }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { pasteBox.box.autoOpens.collect(::autoOpen) }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -63,6 +71,7 @@ class MainActivity : ComponentActivity() {
                 val link = intent.dataString?.let(ClaimedLink::of) ?: return
                 pasteBox.box.open(link, settings.saved.musicApp.value)
             }
+
             Intent.ACTION_SEND -> {
                 // An empty share, or one longer than a paste may be, opens the boppin app as by itself.
                 val shared = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()

@@ -51,7 +51,7 @@ class MotionTest {
         PasteBox(
             CoroutineScope(Dispatchers.Unconfined),
             makeBop = { Answers.paste("paste/answers/saved/v1/bops/not-a-source-music-app.json") },
-            liveBop = { _, _ -> emptyFlow() },
+            liveBop = { _, _ -> emptyFlow() }
         )
 
     private fun showPasteScreen() {
@@ -60,18 +60,22 @@ class MotionTest {
         compose.mainClock.advanceTimeBy(1_000)
     }
 
-    private fun frames(value: () -> Float): List<Float> =
-        List(40) {
-            compose.mainClock.advanceTimeByFrame()
-            value()
-        }
+    private fun frames(value: () -> Float): List<Float> = List(40) {
+        compose.mainClock.advanceTimeByFrame()
+        value()
+    }
 
     private fun assertRuns(values: List<Float>, millis: Int, easing: Easing, tolerance: Float) {
         val start = values.indexOfFirst { it != values.first() } - 1
         assertTrue("it was there from the first frame, or never moved", start >= 0)
         values.drop(start).forEachIndexed { frame, value ->
             val played = (frame * FRAME_MILLIS).coerceAtMost(millis)
-            assertEquals("after $played ms", lerp(values.first(), values.last(), easing.transform(played / millis.toFloat())), value, tolerance)
+            assertEquals(
+                "after $played ms",
+                lerp(values.first(), values.last(), easing.transform(played / millis.toFloat())),
+                value,
+                tolerance
+            )
         }
     }
 
@@ -82,7 +86,12 @@ class MotionTest {
         val rest = wordmark()
         compose.runOnUiThread {
             val content = compose.activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
-            val keyboard = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, 600)).setVisible(WindowInsetsCompat.Type.ime(), true).build()
+            val keyboard =
+                WindowInsetsCompat
+                    .Builder()
+                    .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, 600))
+                    .setVisible(WindowInsetsCompat.Type.ime(), true)
+                    .build()
             ViewCompat.dispatchApplyWindowInsets(content, keyboard)
         }
         val widths = frames { wordmark().let { it.right - it.left }.value }
@@ -96,7 +105,8 @@ class MotionTest {
         val left = Look.Measures.columnPadding
         val pixels = compose.onRoot().captureToImage().toPixelMap()
         return with(compose.density) {
-            val y = compose.onNodeWithTag("refusal").getUnclippedBoundsInRoot().let { (it.top + it.bottom) / 2 }.roundToPx()
+            val y =
+                compose.onNodeWithTag("refusal").getUnclippedBoundsInRoot().let { (it.top + it.bottom) / 2 }.roundToPx()
             1f - (left.roundToPx() until (left + 2.dp).roundToPx()).minOf { pixels[it, y].red }
         }
     }
@@ -115,7 +125,11 @@ class MotionTest {
 
     @Test
     fun aRefusalsNoteFadesInWithAnimationsOff() {
-        Settings.Global.putFloat(RuntimeEnvironment.getApplication().contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        Settings.Global.putFloat(
+            RuntimeEnvironment.getApplication().contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            0f
+        )
         assertTheNoteFadesIn()
     }
 
@@ -125,9 +139,13 @@ class MotionTest {
         val found = Answers.bop("bop/answers/saved/v1/bops/new-song.json")
         var bop by mutableStateOf(found.copy(musicApps = found.musicApps.map { it.copy(real = false) }))
         compose.mainClock.autoAdvance = false
-        compose.setContent { BoppinTheme { BopPage(bop, maker = true, saved = null, openHowToShare = {}, opened = {}, bottom = {}) } }
+        compose.setContent {
+            BoppinTheme { BopPage(bop, maker = true, saved = null, openHowToShare = {}, opened = {}, bottom = {}) }
+        }
         compose.mainClock.advanceTimeBy(1_000)
-        val row = { compose.onNode(hasContentDescription("Spotify", substring = true)).captureToImage().asAndroidBitmap() }
+        val row = {
+            compose.onNode(hasContentDescription("Spotify", substring = true)).captureToImage().asAndroidBitmap()
+        }
         compose.runOnUiThread { bop = found }
         val pictures = List(40) {
             compose.mainClock.advanceTimeByFrame()
@@ -135,6 +153,9 @@ class MotionTest {
         }
         val changes = pictures.indices.drop(1).filter { !pictures[it].sameAs(pictures[it - 1]) }
         val millis = (changes.last() - changes.first() + 1) * FRAME_MILLIS
-        assertTrue("changed for $millis ms", millis in Look.Times.realLinkFade * 3 / 4..Look.Times.realLinkFade + FRAME_MILLIS)
+        assertTrue(
+            "changed for $millis ms",
+            millis in Look.Times.realLinkFade * 3 / 4..Look.Times.realLinkFade + FRAME_MILLIS
+        )
     }
 }

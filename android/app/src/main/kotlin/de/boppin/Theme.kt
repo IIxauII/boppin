@@ -66,10 +66,21 @@ fun Modifier.paperGrain(ground: Color = Look.Colours.current.bg, shape: Shape = 
  * and the iOS boppin app (`pressedRow`), in place of Android's ripple; buttons keep the ripple.
  */
 @Composable
-fun Modifier.tappableRow(shape: Shape, role: Role? = Role.Button, onClickLabel: String? = null, onClick: () -> Unit): Modifier {
+fun Modifier.tappableRow(
+    shape: Shape,
+    role: Role? = Role.Button,
+    onClickLabel: String? = null,
+    onClick: () -> Unit
+): Modifier {
     val grey = Look.Colours.current.pressedRow
     val indication = remember(grey) { PressedRow(grey) }
-    return clip(shape).clickable(interactionSource = null, indication = indication, onClickLabel = onClickLabel, role = role, onClick = onClick)
+    return clip(shape).clickable(
+        interactionSource = null,
+        indication = indication,
+        onClickLabel = onClickLabel,
+        role = role,
+        onClick = onClick
+    )
 }
 
 private class PressedRow(private val grey: Color) : IndicationNodeFactory {
@@ -80,7 +91,9 @@ private class PressedRow(private val grey: Color) : IndicationNodeFactory {
     override fun hashCode(): Int = grey.hashCode()
 }
 
-private class PressedRowNode(private val interactionSource: InteractionSource, private val grey: Color) : Modifier.Node(), DrawModifierNode {
+private class PressedRowNode(private val interactionSource: InteractionSource, private val grey: Color) :
+    Modifier.Node(),
+    DrawModifierNode {
     private var pressed = false
 
     override fun onAttach() {

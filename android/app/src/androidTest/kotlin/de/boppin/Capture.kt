@@ -58,11 +58,14 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.capture(screen: String) {
     activity.waitForAFrameOnScreen()
     // In a window narrower than the two columns, the wide pictures would be the phone's again.
     val windowWidth = activity.resources.configuration.screenWidthDp
-    check(!wideWindow || windowWidth >= TWO_COLUMNS_FROM.value) { "the wide pass's window is $windowWidth dp wide, under $TWO_COLUMNS_FROM" }
+    check(!wideWindow || windowWidth >= TWO_COLUMNS_FROM.value) {
+        "the wide pass's window is $windowWidth dp wide, under $TWO_COLUMNS_FROM"
+    }
     // Outside a Screens run the record turns and the cursor blinks: no two pictures would match.
     val picture = if (BuildConfig.SCREENS_RUN) steadyPicture(screen) else picture(screen)
-    val name = listOfNotNull("android", screen, "wide".takeIf { wideWindow }, "largest-text".takeIf { largestText }, theme)
-        .joinToString("-")
+    val name =
+        listOfNotNull("android", screen, "wide".takeIf { wideWindow }, "largest-text".takeIf { largestText }, theme)
+            .joinToString("-")
     save(picture, "$name.png")
     if (accessibilityChecks) checkAccessibility(name)
 }
@@ -73,7 +76,10 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.capture(screen: String) {
  * `looked-at-android-<screen>-<theme>.png`, so the Screens workflow keeps it out of the comparison.
  */
 fun lookAt(screen: String) {
-    val picture = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()) { "no picture of $screen" }
+    val picture =
+        checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()) {
+            "no picture of $screen"
+        }
     save(picture, "looked-at-android-$screen-$theme.png")
 }
 
@@ -136,7 +142,9 @@ private inline fun stillPicture(take: () -> Bitmap, changing: (last: Bitmap) -> 
 
 private fun AndroidComposeTestRule<*, out ComponentActivity>.picture(screen: String): Bitmap =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot(activity.window)) { "no picture of $screen" }
+        checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot(activity.window)) {
+            "no picture of $screen"
+        }
     } else {
         activity.window.copied(screen)
     }
@@ -149,7 +157,10 @@ private fun Window.copied(screen: String): Bitmap {
     val picture = Bitmap.createBitmap(decorView.width, decorView.height, Bitmap.Config.ARGB_8888)
     val copied = CountDownLatch(1)
     var result = PixelCopy.ERROR_UNKNOWN
-    PixelCopy.request(this, picture, { result = it; copied.countDown() }, Handler(Looper.getMainLooper()))
+    PixelCopy.request(this, picture, {
+        result = it
+        copied.countDown()
+    }, Handler(Looper.getMainLooper()))
     check(copied.await(10, TimeUnit.SECONDS)) { "no picture of $screen in 10 s" }
     check(result == PixelCopy.SUCCESS) { "no picture of $screen: PixelCopy ended in $result" }
     return picture
