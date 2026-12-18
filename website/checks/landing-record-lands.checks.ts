@@ -19,7 +19,6 @@ declare global {
   }
 }
 
-/** Tells the check how each page after the landing page was revealed: by a view transition that ran, by one skipped, or plainly; and the names of what the transition moved or faded. */
 const watchReveals = (context: BrowserContext) =>
   context.addInitScript(() => {
     window.revealed = new Promise((resolve) => {
@@ -53,7 +52,6 @@ const watchReveals = (context: BrowserContext) =>
     });
   });
 
-/** Stops the landing page's record at half a turn, standing still, so the Bop page's record shows whether it took the angle over. */
 const stopTheRecordAtHalfATurn = (page: Page) =>
   page.locator(".deck .platter").evaluate((platter) => {
     const [spin] = platter.getAnimations();
@@ -61,7 +59,6 @@ const stopTheRecordAtHalfATurn = (page: Page) =>
     spin!.playbackRate = 0;
   });
 
-/** The Bop page's record: its angle in degrees, and the names of the animations that move it. */
 const sleeveRecord = (page: Page) =>
   page.locator(".cover .disc").evaluate((disc) => {
     const [spin] = disc.querySelector(".platter")!.getAnimations();
@@ -104,7 +101,7 @@ test("where the browser runs no view transition, the Bop page's own record slide
 }) => {
   const { page, context, problems } = await openLanding({ screen: PHONE_WITH_TOUCH });
   await watchReveals(context);
-  // As a browser without cross-document view transitions, or one whose Bop page took over 4 s.
+  // A browser skips the transition itself when the next page takes over 4 s.
   await page.evaluate(() => {
     addEventListener("pageswap", (event) => event.viewTransition?.skipTransition());
   });

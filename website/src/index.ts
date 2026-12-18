@@ -1,5 +1,3 @@
-// What the Worker serves boppin.de's pages with: the pages, the Saved music app rules that pick what a
-// page shows, and the request helpers the Worker's own routes use too.
 export { asksForJson, readerLanguage } from "./accept";
 export { isPreviewBot } from "./bots";
 export { landingContext, landingPageOptions, type SourceMusicAppsOnPage } from "./landing";

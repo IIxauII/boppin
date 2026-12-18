@@ -2,8 +2,6 @@ import { expect } from "vitest";
 import type { Bop } from "@boppin/bop";
 import { DEEZERS_REAL_LINK, RECORDING } from "./bops";
 
-// A browser asking boppin.de, with the Saved music app its cookie holds, and what comes of it.
-
 const ORIGIN = "https://boppin.test";
 export const ID = RECORDING.id;
 const PERSON =
@@ -13,7 +11,6 @@ export const SAVE_COOKIE = (musicApp: string) =>
   `saved-music-app=${musicApp}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax`;
 export const CLEARED_COOKIE = "saved-music-app=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax";
 
-/** Deezer has a real track link, Tidal only a search link, and Apple Music no link at all. */
 export const BOP: Bop = {
   recording: RECORDING,
   links: [
@@ -42,7 +39,6 @@ export function request(path: string, cookie: string | null, who: Who): { reques
   return { request: asked, url: new URL(asked.url) };
 }
 
-/** Flattened so a table row can state it. */
 export type Outcome =
   | { readonly redirect: string; readonly setCookie: string | null }
   | { readonly show: { readonly savedMusicApp: string | null; readonly notice: string | null } };
@@ -67,7 +63,6 @@ export function outcome(
   return { show: { savedMusicApp: decision.savedMusicApp, notice: noticeLabel(decision.notice) } };
 }
 
-/** A table row: what it says, the cookie, who asks, the query, and what comes of it. */
 export type Row = readonly [says: string, cookie: string | null, who: Who, query: string, then: Outcome];
 
 export const show = (savedMusicApp: string | null, notice: string | null = null): Outcome => ({

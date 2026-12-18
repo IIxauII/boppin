@@ -4,7 +4,6 @@ import { COLOURS, MEASURES } from "../src/look";
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(", ")})`;
 
-/** The clear button as drawn, and its cross: their sizes, where the cross's middle is in the button, and its strokes. */
 const cross = (clear: Locator) =>
   clear.evaluate((button) => {
     const stroke = button.querySelector("path")!;
@@ -50,7 +49,6 @@ test("the clear button", async ({ openLanding }) => {
       rows: document.querySelectorAll(".suggest [role=option]").length,
       panelHidden: document.querySelector<HTMLElement>(".suggest")!.hidden,
     }));
-    // Pressed from the keyboard, the button itself has the focus: the script has to hand it back.
     await page.fill("#url", "bl");
     await clear.focus();
     await page.keyboard.press("Enter");
@@ -74,11 +72,10 @@ test("the clear button drops the suggestion call that was about to go, and typin
   await page.fill("#url", "blinding lig");
   await page.click("[data-clear]");
   await page.clock.runFor(1000);
-  // Other words after the same pause do send a call, so the pause was long enough to send the first.
+  // These words do send a call after the same pause, so it was long enough to send the first.
   await page.fill("#url", "blinding lights");
   await page.clock.runFor(1000);
   await expect.poll(() => suggests.length).toBe(1);
-  // The dropped call would be counted within this.
   await page.waitForTimeout(200);
   expect(suggests).toEqual(["blinding lights"]);
 });

@@ -3,7 +3,6 @@ import { TIMES } from "../src/look";
 import { LANDING, NOT_ANSWERING, REFUSED, SPOTIFY_LINK, expect, held, paste, test, typeUntilSuggested } from "./pages";
 import { holds } from "./waiting";
 
-/** Holds every post to the paste endpoint after the first until `release()`; `asked` is what each one asked for, held or not. */
 async function holdAfterFirst(page: Page) {
   const later = held();
   const asked: (string | null)[] = [];

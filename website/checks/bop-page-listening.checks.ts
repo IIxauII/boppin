@@ -12,7 +12,7 @@ test("the page stops listening about 35 s after it loaded", async ({ openBopPage
   await live;
   await stopClock(page);
   await runClockTo(page, 34_000);
-  // A close takes a moment to reach the check.
+  // A close takes a moment of real time to reach the check.
   await page.waitForTimeout(200);
   const closedAt34s = seen.closedByPage;
   await page.clock.runFor(2_000);
@@ -33,7 +33,7 @@ test("a Saved music app's link after 10 s turns its button real and opens nothin
   await stopClock(page);
   await runClockTo(page, 10_500);
   (await live).send(site.wire.found([site.APPLE_LINK]));
-  // A wrong Auto-open navigates away mid-wait; the URL check below names that failure.
+  // A wrong Auto-open navigates away mid-wait, and the URL check below names that failure better.
   const turned = await appleTurnsReal(page).then(
     () => true,
     () => false,
@@ -49,7 +49,6 @@ const setVisibility = (page: Page, state: "hidden" | "visible") =>
     document.dispatchEvent(new Event("visibilitychange"));
   }, state);
 
-// ../libs/bop/cases/auto-open.json: a desktop's background tab keeps its socket, and a link sent to it shows at once, but its Auto-open waits for the person.
 for (const [backAt, then] of [
   [RULES.autoOpenWithin - 2_000, "auto-open"],
   [RULES.autoOpenWithin + 2_000, "show the bop page"],
@@ -66,7 +65,6 @@ for (const [backAt, then] of [
     await runClockTo(page, 6_000);
     ws.send(site.wire.found([site.APPLE_LINK]));
     await appleTurnsReal(page);
-    // An Auto-open while nobody looks would navigate within this.
     await page.waitForTimeout(800);
     const whileAway = page.url();
     await runClockTo(page, backAt);
@@ -81,7 +79,6 @@ for (const [backAt, then] of [
   });
 }
 
-// ../libs/bop/cases/live-links.json and auto-open.json: a link that reached the page before it stopped listening is kept.
 const ENDINGS: [string, (page: Page, ws: WebSocketRoute, done: string) => Promise<unknown>, number][] = [
   [
     "the look's done",
@@ -114,13 +111,12 @@ for (const [ending, end, backAt] of ENDINGS) {
     await appleTurnsReal(page);
     await runClockTo(page, 4_000);
     await end(page, ws, site.wire.done());
-    // A message or a close takes a moment to reach the page.
+    // A message or a close takes a moment of real time to reach the page.
     await page.waitForTimeout(200);
     await runClockTo(page, backAt);
     await setVisibility(page, "visible");
     if (backAt < RULES.autoOpenWithin) await expect(page).toHaveURL(site.APPLE_LINK.url);
     else {
-      // A wrong Auto-open would navigate within this.
       await page.waitForTimeout(800);
       expect({ url: page.url(), href: (await appleState(page)).href }).toEqual({
         url: site.PAGE,
@@ -130,7 +126,7 @@ for (const [ending, end, backAt] of ENDINGS) {
   });
 }
 
-// ../libs/bop/cases/live-links.json: a phone's browser drops the socket in the background, or still calls a dead one open.
+// A phone's browser drops the socket in the background, or still calls a dead one open.
 for (const drops of [true, false]) {
   test(`coming back asks once for the links found meanwhile and listens on a new socket, the old one ${drops ? "dropped" : "still open"}`, async ({
     openBopPage,
@@ -175,7 +171,6 @@ test("the answer to an ask that comes after the page stopped listening changes n
   await expect.poll(() => seen.linkFetches).toBe(1);
   await runClockTo(page, RULES.liveLinksFor + 100);
   answer.release();
-  // A wrong swap would show within this.
   await page.waitForTimeout(500);
   expect((await appleState(page)).search).toBe(true);
 });

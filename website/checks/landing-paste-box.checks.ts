@@ -38,8 +38,6 @@ for (const link of [
   });
 }
 
-// Words are never posted: with no Suggestions for them, Enter says so. A bare host and path on a
-// host boppin doesn't know is words too (#142), and so is a "://" that is no http(s) link.
 for (const words of ["Bohemian Rhapsody Queen", "will.i.am", "Mr.Brightside/Killers", "Nightcore://Remix"]) {
   test(`pasting ${JSON.stringify(words)} waits for Enter, which posts nothing and says no song was found`, async ({
     openLanding,
@@ -55,8 +53,6 @@ for (const words of ["Bohemian Rhapsody Queen", "will.i.am", "Mr.Brightside/Kill
   });
 }
 
-// A link that didn't come by paste, and a bare host and path the server calls a link, get one row
-// of their own, picked like a Suggestion.
 for (const [typed, says] of [
   [BARE_LINK, "Bop this link"],
   [ISRC, "Bop this ISRC"],
@@ -98,7 +94,7 @@ test('a pasted bare host and path, which only the server can tell is a link, get
 test("Enter on a typed bare host and path before the server says it is a link asks it, shows its row and bops nothing, and Enter again posts it", async ({
   openLanding,
 }) => {
-  // The page's clock stands still: Enter comes before the typing pause, so the server hasn't said yet.
+  // The page's clock stands still, so Enter comes before the typing pause.
   const answer = held();
   const { page, submits, suggests } = await openLanding({ suggest: () => ({ rows: [], delay: answer.until }) });
   await page.fill("#url", "deezer.com/track/3135556");
@@ -253,9 +249,7 @@ test("typing removes an old error line", async ({ openLanding }) => {
 test("Enter on words the browser put back on back/forward asks for their rows and shows them", async ({
   openLanding,
 }) => {
-  // What a browser may do on a fresh back/forward load: the field's text is back, and no input
-  // event fired. Playwright's Chromium can't be made to, so the check puts the text back and fires
-  // pageshow itself.
+  // A browser may put a field's text back with no input event, which Playwright's Chromium can't be made to do.
   const { page, suggests, submits, problems } = await openLanding();
   await page.evaluate(() => {
     document.querySelector<HTMLInputElement>("#url")!.value = "blinding lights";

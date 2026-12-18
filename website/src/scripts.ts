@@ -1,13 +1,10 @@
 import { RECORD as LOOK, TIMES } from "./look";
 import { turntableScript } from "./turntable";
 
-// Every page must work without these scripts, but for the song search: the Suggestions need the
-// landing script, and without it the paste box takes links only.
+// Every page must work without these scripts, but for the song search.
 
 const COPY = `
-// A second flash while one shows restarts the wait and any entry animation, and still puts the
-// original text back. data-flash-in names a status region outside the button, which a screen
-// reader reads out where one inside a button is not.
+// A screen reader doesn't read out a status region inside a button, so data-flash-in names one outside it.
 function flash(button, text) {
   var label = document.getElementById(button.getAttribute("data-flash-in")) || button.querySelector("[data-flash]") || button.querySelector(".label") || button;
   if (!label.hasAttribute("data-before")) label.setAttribute("data-before", label.textContent);
@@ -35,7 +32,6 @@ function copyText(text) {
     area.remove();
   });
 }
-// Share shows only where the browser has a share sheet.
 function showShare() {
   if (!navigator.share) return;
   document.querySelectorAll("[data-share]").forEach(function (button) { button.hidden = false; });
@@ -46,12 +42,11 @@ document.addEventListener("click", function (event) {
     navigator.share({ title: share.getAttribute("data-title"), url: share.getAttribute("data-share") }).catch(function () {});
     return;
   }
-  // On the bop page the sleeve also copies the link.
+  // No return here: on the bop page the sleeve also copies the link.
   var record = event.target.closest("[data-spin]");
   if (record) record.classList.toggle("spinning");
   var button = event.target.closest("[data-copy]");
   if (!button) return;
-  // The button carries its texts in the page's language, so this script holds none.
   copyText(button.getAttribute("data-copy")).then(
     function () { flash(button, button.getAttribute("data-copied")); },
     function () { flash(button, button.getAttribute("data-copy-failed")); }
@@ -59,9 +54,8 @@ document.addEventListener("click", function (event) {
 });
 `;
 
-// The turning is one Web Animation of one turn a minute, so its playbackRate is the speed in rpm,
-// and the browser keeps the angle when the rate changes: no jumps, and a steady spin runs with no
-// script at all. The loop below runs only while the speed or the lean is still changing.
+// The turning is one Web Animation of one turn a minute, so its playbackRate is the speed in rpm, and the browser keeps
+// the angle when the rate changes.
 const RECORD = `
 var turnRecords = function () {};
 (function () {
@@ -69,12 +63,9 @@ var turnRecords = function () {};
   ${turntableScript("turntable")}
   var LEAN = 6, NUDGE = 3, NUDGE_MAX = 14;
   var kicks = [], carries = [], waiting = false;
-  // turnRecords(true) turns every record at the wait's speed until turnRecords(false): the landing
-  // page's paste box turns them so while a paste waits.
   turnRecords = function (fast) { waiting = fast; kicks.forEach(function (kick) { kick(); }); };
 
-  // Never more than 1200 pixels across, so a big record on a sharp screen doesn't hold a huge bitmap
-  // for a few hundred specks. The same seed every time, so the dust never moves between visits.
+  // At most 1200 pixels across, so a big record on a sharp screen holds no huge bitmap for a few hundred specks.
   function drawDust(canvas) {
     var size = canvas.parentNode.offsetWidth;
     if (!size) return;
@@ -114,7 +105,6 @@ var turnRecords = function () {};
     canvas.className = "dust";
     platter.prepend(canvas);
     drawDust(canvas);
-    // Drawn again once a change of size is over, not on every frame of the record's rise.
     var redraw = 0;
     if (window.ResizeObserver) new ResizeObserver(function () {
       clearTimeout(redraw);
@@ -160,15 +150,14 @@ var turnRecords = function () {};
     });
     holder.addEventListener("pointermove", function (event) {
       if (!hover) return;
-      // The pointer can be past the sleeve's edge, over the slid-out record: lean no further than LEAN.
+      // The pointer can be past the sleeve's edge, over the slid-out record.
       var box = holder.getBoundingClientRect(), round = platter.getBoundingClientRect();
       var clamp = function (n) { return Math.max(-1, Math.min(1, n)); };
       toX = -clamp((event.clientY - box.top) / box.height * 2 - 1) * LEAN;
       toY = clamp((event.clientX - box.left) / box.width * 2 - 1) * LEAN;
-      // The platter's box grows as it turns, but its centre stays put; its width doesn't change.
+      // The platter's bounding box grows as it turns, so only its centre is read from it.
       var dx = event.clientX - (round.left + round.width / 2), dy = event.clientY - (round.top + round.height / 2);
       var angle = Math.atan2(dy, dx) * 180 / Math.PI, width = platter.offsetWidth;
-      // A hard sweep against the spin can briefly turn it backwards; moving near the middle doesn't nudge.
       if (lastAngle !== null && dx * dx + dy * dy > width * width * 0.04) {
         var turned = angle - lastAngle;
         if (turned > 180) turned -= 360; else if (turned < -180) turned += 360;
@@ -177,7 +166,6 @@ var turnRecords = function () {};
       lastAngle = angle;
       kick();
     });
-    // The click also toggles "spinning" (in the click handler above); look at it on the next frame.
     holder.addEventListener("click", kick);
     kicks.push(kick);
     carries.push(function (carried) {
@@ -186,13 +174,12 @@ var turnRecords = function () {};
     });
   });
 
-  // The Bop page's record takes over the landing page's angle and speed when it lands (record-landing.ts).
   window.carryRecord = function (carried) { carries.forEach(function (carry) { carry(carried); }); };
   if (window.carriedRecord) window.carryRecord(window.carriedRecord);
 })();
 `;
 
-/** `own` shares the function with Copy, Share and the record, so it may call theirs and return early. Our own code only: it is inlined unescaped. */
+/** `own` is our own code only: it is inlined unescaped. */
 export function pageScript(own: string): string {
   return `(function () {\n${COPY}\n${RECORD}\n${own}\n})();`;
 }

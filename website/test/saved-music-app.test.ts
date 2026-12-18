@@ -173,7 +173,6 @@ describe("changeDecision: /change", () => {
   });
 });
 
-// What a person is asked is next-time.json's, which rule-cases/catalog.test.ts runs.
 describe("the page asks its question once", () => {
   it("a Preview bot: never asks", () => {
     const { request: req, url } = request(`/s/${ID}?show=1`, null, "bot");
@@ -215,7 +214,6 @@ describe("settingsDecision: /settings", () => {
     expect(settingsView("saved-music-app=qqmusic").choices.at(-1)?.musicApp).toBe("qqmusic");
   });
 
-  // Which saved music app counts is saved-music-app-listed.json's, which rule-cases/catalog.test.ts runs.
   it("treats the old svc cookie as no Saved music app", () => {
     expect(settingsView("svc=spotify").savedMusicApp).toBeNull();
   });

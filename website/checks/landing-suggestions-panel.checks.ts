@@ -1,7 +1,6 @@
 import { RULES } from "../src/look";
 import { DESKTOP_WITH_A_MOUSE, SCREENS, expect, highlighted, serveCover, test, typeUntilSuggested } from "./pages";
 
-// The phone's pick, where the rows are drawn upward and the arrow keys follow them, is in landing-keyboard-suggestions.checks.ts.
 test(`the combobox and its arrow keys on ${DESKTOP_WITH_A_MOUSE.name}`, async ({ openLanding, site }) => {
   const { page, submits } = await openLanding({ viewport: DESKTOP_WITH_A_MOUSE.viewport });
   await typeUntilSuggested(page, "blinding lig");
@@ -114,7 +113,6 @@ for (const screen of SCREENS) {
     await page.focus("#url");
     const before = await where();
     await typeUntilSuggested(page, "blinding lig");
-    // In real time, as the page's styles move things in it: anything the panel moves has moved within this.
     await page.waitForTimeout(700);
     const panel = await page.locator(".suggest").evaluate((element) => {
       const r = element.getBoundingClientRect();

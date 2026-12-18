@@ -1,4 +1,3 @@
-/** The pages that are read, such as the privacy page. */
 export const DOC_STYLES = `.doc-wrap{flex:1;width:100%;max-width:680px;margin:0 auto;padding:40px 20px 24px}
 .doc-wrap .wordmark{font-size:40px;margin-bottom:28px}
 .doc-wrap h1{font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.2}

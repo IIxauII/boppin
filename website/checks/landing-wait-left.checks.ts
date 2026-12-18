@@ -16,7 +16,6 @@ import {
 } from "./pages";
 import { holds, triesToType, rpm } from "./waiting";
 
-/** Where the record is, once it stands still. */
 async function recordPlace(page: Page) {
   await whenStill(page);
   return page.locator(".deck").evaluate((deck) => ({ top: Math.round(deck.getBoundingClientRect().top) }));
@@ -26,8 +25,7 @@ test("a page brought back from the browser's cache after it was left during a wa
   openLanding,
   site,
 }) => {
-  // The page left during its wait comes back as it was left, still waiting. Playwright's Chromium may
-  // give a fresh page on a real back/forward, so the check fires pageshow itself.
+  // Playwright's Chromium may give a fresh page on a real back/forward, so the check fires pageshow itself.
   const answer = held();
   const { page, posts, loads, problems } = await openLanding({ held: answer.until });
   await paste(page, SPOTIFY_LINK);
@@ -112,7 +110,6 @@ test("a page brought back from the browser's cache after its bop landed is at re
   const landed = await holds(page);
   const up = await recordPlace(page);
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
-  // At once: the page shows at rest, not the record flying back.
   const restoredRecord = await page
     .locator(".deck")
     .evaluate((deck) => ({ moving: deck.getAnimations().length, top: Math.round(deck.getBoundingClientRect().top) }));

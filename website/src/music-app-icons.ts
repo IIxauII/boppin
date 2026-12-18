@@ -1,7 +1,6 @@
 import { MARKS, type MusicAppId } from "@boppin/catalog";
 import { trusted, type SafeHtml } from "./html";
 
-// aria-hidden: the button's text already names the music app.
 export function musicAppIcon(musicApp: MusicAppId): SafeHtml {
   const { fill, body } = MARKS[musicApp];
   return trusted(

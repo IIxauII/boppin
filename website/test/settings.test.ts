@@ -179,7 +179,6 @@ function visit(userAgent: string | null, language: string, listings: readonly St
   return settingsPage(new Request(`${ORIGIN}/settings`, { headers }), listings);
 }
 
-/** The cards as a reader gets them from the page's HTML, and whether they are last, under Source code. */
 function cardsIn(html: string): { cards: Card[]; last: boolean } {
   const found = /(?:<section class="app-card">[\s\S]*?<\/section>\s*)+<\/main>/u.exec(html);
   if (found === null) {

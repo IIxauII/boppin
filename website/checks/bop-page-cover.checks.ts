@@ -8,7 +8,6 @@ declare global {
   }
 }
 
-// The sleeve's cover is tried as ../libs/bop/cases/covers.json says, the drawn record showing meanwhile and after.
 const COVER = "https://e-cdns-images.dzcdn.net/images/cover/never/1000x1000-000000-80-0-0.jpg";
 
 const sleeve = (page: Page) =>
@@ -21,7 +20,6 @@ const sleeve = (page: Page) =>
     };
   });
 
-/** Whether the sleeve showed its cover, each time that changed, from the page's first look at it. */
 const watchTheCover = (context: BrowserContext) =>
   context.addInitScript(() => {
     const shown: boolean[] = [];

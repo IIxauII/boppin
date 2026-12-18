@@ -27,8 +27,7 @@ type Layout = {
   readonly share: Box | null;
   readonly sideways: boolean;
 };
-// The song's lines are measured as drawn, each line of text, not as their elements' boxes, which
-// span the whole column and so never overlap the buttons.
+// Measures the lines of text as drawn, as their elements' boxes keep to their column even where the text runs over it.
 const songLayout = (page: Page): Promise<Layout> =>
   page.evaluate(
     // Playwright hands a DOMRect over as its toJSON().
@@ -108,8 +107,8 @@ for (const viewport of PHONE_AND_DESKTOP) {
     const noScript = await openBopPage({ looking: false, song, viewport, script: false });
     const withoutScript = await firstMusicAppTop(noScript.page);
     const bareLayout = await songLayout(noScript.page);
-    // How far a line wraps beside the buttons depends on the font: with the CI runner's DejaVu Sans the
-    // album takes two lines at 390 px, with a narrower font one. Only the buttons' own height may not push the music apps.
+    // Wrapping depends on the font: at 390 px the album takes two lines in the CI runner's DejaVu Sans, one in a
+    // narrower font.
     const linesGrew = textBottom(layout) - textBottom(bareLayout);
     const musicAppsMoved = withScript - withoutScript;
     expect(

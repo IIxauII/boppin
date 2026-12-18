@@ -15,13 +15,13 @@ type Away = { readonly leftAtS: number; readonly backAtS: number } | null;
 const ms = (seconds: number | null): number | null => (seconds === null ? null : seconds * 1000);
 const awayFor = (away: Away): string => (away === null ? "" : `, away from ${away.leftAtS} s to ${away.backAtS} s`);
 
-// An entry whose link is taken as the person comes back reached the page while they were away: here as they left.
 eachCase(
   "Auto-open (auto-open.json)",
   ruleFile(autoOpen),
   ({ savedMusicApp, who, linkFor, link, foundAtS, away, then }) =>
     `Saved music app ${savedMusicApp ?? "none"}, ${who}, ${link} link for ${linkFor} found at ${foundAtS} s${awayFor(away)} → ${then}`,
   ({ savedMusicApp, who, linkFor, link, foundAtS, away, then }) => {
+    // A link found as the person comes back reached the page while they were away, so it counts from when they left.
     const reachedAtS = away !== null && foundAtS === away.backAtS ? away.leftAtS : foundAtS;
     const takenAt = BOP_PAGE_RULES.takesAt(reachedAtS * 1000, ms(away?.leftAtS ?? null), ms(away?.backAtS ?? null));
     const opens =
@@ -35,7 +35,6 @@ eachCase(
   },
 );
 
-// boppin.de runs the cases of a bop page's address: a claimed one may Auto-open, as in the boppin app.
 eachCase(
   "the boppin link addresses (boppin-link-addresses.json)",
   ruleFile(boppinLinkAddresses),
@@ -55,7 +54,7 @@ eachCase(
   ruleFile(liveLinks),
   ({ musicApp, shows, type, url, sentAtS, doneAtS, away, answeredAtS, then, stopsListeningAtS }) =>
     `${musicApp} shows ${shows}, ${sentAtS === null ? "nothing sent" : `${url} sent in a ${type} message at ${sentAtS} s`}, done ${doneAtS === null ? "never" : `at ${doneAtS} s`}${awayFor(away)}${away === null ? "" : `, the socket ${away.socket}`}${answeredAtS === null ? "" : `, answered at ${answeredAtS} s`} → ${then}, stops listening at ${stopsListeningAtS} s`,
-  // boppin.de counts from when the page starts loading, so when it showed changes nothing here.
+  // boppin.de counts from when the page starts loading, so a case's `shownAtS` changes nothing here.
   ({ musicApp, shows, type, url, sentAtS, doneAtS, away, asksAtS, answeredAtS, then, stopsListeningAtS }) => {
     const doneAt = ms(doneAtS);
     const button = oneOf<ButtonShows>(["search link", "real link", "no button"], shows);

@@ -13,17 +13,14 @@ import { SUGGESTIONS_SCRIPT } from "./suggestions-script";
 import { KEYBOARD_RIDE_SCRIPT } from "./first-screen";
 import { LANDING_HEAD_SCRIPT } from "./record-landing";
 
-/** A page names a source music app by its id alone; the Worker's entries for them carry how each is asked. */
 export type SourceMusicAppsOnPage = readonly { readonly id: SourceMusicAppId }[];
 
-/** `sourceMusicApps` are the switched-on ones: the page's description names them. */
 export type LandingContext = {
   readonly origin: string;
   readonly language: Language;
   readonly sourceMusicApps: SourceMusicAppsOnPage;
 } & LandingState;
 
-/** A failed paste's `error` is in the reader's language; `englishError` is for the Markdown page, which stays English. */
 type LandingState =
   | { readonly shows: "paste-box" }
   | {
@@ -47,10 +44,7 @@ export function landingContext(
   };
 }
 
-/**
- * The faders: drawn for boppin and copied from no icon set, so under the repository's licence. It is the
- * source the boppin apps' Settings buttons copy: a change here is copied there.
- */
+/** Drawn for boppin and copied from no icon set, so under the repository's licence. */
 const FADERS = trusted(
   '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
     '<path d="M6 3.5v7.5M6 17.5v3M12 3.5v1.5M12 11.5v9M18 3.5v9M18 19v1.5"/>' +
@@ -102,7 +96,7 @@ export function landingPageOptions(context: LandingContext): PageOptions {
       description: TEXTS.en.landingDescription({ musicApps: musicAppList("en", context.sourceMusicApps) }),
     },
     markdown: () => landingMarkdown(context, context.shows === "paste-failed" ? context.englishError : null),
-    // No footer: Settings holds what it held, Privacy policy and terms among it.
+    // No footer: Settings holds the Privacy policy and terms.
     body: html`<a class="settings-button round" href="${SETTINGS_PATH}" aria-label="${texts.settings}" title="${texts.settings}">${FADERS}</a>
 <main class="wrap" id="main">
   <header class="hero">

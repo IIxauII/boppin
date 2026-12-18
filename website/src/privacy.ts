@@ -1,9 +1,6 @@
-// Change this page, and LAST_UPDATED, whenever boppin starts storing, reading or sending something
-// new about its reader: a cookie, browser storage, a value a boppin app keeps on the device or
-// sends, a log line, a new service that receives data. It says only what concerns the reader, not
-// how boppin works: what a bop holds is no part of it. Its texts are the privacy… ones in
-// libs/texts, in both languages, and neither language is the binding one. It covers YouTube's
-// Developer Policies III.A.1 and III.A.2 and the GDPR's information duties.
+// YouTube's Developer Policies III.A.1 and III.A.2 and the GDPR's information duties ask for this page, so change it
+// and LAST_UPDATED whenever boppin, its apps and logs included, starts storing, reading or sending something new about
+// its reader.
 
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { CONTACT, TRACKER } from "./contact";
@@ -95,7 +92,6 @@ function body(language: Language): SafeHtml {
 </footer>`;
 }
 
-/** The markdown stays English, as every page's does. */
 export function privacyPage(language: Language): Response {
   const t = TEXTS[language];
   return pageResponse({

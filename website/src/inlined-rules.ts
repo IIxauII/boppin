@@ -1,13 +1,11 @@
 type Part = (...args: readonly never[]) => unknown;
 
 /**
- * For a page script that inlines rules written in parts: the parts by name, each as its own source, so the page runs
- * what the tests check. Each part reads nothing outside its arguments, and holds no named function: the Worker's bundler
- * (keepNames) puts a call to its own helper after each one, which the page doesn't have. The parts go to the function
- * that puts them together as an argument, as the bundler may rename a function, and the page would look for it under its
- * old name.
+ * A page script inlines each part's source, so a part reads nothing outside its arguments and holds no named function,
+ * as the Worker's bundler (keepNames) adds a call to a helper after each one that the page doesn't have.
  */
 export function partsSource(parts: Readonly<Record<string, Part>>): string {
+  // By name, passed as an argument: the bundler may rename a function, and the page would look for its old name.
   return `{ ${Object.entries(parts)
     .map(([name, part]: readonly [string, Part]) => `${name}: ${part.toString()}`)
     .join(", ")} }`;

@@ -1,4 +1,4 @@
-// The support address both stores show: Apple requires one with a way to get in touch.
+// Apple requires a support address with a way to get in touch, and both stores show this page as theirs.
 
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { CONTACT, TRACKER } from "./contact";
@@ -31,7 +31,6 @@ function body(language: Language): SafeHtml {
 </footer>`;
 }
 
-/** The markdown stays English, as every page's does. */
 export function supportPage(language: Language): Response {
   const t = TEXTS[language];
   return pageResponse({

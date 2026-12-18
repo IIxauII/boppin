@@ -1,10 +1,6 @@
 import { partsSource } from "./inlined-rules";
 import { PASTE_BOX_RULES, type Arrived, type PasteBoxRules } from "./paste-box-rules";
 
-// The Suggestions' rule, which boppin.de shares with the boppin apps, pinned by `@boppin/paste/cases/suggestions.json`.
-// The page's script keeps the rows' markup; this keeps what they are and what is asked for.
-
-/** What the panel holds: songs, the link's row, a note by its text's name, or nothing. */
 export type Holds =
   | "nothing"
   | "songs"
@@ -20,20 +16,14 @@ export type Holds =
 export interface Suggestions {
   readonly box: string;
   readonly holds: Holds;
-  /** The text the songs, the link's row or none found are for: the words asked for, or the link. */
   readonly rowsFor: string | null;
-  /** The panel shows what it holds. Escape and a pick close it; on boppin.de losing the focus doesn't. */
   readonly open: boolean;
-  /** The words waiting for the pause, or asked for and not answered yet. */
   readonly asking: string | null;
-  /** The pause after the last keystroke runs: `asking` isn't asked for yet. */
   readonly pausing: boolean;
 }
 
-/** `limit` is the visitor's limit, `down` Deezer not answering, `paste` text the Worker calls a paste. */
 export type SuggestionsAnswer = "songs" | "no songs" | "no answer" | "limit" | "down" | "paste";
 
-/** `ask`: the words to ask for now. `picks`: Enter picks the highlighted row. */
 export interface Step {
   readonly suggestions: Suggestions;
   readonly ask: string | null;
@@ -41,31 +31,24 @@ export interface Step {
 }
 
 export interface SuggestionRules {
-  /** Nothing shows or is asked for: at the start, and after the clear button, a pick or a paste's wait. */
   readonly closed: (box: string) => Suggestions;
   readonly arrived: (suggestions: Suggestions, text: string, arrived: Arrived) => Suggestions;
   readonly paused: (suggestions: Suggestions) => Step;
-  /** An answer for `words`, dropped unless they are still asked for. */
   readonly answered: (suggestions: Suggestions, words: string, answer: SuggestionsAnswer) => Suggestions;
-  /** Enter, which changes nothing while a refusal's note shows. */
   readonly enter: (suggestions: Suggestions, noteShows: boolean) => Step;
   readonly escape: (suggestions: Suggestions) => Suggestions;
   readonly focused: (suggestions: Suggestions) => Suggestions;
   readonly shows: (suggestions: Suggestions) => Holds;
 }
 
-// The landing script inlines each function below: what that asks of them is in inlined-rules.ts.
+// Inlined into a page script: each function below holds no named function and reads only its arguments
+// (src/inlined-rules.ts).
 
-/** What text in the box does: it shows its row, or is asked for after the pause. */
 function suggestionArrivals(pasteBox: PasteBoxRules): Pick<SuggestionRules, "closed" | "arrived"> {
   const arrivals: ReturnType<typeof suggestionArrivals> = {
     closed(box) {
       return { box, holds: "nothing", rowsFor: null, open: false, asking: null, pausing: false };
     },
-    // Songs for other words stay until new ones come, and so do the limit's and Deezer's notes, which
-    // are for the time; any other note is for the text it was shown for. Words asked for are trimmed,
-    // so added white space keeps what shows and asks nothing. Back on the words the rows are for, as after an
-    // undone keystroke, the words typed meanwhile are no longer asked for.
     arrived(suggestions, text, arrived) {
       const arrival = pasteBox.onArrival(text, arrived);
       if (arrival === "link row" || arrival === "isrc row") {
@@ -77,6 +60,7 @@ function suggestionArrivals(pasteBox: PasteBoxRules): Pick<SuggestionRules, "clo
       if (words === suggestions.rowsFor && (suggestions.holds === "songs" || suggestions.holds === "songSearchNone"))
         return Object.assign(at, { open: true, asking: null, pausing: false });
       if (words === suggestions.asking) return at;
+      // The limit's and Deezer's notes are about the moment, not the text, so new words keep them.
       const kept =
         suggestions.holds === "songs" ||
         suggestions.holds === "songSearchLimit" ||
@@ -92,14 +76,12 @@ function suggestionArrivals(pasteBox: PasteBoxRules): Pick<SuggestionRules, "clo
   return arrivals;
 }
 
-/** What is asked for once the pause ends, and what its answer does. */
 function suggestionAnswers(pasteBox: PasteBoxRules): Pick<SuggestionRules, "paused" | "answered"> {
   return {
     paused(suggestions) {
       if (!suggestions.pausing || suggestions.asking === null) return { suggestions, ask: null, picks: false };
       return { suggestions: Object.assign({}, suggestions, { pausing: false }), ask: suggestions.asking, picks: false };
     },
-    // No answer shows nothing, and Enter on the same words asks again.
     answered(suggestions, words, answer) {
       if (suggestions.asking !== words || suggestions.pausing) return suggestions;
       const at = Object.assign({}, suggestions, { asking: null, open: true });
@@ -118,8 +100,7 @@ function suggestionAnswers(pasteBox: PasteBoxRules): Pick<SuggestionRules, "paus
 
 function suggestionEnter(pasteBox: PasteBoxRules): Pick<SuggestionRules, "enter"> {
   return {
-    // A bop is only made from a row the person has seen, so Enter picks the highlighted row only while the
-    // rows are for the text now in the box; before that it asks for them, or says why it can't.
+    // A bop is only made from a row the person has seen, so Enter picks only while the rows are for the box's text.
     enter(suggestions, noteShows) {
       const text = suggestions.box;
       const nothing = { suggestions, ask: null, picks: false };
@@ -180,7 +161,6 @@ function suggestionRules(pasteBox: PasteBoxRules, parts: typeof PARTS): Suggesti
 
 export const SUGGESTION_RULES = suggestionRules(PASTE_BOX_RULES, PARTS);
 
-/** For a page script: a `var` holding the rules, run from the same source on the page's `pasteBoxRules`. */
 export function suggestionRulesScript(name: string, pasteBoxRules: string): string {
   return `var ${name} = (${suggestionRules.toString()})(${pasteBoxRules}, ${partsSource(PARTS)});`;
 }

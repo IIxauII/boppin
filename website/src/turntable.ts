@@ -1,12 +1,8 @@
 import { RULES } from "./look";
 
-// The record's speeds, which boppin.de shares with the boppin apps, pinned by `@boppin/paste/cases/the-wait.json`.
-
 interface Turns {
   readonly rest: number;
-  /** boppin.de's own: under a mouse pointer. */
   readonly hover: number;
-  /** After a tap: a tap means play. */
   readonly tap: number;
   readonly wait: number;
 }
@@ -19,7 +15,7 @@ export interface Turntable {
   }) => number;
 }
 
-/** The record script inlines this function's source, as the landing script does `waitRules`'; it holds no named function for the same reason. */
+/** Inlined into a page script: it holds no named function and reads only its arguments (src/inlined-rules.ts). */
 export function turntable(turns: Turns): Turntable {
   return {
     turnsPerMinute(record) {

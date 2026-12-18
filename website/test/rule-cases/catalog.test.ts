@@ -29,7 +29,6 @@ eachCase(
   },
 );
 
-/** A page as a browser asks for it, with the Saved music app's cookie it keeps. */
 function visit(path: string, cookie: string | null): { request: Request; url: URL } {
   const request = new Request(`https://boppin.test${path}`, {
     headers: cookie === null ? {} : { Cookie: `saved-music-app=${cookie}` },
@@ -46,7 +45,7 @@ eachCase(
     `Saved music app ${savedMusicApp ?? "none"}, ${remembered === null ? "no list" : list(remembered)} remembered, ${read === null ? "no list" : list(read)} read → ${counts ?? "Ask each time"}`,
   ({ savedMusicApp, remembered, list: read, counts }) => {
     const settings = settingsDecision(visit(SETTINGS_PATH, savedMusicApp).request, null);
-    // The list is the Catalog, so a case is boppin.de's only where its list stands for the Catalog.
+    // boppin.de's list is always the Catalog, so a case is its own only where the case's list stands for the Catalog.
     const catalog = settings.choices.map(({ musicApp }) => musicApp as string | null);
     expect(remembered).toBeNull();
     expect(catalog).toEqual(expect.arrayContaining([...(read ?? [])]));
@@ -69,7 +68,6 @@ eachCase(
   },
 );
 
-// Run through the Saved music app's cookie as a browser keeps it: each page reads it, and the question writes it.
 eachCase(
   "the save offer (next-time.json)",
   ruleFile(nextTime),
@@ -85,7 +83,6 @@ eachCase(
       const { request, url } = visit(`/s/${BOP_WITH_DEEZERS_REAL_LINK.recording.id}?show=1`, cookie);
       return shownPage(bopPageDecision(request, url, BOP_WITH_DEEZERS_REAL_LINK));
     };
-    // The page holds its question only where bopPageDecision says it asks, and Yes's link loads the page again.
     let page = open();
     let offer = SAVE_OFFER_RULES.start();
     for (const step of then) {

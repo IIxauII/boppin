@@ -1,7 +1,6 @@
 import { COLOUR_PROPERTIES, GRAIN, MEASURES as M } from "../look";
 import { px } from "./css";
 
-/** The paper grain's tile, in the ink of one scheme: black or white, as the look file names it. */
 function grain(ink: string, strength: number): string {
   const channel = parseInt(ink.slice(1, 3), 16) / 255;
   const svg =
@@ -12,14 +11,13 @@ function grain(ink: string, strength: number): string {
   return `url("data:image/svg+xml,${svg.replaceAll("<", "%3C").replaceAll(">", "%3E").replaceAll("#", "%23")}")`;
 }
 
-/** What every page has: the colours, the elements' defaults, the wordmark, the buttons and the footer. */
 export const BASE_STYLES = `:root{
   color-scheme:light dark;
   ${COLOUR_PROPERTIES.light};
   --grain:${grain(GRAIN.ink.light, GRAIN.lightStrength)};
   --font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
-  /* The page, opaque, for whatever the record can pass under. */
+  /* Solid, so black type never lands on the black record that passes under it. */
   --paper:var(--grain) var(--bg);
 }
 @media (prefers-color-scheme:dark){:root{

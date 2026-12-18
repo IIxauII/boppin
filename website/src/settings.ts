@@ -1,6 +1,4 @@
-// boppin.de's Settings page, the boppin apps' Settings without "How to share" and "Version". Plain links and a
-// <details>, so it works without a script: a pick is a page load that ends back here with the list folded, and the
-// first row naming the pick is all that confirms it.
+// Plain links and a <details>, so the page works without a script.
 
 import { musicAppName } from "@boppin/catalog";
 import { TEXTS, type Language } from "@boppin/texts/website";
@@ -25,11 +23,7 @@ const LEAVES = icon(LEAVES_PATH, "end leaves", 18);
 const TICK = icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>', "tick", 20);
 const LEAVES_BUTTON = icon(LEAVES_PATH, "leaves", 18);
 
-/**
- * The phone a reader's browser names, read from its user agent so the card needs no script. An iPad counts as an
- * iPhone, since the iPhone app runs there. An iPad's Safari that calls itself a Mac reads as a computer, and a
- * computer sees every store.
- */
+/** An iPad whose Safari calls itself a Mac can't be told from a computer, so it sees every store. */
 function readerPhone(userAgent: string | null): StoreListing["phone"] | null {
   if (userAgent === null) return null;
   if (/iPhone|iPod|iPad/u.test(userAgent)) return "iPhone";
@@ -39,7 +33,6 @@ function readerPhone(userAgent: string | null): StoreListing["phone"] | null {
 
 const shown = (listing: StoreListing) => listing.public || listing.test !== undefined;
 
-/** The shown listings a reader's phone can use, every shown one on a computer, in the listings' own order. */
 function storesFor(request: Request, storeListings: readonly StoreListing[]): StoreListing[] {
   const phone = readerPhone(request.headers.get("User-Agent"));
   return storeListings.filter((listing) => shown(listing) && (phone === null || listing.phone === phone));
@@ -50,7 +43,6 @@ interface StoreLink {
   readonly url: string;
 }
 
-/** A public listing's one entry leads to the store; a test has two, its Google Group, then Play's opt-in page. */
 function entries(listing: StoreListing, language: Language): StoreLink[] {
   if (listing.public || listing.test === undefined) return [{ name: listing.name, url: listing.url[language] }];
   const texts = TEXTS[language];
@@ -66,7 +58,6 @@ function openLinksIn(view: SettingsView, language: Language): SafeHtml {
   const choices = view.choices.map(({ musicApp, url, saved }) => {
     const current = saved ? trusted(' aria-current="true"') : "";
     const name = musicApp === null ? texts.askEachTime : musicAppName(musicApp);
-    // The class names the music app, as on a bop page, so its mark gets the colour styles/bop-page.ts gives it.
     const mark = musicApp === null ? "" : musicAppIcon(musicApp);
     return html`<li><a class="row${musicApp === null ? "" : ` music-app-${musicApp}`}" href="${url}" rel="nofollow"${current}>${mark}<span class="name">${name}</span>${saved ? TICK : ""}</a></li>`;
   });
@@ -75,7 +66,6 @@ function openLinksIn(view: SettingsView, language: Language): SafeHtml {
 
 type PhoneStores = readonly [phone: StoreListing["phone"], listings: readonly StoreListing[]];
 
-/** The shown listings by phone, in the listings' own order: each phone gets a card of its own. */
 function byPhone(stores: readonly StoreListing[]): PhoneStores[] {
   return [...new Set(stores.map((listing) => listing.phone))].map((phone) => [
     phone,
@@ -83,7 +73,6 @@ function byPhone(stores: readonly StoreListing[]): PhoneStores[] {
   ]);
 }
 
-/** A card for each phone a shown store serves, and nothing where none does. */
 function appCards(stores: readonly StoreListing[], language: Language): SafeHtml[] {
   const texts = TEXTS[language];
   return byPhone(stores).map(([phone, listings]: PhoneStores) => {
@@ -108,7 +97,7 @@ function body(view: SettingsView, stores: readonly StoreListing[], language: Lan
 </main>`;
 }
 
-/** Every shown store listing, for every reader: an agent reading the markdown poses as no phone. */
+/** Not filtered by phone: an agent reading the markdown poses as none. */
 function storesMarkdown(storeListings: readonly StoreListing[]): string[] {
   return byPhone(storeListings.filter((listing) => shown(listing))).flatMap(([phone, listings]: PhoneStores) => [
     `## ${mdText(TEXTS.en.boppinFor({ phone }))}`,
@@ -121,11 +110,7 @@ function storesMarkdown(storeListings: readonly StoreListing[]): string[] {
 
 const pageTitle = (texts: (typeof TEXTS)[Language]) => `${texts.settings} · ${SITE_NAME}`;
 
-/**
- * The markdown stays English, as every page's does, and leaves the picks out: they only set a browser's cookie.
- * `storeListings` is an input, as the landing page's source music apps are, so a test can make one public. The cards
- * at the page's end show only the stores the reader's phone can use, so the HTML varies on the user agent.
- */
+/** The markdown leaves the picks out, as they only set a browser's cookie. */
 export function settingsPage(request: Request, storeListings: readonly StoreListing[] = STORE_LISTINGS): Response {
   const language = readerLanguage(request.headers.get("Accept-Language"));
   const view = settingsDecision(request, readerCountry(request));

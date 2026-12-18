@@ -1,4 +1,4 @@
-/** A redirect that no shared cache keeps: where it goes can depend on the reader's cookie. */
+/** Where it goes can depend on the reader's cookie, so no shared cache may keep it. */
 export function redirect(
   location: string,
   status: 302 | 303,

@@ -9,35 +9,27 @@ export interface BopPageOptions {
   readonly looking?: boolean;
   readonly country?: string | null;
   readonly script?: boolean;
-  /** Renders a search link for every Catalog music app. */
   readonly everyMusicAppASearch?: boolean;
-  /** Another title, artist or album. */
   readonly song?: render.Song;
   readonly viewport?: Viewport;
   readonly reducedMotion?: "reduce" | "no-preference";
   readonly colorScheme?: "light" | "dark";
   readonly permissions?: readonly string[];
-  /** Plays the Bop's object once the page opens its socket; `null` leaves the socket unrouted, so it fails to open. */
+  /** `null` leaves the socket unrouted, so it fails to open. */
   readonly socket?: ((ws: WebSocketRoute) => void) | null;
-  /** The links the links endpoint answers. */
   readonly links?: readonly LiveLink[];
-  /** That answer comes only once this resolves. */
   readonly linksHeld?: Promise<unknown>;
-  /** Runs before the page loads. */
   readonly beforeLoad?: (context: BrowserContext) => Promise<unknown>;
 }
 
 export interface BopPage {
   readonly page: Page;
   readonly context: BrowserContext;
-  /** The page's errors, thrown or logged. */
   readonly problems: readonly string[];
   readonly seen: { readonly sockets: number; readonly linkFetches: number; readonly closedByPage: boolean };
-  /** The page's socket, once it opens one: the check plays the Bop's object on it. */
   readonly live: Promise<WebSocketRoute>;
 }
 
-/** The page at its address, and its links endpoint's answer, as the options ask for them. */
 async function serveBopPage(page: Page, site: Site, options: BopPageOptions, onLinkFetch: () => void) {
   const { cookie = null, looking = true, country = null, everyMusicAppASearch = false, song = {} } = options;
   await page.route(`${site.PAGE}*`, async (route) =>

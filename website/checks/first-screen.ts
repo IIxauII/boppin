@@ -8,7 +8,6 @@ export const PHONE_SIDEWAYS: Screen = {
   touch: true,
 };
 
-/** Where each part of the first screen is drawn, down the window, and what has the focus. */
 export const places = async (page: Page) => ({
   ...(await boxes(page, {
     field: ".field",
@@ -23,7 +22,6 @@ export const places = async (page: Page) => ({
   }))),
 });
 
-/** Once the box and the wordmark have finished moving, which their transitions do in real time. */
 export async function settled(page: Page) {
   let last = "";
   await expect(async () => {

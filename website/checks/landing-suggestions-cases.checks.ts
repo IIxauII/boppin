@@ -12,7 +12,6 @@ type SuggestionsCase = {
   readonly asked: readonly string[];
 };
 
-/** What the Suggestions show, by the names suggestions.json gives it. */
 const suggestionsShow = (page: Page) =>
   page.evaluate(
     (says: Readonly<Record<"rows" | "notes", Readonly<Record<string, string>>>>) => {
@@ -30,7 +29,6 @@ const suggestionsShow = (page: Page) =>
     },
   );
 
-/** Types on to `text`, or takes back what the box holds more. */
 async function typeTo(page: Page, text: string) {
   const holds = await page.inputValue("#url");
   if (text.startsWith(holds)) return type(page, text.slice(holds.length));
@@ -40,8 +38,7 @@ async function typeTo(page: Page, text: string) {
   }
 }
 
-// What suggestionRules has no say in, the page alone does: it could close the Suggestions as the box loses the focus, and
-// its timer is the pause. suggestions.json's entries for both run here.
+// suggestionRules has no say in either: only the page sees its box lose the focus, and only it runs the pause's timer.
 for (const [rule, step] of [
   ["losing the focus keeps the Suggestions", "losing the focus"],
   ["white space typed during the typing pause starts the pause again", "most of the pause"],

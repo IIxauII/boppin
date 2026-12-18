@@ -1,11 +1,9 @@
-// Only an explicit text/markdown counts for markdown: a browser's */* would otherwise tie with
-// text/html and turn every page into markdown. A tie between the two goes to markdown, as
-// Cloudflare's Markdown for Agents does for "text/markdown as one of the options".
-
 import type { Language } from "@boppin/texts/website";
 
 const HTML_RANGES: Record<string, number> = { "text/html": 2, "text/*": 1, "*/*": 0 };
 
+// Only an explicit text/markdown counts: a browser's */* would otherwise tie with text/html and turn every page into
+// markdown.
 export function prefersMarkdown(accept: string | null): boolean {
   if (accept === null) return false;
   let markdown = 0;
@@ -23,6 +21,7 @@ export function prefersMarkdown(accept: string | null): boolean {
       html = q;
     }
   }
+  // A tie goes to markdown, as in Cloudflare's Markdown for Agents.
   return markdown > 0 && markdown >= html;
 }
 
@@ -35,11 +34,7 @@ export function asksForJson(accept: string | null): boolean {
   });
 }
 
-/**
- * German for a request that asks for German, English otherwise: the language boppin is written in.
- * Between the two, the higher quality wins, and on a tie the one listed first: browsers send the
- * reader's picks in order, often without a q. `*` counts for a language the list doesn't name.
- */
+/** On a tie the language listed first wins: browsers send the reader's picks in order, often without a q. */
 export function readerLanguage(acceptLanguage: string | null): Language {
   const asked: Record<"de" | "en" | "*", { q: number; at: number } | undefined> = {
     de: undefined,
@@ -60,10 +55,10 @@ export function readerLanguage(acceptLanguage: string | null): Language {
   return en === undefined || de.q > en.q || (de.q === en.q && de.at < en.at) ? "de" : "en";
 }
 
-/** Null for a q that isn't a qvalue (RFC 9110, 12.4.2): the entry is skipped. */
 function quality(params: readonly string[]): number | null {
   const q = params.find((param) => /^q\s*=/u.test(param));
   if (q === undefined) return 1;
   const value = q.replace(/^q\s*=\s*/u, "");
+  // A qvalue, by RFC 9110, 12.4.2.
   return /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/u.test(value) ? Number(value) : null;
 }

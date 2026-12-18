@@ -4,11 +4,8 @@ import { saveOfferRulesScript } from "./save-offer-rules";
 import { ASKED_PATH } from "./saved-music-app";
 import { pageScript } from "./scripts";
 
-// The page renders data-live only while a look for its bop runs; bopPageRules says how long it
-// listens. iOS kills a background page's socket, and #63 saw that within 12 s, so a page coming back asks for the
-// links found meanwhile and opens the socket again (../libs/bop/cases/live-links.json). #181 settled 2026-12-17
-// by the owner, for boppin.de and the boppin apps. Without it those links show only on a reload, and a phone's
-// browser is left in the background whenever its music app opens.
+// iOS kills a background page's socket within 12 s (#63), so a page coming back asks for the links found meanwhile and
+// opens the socket again.
 export const BOP_PAGE_SCRIPT = pageScript(`
 ${bopPageRulesScript("bopPageRules")}
 ${coverRulesScript("coverRules")}
@@ -16,8 +13,8 @@ ${coverRetryScript("tryTheCoverAgain", "coverRules")}
 
 function listen(livePath, linksPath, reader, openIn) {
   var listening = true, socket = null, doneAt = null;
-  // A desktop's background tab keeps its socket: a link it sends meanwhile shows at once, and only its
-  // Auto-open waits for the person to come back, even past the end of listening.
+  // A desktop's background tab keeps its socket, so the Auto-open of a link it sends meanwhile waits for the person to
+  // come back, even past the end of listening.
   var leftAt = document.visibilityState === "hidden" ? performance.now() : null, held = [];
   var timer = setTimeout(stop, Math.max(0, bopPageRules.stopsListeningAt(null) - performance.now()));
 
@@ -66,7 +63,7 @@ function listen(livePath, linksPath, reader, openIn) {
     try { open.close(); } catch (error) {}
   }
 
-  // A socket that can't open or drops changes nothing: the links are stored, and coming back or a reload shows them.
+  // No retry when the socket fails: the links are stored, and coming back or a reload shows them.
   function connect() {
     try {
       socket = new WebSocket(location.origin.replace(/^http/, "ws") + livePath);
@@ -101,11 +98,11 @@ function listen(livePath, linksPath, reader, openIn) {
       stop();
       return;
     }
-    // Also a socket that still says it is open: Safari says so of one it killed, until it tells its close.
+    // Safari says a socket it killed is still open, until it tells its close.
     disconnect();
     connect();
-    // The new socket's first message holds the same links, but Safari may never connect a socket opened after the
-    // background (WebKit bug 308073, reported for addresses on a local network), where a fetch still works.
+    // Safari may never connect a socket opened after the background (WebKit bug 308073, reported for addresses on a
+    // local network), where a fetch still works.
     fetch(linksPath, { headers: { Accept: "application/json" } })
       .then(function (response) { return response.ok ? response.json() : null; })
       .then(function (answer) { if (answer) apply(answer.links, performance.now()); })
@@ -140,13 +137,11 @@ if (pair) pair.hidden = false;
 showShare();
 
 var body = document.body;
-// The Maker's arrival address says so only for this visit: a reload shows a Receiver's page, and the
-// address bar holds the plain short link.
+// The Maker's arrival address counts only for this visit: a reload has to show a Receiver's page.
 var address = body.getAttribute("data-address");
 if (address) history.replaceState(history.state, "", address + location.hash);
 var live = body.getAttribute("data-live");
 if (live) listen(live, body.getAttribute("data-links"), { savedMusicApp: body.getAttribute("data-auto-open") || null, maker: body.hasAttribute("data-address") }, [body.getAttribute("data-open-in-before"), body.getAttribute("data-open-in-after")]);
-// The page holds its question only where it may ask it: never while a music app is saved, or once asked.
 var offer = document.querySelector(".save-offer");
 if (!offer) return;
 ${saveOfferRulesScript("saveOfferRules")}

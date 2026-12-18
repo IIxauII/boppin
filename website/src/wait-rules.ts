@@ -1,75 +1,55 @@
 import { partsSource } from "./inlined-rules";
 import { RULES } from "./look";
 
-// The wait's rule, which boppin.de shares with the boppin apps, pinned by `@boppin/paste/cases/the-wait.json`.
-
 interface WaitInputs {
-  /** When a screen reader is told the wait is taking a while. */
   readonly takingAWhileMs: number;
-  /** When the wait gives up. */
   readonly giveUpMs: number;
 }
 
-/** What a screen reader has been told, by the texts' names; a refusal's own message is "the reason". */
 export type Told = "pasteBoxBopping" | "takingAWhile" | "musicAppNotAnswering" | "the reason" | "tryAgain";
 
-/** What a refusal's note says: the refusal's own message, the give-up's, or nothing but Try again after no answer. */
 export type NoteSays = { readonly reason: string } | "musicAppNotAnswering" | null;
 
 export interface Wait {
   readonly is: "at rest" | "waiting" | "landed" | "refused";
-  /** Waits started so far: an answer names the one it is for. */
   readonly wait: number;
   readonly startedAt: number;
-  /** The box's text. */
   readonly box: string;
-  /** What the wait asks for, or what was refused: Try again asks for it again. */
   readonly asksFor: string | null;
-  /** The cover of the Suggestion it asks for, null for a paste. */
   readonly cover: string | null;
   readonly note: { readonly says: NoteSays; readonly tryAgain: boolean } | null;
   readonly saidTakingAWhile: boolean;
   readonly told: readonly Told[];
 }
 
-/** `noAnswer`: no connection, or an answer that is none of the others. */
 export type Answer =
   | { readonly bop: true }
   | { readonly refused: string; readonly canRetry: boolean }
   | { readonly noAnswer: true };
 
-/** What the first screen draws of a wait. */
 export interface Shows {
-  /** The box greyed, taking no focus and no typing. A landed wait keeps it so until the Bop page takes the screen's place. */
   readonly boxHeld: boolean;
-  /** The record turns at the wait's speed. */
   readonly waiting: boolean;
-  /** What the status line says, hidden from sight: the wait's latest words, by the texts' names. */
   readonly statusLine: "pasteBoxBopping" | "takingAWhile" | null;
   readonly note: Wait["note"];
-  /** The clear button (×): once the box holds text, never during a wait. */
   readonly clearButton: boolean;
-  /** The picked Suggestion's cover, the record's label until the Bop page takes the screen's place; null for the record's own. */
   readonly label: string | null;
 }
 
 export interface WaitRules {
   readonly atRest: (box: string) => Wait;
   readonly start: (wait: Wait, now: number, box: string, asksFor: string, cover: string | null) => Wait;
-  /** When `clock` next changes the wait, or null when it never does. */
   readonly due: (wait: Wait) => number | null;
-  /** The wait as it stands at `now`, with the 2 s line and the give-up in. */
   readonly clock: (wait: Wait, now: number) => Wait;
-  /** An answer to wait number `to`, dropped if that wait is over. */
   readonly answer: (wait: Wait, to: number, now: number, answer: Answer) => Wait;
   readonly tryAgain: (wait: Wait, now: number) => Wait;
-  /** The box changed under the person's hands; a wait's greyed box can't. */
   readonly changed: (wait: Wait, box: string) => Wait;
   readonly back: (wait: Wait) => Wait;
   readonly shows: (wait: Wait) => Shows;
 }
 
-// The landing script inlines each function below: what that asks of them is in inlined-rules.ts.
+// Inlined into a page script: each function below holds no named function and reads only its arguments
+// (src/inlined-rules.ts).
 
 type ClockRules = Pick<WaitRules, "due" | "clock">;
 
@@ -96,7 +76,6 @@ function waitClock(inputs: WaitInputs): ClockRules {
   };
 }
 
-/** What the person does to a wait. */
 function waitMoves(time: ClockRules): Pick<WaitRules, "atRest" | "start" | "tryAgain" | "changed" | "back"> {
   const moves: ReturnType<typeof waitMoves> = {
     atRest(box) {
@@ -134,7 +113,6 @@ function waitMoves(time: ClockRules): Pick<WaitRules, "atRest" | "start" | "tryA
       if (wait.is === "waiting") return wait;
       return Object.assign({}, wait, { is: "at rest", box, asksFor: null, cover: null, note: null });
     },
-    // A wait stops as a refusal does, without the note; back from the Bop page the box is empty.
     back(wait) {
       if (wait.is === "waiting") return Object.assign({}, wait, { is: "at rest", asksFor: null, cover: null });
       if (wait.is === "landed") return Object.assign({}, wait, { is: "at rest", box: "", asksFor: null, cover: null });
@@ -170,7 +148,7 @@ function waitPicture(): Pick<WaitRules, "shows"> {
     shows(wait) {
       const waiting = wait.is === "waiting";
       const boxHeld = waiting || wait.is === "landed";
-      // Not `at(-1)`: it runs in the page, and Safari has that only from 15.4.
+      // Not `at(-1)`: this runs in the page, and Safari has that only from 15.4.
       const [latest] = wait.told.slice(-1);
       return {
         boxHeld,
@@ -195,7 +173,6 @@ const INPUTS: WaitInputs = { takingAWhileMs: RULES.takingAWhile, giveUpMs: RULES
 
 export const WAIT_RULES = waitRules(INPUTS, PARTS);
 
-/** For a page script: a `var` holding the rules, run from the same source. */
 export function waitRulesScript(name: string): string {
   const inputs = Object.entries(INPUTS).map(([key, value]: readonly [string, number]) => `${key}: ${String(value)}`);
   return `var ${name} = (${waitRules.toString()})({ ${inputs.join(", ")} }, ${partsSource(PARTS)});`;

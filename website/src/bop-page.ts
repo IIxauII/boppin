@@ -13,7 +13,7 @@ import { noticeText } from "./notice";
 import { BOP_PAGE_HEAD_SCRIPT } from "./record-landing";
 import { linksEndpoint, liveEndpoint } from "./endpoints";
 
-// Both marks are always there: a found real link cross-fades the magnifier into the arrow in place.
+// Both marks are always there, so a found real link can cross-fade the magnifier into the arrow.
 const END = trusted(
   '<span class="end" aria-hidden="true">' +
     '<svg class="go" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14 14 6M7 6h7v7"/></svg>' +
@@ -21,10 +21,7 @@ const END = trusted(
     "</span>",
 );
 
-/**
- * A text around a music app's name, split at the name, so markup can go between: in German the
- * name sits mid-sentence ("In Spotify öffnen"). No text holds the NUL that marks the name.
- */
+/** In German the name sits mid-sentence ("In Spotify öffnen"), and no text holds the NUL that marks it. */
 function aroundName(text: (values: { readonly musicApp: string }) => string): readonly [before: string, after: string] {
   const [before = "", after = ""] = text({ musicApp: "\u0000" }).split("\u0000");
   return [before, after];
@@ -34,11 +31,6 @@ function srOnly(text: string): SafeHtml | "" {
   return text === "" ? "" : html`<span class="sr-only">${text}</span>`;
 }
 
-/**
- * `data-save` is the link the save offer's Yes button takes to save this music app. The accessible name
- * is "Open in Spotify" for a real link and "YouTube Music search" for a search link; the page's
- * script writes the same when it swaps a real link in.
- */
 function musicAppButton(link: MusicAppLink, saveUrl: string, language: Language): SafeHtml {
   const name = musicAppName(link.musicApp);
   const real = isRealMatch(link.match);
@@ -46,12 +38,9 @@ function musicAppButton(link: MusicAppLink, saveUrl: string, language: Language)
   return html`<a class="music-app music-app-${link.musicApp}${real ? "" : " is-search"}" href="${link.url}" target="_blank" rel="noopener" data-music-app="${link.musicApp}" data-name="${name}" data-save="${saveUrl}">${musicAppIcon(link.musicApp)}<span class="name">${srOnly(before)}${name}${srOnly(after)}</span>${END}</a>`;
 }
 
-// The record's label is the same cover image, so it costs no second download. The sleeve draws a record
-// behind its cover, which shows while the cover loads and where it fails (../libs/bop/cases/covers.json).
 function artwork(bop: Bop, shortLink: string, language: Language): SafeHtml {
   const { recording } = bop;
   const texts = TEXTS[language];
-  // Where the click's "Copied" shows (flash() in scripts.ts), read out by screen readers too.
   const copied = trusted('<span class="copied" role="status" data-flash></span>');
   let label: SafeHtml = RECORD_LABEL;
   let sleeve = html`<div class="art"></div>`;
@@ -97,8 +86,7 @@ const SHARE_ICON = trusted(
   `<svg viewBox="0 0 24 24" width="${MEASURES.roundButtonIcon}" height="${MEASURES.roundButtonIcon}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M8 7.5l4-4 4 4"/><path d="M7 11.5H6A1.5 1.5 0 0 0 4.5 13v6A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5h-1"/></svg>`,
 );
 
-// Both need the page's script, which unhides them. "Copied" goes in a status region beside Copy.
-// Copy is filled for the Maker, who came to copy the link.
+// Hidden until the page's script runs, which both buttons need.
 function passOn(shortLink: string, headline: string, maker: boolean, language: Language): SafeHtml {
   const texts = TEXTS[language];
   return html`<div class="pass-on" hidden>
@@ -130,19 +118,15 @@ function cardInfo(bop: Bop, context: BopPageContext, shortLink: string, headline
 export interface BopPageContext {
   readonly origin: string;
   readonly language: Language;
-  /** Null for no country, and for a Preview bot whatever its request says. */
   readonly country: Country | null;
   readonly savedMusicAppView: BopPageView;
-  /** A look for the bop is running: the page listens for its real links. */
   readonly looking: boolean;
 }
 
-/** The song in one line (`@boppin/bop/cases/song-line.json`): the page's title and what Share passes on. */
 export function songLine(title: string, artist: string): string {
   return artist.length > 0 ? `${title} – ${artist}` : title;
 }
 
-/** For the `<body>`'s data attributes: where the page's script listens for real links, and what it needs to show and open one. */
 function liveData(id: string, { savedMusicAppView, language }: BopPageContext): Record<string, string> {
   const [openInBefore, openInAfter] = aroundName(TEXTS[language].openIn);
   return {
@@ -154,7 +138,6 @@ function liveData(id: string, { savedMusicAppView, language }: BopPageContext): 
   };
 }
 
-/** The question whether to save the music app just opened. The page's script names the music app and shows it. */
 function saveOffer(language: Language): SafeHtml {
   const texts = TEXTS[language];
   const [before, after] = aroundName(texts.saveOffer);
@@ -204,7 +187,7 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
       ...(savedMusicAppView.maker === null ? {} : { address: savedMusicAppView.maker.address }),
     },
     script: BOP_PAGE_SCRIPT,
-    // The Bop page's first frame waits for the sleeve, so a view transition finds the record and the sleeve in it.
+    // A view transition has to find the record and the sleeve in the Bop page's first frame.
     viewTransition: { script: BOP_PAGE_HEAD_SCRIPT, awaits: "sleeve" },
     markdown: () => bopPageMarkdown(bop, context),
     body: html`<main class="bop-page-wrap">

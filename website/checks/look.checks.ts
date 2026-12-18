@@ -2,11 +2,8 @@ import type { Page } from "@playwright/test";
 import { CURVES, EMPTY_SLEEVE, MEASURES, TIMES } from "../src/look";
 import { PHONE_WITH_TOUCH, expect, raiseKeyboard, test } from "./pages";
 
-// What the look states and only a drawn or moving page shows: the pixels of a screenshot, and the moves' own timing.
-
 type Place = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
-/** The reds of a screenshot's pixels, row by row, read in a blank page: the site's own policy lets it load no data. */
 async function reds(page: Page, clip: Place): Promise<number[][]> {
   const picture = (await page.screenshot({ clip, animations: "disabled" })).toString("base64");
   const blank = await page.context().newPage();
@@ -56,7 +53,6 @@ test("the record drawn where a sleeve has no cover is the look's size, with its 
     width: sleeve.width,
     height: 1,
   });
-  // From the sleeve's left edge to its middle, where each edge changes light for dark.
   const half = row!.slice(0, Math.round(row!.length / 2));
   const edges = half.flatMap((red, x) => (x > 0 && red < 128 !== half[x - 1]! < 128 ? [x] : []));
   expect(edges.length).toBe(3);

@@ -1,6 +1,5 @@
 import { countryOrder, MUSIC_APPS_SHOWN, type Country, type MusicAppId } from "@boppin/catalog";
 
-/** The rule boppin.de shares with the boppin apps, pinned by `@boppin/catalog/cases/`. */
 export function musicAppsToShow<Id extends string>(
   workerOrder: readonly Id[],
   savedMusicApp: string | null,
@@ -11,17 +10,12 @@ export function musicAppsToShow<Id extends string>(
   return { shows: order.slice(0, shown), moreApps: order.slice(shown) };
 }
 
-/** Whose bop page it is: where they are, and their Saved music app. */
 export interface Reader {
   readonly country: Country | null;
   readonly savedMusicApp: MusicAppId | null;
 }
 
-/**
- * A bop's links as its page lists them, cut where "More apps" starts. Whether a link is real doesn't
- * count, so a search link keeps its place when its real link is found. A stored link for a music app
- * the Catalog no longer holds goes first, as it always has.
- */
+/** Whether a link is real doesn't count, so a search link keeps its place when its real link is found. */
 export function inReaderOrder<T extends { musicApp: MusicAppId }>(
   links: readonly T[],
   { country, savedMusicApp }: Reader,
@@ -30,6 +24,7 @@ export function inReaderOrder<T extends { musicApp: MusicAppId }>(
   const linked = links.map((link) => link.musicApp);
   const workerOrder = [
     ...new Set([
+      // A stored link can be for a music app the Catalog no longer holds.
       ...linked.filter((musicApp) => !known.includes(musicApp)),
       ...known.filter((musicApp) => linked.includes(musicApp)),
     ]),

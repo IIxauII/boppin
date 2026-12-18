@@ -146,7 +146,7 @@ for (const typed of ["b", "bl"]) {
       expanded: await page.locator("#url").getAttribute("aria-expanded"),
     };
     await page.keyboard.press("Enter");
-    // A status region is read out when its text changes.
+    // A status region is read out only when its text changes, so the second telling has to differ.
     const toldAgain = await toldNote(page);
     const asked = suggests.length;
     await page.keyboard.type("i");

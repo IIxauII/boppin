@@ -13,9 +13,8 @@ export default defineConfig({
     (process.env.GITHUB_ACTIONS ?? "") === ""
       ? [["list", { printSteps: true }]]
       : [["list", { printSteps: true }], ["github"]],
-  // Playwright rewrites every file a check imports. The bundle of render.ts has to load as esbuild wrote it (checks/pages.ts says why).
+  // Playwright rewrites every file a check imports, but the bundle of render.ts has to load as esbuild wrote it.
   build: { external: ["**/page-checks-*/render.mjs"] },
-  // Far longer than a slow runner needs.
   expect: { timeout: 10_000, toPass: { timeout: 10_000 } },
   use: { trace: { mode: "retain-on-failure", screenshots: false }, screenshot: "only-on-failure" },
 });
