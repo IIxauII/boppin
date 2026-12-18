@@ -140,6 +140,7 @@ function musicAppOverBinding(cut: (inProcess: Steps) => Partial<Steps>) {
         allowed: () => Promise.resolve(true),
         log,
       }),
+    pasteAllowed: () => Promise.resolve(true),
   });
   const contexts: ExecutionContext[] = [];
   const fetch: Fetch = (request) => {

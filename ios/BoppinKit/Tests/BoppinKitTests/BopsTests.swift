@@ -81,14 +81,14 @@ private func code(ofFile file: String) -> String {
 
 @Test func everySavedRefusalIsReadByItsCodeAndOffersTryAgainOnlyWhereItCanHelp() async throws {
     let files = try Answers.files(in: "paste/answers/saved/v1/bops")
-    #expect(files.count == 15)
+    #expect(files.count == 16)
     var retried: [String] = []
     for file in files {
         let refusal = try await Answers.refusal(file)
         #expect(refusal.code == code(ofFile: file))
         if refusal.canRetry { retried.append(refusal.code) }
     }
-    #expect(retried.sorted() == ["lookFailed", "musicAppNotAnswering"])
+    #expect(retried.sorted() == ["lookFailed", "musicAppNotAnswering", "pasteLimit"])
 }
 
 @Test func aRefusalCarriesItsValuesAndThePasteBoxHint() async throws {

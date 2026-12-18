@@ -832,6 +832,23 @@
         }
       }
     },
+    "pasteLimit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht so schnell. Versuch es in einer Minute noch mal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold your horses. Try again in a minute."
+          }
+        }
+      }
+    },
     "privacyLink" : {
       "extractionState" : "manual",
       "localizations" : {

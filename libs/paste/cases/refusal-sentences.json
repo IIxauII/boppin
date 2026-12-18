@@ -1,5 +1,5 @@
 {
-  "rule": "A refusal under the Paste box says its reason, its values filled in, then what to paste instead, naming the source music apps the answer lists, in its order: \"a\" before them in English, \"an\" when the first name starts with A, E, I, O or U, the last one joined by \"or\" (\"oder\"). Without pasteInstead the reason stands alone. The Share card says the reason alone: a share sheet has no Paste box to paste into. A boppin app says one generic sentence, with no hint, for a code it has no text for, or when the answer lacks a value the text needs. The Worker writes boppin.de's sentences; boppin.de writes the Suggestions' notes and the give-up's itself. pasteTooLong is the Worker's alone, as neither boppin.de nor a boppin app sends a longer paste, and songSearchNeedsScript answers only boppin.de's form without its script. Try again shows with a refusal only where trying again can help: a music app or the Song search did not answer, or the Visitor limit was reached. `code`, `values`, `pasteInstead` and `canRetry`, whether it can, are as the Worker's answer carries them; `on` is where the sentence shows, \"the Paste box\" or \"the Share card\"; `en` and `de` are the whole sentence as a person reads it. `builds` names the builds that follow a case.",
+  "rule": "A refusal under the Paste box says its reason, its values filled in, then what to paste instead, naming the source music apps the answer lists, in its order: \"a\" before them in English, \"an\" when the first name starts with A, E, I, O or U, the last one joined by \"or\" (\"oder\"). Without pasteInstead the reason stands alone. The Share card says the reason alone: a share sheet has no Paste box to paste into. A boppin app says one generic sentence, with no hint, for a code it has no text for, or when the answer lacks a value the text needs. The Worker writes boppin.de's sentences; boppin.de writes the Suggestions' notes and the give-up's itself. pasteTooLong is the Worker's alone, as neither boppin.de nor a boppin app sends a longer paste, and songSearchNeedsScript answers only boppin.de's form without its script. Try again shows with a refusal only where trying again can help: a music app or the Song search did not answer, or a Visitor limit was reached. `code`, `values`, `pasteInstead` and `canRetry`, whether it can, are as the Worker's answer carries them; `on` is where the sentence shows, \"the Paste box\" or \"the Share card\"; `en` and `de` are the whole sentence as a person reads it. `builds` names the builds that follow a case.",
   "cases": [
     {
       "builds": ["worker", "ios", "android"],
@@ -240,6 +240,16 @@
       "on": "the Paste box",
       "en": "A music service didn't answer. Try again in a minute.",
       "de": "Ein Musikdienst hat nicht geantwortet. Versuch es in einer Minute noch mal."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "pasteLimit",
+      "values": {},
+      "pasteInstead": null,
+      "canRetry": true,
+      "on": "the Paste box",
+      "en": "Hold your horses. Try again in a minute.",
+      "de": "Nicht so schnell. Versuch es in einer Minute noch mal."
     },
     {
       "builds": ["worker", "ios", "android"],

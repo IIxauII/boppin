@@ -49,7 +49,7 @@ One of up to five songs shown by the paste box for the words in it (above it whe
 _Avoid_: Autocomplete, typeahead, hint
 
 **Refusal**:
-The answer to a paste, a picked Suggestion or a link shared to the Share entry or Share boppin link that ends in no bop: why, in the reader's language, and whether trying again can help. A boppin app's call the Worker can't answer is refused too: an address no endpoint answers, "Update boppin" for a version that is ended, or Suggestions asked for too few letters, past the Visitor limit or while the Song search is down. The app endpoints answer a refusal as a code and its values, and the boppin app holds its text.
+The answer to a paste, a picked Suggestion or a link shared to the Share entry or Share boppin link that ends in no bop: why, in the reader's language, and whether trying again can help. A boppin app's call the Worker can't answer is refused too: an address no endpoint answers, "Update boppin" for a version that is ended, or Suggestions asked for too few letters or while the Song search is down. Past a Visitor limit, pastes and Suggestions alike are refused. The app endpoints answer a refusal as a code and its values, and the boppin app holds its text.
 _Avoid_: Error, rejection, failure
 
 **Wait**:
@@ -57,7 +57,7 @@ The time from a paste, a picked Suggestion, an opened Claimed link or a share un
 _Avoid_: Loading, busy state, spinner
 
 **Visitor limit**:
-How many suggestion calls (60) one visitor may make a minute, counted by IP address in each Cloudflare location, the browser's and the boppin app's calls together: a brake on scripts, not a quota. Pasted links have none.
+How many suggestion calls (60) and how many pastes (30, a picked Suggestion among them) one visitor may make a minute, each counted on its own by IP address in each Cloudflare location, the browser's and the boppin app's together: a brake on scripts, not a quota.
 _Avoid_: Rate limiter, quota
 
 **Look**:

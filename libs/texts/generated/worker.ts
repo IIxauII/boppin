@@ -25,6 +25,7 @@ export interface Texts {
   readonly songNotFound: string;
   readonly musicAppNotAnswering: string;
   readonly lookFailed: string;
+  readonly pasteLimit: string;
   readonly noSuchEndpoint: string;
   readonly appTooOld: string;
   readonly pasteInsteadSongLink: (values: { musicApps: string }) => string;
@@ -61,6 +62,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     songNotFound: "boppin couldn't find this song.",
     musicAppNotAnswering: "A music service isn't answering right now. Try again in a minute.",
     lookFailed: "A music service didn't answer. Try again in a minute.",
+    pasteLimit: "Hold your horses. Try again in a minute.",
     noSuchEndpoint: "boppin can't answer that. Updating boppin may help.",
     appTooOld: "This version of boppin no longer works. Update boppin to keep using it.",
     pasteInsteadSongLink: (values) => "Paste a " + values.musicApps + " song link.",
@@ -95,6 +97,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     songNotFound: "boppin hat diesen Song nicht gefunden.",
     musicAppNotAnswering: "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal.",
     lookFailed: "Ein Musikdienst hat nicht geantwortet. Versuch es in einer Minute noch mal.",
+    pasteLimit: "Nicht so schnell. Versuch es in einer Minute noch mal.",
     noSuchEndpoint: "Darauf kann boppin nicht antworten. Ein Update von boppin hilft vielleicht.",
     appTooOld: "Diese Version von boppin funktioniert nicht mehr. Aktualisiere boppin, um es weiter zu nutzen.",
     pasteInsteadSongLink: (values) => "Füg einen Songlink von " + values.musicApps + " ein.",

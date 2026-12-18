@@ -158,8 +158,8 @@ describe("a post whose caller hangs up", () => {
   });
 });
 
-describe("a post past the Visitor limit", () => {
-  it("is no suggestion call: a visitor past the Visitor limit still makes a bop", async () => {
+describe("a post past the Visitor limit on suggestion calls", () => {
+  it("still makes a bop, as pastes are counted on their own", async () => {
     const ip = crypto.randomUUID();
     const spent = [];
     for (let call = 0; call <= 60; call++) spent.push((await env.SUGGESTIONS.limit({ key: ip })).success);
