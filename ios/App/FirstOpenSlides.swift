@@ -71,7 +71,8 @@ private struct WhereLinksOpenSlide: View {
                             choose(musicApp)
                         } label: {
                             HStack(spacing: Look.Measures.musicAppGap) {
-                                MusicAppMark(id: musicApp.id, name: musicApp.name, size: min(mark, MusicAppMark.largest))
+                                MusicAppMark(
+                                    id: musicApp.id, name: musicApp.name, size: min(mark, MusicAppMark.largest))
                                 Text(verbatim: musicApp.name)
                                     .scaledFont(size: Look.Measures.musicAppText, weight: .semibold, relativeTo: .body)
                                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -140,9 +141,14 @@ private struct WideButton: View {
                 .foregroundStyle(filled ? Look.Colours.bg : Look.Colours.fg)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 52)
-                .background(RoundedRectangle(cornerRadius: Look.Measures.buttonRadius).fill(filled ? Look.Colours.fg : Color.clear))
+                .background(
+                    RoundedRectangle(cornerRadius: Look.Measures.buttonRadius).fill(
+                        filled ? Look.Colours.fg : Color.clear)
+                )
                 .overlay {
-                    if !filled { RoundedRectangle(cornerRadius: Look.Measures.buttonRadius).strokeBorder(Look.Colours.lineStrong) }
+                    if !filled {
+                        RoundedRectangle(cornerRadius: Look.Measures.buttonRadius).strokeBorder(Look.Colours.lineStrong)
+                    }
                 }
                 .contentShape(RoundedRectangle(cornerRadius: Look.Measures.buttonRadius))
         }
@@ -150,9 +156,9 @@ private struct WideButton: View {
     }
 }
 
-private extension View {
+extension View {
     /// boppin.de's outlined row.
-    func outlined(minHeight: CGFloat, radius: CGFloat) -> some View {
+    fileprivate func outlined(minHeight: CGFloat, radius: CGFloat) -> some View {
         frame(minHeight: minHeight)
             .contentShape(RoundedRectangle(cornerRadius: radius))
             .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(Look.Colours.musicAppEdge))

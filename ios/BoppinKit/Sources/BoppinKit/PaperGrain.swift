@@ -55,7 +55,8 @@ private struct GrainTiles: View {
         let observer = Unmanaged.passUnretained(self).toOpaque()
         for each in [Self.stepAside, Self.comeBack] {
             CFNotificationCenterAddObserver(
-                CFNotificationCenterGetDarwinNotifyCenter(), observer, grainNotified, each as CFString, nil, .deliverImmediately
+                CFNotificationCenterGetDarwinNotifyCenter(), observer, grainNotified, each as CFString, nil,
+                .deliverImmediately
             )
         }
     }
@@ -67,7 +68,8 @@ private struct GrainTiles: View {
 
 /// A free function, as a C callback can't capture: the Darwin notify center calls it on any thread.
 private func grainNotified(
-    _: CFNotificationCenter?, _: UnsafeMutableRawPointer?, name: CFNotificationName?, _: UnsafeRawPointer?, _: CFDictionary?
+    _: CFNotificationCenter?, _: UnsafeMutableRawPointer?, name: CFNotificationName?, _: UnsafeRawPointer?,
+    _: CFDictionary?
 ) {
     let stepsAside = name.map { $0.rawValue as String } == GrainForTheAudit.stepAside
     Task { @MainActor in GrainForTheAudit.shared.set(stepsAside: stepsAside) }

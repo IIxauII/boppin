@@ -65,7 +65,9 @@ enum BopWait {
         }
     }
 
-    private static func step<Outcome: Sendable>(_ step: Step<Outcome>, after wait: Duration, sleep: ShareCard.Sleep) async -> Step<Outcome> {
+    private static func step<Outcome: Sendable>(_ step: Step<Outcome>, after wait: Duration, sleep: ShareCard.Sleep)
+        async -> Step<Outcome>
+    {
         do {
             try await sleep(wait)
             return step

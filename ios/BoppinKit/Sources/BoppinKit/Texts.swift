@@ -22,7 +22,11 @@ public enum Texts {
         switch note {
         case .finding: string("songSearchFinding", locale: locale)
         case .noneFound: string("songSearchNone", locale: locale)
-        case .keepTyping: says(Refusal(code: "songSearchShort", values: ["letters": String(PasteBoxRules.minLetters)], canRetry: false), locale: locale)
+        case .keepTyping:
+            says(
+                Refusal(
+                    code: "songSearchShort", values: ["letters": String(PasteBoxRules.minLetters)], canRetry: false),
+                locale: locale)
         case .emptyBox: string("songSearchEmpty", locale: locale)
         case .refused(let refusal): says(refusal, locale: locale)
         }
@@ -72,7 +76,9 @@ public enum Texts {
     /// What How to share's picture of the share sheet shows, for VoiceOver.
     public static func howToSharePicture(locale: Locale = .current) -> String {
         // The values in the order of their names, as the String Catalog numbers them.
-        string("howToSharePicture", locale: locale, [string("openInBoppinTitle", locale: locale), string("shareBoppinLinkTitle", locale: locale)])
+        string(
+            "howToSharePicture", locale: locale,
+            [string("openInBoppinTitle", locale: locale), string("shareBoppinLinkTitle", locale: locale)])
     }
 
     public static func openingIn(_ musicApp: String, locale: Locale = .current) -> String {
@@ -106,7 +112,9 @@ public enum Texts {
             values.append(value)
         }
         let said = string(String.LocalizationValue(refusal.code), locale: locale, values)
-        guard withHint, let pasteInstead = refusal.pasteInstead, let hint = hint(pasteInstead, locale: locale) else { return said }
+        guard withHint, let pasteInstead = refusal.pasteInstead, let hint = hint(pasteInstead, locale: locale) else {
+            return said
+        }
         return "\(said) \(hint)"
     }
 
@@ -119,12 +127,17 @@ public enum Texts {
     private static func hint(_ pasteInstead: Refusal.PasteInstead, locale: Locale) -> String? {
         let names = pasteInstead.musicApps.map(\.name)
         guard let last = names.last else { return nil }
-        let musicApps = names.count == 1 ? last : string("musicAppsOr", locale: locale, [last, names.dropLast().joined(separator: ", ")])
+        let musicApps =
+            names.count == 1
+            ? last : string("musicAppsOr", locale: locale, [last, names.dropLast().joined(separator: ", ")])
         // English's "an Apple Music song link": each kind has a text for either article, the same text in German.
         let an = musicApps.first.map { "AEIOU".contains($0) } ?? false
         switch pasteInstead.kind {
-        case "songLink": return string(an ? "pasteInsteadSongLinkAn" : "pasteInsteadSongLink", locale: locale, [musicApps])
-        case "songLinkOrSong": return string(an ? "pasteInsteadSongLinkOrSongAn" : "pasteInsteadSongLinkOrSong", locale: locale, [musicApps])
+        case "songLink":
+            return string(an ? "pasteInsteadSongLinkAn" : "pasteInsteadSongLink", locale: locale, [musicApps])
+        case "songLinkOrSong":
+            return string(
+                an ? "pasteInsteadSongLinkOrSongAn" : "pasteInsteadSongLinkOrSong", locale: locale, [musicApps])
         default: return nil
         }
     }

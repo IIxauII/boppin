@@ -73,17 +73,21 @@ private func at(_ seconds: Double) -> Duration {
     let cases: [CoverCase] = try Answers.ruleCases("bop/cases/covers.json")
     #expect(cases.count >= 15)
     let url = URL(string: "https://cdn-images.dzcdn.net/images/cover/x/250x250.jpg")!
-    let shows: [String: CoverTries.Shows] = ["the empty sleeve": .emptySleeve, "the drawn record": .drawnRecord, "the cover": .cover]
+    let shows: [String: CoverTries.Shows] = [
+        "the empty sleeve": .emptySleeve, "the drawn record": .drawnRecord, "the cover": .cover,
+    ]
 
     for rule in cases {
-        let says = "\(rule.for), \(rule.address ? "an address" : "no address"), \(rule.then.map(\.comes)) by \(rule.atS) s"
+        let says =
+            "\(rule.for), \(rule.address ? "an address" : "no address"), \(rule.then.map(\.comes)) by \(rule.atS) s"
         let place: CoverTries.Place = rule.for == "Suggestion" ? .suggestion : .sleeve
         let tries = Tries()
         let moments = Moments()
         defer { tries.failAll() }
         if rule.address {
             Task {
-                let picture = await CoverTries.load(url, tries: { CoverTries.tries(place) }, fetch: { try await tries.fetch($0) }, sleep: moments.sleep)
+                let picture = await CoverTries.load(
+                    url, tries: { CoverTries.tries(place) }, fetch: { try await tries.fetch($0) }, sleep: moments.sleep)
                 tries.end(picture)
             }
             #expect(await eventually { tries.pending == 1 }, "\(says): no first try")
@@ -103,7 +107,8 @@ private func at(_ seconds: Double) -> Duration {
         #expect(tries.count == rule.tries, "\(says)")
         let ended = tries.ended
         let picture = ended ?? nil
-        let shown = CoverTries.shows(place, address: rule.address, loaded: picture != nil, failed: ended != nil && picture == nil)
+        let shown = CoverTries.shows(
+            place, address: rule.address, loaded: picture != nil, failed: ended != nil && picture == nil)
         #expect(shown == shows[rule.shows], "\(says)")
     }
 }

@@ -78,11 +78,13 @@ private func musicApps(_ ids: [String]) -> MusicApps {
             let read = Result<MusicApps, Refusal>.success(musicApps(remembered))
             await MusicAppsList(read: { read }).load(telling: earlier)
         }
-        let said = "\(rule.savedMusicApp ?? "none") saved, \(String(describing: rule.remembered)) remembered, \(String(describing: rule.list)) read"
+        let said =
+            "\(rule.savedMusicApp ?? "none") saved, \(String(describing: rule.remembered)) remembered, \(String(describing: rule.list)) read"
 
         let saved = SavedMusicApp(defaults: defaults)
         if rule.list == nil { #expect(saved.id == rule.counts, "\(said), before the read fails") }
-        let answer: Result<MusicApps, Refusal> = if let list = rule.list { .success(musicApps(list)) } else { .failure(.noConnection) }
+        let answer: Result<MusicApps, Refusal> =
+            if let list = rule.list { .success(musicApps(list)) } else { .failure(.noConnection) }
         await MusicAppsList(read: { answer }).load(telling: saved)
 
         #expect(saved.id == rule.counts, "\(said)")
@@ -144,7 +146,8 @@ private func musicApps(_ ids: [String]) -> MusicApps {
             (request.allHTTPHeaderFields ?? [:]).map { "\($0.key): \($0.value)" }.joined(separator: "\n"),
             request.httpBody.map { String(decoding: $0, as: UTF8.self) } ?? "",
         ].joined(separator: "\n")
-        #expect(!everything.lowercased().contains("audiomack"), "\(request.httpMethod ?? "") \(request.url?.path() ?? "")")
+        #expect(
+            !everything.lowercased().contains("audiomack"), "\(request.httpMethod ?? "") \(request.url?.path() ?? "")")
     }
 }
 

@@ -4,11 +4,14 @@ import Testing
 
 private let english = Locale(identifier: "en_US")
 private let german = Locale(identifier: "de_DE")
-private let rickAstley = "Never Gonna Give You Up by Rick Astley\nhttps://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"
+private let rickAstley =
+    "Never Gonna Give You Up by Rick Astley\nhttps://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"
 private let cover = URL(string: "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673")!
 private let coverBytes = Data([0xFF, 0xD8, 0xFF, 0xE0])
 /// What the saved answer `new-song.json` hands over.
-private let made = ShareCard.HandOver(link: URL(string: "https://boppin.de/s/Ab3dE9xZ")!, title: "Never Gonna Give You Up", artist: "Rick Astley", cover: cover)
+private let made = ShareCard.HandOver(
+    link: URL(string: "https://boppin.de/s/Ab3dE9xZ")!, title: "Never Gonna Give You Up", artist: "Rick Astley",
+    cover: cover)
 private let notAnswering = Refusal(code: "musicAppNotAnswering", canRetry: true)
 
 private actor Sent {
@@ -23,7 +26,9 @@ private actor Sent {
 
 /// Answers each request with the next of `paths`, the last one again once they run out, `after` that long on
 /// `moments` when given.
-private func api(answering paths: [String], sent: Sent = Sent(), after delay: Duration = .zero, on moments: Moments? = nil) throws -> BoppinAPI {
+private func api(
+    answering paths: [String], sent: Sent = Sent(), after delay: Duration = .zero, on moments: Moments? = nil
+) throws -> BoppinAPI {
     let answers = try paths.map(Answers.answer)
     return BoppinAPI(base: BuildSettings.boppinDe) { request in
         await sent.add(request)
@@ -33,7 +38,9 @@ private func api(answering paths: [String], sent: Sent = Sent(), after delay: Du
     }
 }
 
-private func api(answering path: String, sent: Sent = Sent(), after delay: Duration = .zero, on moments: Moments? = nil) throws -> BoppinAPI {
+private func api(answering path: String, sent: Sent = Sent(), after delay: Duration = .zero, on moments: Moments? = nil)
+    throws -> BoppinAPI
+{
     try api(answering: [path], sent: sent, after: delay, on: moments)
 }
 
@@ -74,11 +81,13 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
 // it is in there.
 @Test @MainActor func theSecondShareSheetGetsACoverThatArrivesInTime() async throws {
     let moments = Moments()
-    let card = ShareCard(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep, fetchCover: { url in
-        #expect(url == cover)
-        try await moments.sleep(.milliseconds(300))
-        return coverBytes
-    })
+    let card = ShareCard(
+        api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep,
+        fetchCover: { url in
+            #expect(url == cover)
+            try await moments.sleep(.milliseconds(300))
+            return coverBytes
+        })
     let picture = Task { await card.cover(of: made) }
     #expect(await eventually { moments.waiting == [.milliseconds(300), ShareCard.coverWait] })
 
@@ -89,10 +98,12 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
 
 @Test(.timeLimit(.minutes(1))) @MainActor func aLateCoverIsLeftOutWithoutWaitingForItsDownloadToStop() async throws {
     let moments = Moments()
-    let card = ShareCard(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep, fetchCover: { _ in
-        try await Task.detached { try await moments.sleep(.seconds(3)) }.value
-        return coverBytes
-    })
+    let card = ShareCard(
+        api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep,
+        fetchCover: { _ in
+            try await Task.detached { try await moments.sleep(.seconds(3)) }.value
+            return coverBytes
+        })
     let picture = Task { await card.cover(of: made) }
     #expect(await eventually { moments.waiting == [ShareCard.coverWait, .seconds(3)] })
 
@@ -106,18 +117,22 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
 
 @Test(.timeLimit(.minutes(1))) @MainActor func aCoverThatFailsIsLeftOutAtOnce() async throws {
     let moments = Moments()
-    let card = ShareCard(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep, fetchCover: { _ in
-        throw URLError(.cannotConnectToHost)
-    })
+    let card = ShareCard(
+        api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep,
+        fetchCover: { _ in
+            throw URLError(.cannotConnectToHost)
+        })
     // Moments never passes: waiting out `coverWait` would never end.
     #expect(await card.cover(of: made) == nil)
 }
 
 @Test @MainActor func aBopWithNoCoverDownloadsNothing() async throws {
-    let card = ShareCard(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), fetchCover: { url in
-        Issue.record("downloaded \(url)")
-        return coverBytes
-    })
+    let card = ShareCard(
+        api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"),
+        fetchCover: { url in
+            Issue.record("downloaded \(url)")
+            return coverBytes
+        })
     let noCover = ShareCard.HandOver(link: made.link, title: made.title, artist: made.artist)
     #expect(await card.cover(of: noCover) == nil)
 }
@@ -131,7 +146,9 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     }
 }
 
-@Test @MainActor func theWaitShowsNoWordsAndTellsAScreenReaderBoppingThenTakingAWhileFrom2sAndGivesUpAt10sWithTryAgain() async throws {
+@Test @MainActor func theWaitShowsNoWordsAndTellsAScreenReaderBoppingThenTakingAWhileFrom2sAndGivesUpAt10sWithTryAgain()
+    async throws
+{
     let moments = Moments()
     let api = try api(answering: "bop/answers/saved/v1/bops/new-song.json", after: .seconds(20), on: moments)
     let card = ShareCard(api: api, sleep: moments.sleep)
@@ -220,18 +237,26 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     let card = ShareCard(api: try api(answering: "paste/answers/saved/v1/bops/not-a-song.json"))
     await card.bop("https://open.spotify.com/album/4LH4d3cOWNNsVw41Gqt2kv")
     let refusal = try #require(card.state.refusal)
-    #expect(ShareCard.says(refusal, locale: english) == "boppin converts single songs for now, not albums, playlists or artists.")
+    #expect(
+        ShareCard.says(refusal, locale: english)
+            == "boppin converts single songs for now, not albums, playlists or artists.")
     #expect(card.words(locale: english) == ShareCard.says(refusal, locale: english))
     #expect(!card.canTryAgain)
 }
 
 @MainActor @Test func theShareCardOffersTryAgainExactlyForTheRefusalsThatCanRetry() async throws {
     var offered: [String] = []
-    let files = try Answers.files(in: "paste/answers/saved/v1/bops") + ["paste/answers/by-hand/v1/unknown-code.json", "paste/answers/by-hand/v1/app-too-old.json"]
+    let files =
+        try Answers.files(in: "paste/answers/saved/v1/bops") + [
+            "paste/answers/by-hand/v1/unknown-code.json", "paste/answers/by-hand/v1/app-too-old.json",
+        ]
     for file in files {
         let card = ShareCard(api: try api(answering: file))
         await card.bop(rickAstley)
-        guard case .refused(let refusal) = card.state else { Issue.record("\(file) didn't refuse"); continue }
+        guard case .refused(let refusal) = card.state else {
+            Issue.record("\(file) didn't refuse")
+            continue
+        }
         if card.canTryAgain { offered.append(refusal.code) }
     }
     #expect(offered.sorted() == ["aCodeNoAppKnows", "lookFailed", "musicAppNotAnswering"])
@@ -286,7 +311,11 @@ func longestPasteCases(via: String) throws -> [LongestPasteCase] {
 
 @MainActor @Test func tryAgainSendsWhatWasSharedOnceMoreAndHandsOver() async throws {
     let sent = Sent()
-    let card = ShareCard(api: try api(answering: ["paste/answers/saved/v1/bops/music-app-not-answering.json", "bop/answers/saved/v1/bops/new-song.json"], sent: sent))
+    let card = ShareCard(
+        api: try api(
+            answering: [
+                "paste/answers/saved/v1/bops/music-app-not-answering.json", "bop/answers/saved/v1/bops/new-song.json",
+            ], sent: sent))
     await card.bop(rickAstley)
     #expect(card.state == .refused(notAnswering))
 
@@ -312,7 +341,9 @@ func longestPasteCases(via: String) throws -> [LongestPasteCase] {
         for locale in [english, german] {
             let said = ShareCard.says(refusal, locale: locale)
             #expect(said == Texts.says(refusal, locale: locale, withHint: false), "\(file)")
-            #expect(!said.contains("Paste") && !said.contains("Füg") && !said.contains("search for a song"), "\(file): \(said)")
+            #expect(
+                !said.contains("Paste") && !said.contains("Füg") && !said.contains("search for a song"),
+                "\(file): \(said)")
         }
     }
     // The saved answers do hold hints to leave out.
@@ -321,11 +352,16 @@ func longestPasteCases(via: String) throws -> [LongestPasteCase] {
 
 private func notASourceMusicApp(_ name: String) -> Refusal {
     let sources = ["Spotify", "Apple Music", "Deezer"].map { Refusal.SourceMusicApp(id: $0.lowercased(), name: $0) }
-    return Refusal(code: "notASourceMusicApp", values: ["musicApp": name], canRetry: false, pasteInstead: .init(kind: "songLink", musicApps: sources))
+    return Refusal(
+        code: "notASourceMusicApp", values: ["musicApp": name], canRetry: false,
+        pasteInstead: .init(kind: "songLink", musicApps: sources))
 }
 
 @Test(arguments: [
-    ("Amazon Music", "Amazon Music links can't be converted yet.", "Links von Amazon Music lassen sich noch nicht umwandeln."),
+    (
+        "Amazon Music", "Amazon Music links can't be converted yet.",
+        "Links von Amazon Music lassen sich noch nicht umwandeln."
+    ),
     ("Qobuz", "Qobuz links can't be converted yet.", "Links von Qobuz lassen sich noch nicht umwandeln."),
 ])
 func aMusicAppBoppinCantReadIsRefusedByNameAlone(musicApp: String, inEnglish: String, inGerman: String) async throws {
@@ -344,10 +380,16 @@ func closeIsInTheDevicesLanguage(locale: String, expected: String) {
 
 // What music apps hand a share sheet (#53): most a text with one link in it, some the link alone, some both.
 @Test(arguments: [
-    (["Never Gonna Give You Up by Rick Astley https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"], [], "Never Gonna Give You Up by Rick Astley https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"),
+    (
+        ["Never Gonna Give You Up by Rick Astley https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"], [],
+        "Never Gonna Give You Up by Rick Astley https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"
+    ),
     ([], ["https://music.apple.com/de/album/x/1?i=2"], "https://music.apple.com/de/album/x/1?i=2"),
     (["Listen to this on Deezer"], ["https://deezer.com/track/3135556"], "https://deezer.com/track/3135556"),
-    (["Shared from Tidal", "https://tidal.com/browse/track/1"], ["https://tidal.com/track/9"], "https://tidal.com/browse/track/1"),
+    (
+        ["Shared from Tidal", "https://tidal.com/browse/track/1"], ["https://tidal.com/track/9"],
+        "https://tidal.com/browse/track/1"
+    ),
     (["  ", "USRC17607839"], [], "USRC17607839"),
     ([], [], ""),
 ])

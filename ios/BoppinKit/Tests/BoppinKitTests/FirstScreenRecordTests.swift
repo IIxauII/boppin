@@ -34,7 +34,8 @@ private func outcome(_ path: String) async throws -> PasteOutcome {
     try await Answers.api(answering: path).makeBop(from: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
 }
 
-private let pickedCover = URL(string: "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg")!
+private let pickedCover = URL(
+    string: "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg")!
 private let link = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
 
 @Test(arguments: [
@@ -42,7 +43,9 @@ private let link = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
     (.bopping, .waiting, 25),
     (.refused(.noConnection), .rest, 2),
 ])
-func theRecordRestsTurningSlowlyAndWaitsInTheMiddleTurningFast(state: PasteBox.State, place: FirstScreenRecord.Place, turns: Double) {
+func theRecordRestsTurningSlowlyAndWaitsInTheMiddleTurningFast(
+    state: PasteBox.State, place: FirstScreenRecord.Place, turns: Double
+) {
     let record = FirstScreenRecord(state, tapped: false, reduceMotion: false)
     #expect(record.place == place)
     #expect(record.turnsPerMinute == turns)
@@ -74,7 +77,9 @@ func theRecordRestsTurningSlowlyAndWaitsInTheMiddleTurningFast(state: PasteBox.S
     let sleeve = PasteScreenLayout.sleeve(on: iPhone)
     #expect(abs(sleeve.side - 275) < 0.5, "the sleeve is 275 pt wide")
     #expect(sleeve.y == 144, "the sleeve is 144 pt down")
-    #expect(abs((sleeve.x + sleeve.side / 2) - (201 - sleeve.side * 0.1)) < 1e-9, "the sleeve is a tenth of its width left of the middle")
+    #expect(
+        abs((sleeve.x + sleeve.side / 2) - (201 - sleeve.side * 0.1)) < 1e-9,
+        "the sleeve is a tenth of its width left of the middle")
 
     let waiting = PasteScreenLayout.record(.waiting, on: iPhone)
     let inSleeve = PasteScreenLayout.fullyIn(sleeve)
@@ -105,10 +110,14 @@ func theRecordRestsTurningSlowlyAndWaitsInTheMiddleTurningFast(state: PasteBox.S
 
 @Test func theBopPagesRecordSlipsOutOfTheSleeveGoesALittleFurtherInAndComesBackOutToRest() throws {
     let side = PasteScreenLayout.record(.sleeve, on: iPhone).diameter
-    #expect(abs(RecordMotion.slip(at: 0, diameter: side) + PasteScreenLayout.halfOutShare * side) < 1e-9, "all the way in, about 67 pt")
+    #expect(
+        abs(RecordMotion.slip(at: 0, diameter: side) + PasteScreenLayout.halfOutShare * side) < 1e-9,
+        "all the way in, about 67 pt")
     #expect(abs(RecordMotion.slip(at: RecordMotion.landingLasts, diameter: side)) < 1e-9, "half out")
 
-    let xs = stride(from: 0.0, through: RecordMotion.landingLasts, by: 1.0 / 60).map { RecordMotion.slip(at: $0, diameter: side) }
+    let xs = stride(from: 0.0, through: RecordMotion.landingLasts, by: 1.0 / 60).map {
+        RecordMotion.slip(at: $0, diameter: side)
+    }
     let turnsBack = try #require(xs.indices.dropLast().first { xs[$0] > xs[$0 + 1] }, "it never went back in")
     let deepest = try #require(xs[turnsBack...].min())
     let bounce = xs[turnsBack] - deepest

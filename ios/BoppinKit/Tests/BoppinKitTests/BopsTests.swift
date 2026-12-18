@@ -5,8 +5,12 @@ import Testing
 private let rickAstley = URL(string: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")!
 
 @Test func aNewSongIsMadeWithEverythingItsBopPageShowsWhileItsLookRuns() async throws {
-    let paste = try await Answers.api(answering: "bop/answers/saved/v1/bops/new-song.json").makeBop(from: rickAstley.absoluteString)
-    guard case .made(let bop, let looking) = paste else { Issue.record("refused: \(paste)"); return }
+    let paste = try await Answers.api(answering: "bop/answers/saved/v1/bops/new-song.json").makeBop(
+        from: rickAstley.absoluteString)
+    guard case .made(let bop, let looking) = paste else {
+        Issue.record("refused: \(paste)")
+        return
+    }
     #expect(looking)
     #expect(bop.id == "Ab3dE9xZ")
     #expect(bop.shortLink == URL(string: "https://boppin.de/s/Ab3dE9xZ")!)
@@ -15,7 +19,11 @@ private let rickAstley = URL(string: "https://open.spotify.com/track/4uLU6hMCjMI
     #expect(bop.album == "Whenever You Need Somebody")
     #expect(bop.cover == URL(string: "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673")!)
     #expect(bop.shown == 5)
-    #expect(bop.musicApps.map(\.id) == ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"])
+    #expect(
+        bop.musicApps.map(\.id) == [
+            "spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp",
+            "qqmusic",
+        ])
     #expect(bop.musicApps.first == MusicAppLink(id: "spotify", name: "Spotify", url: rickAstley, real: true))
     #expect(bop.musicApps[1].real == false)
 }
@@ -25,7 +33,10 @@ private let rickAstley = URL(string: "https://open.spotify.com/track/4uLU6hMCjMI
     #expect(files.count == 5)
     for file in files {
         let paste = try await Answers.api(answering: file).makeBop(from: rickAstley.absoluteString)
-        guard case .made(let bop, _) = paste else { Issue.record("\(file) refused: \(paste)"); continue }
+        guard case .made(let bop, _) = paste else {
+            Issue.record("\(file) refused: \(paste)")
+            continue
+        }
         // The store listing's song is the one other song among them.
         let song = file.hasSuffix("/store-listing-song.json") ? "Blade Runner Blues" : "Never Gonna Give You Up"
         #expect(bop.title == song, "\(file)")
@@ -33,14 +44,22 @@ private let rickAstley = URL(string: "https://open.spotify.com/track/4uLU6hMCjMI
 }
 
 @Test func aKnownSongIsMadeWithNoLookRunning() async throws {
-    let paste = try await Answers.api(answering: "bop/answers/saved/v1/bops/known-song.json").makeBop(from: rickAstley.absoluteString)
-    guard case .made(_, let looking) = paste else { Issue.record("refused: \(paste)"); return }
+    let paste = try await Answers.api(answering: "bop/answers/saved/v1/bops/known-song.json").makeBop(
+        from: rickAstley.absoluteString)
+    guard case .made(_, let looking) = paste else {
+        Issue.record("refused: \(paste)")
+        return
+    }
     #expect(!looking)
 }
 
 @Test func aMusicAppNoBoppinAppKnowsIsTakenAsItComesInItsPlace() async throws {
     let bop = try await Answers.bop("bop/answers/by-hand/v1/bops/unknown-music-app.json")
-    #expect(bop.musicApps[1] == MusicAppLink(id: "napster", name: "Napster", url: URL(string: "https://web.napster.com/track/tra.8547471")!, real: true))
+    #expect(
+        bop.musicApps[1]
+            == MusicAppLink(
+                id: "napster", name: "Napster", url: URL(string: "https://web.napster.com/track/tra.8547471")!,
+                real: true))
     #expect(bop.musicApps.count == 12)
 }
 
@@ -78,7 +97,10 @@ private func code(ofFile file: String) -> String {
     let refusal = try await Answers.refusal("paste/answers/saved/v1/bops/not-a-source-music-app.json")
     #expect(refusal.values == ["musicApp": "Tidal"])
     #expect(refusal.pasteInstead?.kind == "songLink")
-    #expect(refusal.pasteInstead?.musicApps.map(\.name) == ["Spotify", "Apple Music", "Deezer", "Audiomack", "QQ Music", "Bandcamp"])
+    #expect(
+        refusal.pasteInstead?.musicApps.map(\.name) == [
+            "Spotify", "Apple Music", "Deezer", "Audiomack", "QQ Music", "Bandcamp",
+        ])
 }
 
 @Test func aCodeNoBoppinAppKnowsIsKeptAsItComesWithItsTryAgain() async throws {
@@ -87,7 +109,8 @@ private func code(ofFile file: String) -> String {
 }
 
 @Test func aValueThatIsntTextIsDroppedAndTheRefusalKept() async {
-    let body = #"{"refusal":{"code":"isrcNotFound","values":{"isrc":7,"musicApp":"Spotify"},"canRetry":false,"pasteInstead":null}}"#
+    let body =
+        #"{"refusal":{"code":"isrcNotFound","values":{"isrc":7,"musicApp":"Spotify"},"canRetry":false,"pasteInstead":null}}"#
     let paste = await Answers.api(status: 404, body: Data(body.utf8)).makeBop(from: "USXXX2600001")
     #expect(paste == .refused(Refusal(code: "isrcNotFound", values: ["musicApp": "Spotify"], canRetry: false)))
 }
@@ -104,14 +127,18 @@ private func code(ofFile file: String) -> String {
     (200, #"{"bop":{"id":"Ab3dE9xZ"},"looking":false}"#, "application/json"),
     (200, "", "application/json"),
 ])
-func anAnswerThatIsntBoppinsJSONIsAMusicAppNotAnsweringWithTryAgain(status: Int, body: String, contentType: String) async {
-    let paste = await Answers.api(status: status, body: Data(body.utf8), contentType: contentType).makeBop(from: rickAstley.absoluteString)
+func anAnswerThatIsntBoppinsJSONIsAMusicAppNotAnsweringWithTryAgain(status: Int, body: String, contentType: String)
+    async
+{
+    let paste = await Answers.api(status: status, body: Data(body.utf8), contentType: contentType).makeBop(
+        from: rickAstley.absoluteString)
     #expect(paste == .refused(Refusal(code: "musicAppNotAnswering", canRetry: true)))
 }
 
 @Test func noAnswerAtAllIsNoConnectionWithTryAgain() async {
     let api = BoppinAPI(base: BuildSettings.boppinDe) { _ in throw URLError(.notConnectedToInternet) }
-    #expect(await api.makeBop(from: rickAstley.absoluteString) == .refused(Refusal(code: "noConnection", canRetry: true)))
+    #expect(
+        await api.makeBop(from: rickAstley.absoluteString) == .refused(Refusal(code: "noConnection", canRetry: true)))
 }
 
 private actor Sent {
@@ -126,7 +153,8 @@ private actor Sent {
         await sent.add(request)
         return (body, HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
     }
-    let shared = "  Never Gonna Give You Up by Rick Astley\nhttps://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc  "
+    let shared =
+        "  Never Gonna Give You Up by Rick Astley\nhttps://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc  "
     _ = await api.makeBop(from: shared)
 
     let request = try #require(await sent.requests.first)
@@ -176,7 +204,8 @@ struct SongLineCase: Decodable {
         bop["musicApps"] = rule["musicApps"]
         bop["cover"] = rule["cover"]
         answer["bop"] = bop
-        let paste = await Answers.api(status: status, body: try JSONSerialization.data(withJSONObject: answer)).makeBop(from: rickAstley.absoluteString)
+        let paste = await Answers.api(status: status, body: try JSONSerialization.data(withJSONObject: answer)).makeBop(
+            from: rickAstley.absoluteString)
         let said = "musicApps \(String(describing: rule["musicApps"])), cover \(String(describing: rule["cover"]))"
         switch paste {
         case .made(let made, _):

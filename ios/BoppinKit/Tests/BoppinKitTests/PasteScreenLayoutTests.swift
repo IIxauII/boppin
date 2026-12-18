@@ -35,7 +35,9 @@ private let fiveSuggestions = 5 * 56.0 + 12
 }
 
 @Test func theRecordStaysAtItsRestWhileTheKeyboardIsUp() {
-    #expect(PasteScreenLayout(screen: iPhone, bottomInset: 336).record == PasteScreenLayout(screen: iPhone, bottomInset: 34).record)
+    #expect(
+        PasteScreenLayout(screen: iPhone, bottomInset: 336).record
+            == PasteScreenLayout(screen: iPhone, bottomInset: 34).record)
 }
 
 /// A hardware keyboard shows no keyboard, or only its bar: nothing moves, the wordmark keeps its size, and the
@@ -82,7 +84,10 @@ private let fiveSuggestions = 5 * 56.0 + 12
 @Test func voiceOverReadsTheSuggestionsBestMatchFirstAgainstTheOrderTheyAreDrawnIn() {
     let drawn = PasteScreenLayout.drawnUpward(["best", "second", "third", "fourth", "fifth"])
     let read = drawn.enumerated()
-        .sorted { PasteScreenLayout.readingPriority(drawnAt: $0.offset) > PasteScreenLayout.readingPriority(drawnAt: $1.offset) }
+        .sorted {
+            PasteScreenLayout.readingPriority(drawnAt: $0.offset)
+                > PasteScreenLayout.readingPriority(drawnAt: $1.offset)
+        }
         .map(\.element)
     #expect(read == ["best", "second", "third", "fourth", "fifth"])
 }

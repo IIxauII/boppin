@@ -17,7 +17,9 @@ struct ShareSheetPicture: View {
             .padding(.horizontal, 14)
             .padding(.top, 16)
             .padding(.bottom, 14)
-            .background(Color(uiColor: .systemBackground), in: UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24))
+            .background(
+                Color(uiColor: .systemBackground),
+                in: UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24))
         }
         .background(Self.musicApp)
         .clipShape(RoundedRectangle(cornerRadius: 28))
@@ -126,15 +128,18 @@ struct ShareSheetPicture: View {
         }
     }
 
-    private static let musicApp = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.25, alpha: 1) : UIColor(white: 0.56, alpha: 1) })
+    private static let musicApp = Color(
+        uiColor: UIColor {
+            $0.userInterfaceStyle == .dark ? UIColor(white: 0.25, alpha: 1) : UIColor(white: 0.56, alpha: 1)
+        })
     fileprivate static let shape = Color.primary.opacity(0.10)
     fileprivate static let faintShape = Color.primary.opacity(0.06)
     private static let edge = Color.primary.opacity(0.12)
 }
 
-private extension View {
+extension View {
     /// boppin's own entries: a faint tint and edge, enough to find them and no more.
-    func marked(cornerRadius: CGFloat) -> some View {
+    fileprivate func marked(cornerRadius: CGFloat) -> some View {
         background(ShareSheetPicture.faintShape, in: RoundedRectangle(cornerRadius: cornerRadius))
             .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(ShareSheetPicture.shape))
     }

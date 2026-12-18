@@ -109,7 +109,9 @@ public final class ShareCard {
         self.shared = shared
         state = .bopping
         told.append(.bopping)
-        let outcome = await BopWait.answerOrGiveUp(shared, makeBop: makeBop, sleep: sleep) { told.append(.takingAWhile) }
+        let outcome = await BopWait.answerOrGiveUp(shared, makeBop: makeBop, sleep: sleep) {
+            told.append(.takingAWhile)
+        }
         switch outcome ?? BopWait.gaveUp {
         case .made(let bop, _):
             state = .handingOver(HandOver(bop))

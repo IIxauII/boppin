@@ -1,4 +1,5 @@
 // Written by `mise run //libs/bop:addresses` from libs/bop/src/boppin-link-addresses.ts: a change goes there.
+// swift-format-ignore-file
 
 /// What a boppin link address is made of (`../libs/bop/cases/boppin-link-addresses.json`).
 enum BoppinLinkAddresses {

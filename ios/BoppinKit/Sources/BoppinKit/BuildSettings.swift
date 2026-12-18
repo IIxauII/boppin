@@ -15,7 +15,9 @@ public struct BuildSettings: Equatable, Sendable {
     public static let boppinDe = URL(string: "https://boppin.de")!
 
     public init(info: [String: Any]) {
-        if let base = (info["BoppinAPIBase"] as? String).flatMap(URL.init(string:)), ["http", "https"].contains(base.scheme) {
+        if let base = (info["BoppinAPIBase"] as? String).flatMap(URL.init(string:)),
+            ["http", "https"].contains(base.scheme)
+        {
             apiBase = base
         } else {
             apiBase = Self.boppinDe
@@ -28,7 +30,9 @@ public struct BuildSettings: Equatable, Sendable {
     /// that leaves for the music app, which is Safari on a simulator, never waits on the internet.
     public func musicAppLink(_ link: URL) -> URL {
         guard screensRun else { return link }
-        return apiBase.appending(path: "music-app-link").appending(queryItems: [URLQueryItem(name: "to", value: link.absoluteString)])
+        return apiBase.appending(path: "music-app-link").appending(queryItems: [
+            URLQueryItem(name: "to", value: link.absoluteString)
+        ])
     }
 
     public static let main = BuildSettings(info: Bundle.main.infoDictionary ?? [:])

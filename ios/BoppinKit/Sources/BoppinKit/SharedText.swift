@@ -43,20 +43,22 @@ public enum SharedText {
         }
         group.notify(queue: .global()) {
             let pieces = found.inOrder
-            done(pick(
-                texts: pieces.compactMap { if case .text(let text) = $0 { text } else { nil } },
-                links: pieces.compactMap { if case .link(let link) = $0 { link } else { nil } }
-            ))
+            done(
+                pick(
+                    texts: pieces.compactMap { if case .text(let text) = $0 { text } else { nil } },
+                    links: pieces.compactMap { if case .link(let link) = $0 { link } else { nil } }
+                ))
         }
     }
 
     private static func link(in item: (any NSSecureCoding)?) -> URL? {
-        let link: URL? = switch item {
-        case let url as URL: url
-        case let data as Data: URL(dataRepresentation: data, relativeTo: nil)
-        case let string as String: URL(string: string)
-        default: nil
-        }
+        let link: URL? =
+            switch item {
+            case let url as URL: url
+            case let data as Data: URL(dataRepresentation: data, relativeTo: nil)
+            case let string as String: URL(string: string)
+            default: nil
+            }
         // A file is no song link.
         return link.flatMap { $0.isFileURL ? nil : $0 }
     }

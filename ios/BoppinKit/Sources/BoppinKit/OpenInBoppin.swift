@@ -41,7 +41,10 @@ public final class OpenInBoppin {
     private let changed: @MainActor (State) -> Void
     private var asked = false
 
-    public init(sleep: @escaping ShareCard.Sleep = { try await Task.sleep(for: $0) }, changed: @escaping @MainActor (State) -> Void = { _ in }) {
+    public init(
+        sleep: @escaping ShareCard.Sleep = { try await Task.sleep(for: $0) },
+        changed: @escaping @MainActor (State) -> Void = { _ in }
+    ) {
         self.sleep = sleep
         self.changed = changed
     }

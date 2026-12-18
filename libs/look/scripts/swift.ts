@@ -41,6 +41,8 @@ function colour(name: string, about: string, light: Rgba, dark: Rgba): string[] 
 export function swiftLook(): string {
   const lines = [
     header("//"),
+    "// swift-format-ignore-file",
+    "",
     "import SwiftUI",
     "#if canImport(UIKit)",
     "import UIKit",

@@ -8,7 +8,8 @@ import UIKit
 public enum ShareSheetRecord {
     /// On white, as the app icon has it: on its own the black disc goes under in a dark sheet.
     public static let picture: UIImage? = {
-        let renderer = ImageRenderer(content: StillRecord().padding(14).frame(width: 180, height: 180).background(Color.white))
+        let renderer = ImageRenderer(
+            content: StillRecord().padding(14).frame(width: 180, height: 180).background(Color.white))
         renderer.scale = 3
         return renderer.uiImage
     }()

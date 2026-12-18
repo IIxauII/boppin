@@ -50,11 +50,14 @@ extension XCTestCase {
     /// Opens `page` in Safari, then Safari's share sheet and its whole list of actions, and gives back the action titled
     /// `title` scrolled to, waited for but not asserted. An action of a new app goes at the end of the list, behind View
     /// More, switched on from the install (#235).
-    @MainActor func openSafarisActionList(on page: URL, in safari: XCUIApplication, showing title: String) -> XCUIElement {
+    @MainActor func openSafarisActionList(on page: URL, in safari: XCUIApplication, showing title: String)
+        -> XCUIElement
+    {
         showSafarisShareSheet(on: page, in: safari)
         let action = safari.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
         // The half-height sheet shows three actions and View More; the rest are in the list behind it.
-        let viewMore = safari.descendants(matching: .any).matching(NSPredicate(format: "label == 'View More'")).firstMatch
+        let viewMore = safari.descendants(matching: .any).matching(NSPredicate(format: "label == 'View More'"))
+            .firstMatch
         if viewMore.waitForExistence(timeout: 15) {
             viewMore.tap()
         }
@@ -76,12 +79,16 @@ extension XCTestCase {
         // Safari's first launch on a simulator covers the page with sheets of what's new, and on iOS 26 with a tip
         // over the toolbar whose dismiss region takes the next tap; a later launch shows neither.
         for _ in 1...4 {
-            let firstLaunch = [safari.buttons["Continue"], safari.buttons["Not Now"], safari.buttons["xmark.circle.fill"]]
+            let firstLaunch = [
+                safari.buttons["Continue"], safari.buttons["Not Now"], safari.buttons["xmark.circle.fill"],
+            ]
             guard let button = firstLaunch.first(where: { $0.waitForExistence(timeout: 3) }) else { break }
             button.tap()
         }
 
-        let share = safari.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'share' OR identifier CONTAINS[c] 'share'")).firstMatch
+        let share = safari.buttons.matching(
+            NSPredicate(format: "label CONTAINS[c] 'share' OR identifier CONTAINS[c] 'share'")
+        ).firstMatch
         // Safari keeps Share behind More where the toolbar is short of room.
         let more = safari.buttons["MoreMenuButton"]
         for _ in 1...2 where !share.waitForExistence(timeout: 10) && more.exists {
@@ -121,7 +128,9 @@ extension XCTestCase {
     /// Its hittability isn't waited for: asked as the sheet goes, it fails the test too.
     @MainActor private func tapUntilTheCardShows(_ entry: XCUIElement, in safari: XCUIApplication) {
         entry.tap()
-        let opened = safari.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ OR label CONTAINS 'boppin.de'", waitingShareCardClose)).firstMatch
+        let opened = safari.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == %@ OR label CONTAINS 'boppin.de'", waitingShareCardClose)
+        ).firstMatch
         if !opened.waitForExistence(timeout: 10) && entry.exists && entry.isHittable {
             entry.tap()
         }
@@ -141,10 +150,16 @@ extension XCTestCase {
 
     /// The Second share sheet up within `wait`, its header naming `song` ("title – artist"), and no waiting Share card
     /// left under it.
-    @MainActor func expectTheSecondShareSheet(naming song: String, within wait: TimeInterval, in safari: XCUIApplication) {
-        XCTAssertTrue(secondShareSheet(in: safari).waitForExistence(timeout: wait), "no Second share sheet with the short link")
-        XCTAssertTrue(shareSheetHeader(naming: song, in: safari).waitForExistence(timeout: 5), "the Second share sheet's header doesn't name \(song)")
-        XCTAssertFalse(waitingShareCard(in: safari).exists, "the waiting Share card stands under the Second share sheet")
+    @MainActor func expectTheSecondShareSheet(
+        naming song: String, within wait: TimeInterval, in safari: XCUIApplication
+    ) {
+        XCTAssertTrue(
+            secondShareSheet(in: safari).waitForExistence(timeout: wait), "no Second share sheet with the short link")
+        XCTAssertTrue(
+            shareSheetHeader(naming: song, in: safari).waitForExistence(timeout: 5),
+            "the Second share sheet's header doesn't name \(song)")
+        XCTAssertFalse(
+            waitingShareCard(in: safari).exists, "the waiting Share card stands under the Second share sheet")
     }
 
     /// A share sheet's header naming `song` ("title – artist"), the Bop page's or the Second share sheet's: no screen
