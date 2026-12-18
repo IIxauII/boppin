@@ -121,7 +121,7 @@ jobs:
           full="$(plutil -extract NSExtension.NSExtensionAttributes.NSExtensionShareWantsFullScreenPresentation raw "$share/Info.plist" || echo missing)"
           [ "$full" = true ] \
             || { echo "::error::The Share entry's NSExtension › NSExtensionAttributes › NSExtensionShareWantsFullScreenPresentation is $full, not true"; exit 1; }
-          find "$share" -name 'Localizable.strings*' -path '*BoppinKit*' -print -quit | grep -q . \
+          [ -n "$(find "$share" -name 'Localizable.strings*' -path '*BoppinKit*' -print -quit)" ] \
             || { echo "::error::The Share entry has no BoppinKit texts"; find "$share" -maxdepth 3; exit 1; }
           echo "The Share entry: $name, a $point extension, full screen, with BoppinKit's texts"
 
@@ -149,7 +149,7 @@ jobs:
             full="$(plutil -extract NSExtension.NSExtensionActionWantsFullScreenPresentation raw "$action/Info.plist" || echo missing)"
             [ "$full" = true ] \
               || { echo "::error::$name's NSExtension › NSExtensionActionWantsFullScreenPresentation is $full, not true"; exit 1; }
-            find "$action" -name 'Localizable.strings*' -path '*BoppinKit*' -print -quit | grep -q . \
+            [ -n "$(find "$action" -name 'Localizable.strings*' -path '*BoppinKit*' -print -quit)" ] \
               || { echo "::error::$name has no BoppinKit texts"; find "$action" -maxdepth 3; exit 1; }
             echo "$name: a $point extension, titled in English and German, $symbol, full screen, with BoppinKit's texts"
           done <<'ACTIONS'

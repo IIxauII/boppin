@@ -42,6 +42,8 @@ root = "android"
 [tools]
 node = "26"
 pnpm = "12.28.0"
+actionlint = "1.7.12"
+shellcheck = "0.12.0"
 
 [tasks.install]
 description = "Install every folder's dependencies exactly as pnpm-lock.yaml records them"
@@ -60,7 +62,7 @@ run = "pnpm exec oxfmt --check"
 # Each Node folder named, not //...:check: that would also pick up a native folder's check,
 # and this one has to run where no Xcode or Android SDK is installed. //android:check needs neither, but a JDK.
 [tasks.check]
-description = "The format, then every Node folder's check: the local gate before a PR"
+description = "The format, every Node folder's check and the workflows' lint: the local gate before a PR"
 depends = [
   "//:format-check",
   "//worker:check",
@@ -71,7 +73,12 @@ depends = [
   "//libs/paste:check",
   "//libs/texts:check",
   "//tools:check",
+  "//:lint-workflows",
 ]
+
+[tasks.lint-workflows]
+description = "Run actionlint on the workflows and composite actions, and shellcheck on their scripts and the repo's shell files"
+run = "bash .github/lint.sh"
 
 # Needs `mise run browsers` once. Not a `depends` on the website's task: that would drop what follows `--`,
 # such as `-g "<words of a check's name>"` to run one check alone.
