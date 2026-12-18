@@ -164,7 +164,6 @@ private func clock(at seconds: Double) -> LiveBop.Clock {
     _ = try bopPage(of: opening)
 }
 
-/// Apple's claim also takes an item repeated with an empty value, so iOS hands the boppin app this address.
 @MainActor @Test func aBrowserOnlyLinkShowsTheBopPageWithNoAutoOpen() async throws {
     let (opening, opened) = try claimedLink(
         "known-bop", saved: "deezer", address: "https://boppin.de/s/Ab3dE9xZ?made=&made=1")

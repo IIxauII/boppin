@@ -31,7 +31,6 @@ extension View {
                 })
         ) {
             if let shown {
-                // A second Claimed link while one shows starts afresh.
                 ClaimedLinkScreen(opening: shown)
                     .opacity(fadingOut ? 0 : 1)
                     .id(ObjectIdentifier(shown))

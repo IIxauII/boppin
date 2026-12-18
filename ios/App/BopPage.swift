@@ -279,7 +279,6 @@ private struct MusicAppRow: View {
     }
 }
 
-/// A newer Worker can list a music app this build has no mark for: it shows with its initial, with no app release.
 struct MusicAppMark: View {
     static let largest: CGFloat = 44
 
@@ -428,8 +427,7 @@ private struct PassOnButtons: View {
         }
     }
 
-    // Without a preview the sheet fetches the link for its header, and Messages sends the preview as it is, never
-    // boppin.de's, so a chat shows the cover only if it is in there.
+    // Without a preview the sheet fetches the link for its header, and a chat in Messages shows no cover.
     private var share: some View {
         let record = ShareSheetRecord.picture.map(Image.init(uiImage:)) ?? Image(systemName: "link")
         // One ShareLink, cover or not: a second one in its place when the cover loads could close a sheet already open.

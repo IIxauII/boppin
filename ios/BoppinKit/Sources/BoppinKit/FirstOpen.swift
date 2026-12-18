@@ -56,7 +56,6 @@ public enum FirstOpenSlide: Int, Sendable {
         if firstOpened != nil { wentAwayAfterOpening = true }
     }
 
-    /// A music app saved in Settings in the meantime settles the question too, without asking it.
     public func cameBack() {
         guard wentAwayAfterOpening, let musicApp = firstOpened, !nextTimeAsked else { return }
         if saved.id == nil { asking = musicApp }
@@ -67,7 +66,6 @@ public enum FirstOpenSlide: Int, Sendable {
         asking = nil
     }
 
-    /// A music app saved in Settings while the question was up is the person's later choice, so it stays.
     public func answer(yes: Bool) {
         guard let musicApp = asking else { return }
         if yes, saved.id == nil { saved.save(musicApp) }

@@ -56,7 +56,6 @@ public final class PasteBox {
     public private(set) var state = State.ready
     public private(set) var panel = Panel.none
     public private(set) var told: [Told] = []
-    /// The Paste screen builds a new navigation stack each time this goes up.
     public private(set) var arrivals = 0
     public private(set) var label: URL?
     public private(set) var claimed: ClaimedLinkOpening?
@@ -68,7 +67,6 @@ public final class PasteBox {
     private let suggest: @Sendable (String) async -> SuggestionsOutcome
     private let sleep: ShareCard.Sleep
     private let pause: Duration
-    /// Never logged: shared text often names the sharer.
     private var refusedPaste: String?
     private var refusedCover: URL?
     private var refusedClaim: ClaimedLinkOpening?

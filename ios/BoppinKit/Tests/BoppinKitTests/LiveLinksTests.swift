@@ -367,7 +367,6 @@ private func readCounting(_ reads: Reads) throws -> BoppinAPI {
     }
 }
 
-/// iOS may close the socket while boppin is in the background, or leave a dead one that hasn't said so yet.
 @MainActor @Test(.timeLimit(.minutes(1)), arguments: [true, false])
 func eachComingBackToAPageStillListeningAsksOnceAndOpensTheSocketAgain(closed: Bool) async throws {
     let reads = Reads()

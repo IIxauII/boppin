@@ -76,7 +76,6 @@ open class ShareCardController: UIViewController {
         stage.up = false
         let card = card
         let cover = Task { () -> Data? in
-            // Covers come from the music apps' servers, not from a Screens run's stand-in.
             if BuildSettings.main.screensRun { return nil }
             return await card.cover(of: handOver)
         }

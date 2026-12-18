@@ -175,7 +175,6 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     #expect(await eventually { moments.waiting.isEmpty })
 }
 
-// On iOS 26's simulator a cancelled request can take its time to stop.
 @Test(.timeLimit(.minutes(1))) @MainActor func givingUpAt10sDoesntWaitForTheRequestToStop() async throws {
     let moments = Moments()
     let (status, body) = try Answers.answer("bop/answers/saved/v1/bops/new-song.json")
@@ -369,7 +368,6 @@ func closeIsInTheDevicesLanguage(locale: String, expected: String) {
     #expect(String(localized: text) == expected)
 }
 
-// Most music apps share a text with one link in it, some the link alone, some both (#53).
 @Test(arguments: [
     (
         ["Never Gonna Give You Up by Rick Astley https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"], [],

@@ -37,7 +37,6 @@ public final class OpenInBoppin {
         self.changed = changed
     }
 
-    /// `shared` is never logged: shared text often names the sharer.
     public func open(_ shared: String, with open: Open) {
         guard !asked else { return }
         asked = true

@@ -84,8 +84,7 @@ struct RowStyle: ButtonStyle {
     }
 }
 
-/// A Screens run shows the drawn record: the covers come from Deezer, not the stand-in, and the store listing's
-/// pictures, taken in a Screens run, may show no album cover.
+/// The store listing's pictures, taken in a Screens run, may show no album cover.
 private struct Cover: View {
     let url: URL?
     @Environment(Covers.self) private var covers: Covers?

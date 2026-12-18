@@ -122,7 +122,6 @@ extension XCTestCase {
         }
     }
 
-    /// Not found by its label: Close is also the refused card's Close and the share sheet's own ✕.
     @MainActor func waitingShareCard(in app: XCUIApplication) -> XCUIElement {
         app.buttons[waitingShareCardClose]
     }

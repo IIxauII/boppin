@@ -4,7 +4,6 @@ import XCTest
 /// A test that leaves the boppin app for Safari is also named in the iOS Screens workflow's `LEAVE_FOR_SAFARI`, or
 /// every PR runs it.
 final class ScreensTests: XCTestCase {
-    /// The first request from a simulator just booted has taken over 10 s on GitHub's runners.
     private let answered: TimeInterval = 30
     @MainActor private static var safariIsWarm = false
 
@@ -336,7 +335,6 @@ final class ScreensTests: XCTestCase {
         XCTAssertGreaterThan(deezerRow.frame.minY, spotifyRow.frame.minY, "Deezer is before Spotify with none saved")
 
         goBack(in: app)
-        // SwiftUI gave the box its focus back here, and the box stayed at its rest behind the keyboard.
         XCTAssertFalse(app.keyboards.firstMatch.appears(within: 2), "the keyboard came back with the Paste screen")
         openSettings(in: app)
         let openLinksIn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch
@@ -406,7 +404,6 @@ final class ScreensTests: XCTestCase {
         }
         let next = app.buttons["Next"]
         let slide2 = app.staticTexts["Where should boppin links open?"]
-        // On the iPad, XCTest once found no point to tap Next at (hit point {-1, -1}) and the tap went nowhere.
         for _ in 1...3 where !slide2.exists && next.exists {
             next.tap()
             _ = slide2.appears(within: 5)
@@ -551,7 +548,6 @@ final class ScreensTests: XCTestCase {
         app.launch()
         saveDeezer(in: app)
         let safari = XCUIApplication.safari
-        // Brought back from Safari, the next test's launch now and then still showed a back link to it.
         defer {
             app.terminate()
             safari.terminate()

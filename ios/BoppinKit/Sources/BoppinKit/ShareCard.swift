@@ -55,7 +55,6 @@ public final class ShareCard {
     private let makeBop: @Sendable (String) async -> PasteOutcome
     private let sleep: Sleep
     private let fetchCover: FetchCover
-    /// Never logged: shared text often names the sharer.
     private var shared: String?
     private var asking = false
 

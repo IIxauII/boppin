@@ -142,7 +142,6 @@ private struct TypedOrPastedCase: Decodable {
     let longest = String(repeating: "x", count: PasteBoxRules.longestPaste)
     #expect(PasteAddress(text: longest) != nil)
     #expect(PasteAddress(text: longest + "x") == nil)
-    // Counted in UTF-16, where an emoji is two.
     #expect(!PasteBoxRules.fits(String(repeating: "x", count: PasteBoxRules.longestPaste - 1) + "🎵"))
 }
 

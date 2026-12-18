@@ -3,7 +3,6 @@ import Observation
 
 /// Kept on the device and never sent to the Worker.
 @MainActor @Observable public final class SavedMusicApp {
-    /// One the Worker's list no longer holds stays stored, so it counts again once the list holds it again.
     public var id: String? {
         if let list, let storedID, !list.contains(storedID) { return nil }
         return storedID
