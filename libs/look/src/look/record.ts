@@ -1,9 +1,6 @@
 import { angle, count, length, number, share, time, type Ring, type SheenStop, type Value } from "../values.ts";
 
-/**
- * The turning record, as boppin.de draws it in CSS and the boppin apps in code. Fractions of the radius, unless
- * a value says otherwise.
- */
+/** Fractions of the radius, unless a value says otherwise. */
 export const RECORD = {
   grooveBands: [
     { fadeIn: 0.42, from: 0.424, to: 0.61, fadeOut: 0.613 },
@@ -60,7 +57,7 @@ export const RECORD = {
   } satisfies Record<string, Value>,
 };
 
-/** The record drawn where a sleeve has no cover: diameters, shares of the sleeve's side. Colours: the empty sleeve's roles. */
+/** Shares of the sleeve's side. */
 export const EMPTY_SLEEVE = {
   record: share("The drawn record's diameter.", 0.84),
   label: share("The drawn label's diameter.", 0.6),

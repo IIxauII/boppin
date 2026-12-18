@@ -1,5 +1,4 @@
-// Imports name their .ts files and reach only files Node can run as they are, so `node` runs write.ts with
-// nothing built.
+// Node runs write.ts with nothing built, so every import names its .ts file and reaches only files Node can run as is.
 import { ASSET_INFO, xcodeJson } from "./asset-catalog.ts";
 import { grainTile } from "./grain.ts";
 import { GRAIN_DRAWABLE, KOTLIN_LOOK, kotlinLook } from "./kotlin.ts";
@@ -9,7 +8,6 @@ import { WEBSITE_LOOK, websiteLook } from "./website.ts";
 
 const GRAIN_FILE = "paper-grain";
 
-/** Every file the look is written into, by its path from the repo's root: text, or a picture. */
 export function lookFiles(): Map<string, string | PngImage> {
   const light = grainTile("light");
   const dark = grainTile("dark");
@@ -34,7 +32,7 @@ export function lookFiles(): Map<string, string | PngImage> {
     ],
     [`${imageSet}/${GRAIN_FILE}.png`, light],
     [`${imageSet}/${GRAIN_FILE}-dark.png`, dark],
-    // In drawable/, which Android reads as 160 dpi: one pixel of the tile is one dp, as one is one point on iOS.
+    // Android reads drawable/ as 160 dpi, so one pixel of the tile is one dp.
     [`android/app/src/main/res/drawable/${GRAIN_DRAWABLE}.png`, light],
     [`android/app/src/main/res/drawable-night/${GRAIN_DRAWABLE}.png`, dark],
   ]);

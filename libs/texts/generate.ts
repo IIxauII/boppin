@@ -1,8 +1,4 @@
-// Turns en.json and de.json into each build's texts. It and src/ import Node's own modules only, so the iOS Build
-// workflow runs it with no install.
-//
-//   node generate.ts            write generated/, the iOS String Catalog, the iOS actions' InfoPlist.strings, Android's string resources, each app's table of refusals and both stores' fastlane/metadata/
-//   node generate.ts --check    write them, and fail if that changed a file
+// This file and src/ import Node's own modules only: the iOS Build workflow runs them with no install.
 
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
@@ -10,17 +6,8 @@ import { fileURLToPath } from "node:url";
 import { BUILDS, owned, type Paths } from "./src/builds.ts";
 import { read } from "./src/read.ts";
 
-/** The folder of en.json and de.json, and where what they say is written. */
 export type Run = Paths & { readonly from: string };
 
-/**
- * Writes the files of each build a text names into `paths`: `to`, `stringCatalog`, `iosRefusals`,
- * `androidResources`, `androidRefusals`, `appStore`, `googlePlay` and each action's folder, as `iosShareLink` and
- * `iosOpen`. `to`, the String Catalog and the refusal tables are the script's alone, and so are each language's `strings.xml`, each store
- * field's file and each action's `InfoPlist.strings`: any other file of theirs is removed, so is the
- * file of a build no text names. Returns the paths it changed, added or
- * removed.
- */
 export async function generate({ from, ...paths }: Run): Promise<{ changed: string[] }> {
   const texts = await read(from);
   const files = new Map<string, string>();
@@ -44,7 +31,6 @@ export async function generate({ from, ...paths }: Run): Promise<{ changed: stri
   return { changed };
 }
 
-/** Every file at or under the paths, once each. */
 async function filesIn(paths: readonly string[]): Promise<Set<string>> {
   const files = new Set<string>();
   for (const path of paths) {
@@ -64,12 +50,12 @@ if (process.argv[1] === import.meta.filename) {
     const { changed } = await generate({
       from: here,
       to: join(here, "generated"),
-      // BoppinKit's, not the app's: the Share entry reads the same texts, and BoppinKit's tests can.
+      // In BoppinKit, not the app, so the Share entry and BoppinKit's tests can read the texts too.
       stringCatalog: join(root, "ios/BoppinKit/Sources/BoppinKit/Localizable.xcstrings"),
       iosRefusals: join(root, "ios/BoppinKit/Sources/BoppinKit/RefusalTexts.swift"),
       androidResources: join(root, "android/app/src/main/res"),
       androidRefusals: join(root, "android/app/src/main/kotlin/de/boppin/RefusalTexts.kt"),
-      // Where deliver and supply look by default, run from the app's folder.
+      // deliver and supply look here by default when run from the app's folder.
       appStore: join(root, "ios/fastlane/metadata"),
       googlePlay: join(root, "android/fastlane/metadata/android"),
       iosShareLink: join(root, "ios/ShareLink"),

@@ -1,7 +1,5 @@
-// The paper grain's tile for the boppin apps, drawn as boppin.de's browser draws its SVG filter: SVG 1.1's
-// reference code for feTurbulence (https://www.w3.org/TR/SVG11/filters.html#feTurbulenceElement), fractal noise,
-// stitched so the tile repeats with no seam. A browser stitches the filter's region, a little wider than the
-// tile, so its tile shows a seam no one sees; this one has none.
+// SVG 1.1's reference code for feTurbulence (https://www.w3.org/TR/SVG11/filters.html#feTurbulenceElement), so the
+// boppin apps' grain looks like the one a browser draws for boppin.de.
 import { GRAIN } from "../src/look.ts";
 import { pngImage, type PngImage } from "./png.ts";
 
@@ -29,9 +27,8 @@ interface Lattice {
   readonly gradient: ReadonlyArray<readonly [number, number]>;
 }
 
-// Channel 0, red, alone: the grain's colour matrix reads no other, though the others take their turn of the seed.
-// The seed is feTurbulence's default, 0, which the reference code starts from as 1.
 function lattice(): Lattice {
+  // feTurbulence's default seed is 0, which the reference code turns into 1.
   let seed = 1;
   const gradient: [number, number][] = [];
   const selector: number[] = [];
@@ -45,6 +42,7 @@ function lattice(): Lattice {
       }
       const [x = 0, y = 0] = pair;
       const s = Math.sqrt(x * x + y * y);
+      // The grain reads red alone, but the other channels still have to advance the seed.
       if (k === 0) gradient.push([x / s, y / s]);
     }
   }
@@ -109,7 +107,6 @@ function noise2({ selector, gradient }: Lattice, x: number, y: number, stitch: S
   return lerp(sy, a, b);
 }
 
-/** The noise's red channel, 0 to 1, at a point of a tile `side` wide that repeats. */
 export function grainNoise(side: number, baseFrequency: number, octaves: number): (px: number, py: number) => number {
   const lat = lattice();
   const low = Math.floor(side * baseFrequency) / side;
@@ -136,7 +133,6 @@ export function grainNoise(side: number, baseFrequency: number, octaves: number)
   };
 }
 
-/** The tile in grey and opacity: the ink at strength × noise − strength / offsetDivisor. */
 export function grainTile(mode: "light" | "dark"): PngImage {
   const { tile, baseFrequency, octaves, lightStrength, darkStrength, offsetDivisor } = GRAIN.values;
   const side = tile.value;

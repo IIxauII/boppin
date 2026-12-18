@@ -1,4 +1,3 @@
-// How each source music app's own links read is in music-apps/.
 import { describe, expect, it } from "vitest";
 import { findTrackUrl, LONGEST_PASTE, linkUrl, parseLink, readTrackLink } from "../src";
 import { errorOf, SPOTIFY_ID } from "./pastes.ts";

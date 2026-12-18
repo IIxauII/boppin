@@ -13,7 +13,7 @@ const VALUES: ReadonlyArray<readonly [name: string, value: Value]> = [
 ].flatMap((values: Readonly<Record<string, Value>>) => Object.entries(values));
 
 describe("the artist on the highlighted Suggestion", () => {
-  // The row is fillStrong over the page; the grain under it is left out, as a contrast check leaves it out.
+  // The grain under the row is left out, as a contrast check leaves it out.
   for (const mode of ["light", "dark"] as const) {
     it(`reads at 4.5:1 or more in ${mode}`, () => {
       const row = over(COLOURS.fillStrong[mode], COLOURS.bg[mode]);
@@ -44,7 +44,7 @@ it("names a colour for every role", () => {
   }
 });
 
-// The words Swift and Kotlin reserve everywhere that start with a small letter, as a value's name does.
+// Only the words reserved everywhere that start with a small letter, as a value's name does.
 const SWIFT =
   "as associatedtype await break case catch class continue default defer deinit do else enum extension fallthrough false fileprivate for func guard if import in init inout internal is let nil open operator precedencegroup private protocol public repeat rethrows return self static struct subscript super switch throw throws true try typealias var where while";
 const KOTLIN =

@@ -1,5 +1,3 @@
-// usage: mise run //libs/catalog:marks
-// Writes the marks anew, so a music app gone from the Catalog leaves no mark behind in either boppin app.
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { ANDROID_RES, androidMarkFiles, androidMarksOnDisk } from "./android-marks.ts";
 import { IOS_ASSETS, iosMarkFiles, MARKS_FOLDER } from "./ios-marks.ts";

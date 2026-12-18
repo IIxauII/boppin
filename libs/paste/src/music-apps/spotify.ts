@@ -26,7 +26,6 @@ export const spotifyLinks: SourceMusicAppLinks = {
     return /^spotify:[a-z]+:/u.test(text) ? { kind: "other-page" } : null;
   },
   canonical: (id) => `https://open.spotify.com/track/${id}`,
-  // Its short links stay on its own hosts.
   shortLinks: {
     hops: /^(spotify\.link|spotify\.app\.link|open\.spotify\.com)$/u,
     page: {

@@ -7,14 +7,12 @@ import { isObject, own } from "./records.ts";
 import { type Store, storeProblems, STORES } from "./stores.ts";
 import { byCodeUnit, type Language, LANGUAGES, perLanguage, type Text, VALUE, valuesIn } from "./text.ts";
 
-/** What a texts file holds under a text's name. A refusal's name is also the code it is answered with. */
 interface Entry {
   readonly builds: readonly string[];
   readonly refusal?: true;
   readonly text: string;
 }
 
-/** Every text in en.json's order. Throws at a file that holds no texts at all, else one error that lists every problem. */
 export async function read(from: string): Promise<Text[]> {
   const files = { en: await readEntries(from, "en"), de: await readEntries(from, "de") };
   const keys = [...new Set(LANGUAGES.flatMap((language) => Object.keys(files[language])))];
@@ -42,9 +40,7 @@ async function readEntries(from: string, language: Language): Promise<Record<str
   return entries;
 }
 
-/** The text its entries make, or every problem that keeps them from making one. */
 function textOf(key: string, entries: Record<Language, unknown>): Text | { problems: string[] } {
-  // Letters and digits suit every format's names: TypeScript's, the String Catalog's, Android's.
   if (!/^[a-z][A-Za-z0-9]*$/u.test(key))
     return { problems: ["a name of letters and digits, starting with a lowercase letter"] };
   const missing = LANGUAGES.filter((language) => entries[language] === undefined);
@@ -84,8 +80,8 @@ function problemsWith(key: string, entries: Record<Language, Entry>): string[] {
       if (plist !== undefined) problems.push(...infoPlistProblems(plist, key, text, language));
     }
     if (/[{}]/u.test(text.replaceAll(VALUE, ""))) problems.push(`a { or } in ${language}.json that isn't a value`);
-    // Refused rather than written as %%: whether iOS reads a text with no value as a format depends
-    // on the call, so neither spelling is right everywhere.
+    // Not written as %%: whether iOS reads a text with no value as a format depends on the call, so neither spelling is
+    // right everywhere.
     if (builds.includes("ios") && text.includes("%"))
       problems.push(`a % in ${language}.json, which iOS would read as a value`);
     if (builds.includes("android") && text.includes("%"))

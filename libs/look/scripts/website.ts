@@ -1,17 +1,13 @@
-// boppin.de's look: website/src/look.ts, a module of plain values, as the website imports no library its
-// package.json doesn't declare.
 import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES } from "../src/look.ts";
 import { RULES } from "../src/rules.ts";
 import { grey, type Rgba, type Ring, type SheenStop, valueFor } from "../src/values.ts";
 import {
-  ABOUT,
   camelToKebab,
-  declared,
-  doc,
   header,
   type NamedColour,
   type NamedCurve,
   type NamedRole,
+  type NamedValue,
   type Values,
 } from "./common.ts";
 
@@ -24,10 +20,12 @@ function css({ r, g, b, a }: Rgba): string {
 }
 
 const entries = (values: Values) =>
-  declared(values, "website", "  ", "/**", (name, value) => `${name}: ${JSON.stringify(valueFor(value, "website"))},`);
+  Object.entries(values).map(
+    ([name, value]: NamedValue) => `  ${name}: ${JSON.stringify(valueFor(value, "website"))},`,
+  );
 
-function table(name: string, comment: string, values: Values): string[] {
-  return [...doc(comment, "", "/**"), `export const ${name} = {`, ...entries(values), "} as const;", ""];
+function table(name: string, units: string, values: Values): string[] {
+  return [`/** ${units} */`, `export const ${name} = {`, ...entries(values), "} as const;", ""];
 }
 
 const ring = ({ fadeIn, from, to, fadeOut }: Ring) =>
@@ -54,11 +52,6 @@ function coloursIn(mode: "light" | "dark"): string[] {
 
 function colours(): string[] {
   return [
-    ...doc(
-      "The colours in light and dark, the roles by what they colour beside them. Each also as CSS custom properties, the name in kebab case: a role's refers to its colour's.",
-      "",
-      "/**",
-    ),
     "export const COLOURS = {",
     ...coloursIn("light"),
     ...coloursIn("dark"),
@@ -74,19 +67,12 @@ function colours(): string[] {
 
 function record(): string[] {
   return [
-    ...doc(ABOUT.record, "", "/**"),
+    "/** Rings in shares of the radius, lengths in px, times in ms, sheenStart in degrees, scratchLength in radians. */",
     "export const RECORD = {",
-    ...doc(
-      "Where the grooves show: plain vinyl inside fadeIn, grooves from from to to, plain again after fadeOut.",
-      "  ",
-      "/**",
-    ),
     "  grooveBands: [",
     ...RECORD.grooveBands.map((band: Ring) => `    ${ring(band)},`),
     "  ],",
-    ...doc(ABOUT.sheenRing, "  ", "/**"),
     `  sheenRing: ${ring(RECORD.sheenRing)},`,
-    ...doc(ABOUT.sheenStops, "  ", "/**"),
     "  sheenStops: [",
     ...RECORD.sheenStops.map((stop: SheenStop) => `    { at: ${stop.at}, colour: "${css(grey(stop.grey, stop.a))}" },`),
     "  ],",
@@ -100,32 +86,17 @@ export function websiteLook(): string {
   const lines = [
     header("//"),
     ...colours(),
-    ...table(
-      "MEASURES",
-      "Sizes in CSS pixels, shares as fractions. A string is CSS, where boppin.de's size scales with the window.",
-      MEASURES,
-    ),
-    ...table("TIMES", "Times in milliseconds.", TIMES),
-    ...doc(`${ABOUT.curves}, as CSS reads them.`, "", "/**"),
+    ...table("MEASURES", "Sizes in CSS pixels.", MEASURES),
+    ...table("TIMES", "In milliseconds.", TIMES),
     "export const CURVES = {",
-    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]: NamedCurve) => [
-      ...doc(about, "  ", "/**"),
-      `  ${name}: "cubic-bezier(${x1},${y1},${x2},${y2})",`,
-    ]),
+    ...Object.entries(CURVES).map(
+      ([name, { x1, y1, x2, y2 }]: NamedCurve) => `  ${name}: "cubic-bezier(${x1},${y1},${x2},${y2})",`,
+    ),
     "} as const;",
     "",
-    ...table("RULES", ABOUT.rules("milliseconds"), RULES),
+    ...table("RULES", "Times in milliseconds, speeds in turns a minute.", RULES),
     ...record(),
-    ...table(
-      "EMPTY_SLEEVE",
-      `${ABOUT.emptySleeve}, which a CSS radial gradient at closest-side reads as the same percentages.`,
-      EMPTY_SLEEVE,
-    ),
-    ...doc(
-      "The paper grain: an feTurbulence tile. Each pixel is the ink at an opacity of strength × the noise's red − strength / offsetDivisor.",
-      "",
-      "/**",
-    ),
+    ...table("EMPTY_SLEEVE", "Diameters in shares of the sleeve's side.", EMPTY_SLEEVE),
     "export const GRAIN = {",
     `  ink: { light: "${css(GRAIN.ink.light)}", dark: "${css(GRAIN.ink.dark)}" },`,
     ...entries(GRAIN.values),

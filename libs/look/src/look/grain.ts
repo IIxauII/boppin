@@ -1,10 +1,5 @@
 import { black, count, length, number, white, type Colour, type Value } from "../values.ts";
 
-/**
- * The paper grain behind every page and screen: SVG's feTurbulence, fractal noise, stitched into a square tile.
- * Each pixel is the ink at an opacity of strength × the noise's red − strength / offsetDivisor. The script draws
- * the tile for the boppin apps.
- */
 export const GRAIN = {
   ink: { about: "The grain's ink.", light: black(1), dark: white(1) } satisfies Colour,
   values: {

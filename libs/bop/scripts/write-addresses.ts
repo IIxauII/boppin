@@ -1,4 +1,3 @@
-// usage: mise run //libs/bop:addresses
 import { readFileSync, writeFileSync } from "node:fs";
 import { addressFiles, ANDROID_MANIFEST } from "./boppin-link-addresses.ts";
 

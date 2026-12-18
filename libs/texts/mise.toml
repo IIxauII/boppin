@@ -1,5 +1,3 @@
-# Node and pnpm come from the root mise.toml.
-
 [tasks.generate]
 description = "Write each build's texts from en.json and de.json"
 run = "node generate.ts"
@@ -16,12 +14,10 @@ run = "pnpm run lint"
 description = "Run vitest under Node"
 run = "pnpm test"
 
-# Writes the texts too, so a failed check leaves them current: commit what it changed.
 [tasks.check]
 description = "Write the texts and fail if that changed any, then typecheck, lint and test"
 run = ["node generate.ts --check", "pnpm run typecheck", "pnpm run lint", "pnpm test"]
 
-# Not part of check.
 [tasks.coverage]
 description = "Run the tests and print how much of the script they ran; line by line in coverage/"
 run = "pnpm run coverage"

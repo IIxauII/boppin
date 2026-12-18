@@ -4,17 +4,11 @@ import { type Files, type Language, LANGUAGES, type Text, valuesIn } from "./tex
 
 export interface Store {
   readonly name: string;
-  /** By the text a field is written from. */
   readonly fields: Readonly<
     Record<string, { readonly file: string; readonly limit?: number; readonly inBytes?: boolean }>
   >;
 }
 
-/**
- * Each store's listing, as fastlane reads it: one file per field and language, named by the field
- * (deliver for the App Store, supply for Google Play). A field names the text it is written from,
- * which may serve both stores, and the store's limit for it.
- */
 export const STORES = {
   appStore: {
     name: "the App Store",
@@ -41,10 +35,8 @@ export const STORES = {
   },
 } satisfies Record<string, Store>;
 
-/** App Store Connect and Google Play name the languages alike. */
 const STORE_LANGUAGES: Record<Language, string> = { en: "en-US", de: "de-DE" };
 
-/** A store shows a text as it is, so a value would show as `{name}`; and each field has its limit. */
 export function storeProblems(store: Store, key: string, text: string, language: Language): string[] {
   const field = own(store.fields, key);
   if (field === undefined) {
@@ -63,7 +55,7 @@ export function storeProblems(store: Store, key: string, text: string, language:
   return problems;
 }
 
-/** fastlane's `<language>/<field>.txt` for each field with a text, with no newline after it: supply sends a file as it is. */
+/** No newline ends a file: supply sends it as it is. */
 export function metadata(store: Store, texts: readonly Text[], folder: string): Files {
   return Object.fromEntries(
     texts.flatMap(({ key, text }) =>

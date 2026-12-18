@@ -30,7 +30,6 @@ export function typeScript(texts: readonly Text[]): string {
   ].join("\n");
 }
 
-/** `Hi {name}!` as `"Hi " + values.name + "!"`. */
 function expression(text: string): string {
   return text
     .split(VALUE)

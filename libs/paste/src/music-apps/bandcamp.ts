@@ -1,6 +1,5 @@
 import type { SourceMusicAppLinks } from "../source-music-app-links";
 
-/** `<artist>.bandcamp.com`: the one form a link to Bandcamp can be told by. */
 const ARTIST_HOST = /^([a-z0-9-]+)\.bandcamp\.com$/u;
 const SLUG = /^[A-Za-z0-9_-]+$/u;
 
@@ -10,12 +9,11 @@ export const bandcampLinks: SourceMusicAppLinks = {
     const artist = ARTIST_HOST.exec(host)?.[1];
     const [type, slug, ...rest] = segments;
     if (artist !== undefined && type === "track" && slug !== undefined && SLUG.test(slug) && rest.length === 0) {
-      // Bandcamp makes its slugs in lower case, so a slug typed in another case is the same pasted link.
+      // Bandcamp makes its slugs in lower case, so a slug typed in another case is the same song.
       return { kind: "track", id: `${artist}/${slug.toLowerCase()}` };
     }
     return artist !== undefined && type === "album" ? { kind: "other-page" } : { kind: "no-song" };
   },
-  /** `id` is `<artist>/<slug>`. */
   canonical(id) {
     const [artist, slug] = id.split("/");
     return `https://${artist}.bandcamp.com/track/${slug}`;
