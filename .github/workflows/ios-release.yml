@@ -13,18 +13,16 @@ on:
 permissions:
   contents: read
 
-# A merge that lands mid-run waits, and only the newest waiting one runs.
 concurrency:
   group: ios-release
   cancel-in-progress: false
 
-# bash with -e and pipefail, so any failing command fails its step.
+# Naming bash turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
 
 jobs:
-  # Whether this merge releases iOS, and as which version: the job both boppin apps' release workflows call.
   version:
     uses: ./.github/workflows/release-version.yml
     with:
@@ -33,8 +31,6 @@ jobs:
       tag_prefix: ios-v
       version: ${{ inputs.version }}
 
-  # What only iOS's release settles before anything is built, with no key: whether the build also goes to App Review,
-  # and what Apple's reviewer is told.
   app-review:
     needs: version
     if: needs.version.outputs.release == 'true'
@@ -44,7 +40,6 @@ jobs:
       submit: ${{ steps.submit.outputs.submit }}
       review_notes: ${{ steps.review-notes.outputs.review_notes }}
     steps:
-      # With its history and tags, for the reviewer's notes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.version.outputs.sha }}
@@ -62,15 +57,13 @@ jobs:
           to: App Review
           review: App Review
 
-      # Apple's reviewer is told the feat: titles merged into ios/ since the version on the App Store
-      # (#33). Tags can't say which version that is: one replaced in review keeps its tag. So the store
-      # is asked, by its public lookup, which needs no key in a job that has none. Its answer can lag a
-      # day behind a release, and until then the list also holds what that release brought.
+      # Tags can't say which version is on the App Store, as one replaced in review keeps its tag, so Apple's public
+      # lookup is asked, though its answer can lag a day behind a release.
       - name: Write the notes for Apple's reviewer
         id: review-notes
         env:
           SHA: ${{ needs.version.outputs.sha }}
-          # The lookup answers per storefront: one the app is sold in.
+          # The lookup answers per storefront, so this has to be one the app is sold in.
           STOREFRONT: de
         run: |
           bundle_id="$(sed -n 's/^BOPPIN_BUNDLE_ID *= *//p' ios/Config/Base.xcconfig)"
@@ -80,8 +73,7 @@ jobs:
 
           from="$seed"
           since="in this version"
-          # When the store can't say, this warns rather than fails: notes aren't worth keeping a build
-          # from TestFlight. The list then starts at the seed tag, and its heading says so.
+          # Warns rather than fails, as the notes aren't worth keeping a build from TestFlight.
           unknown_public() {
             list_start="$1, so the list starts at the seed tag."
             since="since the app's first version"
@@ -125,15 +117,14 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # The build number: one past the highest App Store Connect lists for the app. Apple refuses a number it has taken
-  # once, and only App Store Connect knows them all: one a run sent before it failed has no tag. A re-run of all jobs
-  # asks again, so it never reuses a number Apple took. The App Store Connect key alone, and only fastlane's locked
-  # gems beside it: the build job that puts the number in the app holds no key.
+  # Apple refuses a build number it has taken once, and only App Store Connect knows them all: one sent by a run that
+  # then failed has no tag.
   build-number:
     needs: version
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The App Store Connect key is in this job so the `build` job can go without it.
     environment: app-store
     outputs:
       build: ${{ steps.next.outputs.build }}
@@ -143,7 +134,6 @@ jobs:
           ref: ${{ needs.version.outputs.sha }}
           persist-credentials: false
 
-      # On Linux, as Android's upload job: the lock lists x86_64-linux, and no macOS runner is held for a lookup.
       - name: Install fastlane
         uses: ./.github/release-actions/install-fastlane
         with:
@@ -162,14 +152,11 @@ jobs:
           export BUNDLE_ID
           bundle exec fastlane next_build
 
-  # The check first, with no key in reach: a failure here stops the run before anything is signed. Nothing else
-  # stands before the upload (owner's decision, 10 Dec 2026): the small iPhone, the iPad and the live test run
-  # every night on main instead (iOS Devices, iOS Live Test). Before each upload, as #121 had them, they and
-  # this job held four of the five macOS runners every PR's iOS Build waits for.
+  # iOS Devices and iOS Live Test run every night instead of before each upload, where they and this job held four of
+  # the five macOS runners that every PR's iOS Build waits for.
   build:
     needs: [version, app-review, build-number]
     if: needs.version.outputs.release == 'true'
-    # iOS 26 builds with Xcode 27.2, found on this image (#17).
     runs-on: xcode-27
     timeout-minutes: 30
     env:
@@ -183,14 +170,11 @@ jobs:
           ref: ${{ env.SHA }}
           persist-credentials: false
 
-      # On the runner's macOS, so no simulator is booted.
       - name: Unit tests
         working-directory: ios/BoppinKit
         run: swift test
 
-      # The numbers go on the command line, so no step edits the project or the .xcconfig files (#21). Signed ad
-      # hoc for no team: unlike an unsigned archive, it keeps the entitlements, Associated Domains among them (#21).
-      # The upload job signs it for the App Store.
+      # Signed ad hoc because an unsigned archive loses the entitlements, Associated Domains among them (#21).
       - name: Archive the boppin app
         run: >-
           xcodebuild archive
@@ -206,7 +190,6 @@ jobs:
           CODE_SIGN_IDENTITY=-
           AD_HOC_CODE_SIGNING_ALLOWED=YES
 
-      # iOS Build checks the icon in a Debug build for the simulator; Apple refuses an upload whose app has none (#101).
       - name: The boppin app and its three entries carry the version and build, and the app its icon and claim on boppin.de
         run: |
           app="$RUNNER_TEMP/Boppin.xcarchive/Products/Applications/Boppin.app"
@@ -223,7 +206,7 @@ jobs:
             || { echo "::error::The archived boppin app doesn't claim boppin.de"; cat "$RUNNER_TEMP/entitlements.plist"; exit 1; }
           echo "Archived iOS $VERSION ($BUILD) from $SHA, claiming boppin.de." | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # tar keeps the files' modes, which an artifact drops: Apple refuses an app whose binary isn't executable.
+      # An artifact drops the files' modes, which tar keeps, and Apple refuses an app whose binary isn't executable.
       - name: Pack the archive
         run: tar -czf "$RUNNER_TEMP/Boppin.xcarchive.tgz" -C "$RUNNER_TEMP" Boppin.xcarchive
 
@@ -234,16 +217,14 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The only job with the store secrets, on a fresh runner: it signs the archive with the distribution certificate
-  # and the App Store profiles, sends it to TestFlight's internal testers with the App Manager key and, once the
-  # owner has switched submission on, submits it to App Review. They are in the app-store environment, which only
-  # main reaches (#85).
+  # Apart from `build`, so the signing secrets are on a fresh runner that builds nothing, in an environment only main
+  # reaches (#85).
   upload:
     needs: [version, app-review, build-number, build]
     if: needs.version.outputs.release == 'true'
     runs-on: xcode-27
-    # The upload waits for Apple's processing of the build, whose length Apple doesn't promise, and a submission for
-    # the version it replaces to leave review.
+    # The upload waits for Apple's processing, whose length Apple doesn't promise, and a submission for the version it
+    # replaces to leave review.
     timeout-minutes: 120
     environment: app-store
     env:
@@ -253,13 +234,12 @@ jobs:
       BUILD: ${{ needs.build-number.outputs.build }}
       SUBMIT: ${{ needs.app-review.outputs.submit }}
     steps:
-      # For the Gemfile, the Fastfile, the export options and the listing's texts; nothing here is built.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.SHA }}
           persist-credentials: false
 
-      # Before any secret is read, so a listing that can't be had stops the run before anything is sent.
+      # First, so a listing that can't be had stops the run before any secret is read or anything is sent.
       - name: Fetch the listing images
         id: listing
         if: env.SUBMIT == 'true'
@@ -286,30 +266,11 @@ jobs:
           folder: ios
           ruby-version: ""
 
-      # Not cloud signing: Apple refused it to the App Manager key, it needs an Admin key, and a leaked Admin key
-      # controls the whole App Store Connect team, so the owner chose a certificate and a profile per bundle (#119, #283).
-      # Each profile is matched to the boppin app, the Share entry, Share boppin link or Open in boppin by the app ID it
-      # names, so their names don't matter.
-      #
-      # Renewing them: the certificate and its profiles last a year, and this step warns 30 days before they end.
-      # The owner makes new ones on any machine with openssl and gh:
-      # 1. A key and a signing request: openssl req -new -newkey rsa:2048 -nodes -keyout distribution.key
-      #    -out distribution.csr -subj "/CN=boppin release"
-      # 2. Developer portal, Certificates › + › Apple Distribution: upload distribution.csr, download distribution.cer.
-      # 3. The certificate with its key, under a password you choose, in the older algorithms macOS's keychain reads:
-      #    openssl x509 -inform DER -in distribution.cer -out distribution.pem
-      #    openssl pkcs12 -export -inkey distribution.key -in distribution.pem -out distribution.p12
-      #      -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1
-      # 4. Identifiers: the App IDs boppin (Associated Domains on), boppin.share, boppin.share-link and boppin.open.
-      #    Only then Profiles › + › App Store Connect, once per App ID, with the new certificate: a profile keeps the
-      #    App ID's capabilities as they were when it was made. Download each.
-      # 5. Store each file as one line of base64 in the app-store environment (gh secret set asks for the password):
-      #    openssl base64 -A -in distribution.p12 | gh secret set APPLE_DISTRIBUTION_CERTIFICATE -R IIxauII/boppin -e app-store
-      #    gh secret set APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD -R IIxauII/boppin -e app-store
-      #    and each .mobileprovision the same way, as APP_STORE_PROFILE_APP, APP_STORE_PROFILE_SHARE,
-      #    APP_STORE_PROFILE_SHARE_LINK and APP_STORE_PROFILE_OPEN.
-      # 6. Keep distribution.p12 and its password in the password manager, delete the other files, and revoke the old
-      #    certificate once a release has signed with the new one.
+      # Not cloud signing: it needs an Admin key, which, leaked, controls the whole App Store Connect team (#119, #283).
+
+      # To renew the certificate and profiles, take the steps in `git show 3ae39aa:.github/workflows/ios-release.yml`:
+      # set up the App IDs before making their profiles, and export the .p12 with PBE-SHA1-3DES and a sha1 MAC, the
+      # older algorithms macOS's keychain reads.
       - name: Install the distribution certificate and the App Store profiles
         id: install
         env:
@@ -344,26 +305,25 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain" > /dev/null
           # shellcheck disable=SC2046 # Split on purpose: each keychain is an argument of its own.
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
-          # Read whole, not piped to grep -q: under pipefail, a write after grep has quit fails the pipe.
           identities="$(security find-identity -v -p codesigning "$keychain")"
-          # Its SHA-1, which find-identity prints second, to find the certificate in the profiles.
+          # The certificate's SHA-1, which find-identity prints second.
           certificate="$(awk -v team="($team)" '/Apple Distribution: / && index($0, team) { print $2 }' \
             <<< "$identities")"
-          # -v lists valid identities only. Without it the list gives the reason, such as CSSMERR_TP_CERT_EXPIRED,
-          # or CSSMERR_TP_NOT_TRUSTED when the runner lacks the Apple intermediate that issued the certificate.
-          # The names are cut: this log is public, and the certificate carries its holder's name.
+          # Without -v the list gives the reason, such as CSSMERR_TP_CERT_EXPIRED, or CSSMERR_TP_NOT_TRUSTED when the
+          # runner lacks the Apple intermediate that issued the certificate, and the names are cut because this log is
+          # public and the certificate carries its holder's name.
           [ -n "$certificate" ] || {
             echo "::error::APPLE_DISTRIBUTION_CERTIFICATE holds no valid Apple Distribution certificate of team $team: the log lists what it holds"
             security find-identity -p codesigning "$keychain" | sed -E 's/"[^"]*"/(name cut)/' || true
             exit 1
           }
-          # The profiles are compared with one certificate, and Xcode would pick the newest by itself.
+          # Given several, Xcode would pick the newest by itself, and the profiles are compared with one.
           [ "$(wc -l <<< "$certificate")" -eq 1 ] || {
             echo "::error::APPLE_DISTRIBUTION_CERTIFICATE holds more than one Apple Distribution certificate: store the new one alone"
             exit 1
           }
 
-          # Xcode 16 moved profiles to UserData from MobileDevice; a copy in each costs nothing.
+          # Xcode 16 moved the profiles from MobileDevice to UserData.
           profiles=("$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
             "$HOME/Library/MobileDevice/Provisioning Profiles")
           mkdir -p "${profiles[@]}"
@@ -381,17 +341,16 @@ jobs:
               || { echo "::error::$name is no provisioning profile"; exit 1; }
             names="$(plutil -extract Entitlements.application-identifier raw "$secrets/$name.plist")"
             [ "$names" = "$team.$id" ] || { echo "::error::$name is a profile for $names, not $team.$id"; exit 1; }
-            # Only whether the key is there counts: what plutil says of a missing one stays out of the log.
             if plutil -extract ProvisionedDevices xml1 -o /dev/null "$secrets/$name.plist" > /dev/null 2>&1; then
               echo "::error::$name lists devices: it is no App Store profile"; exit 1
             fi
-            # A profile made before Associated Domains was turned on for the App ID fails deep in xcodebuild too.
+            # A profile keeps the App ID's capabilities as they were when it was made.
             if [ "$name" = APP_STORE_PROFILE_APP ] \
               && ! grep -q 'com.apple.developer.associated-domains' "$secrets/$name.plist"; then
               echo "::error::$name doesn't allow Associated Domains: turn it on for the App ID and make the profile again"
               exit 1
             fi
-            # A profile made with last year's certificate fails deep in xcodebuild, naming no secret.
+            # xcodebuild would fail on a profile made with last year's certificate too, but without naming the secret.
             made_with=""
             i=0
             while plutil -extract "DeveloperCertificates.$i" raw "$secrets/$name.plist" \
@@ -423,7 +382,7 @@ jobs:
             done
             /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:$id string $uuid" "$RUNNER_TEMP/ExportOptions.plist"
           done
-          # The certificate ends on its own day: a profile made again later in the year outlives it.
+          # The certificate needs its own check, as a profile made again later in the year outlives it.
           if ! openssl x509 -inform DER -in "$secrets/certificate.der" -noout -checkend $((30 * 86400)) > /dev/null; then
             ends="$(openssl x509 -inform DER -in "$secrets/certificate.der" -noout -enddate || true)"
             echo "::warning::APPLE_DISTRIBUTION_CERTIFICATE expires ($ends): renew it and its profiles as the comment over this step says"
@@ -439,8 +398,7 @@ jobs:
             -exportPath "$RUNNER_TEMP/export" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
 
-      # Right after signing, before fastlane's gems run beside the unlocked key. The keychain goes last, and one
-      # that stays fails the step, so fastlane never starts beside it.
+      # Right after signing, and failing when the keychain stays, so fastlane's gems never run beside the unlocked key.
       - name: Remove the certificate and the profiles
         if: always()
         run: |
@@ -484,7 +442,6 @@ jobs:
           BUNDLE_ID: ${{ steps.ipa.outputs.bundle_id }}
         run: bundle exec fastlane testers
 
-      # The same build, once Apple has processed it; the lane replaces a version still in review.
       - name: Submit it to App Review
         id: review
         if: env.SUBMIT == 'true'
@@ -522,8 +479,8 @@ jobs:
             echo "already used, App Store Connect doesn't list it yet: re-run once TestFlight shows it."
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Without store keys: marks the commit once Apple has taken the build, so a refused upload leaves no tag and the
-  # next run counts everything since the last one again (#33).
+  # Only once Apple has taken the build, so a refused upload leaves no tag and the next run counts everything since the
+  # last one again (#33).
   tag:
     needs: [version, app-review, build-number, upload]
     runs-on: ubuntu-latest

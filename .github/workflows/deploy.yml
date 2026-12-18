@@ -1,4 +1,3 @@
-# Needs the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the `production` environment.
 name: Deploy
 
 on:
@@ -9,42 +8,36 @@ on:
 permissions:
   contents: read
 
-# A merge that lands mid-deploy waits, and only the newest waiting one runs.
 concurrency:
   group: deploy
   cancel-in-progress: false
 
-# bash with -e and pipefail, so any failing command fails its step.
+# Naming bash turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
 
-# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
-# and mise reports each install there. Tool versions and downloads come from mise.lock.
+# Off for privacy: mise reports each install to its versions host, which counts users from its request logs (#53).
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
 
 jobs:
-  # Deploys only when a change since the last successful run reaches boppin.de. Comparing with that
-  # run, not with the commit before, keeps a Worker merge that waited behind a running deploy and
-  # was replaced in the queue by a newer merge: its change is still in the range.
+  # Compares with the last successful run, not with the commit before: GitHub drops a merge that waits behind a running
+  # deploy when a newer one arrives, and the dropped one's change must still count.
   affected:
-    # The production environment takes only main: a dispatch on another branch skips here, not fails there.
+    # The production environment takes only main, so a dispatch on another branch would fail there.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
-      # To find the last successful run, the base this run compares against.
       actions: read
     outputs:
       deploy: ${{ steps.affected.outputs.deploy }}
     env:
-      # The projects boppin.de's deploy ships, as `mise tasks graph` names them.
       DEPLOYED_PROJECTS: node:@boppin/worker node:@boppin/website
     steps:
-      # The newest main, not the commit that started this run, with all of its history so the base is in the clone.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
@@ -55,8 +48,7 @@ jobs:
         with:
           install: false
 
-      # A run that skipped the deploy counts as successful too: it found nothing between its base and
-      # the main it checked out, and its own commit is no newer than that main, so the range only grows.
+      # A run that skipped the deploy is a safe base too: it found nothing to ship up to a main at least as new as it.
       - name: Ask mise whether boppin.de is affected
         id: affected
         env:
@@ -69,7 +61,7 @@ jobs:
           git cat-file -e "$base^{commit}" 2>/dev/null || deploy "Deploying: $base, the last successful run's commit, is not in this clone."
 
           bash .github/affected.sh "$base" HEAD > "$RUNNER_TEMP/affected.json"
-          # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the deploy.
+          # An assignment, not `if jq`, so a jq that fails fails the step instead of skipping the deploy.
           affected="$(jq '(env.DEPLOYED_PROJECTS | split(" ")) as $deployed | any(.projects[].id; IN($deployed[]))' "$RUNNER_TEMP/affected.json")"
           [ "$affected" != true ] || deploy "Deploying: a change since $base reaches boppin.de."
           echo "deploy=false" >> "$GITHUB_OUTPUT"
@@ -78,12 +70,11 @@ jobs:
   deploy:
     needs: affected
     if: needs.affected.outputs.deploy == 'true'
-    # Limited to main in the repo's settings, so a workflow on another branch can't use its secrets.
     environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # Wrangler treats an empty variable as set, so a missing one would fail later and less clearly.
+      # Wrangler treats an empty variable as set, so a missing secret would fail later and less clearly.
       - name: Cloudflare credentials are set
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -94,15 +85,14 @@ jobs:
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::Secret CLOUDFLARE_ACCOUNT_ID is not set in the production environment"; missing=1; }
           exit "$missing"
 
-      # main again, not a commit handed over from the job above: "Re-run failed jobs" re-runs only this
-      # job, and it must still ship the newest main, never old code on top of newer migrations.
+      # main, not a commit handed over from the job above: "Re-run failed jobs" re-runs only this job, and would put
+      # that old code on top of newer migrations.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           persist-credentials: false
 
-      # A run follows the deploy.yml of the commit that started it, not main's: a re-run after main
-      # changed this file would ship the new code with the old steps.
+      # A re-run follows the deploy.yml of the commit that started it, so it could ship new code with old steps.
       - name: This run's deploy steps are main's
         env:
           GH_TOKEN: ${{ github.token }}
@@ -112,24 +102,20 @@ jobs:
 
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
-      # The credentials stay out of these three steps' env. That is not isolation: code these steps
-      # run shares the runner with the two steps below.
+      # The credentials are set on the steps that need them, not on the job, to keep them out of these three steps' env.
       - run: mise run install
 
-      # Again, after the Checks workflow passed them on each PR: this ships the newest main, which
-      # may be a merge of several PRs that no PR's run saw together.
+      # The newest main may hold several merges that no PR's Checks run saw together.
       - name: Typecheck and test
         run: mise run check
 
-      # The pages' inlined script is a string to tsc and never runs in vitest, so a typo in it
-      # passes the step above. Here, not in `mise run check`: it needs Chromium and about a minute.
+      # The pages' inlined script is a string to tsc and never runs in vitest, so a typo in it passes the step above.
       - name: Page checks in Chromium
         id: page-checks
         run: |
           mise run browsers
           mise run page-checks
 
-      # Each failed check's screenshot and trace: `pnpm exec playwright show-trace <trace.zip>` in website/.
       - name: Save the failed checks' traces to the run
         if: failure() && steps.page-checks.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -138,8 +124,7 @@ jobs:
           path: website/checks/results/
           if-no-files-found: ignore
 
-      # Before the deploy, so new code never runs against an old schema. Wrangler answers its
-      # "continue?" prompt with yes in CI.
+      # Before the deploy, so new code never runs against an old schema.
       - name: Apply new D1 migrations
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -154,8 +139,5 @@ jobs:
         working-directory: worker
         run: pnpm run deploy
 
-      # A deploy wrangler calls done can still leave boppin.de not answering. GETs only, so no look
-      # starts and no music app is asked, and no credentials in its env. A failure here rolls nothing
-      # back: the deploy above is live.
       - name: boppin.de answers after the deploy
         run: mise run //tools:smoke-check https://boppin.de
