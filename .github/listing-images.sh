@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# usage: .github/listing-images.sh <app-store|google-play> <folder> <locale>...
-# A store listing's screenshots, for both boppin apps' submissions and the Android Listing workflow: the store's set
-# of the commit tools/listing/images.txt names on the screenshots branch, put at <folder>, one folder per locale.
-# Fails unless every locale given has images: the store would keep the old ones of a missing language. Prints the
-# set's path on the branch. Errors go to stderr, so a caller that reads the path still shows them.
-#
-# Needs only bash and git, from the repository's root, with origin to fetch the screenshots branch from.
 set -euo pipefail
 
 usage() {
@@ -33,6 +26,7 @@ git archive origin/screenshots "$from" | tar -x -C "$archive" \
 [ ! -e "$folder" ] || { echo "::error::$folder is already there" >&2; exit 1; }
 mkdir -p "$(dirname "$folder")"
 mv "$archive/$from" "$folder"
+# The store would keep the old images of a missing language.
 for locale in "$@"; do
   [ -n "$(find "$folder/$locale" -maxdepth 1 -name '*.png' 2> /dev/null)" ] \
     || { echo "::error::$from/ on the screenshots branch has no images for $locale" >&2; exit 1; }

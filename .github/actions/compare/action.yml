@@ -26,7 +26,6 @@ runs:
         PASSES: ${{ inputs.passes }}
         REUSED_RUN: ${{ inputs.reused-run }}
       run: |
-        # Skipped passes are the plan's doing when the pictures are another run's, whose passes all succeeded.
         [ "$PASSES" = success ] || [ -n "$REUSED_RUN" ] || echo "::warning title=Screens::The pass jobs ended in $PASSES: a screen a failed job never took is listed below as a reference with no screen."
         if [ "$NAMED" != true ]; then
           echo "::error title=Screens::No references to compare with: record this run's screens as the first set (git show origin/screenshots:CLAUDE.md)"

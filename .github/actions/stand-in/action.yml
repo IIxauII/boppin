@@ -5,13 +5,11 @@ description: >-
 runs:
   using: composite
   steps:
-    # Node only: the stand-in imports nothing installed.
     - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
       with:
         install_args: node
 
-    # Asked at 127.0.0.1, where it listens: a job's STAND_IN is where the boppin app reaches it, on Android the
-    # emulator's 10.0.2.2.
+    # Not $STAND_IN, which is the boppin app's way to it: on Android that is the emulator's 10.0.2.2.
     - shell: bash
       run: |
         node tools/stand-in/main.ts 8787 > "${OUT:?}/stand-in.log" 2>&1 &

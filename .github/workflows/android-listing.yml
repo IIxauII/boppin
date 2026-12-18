@@ -1,11 +1,4 @@
-# Play's listing alone, texts and images, with no bundle and no release: for a listing that changed between releases.
-# Started by hand, on main:
-#   gh workflow run android-listing.yml -R IIxauII/boppin --ref main
-#   gh run list --workflow android-listing.yml -R IIxauII/boppin --limit 1
-# The listing is the one a submission sends (.github/android-listing.sh): the texts and images in
-# android/fastlane/metadata/android/, and the screenshots tools/listing/images.txt names. Play reviews a changed
-# listing: a review in progress, such as a release's, is cancelled and sent again with it. The App Store has no such
-# run: Apple takes a listing only with a version.
+# Play cancels a review in progress, such as a release's, and sends it again with this listing.
 name: Android Listing
 
 on:
@@ -14,23 +7,22 @@ on:
 permissions:
   contents: read
 
-# A second run waits for the first. Play takes one edit at a time: a release committed while this run's edit is open
-# makes Play refuse this one, and the run is started again.
+# Play takes one edit at a time: a release committed while this run's edit is open makes Play refuse this one, and the
+# run has to be started again.
 concurrency:
   group: android-listing
   cancel-in-progress: false
 
-# bash with -e and pipefail, so any failing command fails its step.
+# Naming bash turns on pipefail, which the runner's default leaves off.
 defaults:
   run:
     shell: bash
 
 jobs:
-  # In the google-play environment, which only main reaches (#223), with Google's login as the Android Release
-  # workflow's upload job has it, and no upload key: nothing is signed.
   listing:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # GitHub's settings let only main into this environment (#223).
     environment: google-play
     permissions:
       contents: read
@@ -42,8 +34,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Before Google's login: .github/android-listing.sh stops on a listing it can't make, such as a language of the
-      # texts with no images.
+      # Before Google's login, so a listing that can't be made stops the run first.
       - name: Fetch the listing images
         id: listing
         run: |

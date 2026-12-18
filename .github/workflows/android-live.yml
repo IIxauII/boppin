@@ -1,9 +1,3 @@
-# The live test (#53): app → boppin.de → app, for real, as iOS Live Test proves it for iOS. On an emulator, the song
-# link for "Blade Runner Blues" is shared to the Share entry, boppin.de makes the short link, and the boppin app opens it
-# as a Claimed link and shows the Bop page (android/app/src/androidTest/kotlin/de/boppin/LiveTest.kt). It needs no
-# secret: boppin.de's API is public.
-# For the Android release's gate (#52, #228) to call with the commit to test, where its failure stops the release; on
-# a PR that changes it; and by hand. Unlike Android Screens and Android Devices, the emulator reaches the internet.
 name: Android Live Test
 
 on:
@@ -39,31 +33,30 @@ on:
 permissions:
   contents: read
 
-# A push replaces a PR's run; any other run has its own group. A called run's github context is its caller's, so a
-# caller started by a PR would share that PR's group without the sha it passes.
+# A called run's github context is its caller's, so without the sha, a caller started by a PR would share that PR's
+# group.
 concurrency:
   group: android-live-${{ inputs.sha || github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
-# bash with -e and pipefail, so any failing command fails its step.
+# Naming bash turns on pipefail, which the runner's default leaves off.
 defaults:
   run:
     shell: bash
 
 jobs:
   live:
-    # Its KVM runs the emulator at full speed.
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      # The PR branch's commit, not the merge with main a pull_request event checks out.
+      # Not github.sha alone: on a PR that is its merge with main.
       SHA: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
       BASE: ${{ inputs.base || 'https://boppin.de' }}
-      # Android Screens's newest Android and phone, as in Android Devices's newest-android job.
+      # Android Screens's and Android Devices's newest Android and phone: a change to one goes in the others.
       IMAGE: system-images;android-37.0;google_apis;x86_64
       DEVICE: pixel_9
       OUT: ${{ github.workspace }}/out
-      # Named, so avdmanager writes the device where the emulator looks for it.
+      # Else avdmanager writes the device where the emulator doesn't look for it.
       ANDROID_AVD_HOME: ${{ github.workspace }}/../avd
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -71,7 +64,7 @@ jobs:
           ref: ${{ env.SHA }}
           persist-credentials: false
 
-      # Reads the cache Android Build saved, as Android Screens does: a change to one cache list goes in the others.
+      # Reads the cache Android Build saved, which takes the same list: a change to one goes in the others.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -90,7 +83,7 @@ jobs:
           folders: screens
           summary: "Live test of ${{ env.SHA }} against ${{ env.BASE }}."
 
-      # As the Android Build workflow checks it: this job runs the jar too, maybe before that one has.
+      # Android Build checks this too, but this job may run the jar before that one has.
       - name: The Gradle wrapper's jar is the one Gradle published
         working-directory: android
         run: |
@@ -99,8 +92,7 @@ jobs:
           published="$(curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$version-wrapper.jar.sha256")"
           echo "$published  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
 
-      # As in Android Devices, but with the runner's own DNS: the boppin app asks boppin.de. The emulator boots while
-      # Gradle builds.
+      # No -dns-server, unlike in Android Devices: this boppin app asks boppin.de.
       - name: Start the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -117,16 +109,13 @@ jobs:
             > "$OUT/emulator.log" 2>&1 &
           echo "EMULATOR=$!" >> "$GITHUB_ENV"
 
-      # The debug build a person would get, no Screens run's: its cover is the real one and the record turns. Only the
-      # site it talks to is passed (android/gradle.properties).
+      # No -Pboppin.screensRun, unlike in Android Devices: here the cover is the real one and the record turns.
       - name: Build the boppin app and its UI tests
         run: bash tools/android-debug-build.sh "Live test" -Pboppin.apiBase="$BASE"
 
-      # No animation and no "not responding" dialog, as in Android Devices.
       - name: Ready the emulator
         timeout-minutes: 10
         run: |
-          # Waits only while the emulator runs: one that ended wrote why in emulator.log.
           until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
             kill -0 "$EMULATOR" 2>/dev/null || { echo "::error::The emulator ended before it booted"; tail -n 20 "$OUT/emulator.log"; exit 1; }
             sleep 2
@@ -139,9 +128,8 @@ jobs:
           release="$(adb shell getprop ro.build.version.release | tr -d '\r')"
           echo "On Android $release, $DEVICE." | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Else a test that fails for want of a network reads as boppin.de's failure. Android's own check that it reaches
-      # the internet, not nc from the shell: on this image nc resolved no name and got no answer from an address,
-      # while the boppin app reached boppin.de (runs 49034519161, 49035430948).
+      # Android's own check, not nc: on this image nc resolved no name and got no answer from an address, while the
+      # boppin app reached boppin.de (runs 49034519161, 49035430948).
       - name: The emulator reaches the internet
         timeout-minutes: 5
         run: |
@@ -151,8 +139,7 @@ jobs:
           done
           echo "Android validated its network after $SECONDS seconds of this step."
 
-      # `live` is what lets LiveTest run; `class` runs it alone. The step is stopped after 20 minutes, so an emulator
-      # that hangs leaves the job time to save what it has.
+      # Stopped before the job's own timeout, so an emulator that hangs leaves time to save what it has.
       - name: Live test
         id: test
         timeout-minutes: 20
@@ -163,9 +150,7 @@ jobs:
           -Pandroid.testInstrumentationRunnerArguments.class=de.boppin.LiveTest
           -Pandroid.testInstrumentationRunnerArguments.live=YES
 
-      # A skipped test passes Gradle: were `live` ever lost on the way, the gate would pass having tested nothing. So
-      # the results must hold the live test alone, neither skipped nor failed, and the Bop page's picture, which a
-      # skipped test never takes.
+      # A skipped test passes Gradle, so if `live` were lost on the way, the gate would pass having tested nothing.
       - name: The live test ran and passed
         run: |
           mapfile -t results < <(find android/app/build/outputs/androidTest-results/connected -name 'TEST-*.xml')
@@ -178,7 +163,6 @@ jobs:
           [ "$cases" = 1 ] && [ "$live" = 1 ] && [ "$unpassed" = 0 ] && [ "$pictured" = 1 ] \
             || { echo "::error title=Live test::LiveTest didn't run and pass exactly once"; exit 1; }
 
-      # The test storage service hands Gradle each picture under the device's name.
       - name: Gather the screens and the logs
         if: always() && steps.test.outcome != 'skipped'
         run: |
