@@ -1,8 +1,6 @@
 import BoppinKit
 import SwiftUI
 
-/// How to share's picture: a music app's share sheet, with boppin's three entries marked lightly and every other one a
-/// shape without words, so only boppin's read as something to tap.
 struct ShareSheetPicture: View {
     var body: some View {
         VStack(spacing: 0) {
@@ -24,10 +22,9 @@ struct ShareSheetPicture: View {
         .background(Self.musicApp)
         .clipShape(RoundedRectangle(cornerRadius: 28))
         .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(Self.edge))
-        // A picture, so its words grow only so far, as a screenshot's would: at the largest sizes "boppin" broke over
-        // two lines under its tile. The words under the picture say what it shows, and grow all the way.
+        // A picture's words grow only so far: at the largest sizes "boppin" broke over two lines under its tile.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        // Hidden, not only left out by `.ignore`: the audit still checked the words inside, as text of their own.
+        // Hidden, as with `.ignore` alone the accessibility audit still checked the words inside.
         .accessibilityHidden(true)
         .overlay {
             Color.clear
@@ -55,7 +52,7 @@ struct ShareSheetPicture: View {
             appTile
             Spacer(minLength: 4)
             VStack(spacing: 4) {
-                // An app icon keeps its colours in dark mode, as the share sheet shows it.
+                // The share sheet keeps an app icon's colours in dark mode.
                 StillRecord()
                     .padding(4)
                     .frame(width: 56, height: 56)
@@ -85,7 +82,7 @@ struct ShareSheetPicture: View {
                 actionShape(width: 112)
                 actionShape(width: 88)
             }
-            // Each action's symbol is its `CFBundleSymbolName` in `ShareLink/Info.plist` and `Open/Info.plist`.
+            // The same symbols as `CFBundleSymbolName` in `ShareLink/Info.plist` and `Open/Info.plist`.
             action(Texts.shareBoppinLinkTitle, symbol: "square.and.arrow.up")
             action(Texts.openInBoppinTitle, symbol: "arrow.up.forward.app")
         }
@@ -138,7 +135,6 @@ struct ShareSheetPicture: View {
 }
 
 extension View {
-    /// boppin's own entries: a faint tint and edge, enough to find them and no more.
     fileprivate func marked(cornerRadius: CGFloat) -> some View {
         background(ShareSheetPicture.faintShape, in: RoundedRectangle(cornerRadius: cornerRadius))
             .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(ShareSheetPicture.shape))

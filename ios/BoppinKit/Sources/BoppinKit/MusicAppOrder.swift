@@ -1,10 +1,7 @@
-/// The music apps a Bop page lists: the Saved music app first, then the rest in the Worker's order; the first `shown`
-/// of them, then the rest behind More apps (`../libs/catalog/cases/saved-music-app-first.json`).
 public struct MusicAppOrder: Equatable, Sendable {
     public let shown: [MusicAppLink]
     public let more: [MusicAppLink]
 
-    /// `saved` is the Saved music app's id; one the list doesn't hold moves nothing.
     public init(_ musicApps: [MusicAppLink], shown: Int, saved: String?) {
         var ordered = musicApps
         if let index = ordered.firstIndex(where: { $0.id == saved }) {
