@@ -37,7 +37,7 @@ JSX (`bop-page.tsx`, `parts.tsx`). `/s/<id>?today` draws a Bop page as `main` do
 - **A lost gap**: text and an `<a>` on two lines touch. The "Saved" notice needs `{" "}`. No test fails without it; the
   pictures do.
 - **`dangerouslySetInnerHTML` on an `<svg>`** throws while rendering, and tsc accepts it. `{raw(…)}` inside it works.
-- **Each `<svg>` is slow**, as Hono opens a context for it. Drawn per page, the Bop page's 30 took more than half of the
+- **Each `<svg>` is slow**, as Hono opens a context for it. Drawn per page, the Bop page's 41 took more than half of the
   render time. `parts.tsx` draws them once, at start-up.
 - **Importing `hono/jsx`** as a value brings all of it, 11.6 KB gzipped more. A `.tsx` file needs only its types.
 - **`data-spin` with no value** comes out as `data-spin="true"`, so it is written `data-spin=""`.
