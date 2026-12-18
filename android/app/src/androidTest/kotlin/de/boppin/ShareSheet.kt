@@ -15,6 +15,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.io.ByteArrayOutputStream
+import java.util.regex.Pattern
 
 /**
  * The system's share sheet, reached through UiAutomator as it is no screen of the boppin app's. [ShareFlowTest] and
@@ -39,7 +40,7 @@ class ShareSheet(private val tag: String) {
      * sheet puts an app it hasn't seen chosen last, below its first rows, twelfth of twelve on the Screens emulator.
      */
     private fun boppin(): UiObject2? {
-        device.wait(Until.hasObject(By.scrollable(true)), ANSWER_TIMEOUT_MILLIS)
+        device.wait(Until.hasObject(By.res(SHEET_ROW)), ANSWER_TIMEOUT_MILLIS)
         repeat(4) {
             // The rows below the screen's edge may not be there at all until the sheet opens to them.
             heldStill(::shareEntryOrFold)?.takeIf(::onScreen)?.let { return it }
@@ -53,36 +54,39 @@ class ShareSheet(private val tag: String) {
      * top row does so on Android 17 as well, above the folded boppin, when the sheet ranks them that high (Android
      * Live Test run 50263436112).
      */
-    private fun shareEntryOrFold(): UiObject2? =
-        device.findObjects(By.text(Boppin.NAME)).firstOrNull { it.parent?.hasObject(By.text(openInBoppin)) == false }
-
-    /** Taps boppin in the sheet, which goes as the Share entry takes the link. */
-    fun tapBoppin() {
-        val boppin = boppin() ?: failShowingTheSheet("boppin isn't in the share sheet")
-        lookAt("share-sheet")
-        if (tapAndSeeTheSheetLeave(boppin)) return
-        // The sheet rebuilds its lists when any app on the phone changes, as Google's do after a boot. A tap while they
-        // are empty is lost, and one on the fold's Share entry closes the fold too (Android Live Test run 50268959606).
-        Log.i(tag, "The share sheet stayed after the tap on boppin: tapping it once more")
-        if (!tapAndSeeTheSheetLeave(boppinAgain())) {
-            failShowingTheSheet("the share sheet stayed after two taps on boppin")
-        }
-    }
+    private fun shareEntryOrFold(): UiObject2? = device.findObjects(By.res(SHEET_ROW).text(Boppin.NAME))
+        .firstOrNull { it.parent?.hasObject(By.text(openInBoppin)) == false }
 
     /**
-     * Whether the sheet left after the tap. boppin is also gone from a sheet that stays, while it rebuilds its lists
-     * (1.7 s in Android Live Test run 50267096727), so it must stay gone.
+     * Taps boppin in the sheet, which goes as the Share entry takes the link. The sheet rebuilds its lists when any app
+     * on the phone changes, as Google's do after a boot, and loses a tap that meets it: the Share entry picked in a
+     * fold opened before closes that fold, and opens a new one or nothing (Android Live Test runs 50268959606 and
+     * 50275251461).
      */
-    private fun tapAndSeeTheSheetLeave(boppin: UiObject2): Boolean {
-        try {
-            clickTheRowOf(boppin)
-        } catch (_: StaleObjectException) {
-            // The sheet rebuilds its rows as it fills in, with boppin where it stood (run 49039969946).
-            clickTheRowOf(boppinAgain())
+    fun tapBoppin() {
+        if (boppin() == null) failShowingTheSheet("boppin isn't in the share sheet")
+        lookAt("share-sheet")
+        repeat(TAPS) {
+            if (tapAndSeeTheSheetLeave()) return
+            Log.i(tag, "The share sheet stayed after the tap on boppin")
         }
-        pickTheShareEntry()
-        return device.wait(Until.gone(By.text(Boppin.NAME)), 10_000) == true &&
-            device.wait(Until.hasObject(By.text(Boppin.NAME)), 4_000) != true
+        failShowingTheSheet("the share sheet stayed after $TAPS taps on boppin")
+    }
+
+    private fun tapAndSeeTheSheetLeave(): Boolean {
+        try {
+            if (!device.hasObject(inTheFold(Boppin.NAME))) {
+                clickTheRowOf(boppin() ?: failShowingTheSheet("boppin left the share sheet"))
+            }
+            pickTheShareEntry()
+        } catch (_: StaleObjectException) {
+            Log.i(tag, "The share sheet rebuilt its rows under the tap on boppin")
+        }
+        // boppin is also gone for a moment from a sheet that stays: between two folds, and while the sheet rebuilds its
+        // lists (1.7 s in Android Live Test run 50267096727).
+        val boppinsRow = By.res(SHEET_OR_FOLD_ROW).text(Boppin.NAME)
+        return device.wait(Until.gone(boppinsRow), 10_000) == true &&
+            device.wait(Until.hasObject(boppinsRow), 4_000) != true
     }
 
     /**
@@ -100,11 +104,7 @@ class ShareSheet(private val tag: String) {
         )
     }
 
-    /**
-     * The fold's row named [words]. Its id tells it from the fold's title, boppin too but android:id/title, and from
-     * the sheet's own rows behind the fold, android:id/text1 and text2.
-     */
-    private fun inTheFold(words: String): BySelector = By.res("android:id/text").text(words)
+    private fun inTheFold(words: String): BySelector = By.res(FOLD_ROW).text(words)
 
     /**
      * Clicks the row that holds [label] with the row's own click action, as TalkBack does: a gesture's down and up can
@@ -129,8 +129,6 @@ class ShareSheet(private val tag: String) {
                 it.text?.toString() == text && Rect().also(it::getBoundsInScreen).contains(center.x, center.y)
             }
     }
-
-    private fun boppinAgain(): UiObject2 = boppin() ?: failShowingTheSheet("boppin left the share sheet")
 
     /** Every window's elements, as UiAutomator finds the label in any of them, not only the focused one. */
     private fun windowRoots(): List<AccessibilityNodeInfo> = instrumentation.uiAutomation.windows.mapNotNull {
@@ -188,6 +186,18 @@ class ShareSheet(private val tag: String) {
             Thread.sleep(250)
         }
         return null
+    }
+
+    /**
+     * The ids of a row's name, as boppin alone is also the launcher's icon, seen before the sheet is drawn, and the
+     * fold's title, android:id/title.
+     */
+    private companion object {
+        const val SHEET_ROW = "android:id/text1"
+        const val FOLD_ROW = "android:id/text"
+        val SHEET_OR_FOLD_ROW: Pattern = Pattern.compile("$SHEET_ROW|$FOLD_ROW")
+
+        const val TAPS = 4
     }
 }
 
