@@ -16,6 +16,7 @@ import {
   testBopStore,
   testStart,
 } from "./bops";
+import { textWith } from "./matchers";
 import { linesDrained } from "./lines";
 import { musicBrainzCalls, musicBrainzHeld, relation } from "./musicbrainz";
 
@@ -708,7 +709,7 @@ describe("a track or pasted-link row that can't be written", () => {
       {
         event: "index_write_failed",
         id: recorded.bop.recording.id,
-        error: expect.stringContaining("the store is down"),
+        error: textWith("the store is down"),
       },
     ]);
   });
@@ -726,7 +727,7 @@ describe("a track or pasted-link row that can't be written", () => {
     expect(found).toEqual(bop);
     expect(await store.find({ isrcs: [RICK.isrc!] })).toEqual(bop);
     expect(logged).toEqual([
-      { event: "index_write_failed", id: bop.recording.id, error: expect.stringContaining("the store is down") },
+      { event: "index_write_failed", id: bop.recording.id, error: textWith("the store is down") },
     ]);
   });
 
@@ -746,7 +747,7 @@ describe("a track or pasted-link row that can't be written", () => {
     expect(after?.recording.checkedAt).toBe(T0 + DAY);
     expect(await store.find({ isrcs: [RICK.isrc!] })).toEqual(after);
     expect(logged).toEqual([
-      { event: "index_write_failed", id: bop.recording.id, error: expect.stringContaining("the store is down") },
+      { event: "index_write_failed", id: bop.recording.id, error: textWith("the store is down") },
     ]);
   });
 });

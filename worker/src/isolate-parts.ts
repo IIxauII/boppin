@@ -3,7 +3,7 @@ import { itunesGate, type ItunesGate } from "./music-apps/apple";
 import { deezerGate, watchDeezer } from "./music-apps/deezer";
 import { tidalAccess, type TidalAccess } from "./music-apps/tidal";
 import { songSuggest } from "./song-search";
-import type { Fetcher } from "./types";
+import type { Fetcher, SharedCache } from "./types";
 import { visitorAllowed } from "./visitor-limit";
 
 export interface IsolateBase {
@@ -12,7 +12,7 @@ export interface IsolateBase {
   now: () => number;
   log: (entry: Record<string, unknown>) => void;
   /** What the isolates of one data centre share; null where there is none. */
-  sharedCache: () => Cache | null;
+  sharedCache: () => SharedCache | null;
 }
 
 export interface IsolateParts {

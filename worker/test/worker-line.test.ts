@@ -73,6 +73,7 @@ async function deezerGateOpen(asked: string[]): Promise<void> {
  * module's own lists: a stand-in is put there for the test, and taken out after.
  */
 async function inWorkerList<E, T>(list: readonly E[], entry: E, run: () => Promise<T>): Promise<T> {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The list is a plain array, readonly only to the Worker's own code.
   const entries = list as E[];
   entries.push(entry);
   try {

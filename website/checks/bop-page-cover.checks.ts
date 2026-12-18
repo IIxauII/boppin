@@ -19,7 +19,7 @@ const sleeve = (page: Page) =>
 const watchTheCover = (context: BrowserContext) =>
   context.addInitScript(() => {
     const shown: boolean[] = [];
-    (window as unknown as { coverShown: boolean[] }).coverShown = shown;
+    window.coverShown = shown;
     document.addEventListener("DOMContentLoaded", () => {
       const cover = document.querySelector("#sleeve .art img");
       if (cover === null) return;
@@ -50,7 +50,7 @@ test(`a sleeve's cover that fails is tried once more ${APART / 1000} s later, an
   await expect.poll(() => sleeve(page)).toEqual({ cover: true, drawn: true });
   const apart = served.at[1]! - served.at[0]!;
   expect({
-    shown: await page.evaluate(() => (window as unknown as { coverShown: boolean[] }).coverShown),
+    shown: await page.evaluate(() => window.coverShown),
     apart: apart >= APART - 100 && apart < APART + 1500,
     problems: problems.filter((problem) => !problem.includes("503")),
   }).toEqual({ shown: [false, true], apart: true, problems: [] });

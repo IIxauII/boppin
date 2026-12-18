@@ -3,7 +3,6 @@
 // the links endpoint, the paste and suggest endpoints, and every address outside the site.
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
@@ -36,6 +35,7 @@ declare global {
     shared?: ShareData | undefined;
     realClipboard: Clipboard;
     pointerAt?: string;
+    coverShown: boolean[];
   }
 }
 
@@ -101,10 +101,11 @@ async function installKeyboardStandIn(context: BrowserContext) {
     Object.defineProperty(window, "visualViewport", { value: view, configurable: true });
     const browserScrolls = window.scrollTo.bind(window);
     window.scrolledByPage = 0;
-    window.scrollTo = ((...args: [number, number]) => {
+    window.scrollTo = (to?: ScrollToOptions | number, top?: number) => {
       window.scrolledByPage++;
-      browserScrolls(...args);
-    }) as typeof window.scrollTo;
+      if (typeof to === "number") browserScrolls(to, top ?? 0);
+      else browserScrolls(to);
+    };
     let room: HTMLElement | null = null;
     window.keyboardStandIn = {
       raise(height, scrolledBy, pannedBy) {
@@ -148,7 +149,7 @@ export const raiseKeyboard = (
 /** The keyboard goes as the box loses its focus. */
 export const lowerKeyboard = (page: Page) =>
   page.evaluate(() => {
-    (document.activeElement as HTMLElement | null)?.blur();
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     window.keyboardStandIn.lower();
   });
 
@@ -194,6 +195,7 @@ export async function boxes<Name extends string>(page: Page, selectors: Record<N
       }),
     Object.entries<string>(selectors),
   );
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Each of `selectors`' names came back with its box.
   return Object.fromEntries(measured) as Record<Name, (typeof measured)[number][1]>;
 }
 /** The speed in rpm of each turning the script runs on a record's platter: one, once the script took the record over. */
@@ -379,6 +381,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
         outfile: bundle,
         logLevel: "warning",
       });
+      // oxlint-disable-next-line typescript/no-unsafe-assignment -- The bundle is ./render.ts, built just above.
       const site: Site = await import(pathToFileURL(bundle).href);
       rmSync(bundleDir, { recursive: true });
       await use(site);
@@ -504,7 +507,9 @@ export const test = base.extend<Fixtures, { site: Site }>({
         await new Promise<void>((resolve) => {
           server.listen(0, "localhost", resolve);
         });
-        const origin = `http://localhost:${(server.address() as AddressInfo).port}`;
+        const address = server.address();
+        if (address === null || typeof address === "string") throw new Error("the server listens on no port");
+        const origin = `http://localhost:${address.port}`;
 
         const context = await newContext({ javaScriptEnabled: script, viewport, colorScheme, ...reader });
         await context.route(

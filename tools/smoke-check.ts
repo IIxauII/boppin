@@ -3,6 +3,7 @@
 // every one is answered as this checkout says. Run from the commit that is live. The deploy runs it last.
 import { readFile } from "node:fs/promises";
 import { setTimeout as wait } from "node:timers/promises";
+import { CATALOG_IDS } from "./catalog-ids.ts";
 import { run } from "./run.ts";
 import { CURL_WRITE_OUT, curlAnswer, smokeChecks, type Check, type Get } from "./smoke.ts";
 import { stderrOf } from "./stderr.ts";
@@ -19,13 +20,8 @@ const USER_AGENT =
 const base = (process.argv[2] ?? "https://boppin.de").replace(/\/$/, "");
 const inRepo = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
-// The Worker's tests keep the saved answer in step with the Catalog (root CLAUDE.md, "Saved answers");
-// the Catalog itself imports without file extensions, which Node can't load.
-const saved = JSON.parse(await inRepo("libs/catalog/answers/saved/v1/music-apps/DE.json")) as {
-  body: { musicApps: { id: string }[] };
-};
 const expected = {
-  musicApps: saved.body.musicApps.map((musicApp) => musicApp.id),
+  musicApps: CATALOG_IDS,
   claimFile: await inRepo("website/public/.well-known/apple-app-site-association"),
 };
 

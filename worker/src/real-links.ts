@@ -212,11 +212,11 @@ function bestLinks(answers: readonly LinksFound[], wanted: ReadonlySet<MusicAppI
 }
 
 export function fillGaps<T extends FoundDetails>(details: T, more: FoundDetails): T {
-  const filled: FoundDetails = { ...details };
+  const fills: FoundDetails = {};
   for (const key of DETAIL_KEYS) {
-    if (isGap(key, filled[key]) && !isGap(key, more[key])) Object.assign(filled, { [key]: more[key] });
+    if (isGap(key, details[key]) && !isGap(key, more[key])) Object.assign(fills, { [key]: more[key] });
   }
-  return filled as T;
+  return { ...details, ...fills };
 }
 
 const DETAIL_KEYS = ["isrc", "title", "artist", "album", "durationMs", "artworkUrl"] as const;

@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { Refusal, parseLink, type TrackRef } from "@boppin/paste";
+import { Refusal } from "@boppin/paste";
 import { parseTrackPage, spotifyLook } from "../../src/music-apps/spotify";
 import embedHtml from "../fixtures/spotify-embed.html?raw";
 import embedNotFoundHtml from "../fixtures/spotify-embed-notfound.html?raw";
 import embedTwoArtistsHtml from "../fixtures/spotify-embed-two-artists.html?raw";
 import trackHtml from "../fixtures/spotify-track.html?raw";
-import { networkDown, recordedFetcher, type Recorded } from "../helpers";
+import { networkDown, pastedSong, recordedFetcher, type Recorded } from "../helpers";
 
 const ID = "4uLU6hMCjMI75M1A2tKUQC";
 const PAGE = `https://open.spotify.com/track/${ID}`;
-const PASTED = parseLink(`${PAGE}?si=abc`) as TrackRef & { musicApp: "spotify" };
+const PASTED = pastedSong("spotify", `${PAGE}?si=abc`);
 
 const EMBED = `https://open.spotify.com/embed/track/${ID}`;
 const STRIPPED_PAGE = "<html><head><title>Spotify – Web Player</title></head><body></body></html>";

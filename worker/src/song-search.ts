@@ -48,6 +48,8 @@ function withoutWords(error: unknown, words: string): string {
   return [words, encodeURIComponent(words)].reduce((text, form) => text.replaceAll(form, "<words>"), describe(error));
 }
 
+const titleAndArtist = (hit: SongHit) => `${hit.title.toLowerCase()}\u0000${hit.artist.toLowerCase()}`;
+
 /**
  * One row per ISRC, the first hit of each in Deezer's order: a song on a single, an album and a
  * compilation is one song, and the paste path would make the same bop of each. A hit without an
@@ -61,14 +63,13 @@ function songRows(hits: readonly SongHit[]): SongRow[] {
     seen.add(hit.isrc);
     kept.push(hit);
   }
-  const titleAndArtist = kept.map((hit) => `${hit.title.toLowerCase()}\u0000${hit.artist.toLowerCase()}`);
   const counts = new Map<string, number>();
-  for (const key of titleAndArtist) counts.set(key, (counts.get(key) ?? 0) + 1);
-  return kept.map((hit, i) => ({
+  for (const hit of kept) counts.set(titleAndArtist(hit), (counts.get(titleAndArtist(hit)) ?? 0) + 1);
+  return kept.map((hit) => ({
     link: hit.link,
     title: hit.title,
     artist: hit.artist,
-    album: (counts.get(titleAndArtist[i] as string) ?? 0) > 1 ? hit.album : null,
+    album: (counts.get(titleAndArtist(hit)) ?? 0) > 1 ? hit.album : null,
     cover: hit.cover,
   }));
 }

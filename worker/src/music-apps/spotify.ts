@@ -5,7 +5,7 @@
 import { type TrackOf, spotifyLinks } from "@boppin/paste";
 import { musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { ask, metaContent } from "../lib/http";
-import { field } from "../lib/json";
+import { field, list } from "../lib/json";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../types";
 
@@ -56,10 +56,6 @@ export function parseTrackPage(html: string): TrackMeta | null {
 
 // The embed page is about 10 kB, most of it its one data script at the end of `<body>`.
 const EMBED_LIMIT_BYTES = 64 * 1024;
-
-function list(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : [];
-}
 
 /**
  * The embed page's details are in its Next.js data script: no album, no ISRC. For an ID no track

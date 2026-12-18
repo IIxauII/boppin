@@ -9,9 +9,8 @@ const SLUG = /^[\w.-]+$/;
  * alias: Audiomack's oEmbed answers with the song's own link.
  */
 function song(segments: readonly string[]): [string, string] | null {
-  const rest = segments[0] === "embed" ? segments.slice(1) : segments;
-  if (rest.length !== 3) return null;
-  const [first, second, third] = rest as [string, string, string];
+  const [first, second, third, ...more] = segments[0] === "embed" ? segments.slice(1) : segments;
+  if (first === undefined || second === undefined || third === undefined || more.length > 0) return null;
   const pair: [string, string] | null = second === "song" ? [first, third] : first === "song" ? [second, third] : null;
   return pair !== null && pair.every((part) => SLUG.test(part)) ? pair : null;
 }

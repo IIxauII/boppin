@@ -103,7 +103,9 @@ export function listenTo(socket: WebSocket): { messages: unknown[]; closed: Prom
       resolve();
     });
   });
-  socket.addEventListener("message", (event) => void messages.push(JSON.parse(event.data as string)));
+  socket.addEventListener("message", ({ data }) => {
+    messages.push(typeof data === "string" ? JSON.parse(data) : data);
+  });
   socket.accept();
   return { messages, closed };
 }

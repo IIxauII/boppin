@@ -8,8 +8,8 @@ function trackId(segments: readonly string[]): string | null {
   let rest = segments;
   if (rest[0] === "album" && rest[2] === "track") rest = rest.slice(2);
   if (rest.at(-1) === "u") rest = rest.slice(0, -1);
-  const [type, id] = rest;
-  return rest.length === 2 && type === "track" && /^\d+$/.test(id!) ? id! : null;
+  const [type, id, ...more] = rest;
+  return type === "track" && id !== undefined && /^\d+$/.test(id) && more.length === 0 ? id : null;
 }
 
 /** No short links: Tidal's wait until a real one has been seen. */

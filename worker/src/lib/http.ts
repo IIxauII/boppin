@@ -137,8 +137,10 @@ function requestHeaders(init: HeadersInit | undefined): Headers {
 
 /** Track pages are hundreds of kilobytes but carry what we need in `<head>`, a few chunks in. */
 export async function readUntil(response: Response, until: string, maxBytes: number, after?: string): Promise<string> {
-  if (response.body === null) return "";
-  const reader = response.body.getReader();
+  // The runtime's types leave a stream's chunks open; a response's are always bytes.
+  const body: ReadableStream<Uint8Array> | null = response.body;
+  if (body === null) return "";
+  const reader = body.getReader();
   const decoder = new TextDecoder();
   let text = "";
   let bytes = 0;
@@ -227,7 +229,7 @@ export function metaContent(html: string, key: string): string | null {
   return decodeEntities(content[1] ?? content[2] ?? "");
 }
 
-export function isoDurationMs(value?: string | null): number | null {
+export function isoDurationMs(value?: unknown): number | null {
   if (typeof value !== "string") return null;
   const match = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/.exec(value);
   if (match === null || (match[1] === undefined && match[2] === undefined && match[3] === undefined)) return null;

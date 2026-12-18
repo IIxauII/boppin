@@ -42,11 +42,12 @@ const SEARCH_MAX_BYTES = 4 * 1024 * 1024;
 
 /**
  * The ISRCs of the recording a search on the details picks, as MusicBrainz lists them: empty when
- * none fits. Throws when the call fails, with the status kept (`AnsweredError`) for the line to
+ * none fits, as without a length none can (`canSearchMusicBrainz`). Throws when the call fails, with the status kept (`AnsweredError`) for the line to
  * retry a busy answer.
  */
 export async function searchMusicBrainz(details: TrackMeta, fetcher: Fetcher): Promise<string[]> {
-  const durationMs = details.durationMs!;
+  const { durationMs } = details;
+  if (durationMs === null) return [];
   const query = `recording:"${phrase(titleForSearch(details.title))}" AND artist:"${phrase(firstArtist(details.artist))}" AND dur:[${durationMs - DURATION_TOLERANCE_MS} TO ${durationMs + DURATION_TOLERANCE_MS}]`;
   const url = `https://musicbrainz.org/ws/2/recording?query=${encodeURIComponent(query)}&fmt=json&limit=25`;
   const answer = await ask(fetcher, url, { label: "MusicBrainz", read: { maxBytes: SEARCH_MAX_BYTES } });
@@ -141,14 +142,17 @@ export function musicBrainzLinks(
 
 function pick(recordings: readonly MusicBrainzRecording[], durationMs: number | null): MusicBrainzRecording | null {
   const [lone] = recordings;
-  if (recordings.length === 1 && (durationMs === null || lone!.lengthMs === null)) return lone!;
+  if (lone !== undefined && recordings.length === 1 && (durationMs === null || lone.lengthMs === null)) return lone;
   if (durationMs === null) return null;
   let best: MusicBrainzRecording | null = null;
+  let bestOff = Infinity;
   for (const recording of recordings) {
     if (recording.lengthMs === null) continue;
     const off = Math.abs(recording.lengthMs - durationMs);
-    if (off <= DURATION_TOLERANCE_MS && (best === null || off < Math.abs(best.lengthMs! - durationMs)))
+    if (off <= DURATION_TOLERANCE_MS && off < bestOff) {
       best = recording;
+      bestOff = off;
+    }
   }
   return best;
 }
@@ -203,20 +207,19 @@ const TARGET_ONLY_SHAPES: readonly Shape[] = [
     musicApp: "soundcloud",
     hosts: ["soundcloud.com", "www.soundcloud.com", "m.soundcloud.com"],
     id: (url) => {
-      const parts = segments(url);
-      return parts.length === 2 && parts.every((part) => ID.test(part)) && !SOUNDCLOUD_ARTIST_PAGES.has(parts[1]!)
-        ? parts.join("/")
-        : null;
+      const [artist = null, name = null, ...more] = segments(url).map((part) => only(part));
+      if (artist === null || name === null || more.length > 0 || SOUNDCLOUD_ARTIST_PAGES.has(name)) return null;
+      return `${artist}/${name}`;
     },
     url: (id) => `https://soundcloud.com/${id}`,
   },
   {
     musicApp: "qobuz",
     hosts: ["open.qobuz.com"],
-    id: (url) =>
-      segments(url)[0] === "track" && segments(url).length === 2 && /^\d+$/.test(segments(url)[1]!)
-        ? segments(url)[1]!
-        : null,
+    id: (url) => {
+      const [page, id, ...more] = segments(url);
+      return page === "track" && id !== undefined && /^\d+$/.test(id) && more.length === 0 ? id : null;
+    },
     url: (id) => `https://open.qobuz.com/track/${id}`,
   },
 ];
@@ -276,7 +279,8 @@ export const musicBrainzFinder: QueuedFinder = {
     askAgainAfterMs: 20 * 60 * 60 * 1000,
   },
   async ask(details, fetcher) {
-    const answer = await askMusicBrainz(fetcher, details.isrc!);
+    if (details.isrc === null) return [];
+    const answer = await askMusicBrainz(fetcher, details.isrc);
     if (answer.kind === "failed") throw answer.error;
     return musicBrainzLinks(answer.recordings, details.durationMs);
   },

@@ -211,7 +211,7 @@ for (const [colorScheme, ink] of [
     await test.step(`${colorScheme}: "More apps" shows no TIDAL mark`, async () => {
       const stack = await page
         .locator("details.more .stack > span")
-        .evaluateAll((all) => all.map((span) => span.className).join(" "));
+        .evaluateAll((all) => all.map((span) => span.getAttribute("class")).join(" "));
       expect.soft(stack).toBe("music-app-soundcloud music-app-qobuz music-app-audiomack music-app-bandcamp");
     });
   });
@@ -495,7 +495,7 @@ test("a found link swaps in for every Catalog music app with a link host", async
       .locator("a.music-app")
       .evaluateAll((all: HTMLAnchorElement[]) =>
         Object.fromEntries(
-          all.map((a) => [a.dataset.musicApp, a.classList.contains("is-search") ? "still a search link" : a.href]),
+          all.map((a) => [a.dataset.musicApp!, a.classList.contains("is-search") ? "still a search link" : a.href]),
         ),
       );
   await expect
@@ -515,9 +515,9 @@ test("links found under music app ids the Catalog doesn't have", async ({ openBo
   const ws = await test.step("the page opens its socket", () => live);
   await page.evaluate(
     ({ button, ids }) => {
-      const apple = document.querySelector(button)!;
+      const apple = document.querySelector<HTMLElement>(button)!;
       for (const id of ids) {
-        const copy = apple.cloneNode(true) as HTMLElement;
+        const copy = document.importNode(apple, true);
         copy.dataset.musicApp = id;
         apple.after(copy);
       }

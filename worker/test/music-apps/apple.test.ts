@@ -11,13 +11,15 @@ import {
   type ItunesGate,
 } from "../../src/music-apps/apple";
 import type { TrackRef } from "@boppin/paste";
-import type { Fetcher } from "../../src/types";
+import type { Fetcher, SharedCache } from "../../src/types";
 import searchHtml from "../fixtures/apple-search.html?raw";
 import songHtml from "../fixtures/apple-song.html?raw";
 import throttledText from "../fixtures/itunes-429.txt?raw";
 import lookupJson from "../fixtures/itunes-lookup.json?raw";
+import search from "../fixtures/itunes-search.json";
 import searchJson from "../fixtures/itunes-search.json?raw";
-import { recordedFetcher, sharedCache, type Recorded } from "../helpers";
+import { BROKEN_CACHE, recordedFetcher, sharedCache, type Recorded } from "../helpers";
+import { textLike } from "../matchers";
 
 const SOURCE = {
   title: "Never Gonna Give You Up",
@@ -107,7 +109,7 @@ describe("Apple access: iTunes Search/Lookup API (recorded responses)", () => {
   });
 
   it("refuses a real link that points somewhere other than Apple Music", async () => {
-    const poisoned = JSON.parse(searchJson) as { results: Array<{ trackViewUrl: string }> };
+    const poisoned = structuredClone(search);
     for (const result of poisoned.results) result.trackViewUrl = "https://evil.example/phish?i=1";
     const { look } = apple({ "https://itunes.apple.com/search": { body: JSON.stringify(poisoned) } });
     expect(await look().findRealLink(SOURCE)).toBeNull();
@@ -123,7 +125,7 @@ describe("Apple access: public pages, used when the iTunes API throttles (record
       artist: "Rick Astley",
       album: "3 Originals",
       durationMs: 214_000,
-      artworkUrl: expect.stringMatching(/^https:\/\/is1-ssl\.mzstatic\.com\/.+\/600x600bb\.jpg$/),
+      artworkUrl: textLike(/^https:\/\/is1-ssl\.mzstatic\.com\/.+\/600x600bb\.jpg$/),
       isrc: null,
     });
     expect(parseSongPage("<html><head></head></html>", "1", "de")).toBeNull();
@@ -302,10 +304,7 @@ describe("Apple access: the iTunes throttle gate", () => {
     let clockReads = 0;
     let cacheReads = 0;
     const { cache } = sharedCache();
-    const counted = {
-      match: (key: string) => (cacheReads++, cache.match(key)),
-      put: cache.put.bind(cache),
-    } as unknown as Cache;
+    const counted: SharedCache = { ...cache, match: (key) => (cacheReads++, cache.match(key)) };
     const { look } = apple(
       { "https://itunes.apple.com/search": { body: searchJson } },
       { gate: itunesGate(() => counted), now: () => (clockReads++, 1) },
@@ -330,13 +329,9 @@ describe("Apple access: the iTunes throttle gate", () => {
   });
 
   it("never fails a look because the shared cache is broken", async () => {
-    const broken = {
-      match: () => Promise.reject(new Error("cache down")),
-      put: () => Promise.reject(new Error("cache down")),
-    } as unknown as Cache;
     const { fake, look } = apple(
       { "https://itunes.apple.com/": THROTTLED, ...PAGES_ANSWER },
-      { gate: itunesGate(() => broken) },
+      { gate: itunesGate(() => BROKEN_CACHE) },
     );
     expect(await look().findRealLink(SOURCE)).toMatchObject({ trackId: "1559523359" });
     // The isolate's own memory still closed the gate.
@@ -442,7 +437,7 @@ describe("Apple access: what a look answers", () => {
     const elsewhere = pagesElsewhere({
       appleSongPage: (id, storefront) =>
         Promise.resolve({
-          ...(parseSongPage(songHtml, id, storefront) as NonNullable<ReturnType<typeof parseSongPage>>),
+          ...parseSongPage(songHtml, id, storefront)!,
           url: "https://evil.example/song",
         }),
     });

@@ -1,8 +1,8 @@
 import { readdir, readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
 import { basename, join, resolve, sep } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { field } from "../json.ts";
 
 /** A saved or hand-written answer: `libs/<subject>/answers/<saved or by-hand>/v<N>/…` (root CLAUDE.md, "Saved answers"). */
 type SavedAnswer = Answered | DropsConnection;
@@ -81,7 +81,9 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   };
   const server = createServer(answerOrFail);
   await listen(server, options.port ?? 0, "127.0.0.1");
-  const { port } = server.address() as AddressInfo;
+  const address = server.address();
+  if (address === null || typeof address === "string") throw new Error("the stand-in listens on no port");
+  const { port } = address;
   // The boppin app asks for localhost, whose IPv6 address it tries first: answered there too, no request starts with a
   // refused connection. A machine without IPv6 has only the IPv4 one.
   const servers = [server];
@@ -169,16 +171,32 @@ function closed(server: Server): Promise<void> {
   });
 }
 
+const isSavedAnswer = (value: unknown): value is SavedAnswer => {
+  const country = field(value, "country");
+  const holdSeconds = field(value, "holdSeconds");
+  return (
+    typeof field(value, "request") === "string" &&
+    (country === undefined || typeof country === "string") &&
+    (holdSeconds === undefined || typeof holdSeconds === "number") &&
+    (field(value, "dropsConnection") === true || typeof field(value, "status") === "number")
+  );
+};
+
 /** `folder` is `libs/<library>/answers/saved` or `libs/<library>/answers/by-hand`. */
 async function answersIn(folder: string): Promise<NamedAnswer[]> {
   const library = basename(resolve(folder, "../.."));
   const files = (await readdir(folder, { recursive: true })).filter((file) => file.endsWith(".json")).sort();
-  return Promise.all(
-    files.map(async (file) => ({
-      name: `${library}/${file.slice(0, -".json".length).split(sep).join("/")}`,
-      answer: JSON.parse(await readFile(join(folder, file), "utf8")) as SavedAnswer,
-    })),
+  const named = await Promise.all(
+    files.map(async (file): Promise<NamedAnswer[]> => {
+      const answer: unknown = JSON.parse(await readFile(join(folder, file), "utf8"));
+      // One message of a socket, which answers no request.
+      if (field(answer, "message") !== undefined) return [];
+      if (!isSavedAnswer(answer))
+        throw new Error(`${join(folder, file)} holds no answer (root CLAUDE.md, "Saved answers")`);
+      return [{ name: `${library}/${file.slice(0, -".json".length).split(sep).join("/")}`, answer }];
+    }),
   );
+  return named.flat();
 }
 
 async function bodyOf(request: AsyncIterable<Buffer>): Promise<string> {
@@ -189,7 +207,7 @@ async function bodyOf(request: AsyncIterable<Buffer>): Promise<string> {
 
 function textIn(body: string): string | null {
   try {
-    const { text } = JSON.parse(body) as { text?: unknown };
+    const text = field(JSON.parse(body), "text");
     return typeof text === "string" ? text : null;
   } catch {
     return null;

@@ -1,12 +1,13 @@
 /** How boppin reaches TIDAL: its official API, with a client-credentials token. */
 import { AnsweredError, ThrottledError, musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { type TrackOf, tidalLinks } from "@boppin/paste";
-import { ask, type Answer } from "../lib/http";
+import { ask, isoDurationMs, type Answer } from "../lib/http";
+import { field, list, text } from "../lib/json";
 import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../lib/normalize";
 import type { Finder } from "../real-links";
 import type { SecretValues } from "../secrets";
 import type { MusicAppLink } from "@boppin/bop";
-import type { Candidate, Fetcher, TrackMeta } from "../types";
+import type { Candidate, Fetcher, SharedCache, TrackMeta } from "../types";
 import { onMusicAppHost } from "@boppin/catalog";
 
 export const TIDAL_SECRETS = ["TIDAL_CLIENT_ID", "TIDAL_CLIENT_SECRET"] as const;
@@ -22,7 +23,7 @@ const MAX_QUERY_LENGTH = 256;
 
 export interface TidalAccessDeps {
   now: () => number;
-  sharedCache: () => Cache | null;
+  sharedCache: () => SharedCache | null;
   sleep?: (ms: number) => Promise<void>;
 }
 
@@ -78,10 +79,11 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
         }),
       options.patient,
     );
-    const body = answered as { access_token?: unknown; expires_in?: unknown };
-    if (typeof body.access_token !== "string" || typeof body.expires_in !== "number")
+    const value = field(answered, "access_token");
+    const expiresIn = field(answered, "expires_in");
+    if (typeof value !== "string" || typeof expiresIn !== "number")
       throw new TypeError("TIDAL token answer has no token");
-    held = { clientId, value: body.access_token, expiresAt: deps.now() + body.expires_in * 1000 - TOKEN_MARGIN_MS };
+    held = { clientId, value, expiresAt: deps.now() + expiresIn * 1000 - TOKEN_MARGIN_MS };
     await writeMirror(held);
     return { value: held.value, fetchedNow: true };
   }
@@ -206,114 +208,86 @@ interface Token {
 
 const mirrorKey = (clientId: string): string => `https://tidal.boppin.invalid/token/${encodeURIComponent(clientId)}`;
 
-interface TidalTrack {
-  id?: unknown;
-  attributes?: {
-    isrc?: unknown;
-    popularity?: unknown;
-    externalLinks?: Array<{ href?: unknown; meta?: { type?: unknown } }>;
-  };
-}
-
 /** One ISRC is on the original and on every compilation that carries it: the original is by far the most popular (#88). */
 function mostPopular(body: unknown, isrc: string): MusicAppLink | null {
-  const data = (body as { data?: unknown } | null)?.data;
+  const data = field(body, "data");
   if (!Array.isArray(data)) throw new TypeError("TIDAL tracks answer has no data");
   let best: { link: MusicAppLink; popularity: number } | null = null;
-  for (const track of data as TidalTrack[]) {
-    const { attributes } = track;
-    if (
-      typeof track.id !== "string" ||
-      typeof attributes?.isrc !== "string" ||
-      attributes.isrc.toUpperCase() !== isrc.toUpperCase()
-    )
-      continue;
-    const href = attributes.externalLinks?.find((link) => link.meta?.type === "TIDAL_SHARING")?.href;
+  for (const track of list(data)) {
+    const id = field(track, "id");
+    const attributes = field(track, "attributes");
+    if (typeof id !== "string" || text(field(attributes, "isrc"))?.toUpperCase() !== isrc.toUpperCase()) continue;
+    const shared = list(field(attributes, "externalLinks")).find(
+      (external) => field(external, "meta", "type") === "TIDAL_SHARING",
+    );
+    const href = field(shared, "href");
     if (typeof href !== "string") continue;
-    const link: MusicAppLink = { musicApp: "tidal", trackId: track.id, url: href, match: "isrc" };
+    const link: MusicAppLink = { musicApp: "tidal", trackId: id, url: href, match: "isrc" };
     if (!onMusicAppHost(link)) continue;
-    const popularity = typeof attributes.popularity === "number" ? attributes.popularity : 0;
-    if (best === null || popularity > best.popularity) best = { link, popularity };
+    const popularity = field(attributes, "popularity");
+    const rank = typeof popularity === "number" ? popularity : 0;
+    if (best === null || rank > best.popularity) best = { link, popularity: rank };
   }
   return best?.link ?? null;
 }
 
-interface Resource {
-  id?: unknown;
-  type?: unknown;
-  attributes?: { title?: unknown; version?: unknown; isrc?: unknown; duration?: unknown; name?: unknown };
-  relationships?: { artists?: { data?: Array<{ id?: unknown }> }; tracks?: { data?: Array<{ id?: unknown }> } };
-}
-
-interface Document<D> {
-  data?: D;
-  included?: Resource[];
-}
-
 /** No album or cover: the paste never shows or keeps TIDAL's details, and these find nothing. */
 function trackMeta(body: unknown, id: string): TrackMeta | null {
-  const { data, included } = (body ?? {}) as Document<Resource>;
-  return data?.id === id ? metaOf(data, artistNames(listed(included))) : null;
-}
-
-function listed(included: unknown): Resource[] {
-  return Array.isArray(included) ? (included as Resource[]) : [];
+  const track = field(body, "data");
+  return field(track, "id") === id ? metaOf(track, artistNames(list(field(body, "included")))) : null;
 }
 
 /** The search's track hits in TIDAL's order. A hit without an ISRC is left out: the ISRC is all the search is for. */
 function searchHits(body: unknown): Candidate[] {
-  const { data, included } = (body ?? {}) as Document<Resource[]>;
+  const data = field(body, "data");
   if (!Array.isArray(data)) throw new TypeError("TIDAL search answer has no data");
-  const resources = listed(included);
+  const resources = list(field(body, "included"));
   const names = artistNames(resources);
-  const tracks = new Map(resources.filter((item) => item.type === "tracks").map((item) => [item.id, item]));
-  const order = data[0]?.relationships?.tracks?.data;
-  return (Array.isArray(order) ? order : []).flatMap((hit) => {
-    const track = tracks.get(hit.id);
-    const meta = track === undefined ? null : metaOf(track, names);
-    if (meta === null || meta.isrc === null || typeof hit.id !== "string") return [];
-    return [{ ...meta, trackId: hit.id, url: tidalLinks.canonical(hit.id) }];
+  const tracks = new Map(
+    resources.filter((item) => field(item, "type") === "tracks").map((item) => [field(item, "id"), item]),
+  );
+  return list(field(data, "0", "relationships", "tracks", "data")).flatMap((hit) => {
+    const id = field(hit, "id");
+    const meta = metaOf(tracks.get(id), names);
+    if (meta === null || meta.isrc === null || typeof id !== "string") return [];
+    return [{ ...meta, trackId: id, url: tidalLinks.canonical(id) }];
   });
 }
 
-function artistNames(resources: readonly Resource[]): Map<unknown, string> {
+function artistNames(resources: readonly unknown[]): Map<unknown, string> {
   const names = new Map<unknown, string>();
   for (const item of resources) {
-    if (item.type === "artists" && typeof item.attributes?.name === "string") names.set(item.id, item.attributes.name);
+    const name = field(item, "attributes", "name");
+    if (field(item, "type") === "artists" && typeof name === "string") names.set(field(item, "id"), name);
   }
   return names;
 }
 
-function metaOf(track: Resource, names: ReadonlyMap<unknown, string>): TrackMeta | null {
-  const { attributes } = track;
-  if (typeof attributes?.title !== "string" || attributes.title.length === 0) return null;
-  const related = track.relationships?.artists?.data;
-  const artists = (Array.isArray(related) ? related : []).flatMap((artist) => names.get(artist.id) ?? []);
+function metaOf(track: unknown, names: ReadonlyMap<unknown, string>): TrackMeta | null {
+  const attributes = field(track, "attributes");
+  const title = text(field(attributes, "title"));
+  if (title === null) return null;
+  const artists = list(field(track, "relationships", "artists", "data")).flatMap(
+    (artist) => names.get(field(artist, "id")) ?? [],
+  );
   // Other music apps put the version in the title: "Never Gonna Give You Up (Remastered)".
-  const version = text(attributes.version);
+  const version = text(field(attributes, "version"));
   return {
-    title: version === null ? attributes.title : `${attributes.title} (${version})`,
+    title: version === null ? title : `${title} (${version})`,
     // Joined as Spotify's and Apple Music's artists are.
     artist: artists.join(", "),
     album: null,
-    durationMs: durationMs(attributes.duration),
+    durationMs: durationMs(field(attributes, "duration")),
     artworkUrl: null,
-    isrc: text(attributes.isrc)?.toUpperCase() ?? null,
+    isrc: text(field(attributes, "isrc"))?.toUpperCase() ?? null,
     notKept: true,
   };
 }
 
-function text(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
-
 /** ISO 8601, as TIDAL gives it: `PT3M33S`. */
 function durationMs(value: unknown): number | null {
-  const parts = typeof value === "string" ? /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/.exec(value) : null;
-  if (parts === null) return null;
-  const [, hours = "0", minutes = "0", seconds = "0"] = parts;
-  const ms = Math.round(((Number(hours) * 60 + Number(minutes)) * 60 + Number(seconds)) * 1000);
-  return ms > 0 ? ms : null;
+  const ms = isoDurationMs(value);
+  return ms !== null && ms > 0 ? ms : null;
 }
 
 /**
@@ -326,7 +300,7 @@ export const tidalFinder: Finder = {
   secrets: TIDAL_SECRETS,
   canRun: (details) => details.isrc !== null,
   async find(details, { tidal, secrets }) {
-    const link = await tidal.findByIsrc(details.isrc!, secrets);
+    const link = details.isrc === null ? null : await tidal.findByIsrc(details.isrc, secrets);
     return link === null ? { links: [], details: {} } : { links: [link], details: {} };
   },
 };

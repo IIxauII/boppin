@@ -7,14 +7,16 @@ import { tidalAccess } from "../../src/music-apps/tidal";
 import { FINDERS } from "../../src/real-links";
 import { switchedOn } from "../../src/secrets";
 import { SOURCE_MUSIC_APPS } from "../../src/source-music-apps";
-import type { Fetcher, TrackMeta } from "../../src/types";
+import type { Fetcher, SharedCache, TrackMeta } from "../../src/types";
 import tokenJson from "../fixtures/tidal-token.json?raw";
 import tracksJson from "../fixtures/tidal-tracks-isrc.json?raw";
 import tracksNoneJson from "../fixtures/tidal-tracks-none.json?raw";
+import track from "../fixtures/tidal-track.json";
 import trackJson from "../fixtures/tidal-track.json?raw";
+import searchAdele from "../fixtures/tidal-search-adele.json";
 import searchAdeleJson from "../fixtures/tidal-search-adele.json?raw";
 import searchGotyeJson from "../fixtures/tidal-search-gotye.json?raw";
-import { recordedFetcher, tidalSearchKeeping, type Recorded } from "../helpers";
+import { BROKEN_CACHE, recordedFetcher, tidalSearchKeeping, type Recorded } from "../helpers";
 
 const SECRETS = { TIDAL_CLIENT_ID: "client-id", TIDAL_CLIENT_SECRET: "client-secret" };
 const TOKEN_URL = "https://auth.tidal.com/v1/oauth2/token";
@@ -37,7 +39,7 @@ interface Sent {
 
 function setup(
   routes: Record<string, Recorded | (() => Recorded)>,
-  options: { now?: () => number; sharedCache?: () => Cache | null; sleep?: (ms: number) => Promise<void> } = {},
+  options: { now?: () => number; sharedCache?: () => SharedCache | null; sleep?: (ms: number) => Promise<void> } = {},
 ) {
   const fake = recordedFetcher(routes);
   const sent: Sent[] = [];
@@ -243,13 +245,9 @@ describe("the TIDAL token", () => {
   });
 
   it("is fetched as usual when the cache can't be read or written", async () => {
-    const broken = {
-      match: () => Promise.reject(new Error("no cache")),
-      put: () => Promise.reject(new Error("no cache")),
-    } as unknown as Cache;
     const { sent, find } = setup(
       { [TOKEN_URL]: tokens("first"), [TRACKS_URL]: { body: tracksJson } },
-      { sharedCache: () => broken },
+      { sharedCache: () => BROKEN_CACHE },
     );
     expect(await find()).toMatchObject({ calls: 2, failed: false, links: [{ trackId: "1781883" }] });
     expect(await find()).toMatchObject({ calls: 1, failed: false });
@@ -258,7 +256,7 @@ describe("the TIDAL token", () => {
 });
 
 const withTrack = (change: (document: TrackDocument) => void): Recorded => {
-  const document = JSON.parse(trackJson) as TrackDocument;
+  const document: TrackDocument = structuredClone(track);
   change(document);
   return { body: JSON.stringify(document) };
 };
@@ -370,7 +368,7 @@ describe("TIDAL's search, as an ISRC source", () => {
   it("takes a remix named only in `version` as another recording: a miss, not the original", async () => {
     const { search } = setup({
       [TOKEN_URL]: { body: tokenJson },
-      [SEARCH_URL]: tidalSearchKeeping(searchAdeleJson, "900000012"),
+      [SEARCH_URL]: tidalSearchKeeping(searchAdele, "900000012"),
     });
     expect(await search(ADELE)).toEqual({ isrcs: [], links: [], details: {}, failed: false, calls: 2 });
   });

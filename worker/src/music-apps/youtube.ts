@@ -8,7 +8,7 @@
 import { BudgetSpent, NotAnswered, musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { type TrackOf, youTubeLinks, VIDEO_ID } from "@boppin/paste";
 import { ask, isoDurationMs } from "../lib/http";
-import { field } from "../lib/json";
+import { field, list } from "../lib/json";
 import { log } from "../lib/log";
 import { pickBestMatch, titleForSearch } from "../lib/normalize";
 import type { QueuedFinder } from "../real-links";
@@ -102,15 +102,14 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, logTo: Log)
         if (error instanceof NotAnswered) throw musicAppNotAnswering();
         throw error;
       }
-      const items = field(videos, "items");
-      const video = Array.isArray(items) ? items.find((item) => field(item, "id") === track.id) : undefined;
+      const video = list(field(videos, "items")).find((item) => field(item, "id") === track.id);
       if (video === undefined) throw noSongAt("youtube");
 
       const meta: TrackMeta = {
         title,
         artist: channel.endsWith(TOPIC) ? channel.slice(0, -TOPIC.length) : channel,
         album: null,
-        durationMs: isoDurationMs(field(field(video, "contentDetails"), "duration") as string | undefined),
+        durationMs: isoDurationMs(field(video, "contentDetails", "duration")),
         // oEmbed's thumbnail is a video frame, a cover in black bars on a Topic upload: the bop takes the cover a finder found.
         artworkUrl: null,
         isrc: null,
@@ -179,7 +178,7 @@ function candidates(body: unknown): Candidate[] {
     const snippet = field(item, "snippet");
     const title = field(snippet, "title");
     const channel = field(snippet, "channelTitle");
-    const durationMs = isoDurationMs(field(field(item, "contentDetails"), "duration") as string | undefined);
+    const durationMs = isoDurationMs(field(item, "contentDetails", "duration"));
     if (
       typeof id !== "string" ||
       !VIDEO_ID.test(id) ||

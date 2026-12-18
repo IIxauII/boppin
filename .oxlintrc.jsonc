@@ -9,6 +9,7 @@
     // From outside the three categories.
     "eslint/no-template-curly-in-string": "error",
     "typescript/consistent-type-imports": "error",
+    "typescript/no-non-null-assertion": "error",
     "typescript/no-unnecessary-condition": "error",
     "vitest/no-identical-title": "error",
 
@@ -33,15 +34,6 @@
 
     // Still to do: off only until the code is clean. The ticket that clears a rule takes it off this list, and the
     // last one deletes the list.
-    // #440
-    "typescript/no-unsafe-argument": "off",
-    "typescript/no-unsafe-assignment": "off",
-    "typescript/no-unsafe-call": "off",
-    "typescript/no-unsafe-member-access": "off",
-    "typescript/no-unsafe-return": "off",
-    "typescript/no-unsafe-type-assertion": "off",
-    // From outside the three categories; to go on everywhere but in the tests and page checks.
-    "typescript/no-non-null-assertion": "off",
     // #444
     "eslint/require-unicode-regexp": "off",
     "typescript/no-deprecated": "off",
@@ -55,15 +47,15 @@
   },
   "overrides": [
     {
+      // A test says with `!` what it has just set up: a value missing after all fails it there.
+      "files": ["**/test/**", "website/checks/**"],
+      "rules": { "typescript/no-non-null-assertion": "off" }
+    },
+    {
       // Still to do, like the list above: the folders whose long functions and files are still to be split.
       // website/ is #463's, worker/src/ and worker/test/music-apps/ #464's, the rest of worker/test/ #465's.
       "files": ["website/**", "worker/src/**", "worker/test/music-apps/**", "worker/test/*.ts"],
       "rules": { "eslint/max-lines": "off", "eslint/max-lines-per-function": "off" }
-    },
-    {
-      // No tsconfig covers the plain scripts, so their types are guesses without `strict`.
-      "files": ["**/*.mjs"],
-      "rules": { "typescript/no-unnecessary-condition": "off" }
     }
   ],
   "ignorePatterns": [

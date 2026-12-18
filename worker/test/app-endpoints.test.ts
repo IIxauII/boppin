@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { HEALTHY, madeId, recordedFetcher, testRouter } from "./helpers";
+import { listWith } from "./matchers";
 import { expectSavedAnswer, expectSavedMessage } from "./saved-answers";
 import { refused } from "@boppin/paste";
 import { refusalAnswer, type MusicAppsAnswer } from "../src/app-endpoints";
@@ -238,7 +239,7 @@ describe("GET /api/v1/bops/<id>/live", () => {
     await linesDrained();
     await Promise.all([page.closed, boppinApp.closed]);
     expect(page.messages).toEqual([
-      { type: "snapshot", links: expect.arrayContaining([{ musicApp: "spotify", url: SPOTIFY_LINK }]) },
+      { type: "snapshot", links: listWith({ musicApp: "spotify", url: SPOTIFY_LINK }) },
       {
         type: "link",
         links: [expect.objectContaining({ musicApp: "youtube" }), expect.objectContaining({ musicApp: "tidal" })],
@@ -246,7 +247,7 @@ describe("GET /api/v1/bops/<id>/live", () => {
       { type: "done" },
     ]);
     expect(boppinApp.messages).toEqual([
-      { type: "snapshot", links: expect.arrayContaining([{ id: "spotify", url: SPOTIFY_LINK }]) },
+      { type: "snapshot", links: listWith({ id: "spotify", url: SPOTIFY_LINK }) },
       { type: "link", links: [expect.objectContaining({ id: "youtube" }), expect.objectContaining({ id: "tidal" })] },
       { type: "done" },
     ]);

@@ -124,8 +124,8 @@ async function listingLanguages(play: string): Promise<string[]> {
  */
 function featureGraphic(shapes: string): string {
   const { width, height } = FEATURE_GRAPHIC;
-  const [, , markWidth, markHeight] = WORDMARK_VIEW_BOX.split(" ").map(Number) as [number, number, number, number];
-  const mark = { width: 440, height: (440 * markHeight) / markWidth };
+  const wordmark = boxOf(WORDMARK_VIEW_BOX);
+  const mark = { width: 440, height: (440 * wordmark.height) / wordmark.width };
   // The favicon's record is 52 of its 64 units across, so its square is drawn larger than the record.
   const across = 220;
   const square = (across * 64) / 52;
@@ -138,16 +138,20 @@ ${shapes.replace(/<svg\b/, `<svg x="${(width - square) / 2}" y="${recordTop - (s
 </svg>`;
 }
 
+function boxOf(viewBox: string): { x: number; y: number; width: number; height: number } {
+  const [x = NaN, y = NaN, width = NaN, height = NaN] = viewBox.split(/[\s,]+/).map(Number);
+  if ([x, y, width, height].some((n) => Number.isNaN(n)))
+    throw new Error(`Expected a viewBox of four numbers, not "${viewBox}".`);
+  return { x, y, width, height };
+}
+
 function padded(shapes: string, scale: number): string {
-  const viewBox = shapes.match(/viewBox="([^"]*)"/);
-  const [x, y, width, height] = (viewBox?.[1] ?? "").split(/[\s,]+/).map(Number);
-  if (viewBox === null || [x, y, width, height].some((n) => n === undefined || Number.isNaN(n))) {
-    throw new Error("Expected the favicon's <svg> to have a viewBox of four numbers.");
-  }
+  const [attribute = "", viewBox = ""] = /viewBox="([^"]*)"/.exec(shapes) ?? [];
+  const { x, y, width, height } = boxOf(viewBox);
   const room = (scale - 1) / 2;
   return shapes.replace(
-    viewBox[0],
-    `viewBox="${x! - width! * room} ${y! - height! * room} ${width! * scale} ${height! * scale}"`,
+    attribute,
+    `viewBox="${x - width * room} ${y - height * room} ${width * scale} ${height * scale}"`,
   );
 }
 
@@ -173,8 +177,8 @@ function opaque(drawn: Buffer, width: number, height: number): PngImage {
 function straight(drawn: Buffer, size: number): PngImage {
   const pixels = Buffer.from(drawn);
   for (let at = 0; at < pixels.length; at += 4) {
-    const alpha = pixels[at + 3]!;
-    for (let c = at; c < at + 3; c++) pixels[c] = alpha === 0 ? 0 : Math.round((pixels[c]! * 255) / alpha);
+    const alpha = pixels.readUInt8(at + 3);
+    for (let c = at; c < at + 3; c++) pixels[c] = alpha === 0 ? 0 : Math.round((pixels.readUInt8(c) * 255) / alpha);
   }
   return pngImage(pixels, size, size, 4);
 }
@@ -187,8 +191,8 @@ function monochrome(drawn: Buffer, size: number): PngImage {
   const pixels = Buffer.alloc(drawn.length);
   for (let at = 0; at < drawn.length; at += 4) {
     // With colours multiplied by alpha, alpha less the light is the dark: alpha * (1 - luminance).
-    const light = 0.2126 * drawn[at]! + 0.7152 * drawn[at + 1]! + 0.0722 * drawn[at + 2]!;
-    pixels[at + 3] = Math.max(0, Math.round(drawn[at + 3]! - light));
+    const light = 0.2126 * drawn.readUInt8(at) + 0.7152 * drawn.readUInt8(at + 1) + 0.0722 * drawn.readUInt8(at + 2);
+    pixels[at + 3] = Math.max(0, Math.round(drawn.readUInt8(at + 3) - light));
   }
   return pngImage(pixels, size, size, 4);
 }

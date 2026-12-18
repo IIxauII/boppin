@@ -1,4 +1,5 @@
 import type { Texts } from "@boppin/texts/worker";
+import { keysOf } from "./keys-of";
 
 /**
  * What the person who pasted is told to paste instead, after the Refusal's own text. Only the Worker knows which
@@ -48,15 +49,18 @@ const REFUSALS = {
 
 export type RefusalCode = keyof typeof REFUSALS;
 
-export const REFUSAL_CODES = Object.keys(REFUSALS) as RefusalCode[];
+export const REFUSAL_CODES = keysOf(REFUSALS);
 
 // Named by the code's text, so a code with no text in libs/texts fails the typecheck here.
 type NoValues = Record<string, never>;
 type ValuesOf<Text> = Text extends (values: infer Values) => string ? Values : NoValues;
 export type RefusalValues<Code extends RefusalCode> = ValuesOf<Texts[Code]>;
 
-/** A Refusal as plain data, as it crosses the look's steps. */
-export type RefusalFacts = { [Code in RefusalCode]: { code: Code; values: RefusalValues<Code> } }[RefusalCode];
+/** A Refusal as plain data, as it crosses the look's steps. `refused` is what holds the values to the code's text. */
+export interface RefusalFacts {
+  code: RefusalCode;
+  values: Readonly<Record<string, string>>;
+}
 
 /** A Refusal: why a paste ends in no bop, as a code and the values its text needs. Its text is written only where the answer is. */
 export class Refusal extends Error {
@@ -78,7 +82,7 @@ export class Refusal extends Error {
   }
 
   get facts(): RefusalFacts {
-    return { code: this.code, values: this.values } as RefusalFacts;
+    return { code: this.code, values: this.values };
   }
 }
 
@@ -87,5 +91,5 @@ export function refused<Code extends RefusalCode>(
   code: Code,
   ...values: RefusalValues<Code> extends NoValues ? [] : [RefusalValues<Code>]
 ): Refusal {
-  return new Refusal({ code, values: values[0] ?? {} } as RefusalFacts);
+  return new Refusal({ code, values: values[0] ?? {} });
 }

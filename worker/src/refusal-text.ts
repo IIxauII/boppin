@@ -9,7 +9,7 @@ export function refusalText(
   sourceMusicApps: readonly { id: SourceMusicAppId }[],
 ): string {
   const texts = TEXTS[language];
-  // A Refusal's values are typed by its code's text (`RefusalValues`), so they fit whichever text this is.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `refused` holds a Refusal's values to its code's text, so they fit whichever text this is.
   const text = texts[refusal.code] as string | ((values: Readonly<Record<string, string>>) => string);
   const said = typeof text === "string" ? text : text(refusal.values);
   return refusal.pasteInstead === null
@@ -23,10 +23,8 @@ function pasteInsteadText(
   sourceMusicApps: readonly { id: SourceMusicAppId }[],
 ): string {
   const names = sourceMusicApps.map((musicApp) => musicAppName(musicApp.id));
-  const musicApps =
-    names.length < 2
-      ? names.join("")
-      : texts.musicAppsOr({ musicApps: names.slice(0, -1).join(", "), musicApp: names.at(-1)! });
+  const last = names.pop() ?? "";
+  const musicApps = names.length === 0 ? last : texts.musicAppsOr({ musicApps: names.join(", "), musicApp: last });
   // English's "an Apple Music song link": each has a text for either article, the same text in German.
   const an = /^[AEIOU]/.test(musicApps);
   const text =

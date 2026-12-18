@@ -2,11 +2,12 @@
 import { refused, type TrackOf, deezerLinks } from "@boppin/paste";
 import { noSongAt } from "../lib/errors";
 import { ask, retryAfterSeconds } from "../lib/http";
+import { field, list, text } from "../lib/json";
 import { ThrottleGate } from "../lib/throttle-gate";
 import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../lib/normalize";
 import type { Finder, FoundDetails } from "../real-links";
 import type { MusicAppLink } from "@boppin/bop";
-import type { Candidate, Fetcher, TrackMeta } from "../types";
+import type { Candidate, Fetcher, SharedCache, TrackMeta } from "../types";
 import { asLink } from "./music-app-links";
 
 export function deezerLook(fetcher: Fetcher): DeezerLook {
@@ -98,7 +99,7 @@ export interface DeezerGate {
   refused(now: number, retryAfterSeconds: number): Promise<void>;
 }
 
-export function deezerGate(sharedCache: () => Cache | null): DeezerGate {
+export function deezerGate(sharedCache: () => SharedCache | null): DeezerGate {
   const gate = new ThrottleGate(GATE_KEY, sharedCache);
   return {
     throttled: async (now) => !(await gate.isOpen(now)),
@@ -138,15 +139,16 @@ const QUOTA_ERROR_MAX_BYTES = 512;
  * search costs one short look: a quota error is a few dozen bytes.
  */
 async function isQuotaError(response: Response): Promise<boolean> {
-  const reader = response.clone().body?.getReader();
-  if (reader === undefined) return false;
+  // The runtime's types leave a stream's chunks open; a response's are always bytes.
+  const copy: ReadableStream<Uint8Array> | null = response.clone().body;
+  if (copy === null) return false;
+  const reader = copy.getReader();
   try {
     const { value } = await reader.read();
     if (value === undefined || value.byteLength > QUOTA_ERROR_MAX_BYTES) return false;
     const head = new TextDecoder().decode(value);
     if (!head.startsWith('{"error"')) return false;
-    const body: unknown = JSON.parse(head);
-    return isError(body) && body.error.code === QUOTA;
+    return field(JSON.parse(head), "error", "code") === QUOTA;
   } catch {
     return false;
   } finally {
@@ -154,24 +156,8 @@ async function isQuotaError(response: Response): Promise<boolean> {
   }
 }
 
-interface DeezerTrack {
-  id: number;
-  title: string;
-  duration?: number;
-  isrc?: string;
-  link?: string;
-  readable?: boolean;
-  available_countries?: string[];
-  artist?: { name?: string };
-  album?: { title?: string; cover_xl?: string | null; cover_big?: string | null; cover_medium?: string | null };
-}
-
-interface DeezerError {
-  error: { type?: string; message?: string; code?: number };
-}
-
-function isError(body: unknown): body is DeezerError {
-  return typeof body === "object" && body !== null && "error" in body;
+function isError(body: unknown): boolean {
+  return field(body, "error") !== undefined;
 }
 
 /**
@@ -184,17 +170,23 @@ interface TrackAnswer {
   playable: boolean;
 }
 
-function toCandidate(track: DeezerTrack): Candidate {
+/** Null for a track without an ID or a title. */
+function toCandidate(track: unknown): Candidate | null {
+  const id = field(track, "id");
+  const title = text(field(track, "title"));
+  if ((typeof id !== "number" && typeof id !== "string") || title === null) return null;
+  const duration = field(track, "duration");
+  const readable = field(track, "readable");
   return {
-    trackId: String(track.id),
-    url: `https://www.deezer.com/track/${track.id}`,
-    title: track.title,
-    artist: track.artist?.name ?? "",
-    album: track.album?.title ?? null,
-    durationMs: typeof track.duration === "number" && track.duration > 0 ? track.duration * 1000 : null,
-    artworkUrl: track.album?.cover_xl ?? track.album?.cover_big ?? null,
-    isrc: track.isrc !== undefined && track.isrc.length > 0 ? track.isrc.toUpperCase() : null,
-    readable: track.readable,
+    trackId: String(id),
+    url: `https://www.deezer.com/track/${id}`,
+    title,
+    artist: text(field(track, "artist", "name")) ?? "",
+    album: text(field(track, "album", "title")),
+    durationMs: typeof duration === "number" && duration > 0 ? duration * 1000 : null,
+    artworkUrl: text(field(track, "album", "cover_xl")) ?? text(field(track, "album", "cover_big")),
+    isrc: text(field(track, "isrc"))?.toUpperCase() ?? null,
+    readable: typeof readable === "boolean" ? readable : undefined,
   };
 }
 
@@ -205,9 +197,11 @@ function toCandidate(track: DeezerTrack): Candidate {
 async function call(fetcher: Fetcher, path: string): Promise<unknown> {
   const answer = await ask(fetcher, `${API}${path}`, { label: "Deezer", read: "json" });
   if (answer.kind !== "answered") throw answer.error;
-  const body = answer.body;
-  if (isError(body) && body.error.code !== NO_DATA) {
-    throw new Error(`Deezer error ${body.error.code ?? "?"}: ${body.error.message ?? "unknown"}`);
+  const { body } = answer;
+  const code = field(body, "error", "code");
+  if (isError(body) && code !== NO_DATA) {
+    const message = text(field(body, "error", "message")) ?? "unknown";
+    throw new Error(`Deezer error ${typeof code === "number" ? code : "?"}: ${message}`);
   }
   return body;
 }
@@ -229,22 +223,19 @@ function getByIsrc(fetcher: Fetcher, isrc: string): Promise<TrackAnswer | null> 
 async function trackAt(fetcher: Fetcher, path: string): Promise<TrackAnswer | null> {
   const body = await call(fetcher, path);
   if (isError(body)) return null;
-  const track = body as DeezerTrack;
-  return {
-    song: toCandidate(track),
-    playable: Array.isArray(track.available_countries) && track.available_countries.includes(READERS_COUNTRY),
-  };
+  const song = toCandidate(body);
+  if (song === null) throw new Error("Deezer answered a track without an ID or a title");
+  return { song, playable: list(field(body, "available_countries")).includes(READERS_COUNTRY) };
 }
 
 async function search(fetcher: Fetcher, artist: string, title: string): Promise<Candidate[]> {
-  return (await searchTracks(fetcher, `${artist} ${titleForSearch(title)}`.trim(), 15)).map(toCandidate);
+  const tracks = await searchTracks(fetcher, `${artist} ${titleForSearch(title)}`.trim(), 15);
+  return tracks.map((track) => toCandidate(track)).filter((song) => song !== null);
 }
 
-async function searchTracks(fetcher: Fetcher, query: string, limit: number): Promise<DeezerTrack[]> {
+async function searchTracks(fetcher: Fetcher, query: string, limit: number): Promise<readonly unknown[]> {
   const body = await call(fetcher, `/search?q=${encodeURIComponent(query)}&limit=${limit}`);
-  if (isError(body)) return [];
-  const data = (body as { data?: DeezerTrack[] }).data;
-  return Array.isArray(data) ? data : [];
+  return isError(body) ? [] : list(field(body, "data"));
 }
 
 export interface SongHit {
@@ -261,19 +252,13 @@ export interface SongHit {
 /** The words go to Deezer as typed, not split into an artist and a title. Throws when Deezer fails. */
 export async function searchSongs(fetcher: Fetcher, words: string, limit: number): Promise<SongHit[]> {
   // The ID becomes the link a pick posts back, so only a plain number makes a hit.
-  return (await searchTracks(fetcher, words, limit))
-    .filter((track) => /^\d+$/.test(String(track.id)))
-    .map((track) => {
-      const { isrc, title, artist, album } = toCandidate(track);
-      return {
-        link: deezerLinks.canonical(String(track.id)),
-        isrc,
-        title,
-        artist,
-        album,
-        cover: track.album?.cover_medium ?? null,
-      };
-    });
+  return (await searchTracks(fetcher, words, limit)).flatMap((track) => {
+    const song = toCandidate(track);
+    if (song === null || !/^\d+$/.test(song.trackId)) return [];
+    const { trackId, isrc, title, artist, album } = song;
+    const cover = text(field(track, "album", "cover_medium"));
+    return [{ link: deezerLinks.canonical(trackId), isrc, title, artist, album, cover }];
+  });
 }
 
 /**

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { USER_AGENT } from "../../src/lib/http";
-import { parseLink, type TrackRef } from "@boppin/paste";
 import { findQqMusicLink, qqMusicLook, readQqMusicSong } from "../../src/music-apps/qqmusic";
 import type { Fetcher, TrackMeta } from "../../src/types";
+import blindingLightsDetail from "../fixtures/qqmusic-detail.json";
 import detailJson from "../fixtures/qqmusic-detail.json?raw";
 import notFoundJson from "../fixtures/qqmusic-detail-notfound.json?raw";
 import twoSingersJson from "../fixtures/qqmusic-detail-two-singers.json?raw";
@@ -11,11 +11,11 @@ import searchTwoSingersJson from "../fixtures/qqmusic-search-two-singers.json?ra
 import detailRickJson from "../fixtures/qqmusic-detail-rick.json?raw";
 import searchNoneJson from "../fixtures/qqmusic-search-none.json?raw";
 import searchRickJson from "../fixtures/qqmusic-search-rick.json?raw";
-import { networkDown, recordedFetcher, type Recorded } from "../helpers";
+import { networkDown, pastedSong, recordedFetcher, type Recorded } from "../helpers";
 
 const MID = "000th8ka2NdnID";
 const SONG_PAGE = `https://y.qq.com/n/ryqq_v2/songDetail/${MID}`;
-const PASTED = parseLink(`https://i.y.qq.com/v8/playsong.html?songmid=${MID}`) as TrackRef & { musicApp: "qqmusic" };
+const PASTED = pastedSong("qqmusic", `https://i.y.qq.com/v8/playsong.html?songmid=${MID}`);
 const detailCall = (mid: string): string =>
   `https://u.y.qq.com/cgi-bin/musicu.fcg?data=${encodeURIComponent(`{"songinfo":{"module":"music.pf_song_detail_svr","method":"get_song_detail_yqq","param":{"song_mid":"${mid}"}}}`)}`;
 const DETAIL = "https://u.y.qq.com/cgi-bin/musicu.fcg";
@@ -27,7 +27,7 @@ function qqMusic(route: Recorded | (() => Recorded)) {
 }
 
 const withSong = (songinfo: unknown): string => JSON.stringify({ code: 0, songinfo });
-const track = JSON.parse(detailJson).songinfo.data.track_info as Record<string, unknown>;
+const track = blindingLightsDetail.songinfo.data.track_info;
 const withTrack = (changes: Record<string, unknown>): string =>
   withSong({ code: 0, data: { track_info: { ...track, ...changes } } });
 
@@ -62,7 +62,7 @@ describe("QQ Music look: the pasted song (recorded detail answers)", () => {
 
   it("names every singer, joined as the other music apps join them", async () => {
     const { look } = qqMusic({ body: twoSingersJson });
-    const pasted = parseLink("https://y.qq.com/n/ryqq/songDetail/001JITda3sTVCc") as TrackRef & { musicApp: "qqmusic" };
+    const pasted = pastedSong("qqmusic", "https://y.qq.com/n/ryqq/songDetail/001JITda3sTVCc");
     expect((await look.source(pasted)).meta).toMatchObject({
       title: "Somebody That I Used to Know",
       artist: "Gotye, Kimbra",

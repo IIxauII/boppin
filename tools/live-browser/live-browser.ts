@@ -1,38 +1,17 @@
 // Drives a real browser against the live site and takes the screenshots for the screenshots branch.
-// usage: node tools/live-browser.mjs <base> <song-link> <out-dir>
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-import { build } from "esbuild";
+// usage: node tools/live-browser/live-browser.ts <base> <song-link> <out-dir>
+import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
-
-// A bop page has a button for every music app in the Catalog. libs/catalog imports without file extensions,
-// which Node can't load, so the Catalog is bundled first.
-const bundleDir = mkdtempSync(join(tmpdir(), "live-browser-"));
-const bundle = join(bundleDir, "catalog.mjs");
-await build({
-  entryPoints: [new URL("../libs/catalog/src/index.ts", import.meta.url).pathname],
-  bundle: true,
-  format: "esm",
-  platform: "node",
-  outfile: bundle,
-  logLevel: "warning",
-});
-const { CATALOG } = await import(pathToFileURL(bundle).href);
-rmSync(bundleDir, { recursive: true });
-const MUSIC_APPS = CATALOG.map((musicApp) => musicApp.id);
+import { CATALOG_IDS } from "../catalog-ids.ts";
 
 /**
  * What keeps the buttons from being each Catalog music app once, each with an https link; empty when nothing does.
- *
- * @param {{ musicApp: string; href: string }[]} buttons
  */
-function catalogMismatch(buttons) {
+function catalogMismatch(buttons: { musicApp: string; href: string }[]): string {
   const names = buttons.map((button) => button.musicApp);
   const problems = {
-    missing: MUSIC_APPS.filter((musicApp) => !names.includes(musicApp)).sort(),
-    "not in the Catalog": names.filter((musicApp) => !MUSIC_APPS.includes(musicApp)).sort(),
+    missing: CATALOG_IDS.filter((musicApp) => !names.includes(musicApp)).sort(),
+    "not in the Catalog": names.filter((musicApp) => !CATALOG_IDS.includes(musicApp)).sort(),
     twice: [...new Set(names.filter((musicApp, index) => names.indexOf(musicApp) !== index))].sort(),
     "no https link": buttons.filter((button) => !button.href.startsWith("https://")).map((button) => button.musicApp),
   };
@@ -44,7 +23,7 @@ function catalogMismatch(buttons) {
 
 const [base, link, out] = process.argv.slice(2);
 if (!base || !link || !out) {
-  console.error("usage: node tools/live-browser.mjs <base> <song-link> <out-dir>");
+  console.error("usage: node tools/live-browser/live-browser.ts <base> <song-link> <out-dir>");
   process.exit(2);
 }
 mkdirSync(out, { recursive: true });
@@ -54,20 +33,21 @@ const browser = await chromium.launch();
 const asked = await browser.newPage();
 const userAgent = (await asked.evaluate(() => navigator.userAgent)).replace("HeadlessChrome", "Chrome");
 await asked.close();
-let failed = false;
-const check = (name, passed, detail) => {
-  if (!passed) failed = true;
+const failed: string[] = [];
+const check = (name: string, passed: boolean, detail: string) => {
+  if (!passed) failed.push(name);
   console.log(`[${passed ? "PASS" : "FAIL"}] browser · ${name}: ${detail}`);
 };
 
 const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light", userAgent });
 const page = await desktop.newPage();
 const landing = await page.goto(`${base}/`);
-check("landing page", landing.status() === 200, `GET ${base}/ -> ${landing.status()}`);
+check("landing page", landing?.status() === 200, `GET ${base}/ -> ${landing?.status()}`);
 const started = Date.now();
 await page.locator("#url").focus();
 await page.evaluate((value) => {
-  const input = document.getElementById("url");
+  const input = document.querySelector<HTMLInputElement>("#url");
+  if (input === null) throw new Error("the landing page has no paste box");
   input.value = value;
   input.dispatchEvent(new ClipboardEvent("paste", { bubbles: true }));
 }, link);
@@ -90,11 +70,11 @@ const bopPage = await page.evaluate(() => ({
   title: document.querySelector("h1.title")?.textContent,
   artist: document.querySelector(".artist")?.textContent,
   coverLoaded: (() => {
-    const img = document.querySelector(".art img");
-    return Boolean(img && img.complete && img.naturalWidth > 0);
+    const img = document.querySelector<HTMLImageElement>(".art img");
+    return img !== null && img.complete && img.naturalWidth > 0;
   })(),
-  buttons: [...document.querySelectorAll(".bop-page-wrap a.music-app")].map((a) => ({
-    musicApp: a.dataset.musicApp,
+  buttons: [...document.querySelectorAll<HTMLAnchorElement>(".bop-page-wrap a.music-app")].map((a) => ({
+    musicApp: a.dataset.musicApp ?? "",
     search: a.classList.contains("is-search"),
     href: a.href,
   })),
@@ -108,7 +88,9 @@ check(
   "bop page",
   Boolean(bopPage.title) && bopPage.coverLoaded && !mismatch,
   shown +
-    (mismatch ? `; against the Catalog's ${MUSIC_APPS.length} music apps: ${mismatch}` : ", one per Catalog music app"),
+    (mismatch
+      ? `; against the Catalog's ${CATALOG_IDS.length} music apps: ${mismatch}`
+      : ", one per Catalog music app"),
 );
 
 // Save a music app the way a person does: open the song in it, then press the save offer's Yes link.
@@ -130,7 +112,7 @@ const cookies = await desktop.cookies(base);
 const cookie = cookies.find((entry) => entry.name === "saved-music-app");
 check(
   "cookie set",
-  cookie?.value === real && cookie.httpOnly && cookie.secure && cookie.sameSite === "Lax",
+  cookie !== undefined && cookie.value === real && cookie.httpOnly && cookie.secure && cookie.sameSite === "Lax",
   JSON.stringify(cookie),
 );
 // The page asks, not Playwright's own client (`desktop.request`): that one asks from Node, which the bot
@@ -155,21 +137,24 @@ check(
 );
 await desktop.close();
 
+const SCHEMES = ["light", "dark"] as const;
 const sizes = {
   375: { viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   1440: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
 };
 for (const [width, device] of Object.entries(sizes)) {
-  for (const scheme of ["light", "dark"]) {
+  for (const scheme of SCHEMES) {
     const context = await browser.newContext({ ...device, colorScheme: scheme, userAgent });
     const shot = await context.newPage();
-    for (const [name, path] of [
-      ["landing", "/"],
-      ["bop-page-maker", `/s/${id}?made=1`],
-      ["bop-page", `/s/${id}`],
+    for (const { name, path } of [
+      { name: "landing", path: "/" },
+      { name: "bop-page-maker", path: `/s/${id}?made=1` },
+      { name: "bop-page", path: `/s/${id}` },
     ]) {
       await shot.goto(`${base}${path}`, { waitUntil: "networkidle" });
-      await shot.evaluate(() => document.activeElement?.blur());
+      await shot.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      });
       await shot.screenshot({
         path: `${out}/${name}-${width}-${scheme}.png`,
         fullPage: width === "375" && name !== "landing",
@@ -181,4 +166,4 @@ for (const [width, device] of Object.entries(sizes)) {
 console.log(`screenshots written to ${out}`);
 
 await browser.close();
-process.exit(failed ? 1 : 0);
+process.exit(failed.length > 0 ? 1 : 0);

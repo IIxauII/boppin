@@ -396,7 +396,9 @@ function bopIndex(db: D1Database, log: (entry: Record<string, unknown>) => void)
           .bind(list, id),
         db.prepare(`SELECT ${FIRST_OWNER}`).bind(list),
       ]);
-      return owner!.results[0]!.bop_id;
+      const bopId = owner?.results[0]?.bop_id;
+      if (bopId === undefined) throw new Error("The index holds none of the ISRCs it just claimed");
+      return bopId;
     },
 
     /** A track already leading to a bop stays with it; a pasted link moves to the bop it was last found or made from. */

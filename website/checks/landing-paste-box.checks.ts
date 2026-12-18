@@ -288,7 +288,7 @@ test("the clear button", async ({ openLanding }) => {
   await test.step("the clear button empties the box, takes the suggestions away and leaves the keyboard in the box, pressed with the mouse or from the keyboard", async () => {
     await clear.click();
     const cleared = await page.evaluate(() => ({
-      text: (document.getElementById("url") as HTMLInputElement).value,
+      text: document.querySelector<HTMLInputElement>("#url")!.value,
       focus: document.activeElement!.id,
       rows: document.querySelectorAll(".suggest [role=option]").length,
       panelHidden: document.querySelector<HTMLElement>(".suggest")!.hidden,
@@ -298,7 +298,7 @@ test("the clear button", async ({ openLanding }) => {
     await clear.focus();
     await page.keyboard.press("Enter");
     const byKeyboard = await page.evaluate(() => ({
-      text: (document.getElementById("url") as HTMLInputElement).value,
+      text: document.querySelector<HTMLInputElement>("#url")!.value,
       focus: document.activeElement!.id,
     }));
     expect.soft({ cleared, shows: await clear.isVisible(), byKeyboard, problems }).toEqual({
@@ -346,7 +346,7 @@ test("Enter on words the browser put back on back/forward asks for their rows an
   // pageshow itself.
   const { page, suggests, submits, problems } = await openLanding();
   await page.evaluate(() => {
-    (document.getElementById("url") as HTMLInputElement).value = "blinding lights";
+    document.querySelector<HTMLInputElement>("#url")!.value = "blinding lights";
     window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: false }));
   });
   await page.focus("#url");

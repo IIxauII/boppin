@@ -108,12 +108,14 @@ function difference(reference: Picture, screen: Picture, channel: number): { dif
   let differing = 0;
   for (let i = 0; i < rgba.length; i += 4) {
     let differs = false;
-    for (let c = 0; c < 4; c++) if (Math.abs(reference.rgba[i + c]! - screen.rgba[i + c]!) > channel) differs = true;
+    for (let c = i; c < i + 4; c++)
+      if (Math.abs((reference.rgba[c] ?? 0) - (screen.rgba[c] ?? 0)) > channel) differs = true;
     if (differs) {
       differing++;
       rgba.set(DIFF_MAGENTA, i);
     } else {
-      const grey = 200 + Math.round((reference.rgba[i]! + reference.rgba[i + 1]! + reference.rgba[i + 2]!) / 15);
+      const [red = 0, green = 0, blue = 0] = reference.rgba.subarray(i, i + 3);
+      const grey = 200 + Math.round((red + green + blue) / 15);
       rgba.set([grey, grey, grey, 255], i);
     }
   }

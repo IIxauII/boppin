@@ -1,5 +1,5 @@
-import { expect } from "vitest";
-import { Refusal, REFUSAL_CODES, type RefusalFacts } from "@boppin/paste";
+import { createExecutionContext } from "cloudflare:test";
+import { parseLink, Refusal, REFUSAL_CODES, type SourceMusicAppId, type TrackOf } from "@boppin/paste";
 import { createRouter, type RouterOptions } from "../src/router";
 import type { BopStore } from "../src/bop-store";
 import { log } from "../src/lib/log";
@@ -12,7 +12,7 @@ import type { Steps } from "../src/look-steps";
 import type { IsrcSource } from "../src/isrc-sources";
 import type { AnyFinder } from "../src/real-links";
 import type { SourceMusicApp } from "../src/source-music-apps";
-import type { Fetcher } from "../src/types";
+import type { Fetcher, SharedCache } from "../src/types";
 import deezerSearchJson from "./fixtures/deezer-search.json?raw";
 import deezerTrackJson from "./fixtures/deezer-track.json?raw";
 import itunesLookupJson from "./fixtures/itunes-lookup.json?raw";
@@ -107,9 +107,13 @@ export function storelessRouter(): ReturnType<typeof createRouter> {
   return createRouter({ looksFor: noStore, suggestFor: noStore });
 }
 
+interface TidalSearch {
+  data: { relationships: { tracks: { data: { id: string }[] } } }[];
+}
+
 /** A recorded TIDAL search answer, keeping only the hits with these track IDs. */
-export function tidalSearchKeeping(json: string, ...ids: string[]): Recorded {
-  const body = JSON.parse(json) as { data: { relationships: { tracks: { data: { id: string }[] } } }[] };
+export function tidalSearchKeeping(recorded: TidalSearch, ...ids: string[]): Recorded {
+  const body = structuredClone(recorded);
   const tracks = body.data[0]!.relationships.tracks;
   tracks.data = tracks.data.filter((hit) => ids.includes(hit.id));
   return { body: JSON.stringify(body) };
@@ -158,8 +162,8 @@ export function recordedFetcher(routes: Record<string, Recorded | (() => Recorde
       Promise.try(() => {
         calls.push(url);
         const prefix = prefixes.find((candidate) => url.startsWith(candidate));
-        if (prefix === undefined) throw new Error(`unexpected request in test: ${url}`);
-        const route = routes[prefix] as Recorded | (() => Recorded);
+        const route = prefix === undefined ? undefined : routes[prefix];
+        if (route === undefined) throw new Error(`unexpected request in test: ${url}`);
         return recordedResponse(typeof route === "function" ? route() : route);
       }),
   };
@@ -193,11 +197,9 @@ export function madeId(answer: Response): string {
 /** A request's context whose `kept` holds what it was asked to keep running after its answer, for a test to await. */
 export function keptContext(): { ctx: ExecutionContext; kept: Promise<unknown>[] } {
   const kept: Promise<unknown>[] = [];
-  const ctx = {
+  const ctx = Object.assign(createExecutionContext(), {
     waitUntil: (promise: Promise<unknown>) => void kept.push(promise),
-    passThroughOnException: () => {},
-    props: {},
-  } as unknown as ExecutionContext;
+  });
   return { ctx, kept };
 }
 
@@ -205,9 +207,23 @@ export const forWorker = <C extends { builds: readonly string[] }>(cases: readon
   cases.filter((one) => one.builds.includes("worker"));
 
 /** A case gives its code as a plain string from JSON, so it is checked to be a Refusal code first. */
-export function refusalOf(code: string, values: Partial<Record<string, string>> = {}): Refusal {
-  expect(REFUSAL_CODES).toContain(code);
-  return new Refusal({ code, values } as RefusalFacts);
+export function refusalOf(code: string, values: Readonly<Record<string, string>> = {}): Refusal {
+  const known = REFUSAL_CODES.find((each) => each === code);
+  if (known === undefined) throw new Error(`${code} is no Refusal code`);
+  return new Refusal({ code: known, values });
+}
+
+/** The song a pasted link leads to, as the paste reads it. */
+export function pastedSong<A extends SourceMusicAppId>(musicApp: A, url: string): TrackOf<A> {
+  const link = parseLink(url);
+  if (link.kind !== "track" || link.musicApp !== musicApp) throw new Error(`${url} is no ${musicApp} song`);
+  return { ...link, musicApp };
+}
+
+/** The data attributes of a page's `<body>`, which its script reads. */
+export function bodyData(page: string): Record<string, string> {
+  const body = /<body ([^>]*)>/.exec(page)?.[1] ?? "";
+  return Object.fromEntries([...body.matchAll(/data-([\w-]+)="([^"]*)"/g)].map((match) => [match[1]!, match[2]!]));
 }
 
 /** `fetch`, but a request under `prefix` waits for what `until` gives as it is made. */
@@ -228,17 +244,23 @@ export function held(
 }
 
 /** The runtime's shared cache, kept in `stored`, as far as the Worker uses it. */
-export function sharedCache(): { cache: Cache; stored: Map<string, Response> } {
-  const stored = new Map<string, Response>();
-  const cache = {
-    match: (key: string) => Promise.resolve(stored.get(key)?.clone()),
-    put: (key: string, response: Response) => {
+export function sharedCache(): { cache: SharedCache; stored: Map<RequestInfo | URL, Response> } {
+  const stored = new Map<RequestInfo | URL, Response>();
+  const cache: SharedCache = {
+    match: (key) => Promise.resolve(stored.get(key)?.clone()),
+    put: (key, response) => {
       stored.set(key, response);
       return Promise.resolve();
     },
-  } as unknown as Cache;
+  };
   return { cache, stored };
 }
+
+/** The runtime's shared cache when it can be neither read nor written. */
+export const BROKEN_CACHE: SharedCache = {
+  match: () => Promise.reject(new Error("cache down")),
+  put: () => Promise.reject(new Error("cache down")),
+};
 
 /** Apple is asked only by a paste's look, which keeps running while it is held. */
 export const appleHeld = () => held("https://itunes.apple.com/");

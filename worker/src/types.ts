@@ -28,5 +28,8 @@ export interface Candidate extends TrackMeta {
 
 export type FindBop = (id: string) => Promise<Bop | null>;
 
+/** What one data centre's isolates share, as far as the Worker uses it. */
+export type SharedCache = Pick<Cache, "match" | "put">;
+
 /** `fetch`, injectable so adapters can be tested against recorded responses. */
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;

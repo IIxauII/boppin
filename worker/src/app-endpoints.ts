@@ -15,6 +15,7 @@ import {
 import { inReaderOrder, readerCountry } from "@boppin/website";
 import type { BopStore } from "./bop-store";
 import { readSmall } from "./lib/http";
+import { field, text } from "./lib/json";
 import type { Looks } from "./looks";
 import { pasteAndOpen, type PasteAndOpen } from "./paste-and-open";
 import type { SongSuggest } from "./song-search";
@@ -130,17 +131,18 @@ async function suggestions(request: Request, { url, suggest }: AppCall): Promise
   return { kind: "words", songs };
 }
 
-/**
- * The `text` of a body `{ "text": … }`. A body that isn't one counts as an empty Paste box. JSON.parse's
- * error quotes the body, which may hold the typed words, so it never reaches a log.
- */
+/** A body that is too long counts as an empty Paste box. */
 async function bodyText(request: Request): Promise<string> {
-  const body = await readSmall(request.body, MAX_BODY_BYTES);
+  return textIn((await readSmall(request.body, MAX_BODY_BYTES)) ?? "");
+}
+
+/**
+ * The `text` of a body `{ "text": … }`, empty for a body that isn't one. JSON.parse's error quotes the
+ * body, which may hold the typed words, so it never reaches a log.
+ */
+function textIn(body: string): string {
   try {
-    const parsed: unknown = JSON.parse(body ?? "");
-    return typeof parsed === "object" && parsed !== null && "text" in parsed && typeof parsed.text === "string"
-      ? parsed.text
-      : "";
+    return text(field(JSON.parse(body), "text")) ?? "";
   } catch {
     return "";
   }
@@ -179,12 +181,7 @@ const MAX_BODY_BYTES = 8 * 1024;
 async function pastedText(request: Request): Promise<string> {
   const body = await readSmall(request.body, MAX_BODY_BYTES);
   if (body === null) throw refused("pasteTooLong");
-  try {
-    const { text } = JSON.parse(body) as { text?: unknown };
-    return typeof text === "string" ? text : "";
-  } catch {
-    return "";
-  }
+  return textIn(body);
 }
 
 async function makeBop(request: Request, { url, bops }: AppCall): Promise<Response> {

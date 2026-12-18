@@ -6,6 +6,7 @@
 import { linkIn, type TrackOf, audiomackLinks } from "@boppin/paste";
 import { noSongAt } from "../lib/errors";
 import { ask } from "../lib/http";
+import { field, text } from "../lib/json";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../types";
 import { onMusicAppHost } from "@boppin/catalog";
@@ -17,19 +18,18 @@ export function audiomackLook(fetcher: Fetcher): AudiomackLook {
       const answer = await ask(fetcher, url, { label: "Audiomack", read: "json" });
       if (answer.kind === "missing") throw noSongAt("audiomack");
       if (answer.kind !== "answered") throw answer.error;
-      const body = answer.body as OEmbed;
-      if (typeof body.title !== "string" || body.title.length === 0)
-        throw new Error("Audiomack's oEmbed answered without a title");
+      const title = text(field(answer.body, "title"));
+      if (title === null) throw new Error("Audiomack's oEmbed answered without a title");
       const meta: TrackMeta = {
-        title: body.title,
-        artist: text(body.author_name) ?? "",
-        album: text(body.album),
+        title,
+        artist: text(field(answer.body, "author_name")) ?? "",
+        album: text(field(answer.body, "album")),
         durationMs: null,
-        artworkUrl: text(body.thumbnail_url),
+        artworkUrl: text(field(answer.body, "thumbnail_url")),
         isrc: null,
         noLength: true,
       };
-      const id = songId(body.url) ?? track.id;
+      const id = songId(field(answer.body, "url")) ?? track.id;
       return { meta, link: { musicApp: "audiomack", trackId: id, url: audiomackLinks.canonical(id), match: "source" } };
     },
   };
@@ -37,18 +37,6 @@ export function audiomackLook(fetcher: Fetcher): AudiomackLook {
 
 export interface AudiomackLook {
   source(track: TrackOf<"audiomack">): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
-}
-
-interface OEmbed {
-  title?: unknown;
-  author_name?: unknown;
-  album?: unknown;
-  thumbnail_url?: unknown;
-  url?: unknown;
-}
-
-function text(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
 }
 
 /** The answer's own link, when it is an Audiomack song: a pasted alias slug leads to it. */

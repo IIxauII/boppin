@@ -12,9 +12,9 @@ export const appleLinks: SourceMusicAppLinks = {
         ? { kind: "short", url: `https://apple.co/${segments.join("/")}` }
         : { kind: "no-path" };
     if (!HOSTS.has(host)) return null;
-    const hasStorefront = segments[0] !== undefined && /^[a-z]{2}$/i.test(segments[0]);
-    const storefront = hasStorefront ? (segments[0] as string).toLowerCase() : null;
-    const rest = hasStorefront ? segments.slice(1) : segments;
+    const [first = ""] = segments;
+    const storefront = /^[a-z]{2}$/i.test(first) ? first.toLowerCase() : null;
+    const rest = storefront === null ? segments : segments.slice(1);
     const type = rest[0];
     const last = rest.at(-1);
     if (type === "album") {

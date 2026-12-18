@@ -3,7 +3,7 @@ import { linksRoute, liveRoute, bopPageRoute } from "../src/bop-page-route";
 import { searchLink } from "../src/music-apps/music-app-links";
 import type { MusicAppId } from "@boppin/catalog";
 import type { Bop, LinksAnswer } from "@boppin/bop";
-import { matched } from "./helpers";
+import { bodyData, matched } from "./helpers";
 
 const ORIGIN = "https://boppin.test";
 const ID = "Ab3dE9xZ";
@@ -56,12 +56,6 @@ type Visit = RequestInit & { query?: string; country?: string | null | undefined
 async function visit(id: string, open: ReturnType<typeof store>["open"], init?: Visit): Promise<Response> {
   const request = new Request(`${ORIGIN}/s/${id}${init?.query ?? ""}`, { ...init, cf: { country: init?.country } });
   return bopPageRoute(request, new URL(request.url), await open(id));
-}
-
-/** The data attributes the page's script reads. */
-function liveData(page: string): Record<string, string> {
-  const body = /<body ([^>]*)>/.exec(page)?.[1] ?? "";
-  return Object.fromEntries([...body.matchAll(/data-([\w-]+)="([^"]*)"/g)].map((match) => [match[1], match[2]]));
 }
 
 const musicAppIds = (part: string) =>
@@ -230,12 +224,12 @@ describe("bopPageRoute: GET /s/<id>", () => {
     expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
     const page = await response.text();
     expect(page).toContain('<h1 class="title">Never Gonna Give You Up</h1>');
-    expect(liveData(page)).toEqual({ "saved-music-app": "" });
+    expect(bodyData(page)).toEqual({ "saved-music-app": "" });
   });
 
   it("tells the page where to listen while a look runs", async () => {
     const page = await (await visit(ID, store(true).open)).text();
-    expect(liveData(page)).toEqual({
+    expect(bodyData(page)).toEqual({
       "saved-music-app": "",
       live: `/api/v1/bop-pages/${ID}/live`,
       links: `/api/v1/bop-pages/${ID}/links`,
@@ -249,15 +243,15 @@ describe("bopPageRoute: GET /s/<id>", () => {
     const page = await (
       await visit(ID, store(true).open, { headers: { "Accept-Language": "de-DE,de;q=0.9,en;q=0.8" } })
     ).text();
-    expect(liveData(page)).toMatchObject({ "open-in-before": "In ", "open-in-after": " öffnen" });
+    expect(bodyData(page)).toMatchObject({ "open-in-before": "In ", "open-in-after": " öffnen" });
   });
 
   it("names the Saved music app the page Auto-opens if its real link arrives while a look runs", async () => {
     const waits = await visit(ID, store(true).open, { headers: { Cookie: "saved-music-app=tidal" } });
     expect(waits.status).toBe(200);
-    expect(liveData(await waits.text())).toMatchObject({ "saved-music-app": "tidal", "auto-open": "tidal" });
+    expect(bodyData(await waits.text())).toMatchObject({ "saved-music-app": "tidal", "auto-open": "tidal" });
     const shown = await visit(ID, store(true).open, { query: "?show=1", headers: { Cookie: "saved-music-app=tidal" } });
-    expect(liveData(await shown.text())).toMatchObject({ "saved-music-app": "tidal", "auto-open": "" });
+    expect(bodyData(await shown.text())).toMatchObject({ "saved-music-app": "tidal", "auto-open": "" });
   });
 
   it("saves the music app named by ?music-app= and comes back to the page, which confirms it", async () => {

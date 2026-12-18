@@ -353,7 +353,7 @@ test("a pick with the keyboard up starts a wait: the Suggestions fold away and t
   });
   const waiting = await settled(page);
   const box = await page.locator("form.convert").evaluate((form: HTMLFormElement) => ({
-    text: (form.elements.namedItem("url") as HTMLInputElement).value,
+    text: form.querySelector<HTMLInputElement>("#url")!.value,
     held: form.classList.contains("busy"),
     panel: form.querySelector<HTMLElement>(".suggest")!.hidden,
   }));

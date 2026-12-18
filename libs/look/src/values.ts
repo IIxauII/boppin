@@ -47,8 +47,8 @@ function luminance({ r, g, b }: Rgba): number {
 
 /** WCAG 2.2's contrast ratio of two opaque colours. */
 export function contrast(one: Rgba, other: Rgba): number {
-  const [lighter, darker] = [luminance(one), luminance(other)].sort((x, y) => y - x) as [number, number];
-  return (lighter + 0.05) / (darker + 0.05);
+  const luminances = [luminance(one), luminance(other)];
+  return (Math.max(...luminances) + 0.05) / (Math.min(...luminances) + 0.05);
 }
 
 export interface Colour {

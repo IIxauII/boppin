@@ -6,6 +6,7 @@
 import { type TrackOf, qqMusicLinks, isQqMusicMid } from "@boppin/paste";
 import { musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { ask } from "../lib/http";
+import { field, text } from "../lib/json";
 import { describe, log } from "../lib/log";
 import {
   artistsMatch,
@@ -151,15 +152,6 @@ function searchHits(body: unknown): SearchHit[] | Unusable {
     hits.push({ mid, title, artist });
   }
   return hits;
-}
-
-/** The answer is QQ Music's to change, so every step into it is checked. */
-function field(value: unknown, key: string): unknown {
-  return typeof value === "object" && value !== null ? (value as Record<string, unknown>)[key] : undefined;
-}
-
-function text(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
 }
 
 function toCandidate(track: unknown, mid: string): Candidate | null {

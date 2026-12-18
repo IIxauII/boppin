@@ -39,12 +39,14 @@ export function withMarkup<Value extends string>(
   text: (values: Record<Value, string>) => string,
   markup: Record<Value, SafeHtml>,
 ): SafeHtml {
-  const names = Object.keys(markup) as Value[];
-  const markers = Object.fromEntries(names.map((name) => [name, `\u0000${name}\u0000`])) as Record<Value, string>;
+  const named: Record<string, SafeHtml> = markup;
+  const markerOf = Object.fromEntries(Object.keys(named).map((name) => [name, `\u0000${name}\u0000`]));
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- One marker for each key of `markup`, whose keys are the text's values.
+  const markers = markerOf as Record<Value, string>;
   return trusted(
     escapeHtml(text(markers)).replace(
       /\u0000([A-Za-z0-9]+)\u0000/g,
-      (marker, name: string) => (markup as Record<string, SafeHtml>)[name]?.value ?? marker,
+      (marker, name: string) => named[name]?.value ?? marker,
     ),
   );
 }

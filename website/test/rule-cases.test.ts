@@ -13,15 +13,16 @@ import refusalSentences from "@boppin/paste/cases/refusal-sentences.json";
 import songSearchLetters from "@boppin/paste/cases/song-search-letters.json";
 import suggestions from "@boppin/paste/cases/suggestions.json";
 import theWait from "@boppin/paste/cases/the-wait.json";
+import { isMusicAppId } from "@boppin/catalog";
 import type { Language } from "@boppin/texts/website";
 import type { Bop } from "@boppin/bop";
 import { BOP_PAGE_RULES, type ButtonShows } from "../src/bop-page-rules";
 import { songLine as writeSongLine } from "../src/bop-page";
-import { COVER_RULES, type Cover, type CoverFor } from "../src/cover-rules";
+import { COVER_RULES } from "../src/cover-rules";
 import { musicAppsToShow } from "../src/music-app-order";
 import { pasteBoxData } from "../src/paste-box";
-import { PASTE_BOX_RULES, type Arrived, type OnArrival } from "../src/paste-box-rules";
-import { SUGGESTION_RULES, type Holds } from "../src/suggestion-rules";
+import { PASTE_BOX_RULES, type Arrived } from "../src/paste-box-rules";
+import { SUGGESTION_RULES } from "../src/suggestion-rules";
 import { suggestionsData } from "../src/suggestions";
 import {
   ASKED_PATH,
@@ -33,8 +34,8 @@ import {
 } from "../src/saved-music-app";
 import { SAVE_OFFER_RULES } from "../src/save-offer-rules";
 import { TURNTABLE } from "../src/turntable";
-import { WAIT_RULES, type Told, type Wait } from "../src/wait-rules";
-import { DEEZER_TRACK, DEEZERS_REAL_LINK, RECORDING } from "./bops";
+import { WAIT_RULES } from "../src/wait-rules";
+import { DEEZER_TRACK, DEEZERS_REAL_LINK, RECORDING, shownPage } from "./bops";
 
 // The rule cases boppin.de shares with the boppin apps: each function the pages run is checked
 // against every case of its rule. A case's test is named in one line.
@@ -74,35 +75,37 @@ it("reads every rule case in the libraries that names the website", () => {
   expect(followed.map(([path]) => path).sort()).toEqual(READ);
 });
 
-interface Rule<Case> {
-  rule: string;
-  cases: (Case & { builds: string[] })[];
-}
-
 const quoted = (value: unknown): string => JSON.stringify(value);
 
 // Each case names the builds that follow it: boppin.de runs only its own. `name` stands nowhere else in this
 // file: ../tools/scenarios.ts looks for a scenario's words anywhere in it, so it would take others for a test that is gone.
-function eachCase<Case>(
+function eachCase<Case extends { builds: string[] }>(
   name: string,
-  { rule, cases: all }: Rule<Case>,
+  { rule, cases: all }: { rule: string; cases: Case[] },
   says: (one: Case) => string,
-  check: (one: Case) => void,
+  check: (one: Omit<Case, "builds">) => void,
 ): void {
   const cases = all.filter(({ builds }) => builds.includes("website"));
   describe(`${name}: ${rule}`, () => {
     it("has cases", () => {
       expect(cases.length).toBeGreaterThan(0);
     });
-    it.each(cases.map((one) => [says(one), one] as const))("%s", (_, one) => {
-      check(Object.fromEntries(Object.entries(one).filter(([key]) => key !== "builds")) as Case);
+    it.each(cases.map((one) => [says(one), one] as const))("%s", (_, { builds: _builds, ...one }) => {
+      check(one);
     });
   });
 }
 
+/** A case's word as the rule's own: the JSON is typed as any text, so a word the rule doesn't know fails its case. */
+function oneOf<Word extends string>(words: readonly Word[], said: string): Word {
+  const known = words.find((word) => word === said);
+  if (known === undefined) throw new Error(`no rule knows ${quoted(said)}`);
+  return known;
+}
+
 eachCase(
   "the song search's letters (song-search-letters.json)",
-  songSearchLetters as Rule<{ text: string; asks: string | null }>,
+  songSearchLetters,
   ({ text, asks }) => `${quoted(text)} → ${asks === null ? "no songs asked for" : `songs asked for ${quoted(asks)}`}`,
   ({ text, asks }) => {
     expect(PASTE_BOX_RULES.songsAskedFor(text)).toBe(asks);
@@ -111,10 +114,10 @@ eachCase(
 
 eachCase(
   "a link's row (link-row.json)",
-  linkRow as Rule<{ text: string; arrived: Arrived; then: OnArrival }>,
+  linkRow,
   ({ text, arrived, then }) => `${quoted(text)} ${arrived} → ${then}`,
   ({ text, arrived, then }) => {
-    expect(PASTE_BOX_RULES.onArrival(text, arrived)).toBe(then);
+    expect(PASTE_BOX_RULES.onArrival(text, oneOf(["typed", "pasted"], arrived))).toBe(then);
   },
 );
 
@@ -122,13 +125,7 @@ const list = (ids: readonly string[]): string => `[${ids.join(", ")}]`;
 
 eachCase(
   "the Saved music app first (saved-music-app-first.json)",
-  savedMusicAppFirst as Rule<{
-    savedMusicApp: string | null;
-    workerOrder: string[];
-    shown: number;
-    shows: string[];
-    moreApps: string[];
-  }>,
+  savedMusicAppFirst,
   ({ savedMusicApp, workerOrder, shown, shows, moreApps }) =>
     `Saved music app ${savedMusicApp ?? "none"}, Worker order ${list(workerOrder)}, shown ${shown} → shows ${list(shows)}, More apps ${list(moreApps)}`,
   ({ savedMusicApp, workerOrder, shown, shows, moreApps }) => {
@@ -143,15 +140,7 @@ const awayFor = (away: Away): string => (away === null ? "" : `, away from ${awa
 // An entry whose link is taken as the person comes back reached the page while they were away: here as they left.
 eachCase(
   "Auto-open (auto-open.json)",
-  autoOpen as Rule<{
-    savedMusicApp: string | null;
-    who: "Receiver" | "Maker";
-    linkFor: string;
-    link: "real" | "search";
-    foundAtS: number;
-    away: Away;
-    then: "auto-open" | "show the bop page";
-  }>,
+  autoOpen,
   ({ savedMusicApp, who, linkFor, link, foundAtS, away, then }) =>
     `Saved music app ${savedMusicApp ?? "none"}, ${who}, ${link} link for ${linkFor} found at ${foundAtS} s${awayFor(away)} → ${then}`,
   ({ savedMusicApp, who, linkFor, link, foundAtS, away, then }) => {
@@ -178,7 +167,7 @@ const WRITTEN_HERE: Record<string, (language: Language) => string | undefined> =
 
 eachCase(
   "the refusal sentences (refusal-sentences.json)",
-  refusalSentences as Rule<{ code: string; on: string; en: string; de: string }>,
+  refusalSentences,
   ({ code, on, en }) => `${code} on ${on} → ${quoted(en)}`,
   ({ code, en, de }) => {
     expect({ en: WRITTEN_HERE[code]?.("en"), de: WRITTEN_HERE[code]?.("de") }).toEqual({ en, de });
@@ -190,7 +179,7 @@ const BOP_WITH_DEEZERS_REAL_LINK: Bop = { recording: RECORDING, links: [DEEZERS_
 // boppin.de runs the cases of a bop page's address: a claimed one may Auto-open, as in the boppin app.
 eachCase(
   "the boppin link addresses (boppin-link-addresses.json)",
-  boppinLinkAddresses as Rule<{ address: string; is: "claimed" | "opened without Auto-open" | "left to the browser" }>,
+  boppinLinkAddresses,
   ({ address, is }) => `${address} → ${is}`,
   ({ address, is }) => {
     const request = new Request(address, {
@@ -204,25 +193,13 @@ eachCase(
 
 eachCase(
   "Live links (live-links.json)",
-  liveLinks as Rule<{
-    musicApp: string;
-    shows: ButtonShows;
-    type: string;
-    url: string;
-    sentAtS: number | null;
-    doneAtS: number | null;
-    shownAtS: number;
-    away: (Away & { socket: "closes" | "stays open" }) | null;
-    asksAtS: number | null;
-    answeredAtS: number | null;
-    then: "real link" | "unchanged";
-    stopsListeningAtS: number;
-  }>,
+  liveLinks,
   ({ musicApp, shows, type, url, sentAtS, doneAtS, away, answeredAtS, then, stopsListeningAtS }) =>
     `${musicApp} shows ${shows}, ${sentAtS === null ? "nothing sent" : `${url} sent in a ${type} message at ${sentAtS} s`}, done ${doneAtS === null ? "never" : `at ${doneAtS} s`}${awayFor(away)}${away === null ? "" : `, the socket ${away.socket}`}${answeredAtS === null ? "" : `, answered at ${answeredAtS} s`} → ${then}, stops listening at ${stopsListeningAtS} s`,
   // boppin.de counts from when the page starts loading, so when it showed changes nothing here.
   ({ musicApp, shows, type, url, sentAtS, doneAtS, away, asksAtS, answeredAtS, then, stopsListeningAtS }) => {
     const doneAt = ms(doneAtS);
+    const button = oneOf<ButtonShows>(["search link", "real link", "no button"], shows);
     const asksAt =
       away !== null && BOP_PAGE_RULES.asksOnComingBack(away.backAtS * 1000, doneAt) ? away.backAtS * 1000 : null;
     const link = { musicApp, url };
@@ -241,7 +218,7 @@ eachCase(
             : { links: [link], at: answeredAtS! * 1000 }
           : { links: BOP_PAGE_RULES.linksIn({ type, links: [link] }), at: sentAtS * 1000 };
     const replaced =
-      reaches !== null && reaches.links.some((sent) => BOP_PAGE_RULES.replaces(sent, reaches.at, doneAt, () => shows));
+      reaches !== null && reaches.links.some((sent) => BOP_PAGE_RULES.replaces(sent, reaches.at, doneAt, () => button));
     expect({
       then: replaced ? "real link" : "unchanged",
       asksAtS: asksAt === null ? null : asksAt / 1000,
@@ -254,39 +231,17 @@ eachCase(
   },
 );
 
-type Comes =
-  | "the bop"
-  | "a refusal"
-  | "a refusal that can be tried again"
-  | "no answer"
-  | "Back"
-  | "Try again"
-  | "a change to the box"
-  | "a newer paste"
-  | "a tap on the record";
-type WaitCase = {
-  starts: "paste" | "pick" | "share" | "Claimed link" | "Claimed link, Saved music app" | null;
-  then: { atS: number; comes: Comes; to?: number }[];
-  atS: number;
-  is: Wait["is"];
-  box: string | null;
-  ink: "grey" | "full" | null;
-  clearButton: boolean | null;
-  pickedLabel: boolean | null;
-  asksFor: string | null;
-  note: "the reason" | "musicAppNotAnswering" | null;
-  tryAgain: boolean;
-  told: (Told | "boppinTakingAWhile" | "openingIn")[];
-  turnsPerMinute: number | null;
-};
+/** `to` names the wait an answer is for, where that is an older one. */
+type WaitStep = { atS: number; comes: string; to?: number };
+const waitStep = ({ atS, comes, to }: WaitStep): string =>
+  `, ${comes}${to === undefined ? "" : ` to wait ${to}`} at ${atS} s`;
 
 // The cases name what the box holds and what a wait asks for, and those words are the texts here.
 const REASON = "the reason";
 eachCase(
   "the wait (the-wait.json)",
-  theWait as Rule<WaitCase>,
-  ({ starts, then, atS }) =>
-    `${starts ?? "no wait"}${then.map(({ atS: at, comes, to }) => `, ${comes}${to === undefined ? "" : ` to wait ${to}`} at ${at} s`).join("")}, at ${atS} s`,
+  theWait,
+  ({ starts, then, atS }) => `${starts ?? "no wait"}${then.map((step) => waitStep(step)).join("")}, at ${atS} s`,
   ({ starts, then, atS, ...holds }) => {
     let wait = WAIT_RULES.atRest("");
     if (starts === "paste") wait = WAIT_RULES.start(wait, 0, "the paste", "the paste", null);
@@ -299,7 +254,8 @@ eachCase(
         "the pick's cover",
       );
     let tapped = false;
-    for (const { atS: at, comes, to } of then) {
+    const steps: readonly WaitStep[] = then;
+    for (const { atS: at, comes, to } of steps) {
       const now = at * 1000;
       wait = WAIT_RULES.clock(wait, now);
       const answeringWait = to ?? wait.wait;
@@ -335,12 +291,7 @@ eachCase(
 
 eachCase(
   "the longest paste (longest-paste.json)",
-  longestPaste as Rule<{
-    via: "paste" | "typing" | "share" | "the Worker";
-    text: string;
-    paddedTo: number | null;
-    then: string;
-  }>,
+  longestPaste,
   ({ via, text, paddedTo, then }) =>
     `${via} of ${quoted(text)}${paddedTo === null ? "" : ` padded to ${paddedTo}`} → ${then}`,
   ({ via, text, paddedTo, then }) => {
@@ -357,20 +308,12 @@ eachCase(
   },
 );
 
-type SuggestionsStep = { comes: "typed" | "pasted"; text: string } | { comes: Exclude<string, "typed" | "pasted"> };
-
 // A wait runs beside the Suggestions: a case's refusal and its note are the wait's, which a pick or a paste starts.
 eachCase(
   "the Suggestions (suggestions.json)",
-  suggestions as Rule<{
-    then: SuggestionsStep[];
-    shows: Holds;
-    note: "the reason" | null;
-    box: string;
-    asked: string[];
-  }>,
+  suggestions,
   ({ then, shows, note }) =>
-    `${then.map((step) => ("text" in step ? `${step.comes} ${quoted(step.text)}` : step.comes)).join(", ")} → shows ${shows}${note === null ? "" : ", the note"}`,
+    `${then.map((step) => (step.text === undefined ? step.comes : `${step.comes} ${quoted(step.text)}`)).join(", ")} → shows ${shows}${note === null ? "" : ", the note"}`,
   ({ then, ...holds }) => {
     let shown = SUGGESTION_RULES.closed("");
     let wait = WAIT_RULES.atRest("");
@@ -382,7 +325,7 @@ eachCase(
       wait = WAIT_RULES.start(wait, 0, shown.box, picked, null);
     };
     for (const step of then) {
-      if ("text" in step) {
+      if (step.text !== undefined) {
         const arrived: Arrived = step.comes === "pasted" ? "pasted" : "typed";
         wait = WAIT_RULES.changed(wait, step.text);
         shown = SUGGESTION_RULES.arrived(shown, step.text, arrived);
@@ -423,18 +366,11 @@ eachCase(
 
 eachCase(
   "the covers (covers.json)",
-  covers as Rule<{
-    for: CoverFor;
-    address: boolean;
-    then: { atS: number; comes: "a failure" | "the cover" }[];
-    atS: number;
-    shows: Cover["shows"];
-    tries: number;
-  }>,
+  covers,
   ({ for: place, address, then, atS, shows, tries }) =>
     `${place}${address ? "" : " with no address"}${then.map(({ atS: at, comes }) => `, ${comes} at ${at} s`).join("")}, at ${atS} s → ${shows}, ${tries} tries`,
   ({ for: place, address, then, atS, shows, tries }) => {
-    let cover = COVER_RULES.start(place, address);
+    let cover = COVER_RULES.start(oneOf(["Suggestion", "sleeve"], place), address);
     for (const { atS: at, comes } of then) {
       cover = COVER_RULES.clock(cover, at * 1000);
       cover = comes === "a failure" ? COVER_RULES.failed(cover, at * 1000) : COVER_RULES.loaded(cover);
@@ -446,7 +382,7 @@ eachCase(
 
 eachCase(
   "the song in one line (song-line.json)",
-  songLine as Rule<{ title: string; artist: string; line: string }>,
+  songLine,
   ({ title, artist, line }) => `${quoted(title)} by ${quoted(artist)} → ${quoted(line)}`,
   ({ title, artist, line }) => {
     expect(writeSongLine(title, artist)).toBe(line);
@@ -465,12 +401,7 @@ const BOP_WITH_NO_LINK: Bop = { recording: RECORDING, links: [] };
 
 eachCase(
   "a Saved music app on the list (saved-music-app-listed.json)",
-  savedMusicAppListed as Rule<{
-    savedMusicApp: string | null;
-    remembered: string[] | null;
-    list: string[] | null;
-    counts: string | null;
-  }>,
+  savedMusicAppListed,
   ({ savedMusicApp, remembered, list: read, counts }) =>
     `Saved music app ${savedMusicApp ?? "none"}, ${remembered === null ? "no list" : list(remembered)} remembered, ${read === null ? "no list" : list(read)} read → ${counts ?? "Ask each time"}`,
   ({ savedMusicApp, remembered, list: read, counts }) => {
@@ -481,8 +412,7 @@ eachCase(
     expect(catalog).toEqual(expect.arrayContaining(read ?? []));
     expect(read?.includes(savedMusicApp ?? "")).toBe(savedMusicApp !== null && catalog.includes(savedMusicApp));
     const { request, url } = visit(`/s/${RECORDING.id}`, savedMusicApp);
-    const page = bopPageDecision(request, url, BOP_WITH_NO_LINK);
-    if (page instanceof Response) throw new TypeError("not the bop page");
+    const page = shownPage(bopPageDecision(request, url, BOP_WITH_NO_LINK));
     expect({
       inSettings: settings.savedMusicApp,
       ticked: settings.choices.filter(({ saved }) => saved).map(({ musicApp }) => musicApp),
@@ -499,22 +429,12 @@ eachCase(
   },
 );
 
-type NextTimeStep =
-  | { comes: "opened"; musicApp: string }
-  | { comes: "back" | "Yes" | "Not now" | "leaving the Bop page" | "another Bop page" };
-
 // Run through the Saved music app's cookie as a browser keeps it: each page reads it, and the question writes it.
 eachCase(
   "the save offer (next-time.json)",
-  nextTime as Rule<{
-    savedMusicApp: string | null;
-    asked: boolean;
-    then: NextTimeStep[];
-    asking: boolean;
-    savedAfter: string | null;
-  }>,
+  nextTime,
   ({ savedMusicApp, asked, then, asking, savedAfter }) =>
-    `Saved music app ${savedMusicApp ?? "none"}${asked ? ", asked" : ""}${then.map((step) => `, ${step.comes}${"musicApp" in step ? ` ${step.musicApp}` : ""}`).join("")} → ${asking ? "asking" : "not asking"}, saved ${savedAfter ?? "none"}`,
+    `Saved music app ${savedMusicApp ?? "none"}${asked ? ", asked" : ""}${then.map((step) => `, ${step.comes}${step.musicApp === undefined ? "" : ` ${step.musicApp}`}`).join("")} → ${asking ? "asking" : "not asking"}, saved ${savedAfter ?? "none"}`,
   ({ savedMusicApp, asked, then, ...holds }) => {
     let cookie = savedMusicApp ?? (asked ? "asked" : null);
     const keep = (response: Response): void => {
@@ -523,15 +443,13 @@ eachCase(
     };
     const open = (): BopPageView => {
       const { request, url } = visit(`/s/${BOP_WITH_DEEZERS_REAL_LINK.recording.id}?show=1`, cookie);
-      const decision = bopPageDecision(request, url, BOP_WITH_DEEZERS_REAL_LINK);
-      if (decision instanceof Response) throw new TypeError("not the bop page");
-      return decision;
+      return shownPage(bopPageDecision(request, url, BOP_WITH_DEEZERS_REAL_LINK));
     };
     // The page holds its question only where bopPageDecision says it asks, and Yes's link loads the page again.
     let page = open();
     let offer = SAVE_OFFER_RULES.start();
     for (const step of then) {
-      if (step.comes === "opened") {
+      if (step.musicApp !== undefined) {
         if (!page.asks) continue;
         const opened = SAVE_OFFER_RULES.opened(offer, step.musicApp);
         offer = opened.offer;
@@ -540,8 +458,8 @@ eachCase(
           keep(changeDecision(request, url));
         }
       } else if (step.comes === "Yes") {
-        if (offer.offers === null) continue;
-        const { request, url } = visit(page.saveUrl(offer.offers as Parameters<BopPageView["saveUrl"]>[0]), cookie);
+        if (offer.offers === null || !isMusicAppId(offer.offers)) continue;
+        const { request, url } = visit(page.saveUrl(offer.offers), cookie);
         const decision = bopPageDecision(request, url, BOP_WITH_DEEZERS_REAL_LINK);
         if (decision instanceof Response) keep(decision);
         page = open();

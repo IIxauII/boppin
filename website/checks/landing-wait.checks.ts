@@ -29,7 +29,7 @@ const TAKING_A_WHILE = "A music app is taking a while.";
 /** What the first screen holds: the box's text and ink, the status line, the note and its Try again, and where the focus is. */
 const holds = (page: Page) =>
   page.locator("form.convert").evaluate((form: HTMLFormElement) => {
-    const input = form.elements.namedItem("url") as HTMLInputElement;
+    const input = form.querySelector<HTMLInputElement>("#url")!;
     const probe = document.createElement("span");
     probe.style.color = "var(--muted)";
     form.append(probe);
@@ -276,9 +276,9 @@ test("a refusal's note fades in, with Reduce Motion too, and never shows with th
       shown.getBoundingClientRect();
       shown.style.animation = "";
       const [animation] = shown.getAnimations();
-      if (!animation) return null;
+      if (!(animation?.effect instanceof KeyframeEffect)) return null;
       const everyKeyframes = ["offset", "computedOffset", "easing", "composite"];
-      const changes = (animation.effect as KeyframeEffect)
+      const changes = animation.effect
         .getKeyframes()
         .flatMap(Object.keys)
         .filter((name) => !everyKeyframes.includes(name));
