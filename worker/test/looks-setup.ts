@@ -12,7 +12,6 @@ import { looksEnded } from "./bops";
 import { HEALTHY, recordedFetcher, testLooksFor, type Routes, type TestLooksOptions } from "./helpers";
 import { linesDrained } from "./lines";
 
-// A file's last test can leave a look running, and one still running when its file ends fails the run.
 afterAll(() => looksEnded());
 
 export const OWN_HOST = "boppin.test";
@@ -65,13 +64,12 @@ export function outcomes(logged: readonly LogEntry[]): LogEntry[] {
   return logged.filter((entry) => OUTCOMES.has(entry.event));
 }
 
-export function matches(bop: Bop): Record<string, string> {
-  return Object.fromEntries(bop.links.map((link) => [link.musicApp, link.match]));
-}
-
 /** Today's source music app list, with Spotify's entry replaced by what `entry` makes of it. */
 export function sourceMusicAppsWithSpotify(entry: (spotify: SourceMusicApp) => SourceMusicApp): SourceMusicApp[] {
   return SOURCE_MUSIC_APPS.map((musicApp) => (musicApp.id === "spotify" ? entry(musicApp) : musicApp));
 }
+
+/** Not real: the tests' fetcher answers for TIDAL. */
+export const TIDAL_SECRETS = { TIDAL_CLIENT_ID: "client-id", TIDAL_CLIENT_SECRET: "client-secret" };
 
 export const toTidal = (calls: readonly string[]) => calls.filter((url) => url.includes("tidal.com/"));

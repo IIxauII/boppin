@@ -8,7 +8,7 @@ import itunesBladeRunnerBluesJson from "./fixtures/itunes-search-blade-runner-bl
 import { appleHeld, HEALTHY, held, keptContext, recordedFetcher, testRouter } from "./helpers";
 import { linesDrained } from "./lines";
 import { SPOTIFY_LINK, DEEZER_LINK, APPLE_LINK } from "./song-links";
-import { ORIGIN, BLADE_RUNNER_BLUES, bopsRequest, textBody, setup, save, linkOf } from "./app-bops-requests";
+import { ORIGIN, BLADE_RUNNER_BLUES, bopsRequest, textBody, setup, save, linkOf } from "./app-bops-setup";
 
 beforeEach(resetBops);
 
@@ -138,7 +138,7 @@ describe("the links a posted song's look finds", () => {
   });
 });
 
-describe("a post from a caller that hangs up or is past the Visitor limit", () => {
+describe("a post whose caller hangs up", () => {
   it("keeps the paste alive past a caller that hangs up, so trying again finds the bop at once", async () => {
     const spotify = held("https://open.spotify.com/");
     const router = testRouter(spotify.fetch);
@@ -157,7 +157,9 @@ describe("a post from a caller that hangs up or is past the Visitor limit", () =
     expect(response.headers.get("X-Boppin-Cache")).toBe("HIT");
     await waitOnExecutionContext(again);
   });
+});
 
+describe("a post past the Visitor limit", () => {
   it("is no suggestion call: a visitor past the Visitor limit still makes a bop", async () => {
     const ip = crypto.randomUUID();
     const spent = [];

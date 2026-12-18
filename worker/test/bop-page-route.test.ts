@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { linksRoute, liveRoute } from "../src/bop-page-route";
 import type { LinksAnswer } from "@boppin/bop";
 import { bodyData } from "./helpers";
-import { ORIGIN, ID, SPOTIFY_TRACK, BOP, store, type Visit, visit } from "./bop-page-visits";
+import { ORIGIN, ID, BOP, store, type Visit, visit } from "./bop-page-visits";
+import { SPOTIFY_LINK } from "./song-links";
 
 describe("bopPageRoute: GET /s/<id>", () => {
   it("answers the id AAAAAAAA with a 404 saying the link doesn't exist", async () => {
@@ -35,7 +36,7 @@ describe("bopPageRoute: GET /s/<id>", () => {
     for (const looking of [false, true]) {
       const response = await visit(ID, store(looking).open, { headers: { Cookie: "saved-music-app=spotify" } });
       expect(response.status).toBe(302);
-      expect(response.headers.get("Location")).toBe(SPOTIFY_TRACK);
+      expect(response.headers.get("Location")).toBe(SPOTIFY_LINK);
     }
   });
 
@@ -102,7 +103,7 @@ describe("linksRoute: GET /s/<id>/links", () => {
   it("gives the bop's real links, not its search links", async () => {
     const response = await linksRoute(ID, findBop);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(await response.json()).toEqual<LinksAnswer>({ links: [{ musicApp: "spotify", url: SPOTIFY_TRACK }] });
+    expect(await response.json()).toEqual<LinksAnswer>({ links: [{ musicApp: "spotify", url: SPOTIFY_LINK }] });
   });
 
   it("answers 404 for an unknown or malformed id", async () => {

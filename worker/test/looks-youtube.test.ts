@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { Refusal } from "@boppin/paste";
-import { resetBops } from "./bops";
+import { resetBops, matches } from "./bops";
 import { failureOf, HEALTHY, type Recorded } from "./helpers";
 import deezerSearchBbcJson from "./fixtures/deezer-search-bbc.json?raw";
 import youTubeOembedBbcJson from "./fixtures/youtube-oembed-bbc.json?raw";
@@ -10,7 +10,7 @@ import youTubeVideosBbcJson from "./fixtures/youtube-videos-bbc.json?raw";
 import youTubeVideosRickJson from "./fixtures/youtube-videos-rick-topic.json?raw";
 import { YOUTUBE_TEST_KEY } from "./youtube";
 import { SPOTIFY_LINK } from "./song-links";
-import { setup, afterLook, outcomes, matches } from "./looks-setup";
+import { setup, afterLook, outcomes } from "./looks-setup";
 
 beforeEach(resetBops);
 

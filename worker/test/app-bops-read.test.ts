@@ -8,7 +8,7 @@ import { HEALTHY, holding, recordedFetcher, storelessRouter, testRouter } from "
 import { linesDrained } from "./lines";
 import { expectSavedAnswer } from "./saved-answers";
 import { SPOTIFY_LINK, APPLE_LINK } from "./song-links";
-import { ORIGIN, SAVED_ID, readRequest, setup, save, linkOf } from "./app-bops-requests";
+import { ORIGIN, SAVED_ID, readRequest, setup, save, linkOf } from "./app-bops-setup";
 
 beforeEach(resetBops);
 

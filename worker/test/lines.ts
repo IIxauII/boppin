@@ -30,7 +30,7 @@ export async function linesWaiting(): Promise<boolean> {
   return waiting.includes(true);
 }
 
-/** Until every bop in every line has been answered and its answer stored. */
+/** Until every bop in every line has been answered and its answer stored. A call still running when its file ends fails the run in vitest's teardown. */
 export async function linesDrained(timeoutMs = 10_000): Promise<void> {
   const until = Date.now() + timeoutMs;
   while (Date.now() < until) {

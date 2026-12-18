@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetBops } from "./bops";
 import { SPOTIFY_LINK, APPLE_LINK } from "./song-links";
-import { ORIGIN, setup, paste, seeded } from "./router-requests";
+import { ORIGIN, setup, paste, seeded } from "./router-setup";
 
 beforeEach(resetBops);
 

@@ -8,7 +8,6 @@ import type { TrackMeta } from "../src/types";
 import { testStart } from "./bops";
 import { linesDrained } from "./lines";
 
-// A file's last test can leave a line's call running, and one still running when its file ends fails the run.
 afterAll(() => linesDrained());
 
 /** What today's finders cover: none of them names a secret. */
@@ -91,10 +90,6 @@ export const EVERY_OTHER_MUSIC_APP: MusicAppLink[] = [
     match: "fuzzy",
   },
 ];
-
-export function matches(bop: { readonly links: readonly MusicAppLink[] }): Record<string, string> {
-  return Object.fromEntries(bop.links.map((link) => [link.musicApp, link.match]));
-}
 
 /** The row an older boppin stored: a search row for a music app its paste found no link for. */
 export const olderRow = (musicApp: MusicAppId) =>

@@ -4,7 +4,7 @@ import { NotAnswered } from "../src/lib/errors";
 import { resetBops, storedMatches } from "./bops";
 import { inTurn } from "./helpers";
 import { addQueuedFinder, linesDrained } from "./lines";
-import { enqueue, RICK, OTHER, THIRD, youtube, seed } from "./line-bops";
+import { enqueue, RICK, OTHER, THIRD, youtube, seed } from "./line-setup";
 
 beforeEach(resetBops);
 

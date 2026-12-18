@@ -10,7 +10,7 @@ import { inTurn, type Recorded } from "./helpers";
 import isrcJson from "./fixtures/musicbrainz-isrc.json?raw";
 import { addQueuedFinder, addQueuedIsrcSource, linesDrained } from "./lines";
 import { musicBrainzAnswers, musicBrainzCalls, musicBrainzHeld, musicBrainzSearches } from "./musicbrainz";
-import { BUSY, GAP_MS, enqueue, RICK, OTHER, youtube, seed } from "./line-bops";
+import { BUSY, GAP_MS, enqueue, RICK, OTHER, youtube, seed } from "./line-setup";
 
 beforeEach(resetBops);
 

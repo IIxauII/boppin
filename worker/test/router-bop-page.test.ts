@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { CATALOG } from "@boppin/catalog";
 import { resetBops, seedBop, storedTables } from "./bops";
 import { DEEZER_LINK } from "./song-links";
-import { ORIGIN, setup, buttons, seeded } from "./router-requests";
+import { ORIGIN, setup, buttons, seeded } from "./router-setup";
 
 beforeEach(resetBops);
 

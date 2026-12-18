@@ -1,15 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { CATALOG } from "@boppin/catalog";
 import type { MusicAppLink } from "@boppin/bop";
-import { resetBops, storedMatches, storedSize, storeRows, testBopStore, testStart } from "./bops";
-import { DAY, RICK, SPOTIFY, APPLE, look, matches, olderRow, stored } from "./bop-store-pastes";
+import { resetBops, storedMatches, storedSize, storeRows, testBopStore, testStart, matches } from "./bops";
+import { DAY, RICK, SPOTIFY, APPLE, look, olderRow, stored } from "./bop-store-setup";
 
-let T0 = testStart();
-
-beforeEach(async () => {
-  await resetBops();
-  T0 = testStart();
-});
+beforeEach(resetBops);
 
 describe("reading a bop", () => {
   it("shows a search link, built from the bop's details, for every Catalog music app its rows lack, in Catalog order", async () => {
@@ -73,7 +68,7 @@ describe("a search row an older boppin stored", () => {
       match: "search",
     };
     await storeRows(stored(), [SPOTIFY, legacy]);
-    const store = testBopStore(() => T0 + DAY);
+    const store = testBopStore(() => testStart() + DAY);
     const bop = await store.find({ id: stored().id });
     const after = await store.recordLook({ bop: bop!, source: null, links: [APPLE], details: {}, failed: false });
     expect(after?.links.find((link) => link.musicApp === "apple")).toEqual(APPLE);
@@ -98,6 +93,12 @@ describe("finding a bop", () => {
     expect(await store.find({ pastedLink: "https://open.spotify.com/track/other" })).toBeNull();
     expect(await store.find({ track: { musicApp: "spotify", trackId: "other" } })).toBeNull();
     expect(await store.find({ isrcs: ["USXXX2600001"] })).toBeNull();
+  });
+
+  it("opens nothing for an ID with no bop", async () => {
+    const store = testBopStore();
+    expect(await store.open("AAAAAAAA")).toBeNull();
+    expect(await store.startLook("AAAAAAAA")).toBe(false);
   });
 
   it("remembers the given pasted links for the bop it finds, and none when it finds nothing", async () => {

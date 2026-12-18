@@ -1,21 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { Refusal } from "@boppin/paste";
-import { resetBops, testStart } from "./bops";
+import { resetBops, testStart, matches } from "./bops";
 import deezerIsrcJson from "./fixtures/deezer-isrc.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import { failureOf, HEALTHY } from "./helpers";
 import { linesDrained } from "./lines";
 import { musicBrainzCalls } from "./musicbrainz";
 import { SPOTIFY_LINK, DEEZER_LINK, APPLE_LINK } from "./song-links";
-import {
-  OWN_HOST,
-  NO_APPLE_MATCH,
-  setup,
-  afterLook,
-  outcomes,
-  matches,
-  sourceMusicAppsWithSpotify,
-} from "./looks-setup";
+import { OWN_HOST, NO_APPLE_MATCH, setup, afterLook, outcomes, sourceMusicAppsWithSpotify } from "./looks-setup";
 
 beforeEach(resetBops);
 

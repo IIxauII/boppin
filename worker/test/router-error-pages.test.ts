@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetBops } from "./bops";
 import { storelessRouter } from "./helpers";
-import { ORIGIN, setup, asking } from "./router-requests";
+import { ORIGIN, setup, asking } from "./router-setup";
 
 beforeEach(resetBops);
 

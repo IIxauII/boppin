@@ -8,7 +8,7 @@ import { linesDrained } from "./lines";
 import { anyList } from "./matchers";
 import { musicBrainzHeld, relation } from "./musicbrainz";
 import { SPOTIFY_LINK, APPLE_LINK } from "./song-links";
-import { setup, paste, buttons, listen } from "./router-requests";
+import { setup, paste, buttons, listen } from "./router-setup";
 
 beforeEach(resetBops);
 

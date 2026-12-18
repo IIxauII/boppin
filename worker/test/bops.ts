@@ -58,6 +58,11 @@ export async function storeRows(recording: Recording, links: readonly MusicAppLi
   await env.BOPS.getByName(recording.id).record(recording, links, null);
 }
 
+/** Each link's match, by its music app. */
+export function matches(bop: { readonly links: readonly MusicAppLink[] }): Record<string, string> {
+  return Object.fromEntries(bop.links.map((link) => [link.musicApp, link.match]));
+}
+
 export async function storedMatches(id: string): Promise<Record<string, string>> {
   const stored = await env.BOPS.getByName(id).read();
   return Object.fromEntries((stored?.links ?? []).map((link) => [link.musicApp, link.match]));
@@ -80,7 +85,7 @@ export function storedTables(id: string): Promise<string[]> {
  * Until every bop's look has ended, its queued finders' answers included, and the lines have
  * drained. A bop holds its alarm from the look's start to its end. This is for a look a test
  * can't await, such as one after the Worker's answer: a look still running when its file ends
- * fails the run in vitest's teardown. Under vitest's 10 s hook timeout, so this error shows.
+ * fails the run in vitest's teardown, so each module the paste tests share waits here after a file's last test. Under vitest's 10 s hook timeout, so this error shows.
  */
 export async function looksEnded(timeoutMs = 5_000): Promise<void> {
   const until = Date.now() + timeoutMs;

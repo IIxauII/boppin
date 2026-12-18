@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { resetBops, testStart } from "./bops";
+import { resetBops, testStart, matches } from "./bops";
 import searchPageHtml from "./fixtures/apple-search.html?raw";
 import songPageHtml from "./fixtures/apple-song.html?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import { failureOf, HEALTHY, type Recorded } from "./helpers";
 import { SPOTIFY_LINK, DEEZER_LINK, APPLE_LINK } from "./song-links";
-import { setup, afterLook, outcomes, matches } from "./looks-setup";
+import { setup, afterLook, outcomes } from "./looks-setup";
 
 beforeEach(resetBops);
 

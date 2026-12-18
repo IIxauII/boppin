@@ -1,11 +1,10 @@
 import { bopPageRoute } from "../src/bop-page-route";
 import type { Bop } from "@boppin/bop";
+import { SPOTIFY_LINK } from "./song-links";
 
 export const ORIGIN = "https://boppin.test";
 
 export const ID = "Ab3dE9xZ";
-
-export const SPOTIFY_TRACK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
 
 export const BOP: Bop = {
   recording: {
@@ -20,7 +19,7 @@ export const BOP: Bop = {
     checkedAt: 1,
   },
   links: [
-    { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: SPOTIFY_TRACK, match: "source" },
+    { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: SPOTIFY_LINK, match: "source" },
     { musicApp: "tidal", trackId: null, url: "https://tidal.com/search?q=never", match: "search" },
   ],
 };

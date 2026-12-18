@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Steps } from "../src/look-steps";
 import type { Bop, MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
-import { resetBops, testBopStore, testStart } from "./bops";
+import { resetBops, testBopStore, testStart, matches } from "./bops";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import spotifyHtml from "./fixtures/spotify-track.html?raw";
 import { appleHeld, HEALTHY } from "./helpers";
@@ -10,7 +10,7 @@ import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
 import { linesDrained } from "./lines";
 import { musicBrainzAnswers, musicBrainzCalls } from "./musicbrainz";
 import { SPOTIFY_LINK, DEEZER_LINK, APPLE_LINK } from "./song-links";
-import { NO_APPLE_MATCH, setup, afterLook, outcomes, matches } from "./looks-setup";
+import { NO_APPLE_MATCH, setup, afterLook, outcomes } from "./looks-setup";
 
 beforeEach(resetBops);
 

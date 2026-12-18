@@ -6,7 +6,7 @@ import { HEALTHY, recordedFetcher } from "./helpers";
 import { linesDrained } from "./lines";
 import { musicBrainzCalls, musicBrainzSearches } from "./musicbrainz";
 import { SPOTIFY_LINK, DEEZER_LINK } from "./song-links";
-import { type Requester, setup, postForm, postAsScript, paste } from "./router-requests";
+import { type Requester, setup, postForm, postAsScript, paste } from "./router-setup";
 
 beforeEach(resetBops);
 
@@ -39,16 +39,6 @@ describe("POST /api/paste", () => {
     expect(again.headers.get("X-Boppin-Cache")).toBe("HIT");
     expect(again.headers.get("X-Boppin-Upstream-Calls")).toBe("0");
     expect(await again.json()).toEqual({ to: `/s/${id}?made=1` });
-  });
-
-  it("answers the script's post with JSON when the source music app doesn't answer, saying trying again can help", async () => {
-    const { request } = setup(() => Promise.resolve(new Response("down", { status: 500 })));
-    const response = await postAsScript(request, SPOTIFY_LINK);
-    expect(response.status).toBe(502);
-    expect(await response.json()).toEqual({
-      error: "A music service isn't answering right now. Try again in a minute.",
-      canRetry: true,
-    });
   });
 });
 
@@ -123,6 +113,18 @@ describe("a paste POST /api/paste refuses", () => {
       expect(await response.json()).toEqual({ error: message, canRetry: false });
     },
   );
+});
+
+describe("a paste POST /api/paste gets no song for", () => {
+  it("answers the script's post with JSON when the source music app doesn't answer, saying trying again can help", async () => {
+    const { request } = setup(() => Promise.resolve(new Response("down", { status: 500 })));
+    const response = await postAsScript(request, SPOTIFY_LINK);
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({
+      error: "A music service isn't answering right now. Try again in a minute.",
+      canRetry: true,
+    });
+  });
 
   it("says boppin couldn't find a song neither Deezer's search nor MusicBrainz's finds, keeping the paste in the box", async () => {
     const { request } = setup(

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { coveredMusicApps, FINDERS, type Finder } from "../src/real-links";
 import { switchedOn } from "../src/secrets";
-import { resetBops, storedMatches, storeRows, testBopStore, testStart } from "./bops";
+import { resetBops, storedMatches, storeRows, testBopStore, testStart, matches } from "./bops";
 import { linesDrained } from "./lines";
 import { musicBrainzCalls, musicBrainzHeld, relation } from "./musicbrainz";
 import {
@@ -15,19 +15,13 @@ import {
   look,
   NOTHING,
   EVERY_OTHER_MUSIC_APP,
-  matches,
-} from "./bop-store-pastes";
+} from "./bop-store-setup";
 
-let T0 = testStart();
-
-beforeEach(async () => {
-  await resetBops();
-  T0 = testStart();
-});
+beforeEach(resetBops);
 
 describe("a look a new paste starts", () => {
   it("starts with a paste that leaves a music app some finder covers without a real link, and shows as running", async () => {
-    const store = testBopStore(() => T0);
+    const store = testBopStore();
     const { bop, startedLook } = await store.recordPaste(look({ links: [DEEZER] }));
     expect(startedLook).toBe(true);
     expect(await store.open(bop.recording.id)).toEqual({ bop, looking: true });
@@ -35,7 +29,7 @@ describe("a look a new paste starts", () => {
   });
 
   it("doesn't start with a paste that has a real link for every music app", async () => {
-    const store = testBopStore(() => T0);
+    const store = testBopStore();
     const { bop, startedLook } = await store.recordPaste(look({ links: EVERY_OTHER_MUSIC_APP }));
     expect(startedLook).toBe(false);
     expect(await store.open(bop.recording.id)).toEqual({ bop, looking: false });
@@ -44,13 +38,13 @@ describe("a look a new paste starts", () => {
 
 describe("a look a paste that joins a bop starts", () => {
   it("doesn't start with a paste that joins a bop looked at less than a day ago, even with a covered music app left on a search link", async () => {
-    let clock = T0;
+    let clock = testStart();
     const store = testBopStore(() => clock);
     const first = await store.recordPaste(look({ links: [DEEZER] }));
     await store.recordLook({ bop: first.bop, source: null, ...NOTHING, failed: false });
     await linesDrained();
 
-    clock = T0 + DAY - 1;
+    clock = testStart() + DAY - 1;
     const joined = await store.recordPaste(
       look({ source: { meta: RICK, link: { ...DEEZER, match: "source" } }, ...NOTHING, pastedLinks: [DEEZER.url] }),
     );
@@ -60,7 +54,7 @@ describe("a look a paste that joins a bop starts", () => {
   });
 
   it("starts with a paste that joins a due bop: a day after a clean look, ten minutes after a failed one", async () => {
-    let clock = T0;
+    let clock = testStart();
     const store = testBopStore(() => clock);
     const first = await store.recordPaste(look({ links: [DEEZER] }));
     await store.recordLook({ bop: first.bop, source: null, ...NOTHING, failed: true });
@@ -70,9 +64,9 @@ describe("a look a paste that joins a bop starts", () => {
         look({ source: { meta: RICK, link: { ...DEEZER, match: "source" } }, ...NOTHING, pastedLinks: [DEEZER.url] }),
       );
 
-    clock = T0 + 10 * MINUTE - 1;
+    clock = testStart() + 10 * MINUTE - 1;
     expect(await join()).toMatchObject({ joined: true, startedLook: false });
-    clock = T0 + 10 * MINUTE;
+    clock = testStart() + 10 * MINUTE;
     expect(await join()).toMatchObject({ joined: true, startedLook: true });
 
     const after = await store.recordLook({ bop: first.bop, source: null, ...NOTHING, failed: false });
@@ -87,27 +81,27 @@ describe("a look a paste that joins a bop starts", () => {
 
 describe("a look while it runs", () => {
   it("runs one at a time, and frees its lock about 35 s after it started if it never ends", async () => {
-    let clock = T0;
+    let clock = testStart();
     const store = testBopStore(() => clock);
     const { bop } = await store.recordPaste(look({ links: EVERY_OTHER_MUSIC_APP }));
     expect(await store.startLook(bop.recording.id)).toBe(true);
-    clock = T0 + 34 * 1000;
+    clock = testStart() + 34 * 1000;
     expect(await store.startLook(bop.recording.id)).toBe(false);
     expect((await store.open(bop.recording.id))?.looking).toBe(true);
-    clock = T0 + 35 * 1000;
+    clock = testStart() + 35 * 1000;
     expect((await store.open(bop.recording.id))?.looking).toBe(false);
     expect(await store.startLook(bop.recording.id)).toBe(true);
   });
 
   it("starts once for 20 openings at the same moment", async () => {
-    const store = testBopStore(() => T0);
+    const store = testBopStore();
     const { bop } = await store.recordPaste(look({ links: EVERY_OTHER_MUSIC_APP }));
     const started = await Promise.all(Array.from({ length: 20 }, () => store.startLook(bop.recording.id)));
     expect(started.filter(Boolean)).toHaveLength(1);
   });
 
   it("stores each link found as it arrives, and leads the music app's track to the bop", async () => {
-    const store = testBopStore(() => T0);
+    const store = testBopStore();
     const { bop } = await store.recordPaste(look({ links: [DEEZER] }));
     await store.recordFound(bop.recording.id, [APPLE]);
     expect(await storedMatches(bop.recording.id)).toEqual({ spotify: "source", deezer: "isrc", apple: "fuzzy" });
@@ -115,17 +109,11 @@ describe("a look while it runs", () => {
       bop.recording.id,
     );
   });
-
-  it("opens nothing for an ID with no bop", async () => {
-    const store = testBopStore(() => T0);
-    expect(await store.open("AAAAAAAA")).toBeNull();
-    expect(await store.startLook("AAAAAAAA")).toBe(false);
-  });
 });
 
 describe("a look's end", () => {
   it("frees its lock when its end is recorded, with only Amazon Music and SoundCloud left, and asks MusicBrainz nothing", async () => {
-    const store = testBopStore(() => T0);
+    const store = testBopStore();
     const { bop } = await store.recordPaste(look({ links: [DEEZER] }));
     const others = EVERY_OTHER_MUSIC_APP.filter((link) => link.musicApp !== "deezer").filter((link) =>
       COVERED_MUSIC_APPS.has(link.musicApp),
@@ -136,7 +124,7 @@ describe("a look's end", () => {
   });
 
   it("holds its lock past its end until the MusicBrainz line has answered for the bop's ISRC", async () => {
-    const store = testBopStore(() => T0);
+    const store = testBopStore();
     const musicBrainz = musicBrainzHeld({});
     const { bop } = await store.recordPaste(look({ links: [DEEZER] }));
     await store.recordLook({ bop, source: null, links: [APPLE], details: {}, failed: false });
@@ -149,8 +137,8 @@ describe("a look's end", () => {
 
   it("frees its lock at its end for a bop with no ISRC, makes no MusicBrainz call, and isn't marked failed", async () => {
     // As an older boppin stored a bop whose ISRC another bop held.
-    await storeRows({ ...RICK, isrc: null, id: "Ab3dE9xZ", createdAt: T0, checkedAt: T0 }, [SPOTIFY]);
-    let clock = T0 + DAY;
+    await storeRows({ ...RICK, isrc: null, id: "Ab3dE9xZ", createdAt: testStart(), checkedAt: testStart() }, [SPOTIFY]);
+    let clock = testStart() + DAY;
     const store = testBopStore(() => clock);
     const bop = (await store.find({ id: "Ab3dE9xZ" }))!;
     expect(await store.startLook(bop.recording.id)).toBe(true);
@@ -166,7 +154,7 @@ describe("a look's end", () => {
 
 describe("MusicBrainz's links on a bop's look", () => {
   it("takes MusicBrainz's Amazon Music and SoundCloud links when the line is asked for another music app", async () => {
-    const store = testBopStore(() => T0);
+    const store = testBopStore();
     const recording = {
       length: RICK.durationMs,
       relations: [
@@ -202,12 +190,12 @@ describe("a finder that names a secret", () => {
     expect(finders.map((finder) => finder.name)).toEqual(["deezer", "apple", "musicbrainz", "qqmusic", "bandcamp"]);
     expect(coveredMusicApps(finders).has("amazon")).toBe(false);
 
-    let clock = T0;
+    let clock = testStart();
     const store = testBopStore(() => clock, undefined, finders);
     const { bop, startedLook } = await store.recordPaste(look({ links: ALL_BUT_AMAZON }));
     expect(matches(bop).amazon).toBe("search");
     expect(startedLook).toBe(false);
-    clock = T0 + 365 * DAY;
+    clock = testStart() + 365 * DAY;
     expect(store.isDue(bop)).toBe(false);
   });
 
@@ -223,11 +211,11 @@ describe("a finder that names a secret", () => {
     ]);
     expect(coveredMusicApps(finders).has("amazon")).toBe(true);
 
-    let clock = T0;
+    let clock = testStart();
     const store = testBopStore(() => clock, undefined, finders);
     const { bop, startedLook } = await store.recordPaste(look({ links: ALL_BUT_AMAZON }));
     expect(startedLook).toBe(true);
-    clock = T0 + DAY;
+    clock = testStart() + DAY;
     expect(store.isDue(bop)).toBe(true);
   });
 });

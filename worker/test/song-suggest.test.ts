@@ -82,7 +82,7 @@ describe("typed text that is no song search", () => {
   });
 });
 
-describe("typed text a paste would be refused for, and a request that is no form post", () => {
+describe("typed text a paste would be refused for", () => {
   it("answers no rows and asks Deezer nothing for text a paste would be refused for", async () => {
     const { suggest, calls } = setup({});
     const texts = {
@@ -104,7 +104,9 @@ describe("typed text a paste would be refused for, and a request that is no form
     }
     expect(calls).toEqual([]);
   });
+});
 
+describe("the requests the suggestions take", () => {
   it("takes only a form post", async () => {
     const { suggest } = setup({});
 

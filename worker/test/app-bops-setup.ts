@@ -7,7 +7,6 @@ import { looksEnded } from "./bops";
 import { HEALTHY, recordedFetcher, testRouter } from "./helpers";
 import { expectSavedAnswer } from "./saved-answers";
 
-// A file's last test can leave a look running, and one still running when its file ends fails the run.
 afterAll(() => looksEnded());
 
 export const ORIGIN = "https://boppin.de";

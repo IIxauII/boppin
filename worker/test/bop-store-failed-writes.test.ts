@@ -1,21 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { failWrites, resetBops, testBopStore, testStart } from "./bops";
 import { textWith } from "./matchers";
-import { DAY, RICK, SPOTIFY, DEEZER, APPLE, deezerDetails, look, NOTHING } from "./bop-store-pastes";
+import { DAY, RICK, SPOTIFY, DEEZER, APPLE, deezerDetails, look, NOTHING } from "./bop-store-setup";
 
-let T0 = testStart();
-
-beforeEach(async () => {
-  await resetBops();
-  T0 = testStart();
-});
+beforeEach(resetBops);
 
 describe("a re-check that can't be written", () => {
   it("changes nothing when the link write fails: the details and checked_at stay as they were", async () => {
-    let clock = T0;
+    let clock = testStart();
     const store = testBopStore(() => clock);
     const { bop } = await store.recordPaste(look({ links: [DEEZER] }));
-    clock = T0 + DAY;
+    clock = testStart() + DAY;
 
     const restore = await failWrites({ bop: bop.recording.id, table: "link" }, "INSERT");
     try {
@@ -34,12 +29,12 @@ describe("a re-check that can't be written", () => {
   });
 
   it("fails on any other D1 error while filling the ISRC, so the next re-check can still fill it", async () => {
-    let clock = T0;
+    let clock = testStart();
     const store = testBopStore(() => clock);
     const { bop } = await store.recordPaste(
       look({ source: { meta: { ...RICK, isrc: null }, link: SPOTIFY }, ...NOTHING }),
     );
-    clock = T0 + DAY;
+    clock = testStart() + DAY;
     const found = { links: [DEEZER], details: deezerDetails({ isrc: "USXXX2600001" }), failed: false };
 
     const restore = await failWrites({ index: "bop_by_isrc" }, "INSERT");
@@ -51,18 +46,18 @@ describe("a re-check that can't be written", () => {
     expect(await store.find({ id: bop.recording.id })).toEqual(bop);
 
     const after = await store.recordLook({ bop, source: null, ...found });
-    expect(after?.recording).toMatchObject({ isrc: "USXXX2600001", checkedAt: T0 + DAY });
+    expect(after?.recording).toMatchObject({ isrc: "USXXX2600001", checkedAt: testStart() + DAY });
   });
 });
 
 describe("an ISRC claimed but not stored", () => {
   it("is filled in by the next paste that joins the bop with it, after a re-check claimed it and failed to store it", async () => {
-    let clock = T0;
+    let clock = testStart();
     const store = testBopStore(() => clock);
     const { bop } = await store.recordPaste(
       look({ source: { meta: { ...RICK, isrc: null }, link: SPOTIFY }, ...NOTHING }),
     );
-    clock = T0 + DAY;
+    clock = testStart() + DAY;
 
     const restore = await failWrites({ bop: bop.recording.id, table: "bop" }, "UPDATE");
     try {
@@ -85,7 +80,7 @@ describe("an ISRC claimed but not stored", () => {
   });
 });
 
-function loggedStore(now: () => number = () => T0) {
+function loggedStore(now: () => number = testStart) {
   const logged: Record<string, unknown>[] = [];
   return { store: testBopStore(now, (entry) => void logged.push(entry)), logged };
 }
@@ -131,10 +126,10 @@ describe("a paste's or a find's track or pasted-link row that can't be written",
 
 describe("a re-check's track row that can't be written", () => {
   it("still stores and gives a re-check's new links, and logs the failed write", async () => {
-    let clock = T0;
+    let clock = testStart();
     const { store, logged } = loggedStore(() => clock);
     const { bop } = await store.recordPaste(look({ links: [] }));
-    clock = T0 + DAY;
+    clock = testStart() + DAY;
     const restore = await failWrites({ index: "bop_by_track" }, "INSERT");
     let after;
     try {
@@ -143,7 +138,7 @@ describe("a re-check's track row that can't be written", () => {
       await restore();
     }
     expect(after?.links.find((link) => link.musicApp === "deezer")).toEqual(DEEZER);
-    expect(after?.recording.checkedAt).toBe(T0 + DAY);
+    expect(after?.recording.checkedAt).toBe(testStart() + DAY);
     expect(await store.find({ isrcs: [RICK.isrc!] })).toEqual(after);
     expect(logged).toEqual([
       { event: "index_write_failed", id: bop.recording.id, error: textWith("the store is down") },

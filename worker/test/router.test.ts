@@ -7,7 +7,7 @@ import { appleHeld, bodyData, recordedFetcher, testRouter } from "./helpers";
 import { linesDrained } from "./lines";
 import { expectSavedAnswer } from "./saved-answers";
 import { SPOTIFY_LINK } from "./song-links";
-import { ORIGIN, setup, paste } from "./router-requests";
+import { ORIGIN, setup, paste } from "./router-setup";
 
 beforeEach(resetBops);
 

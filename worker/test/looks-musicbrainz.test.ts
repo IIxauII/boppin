@@ -1,29 +1,17 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetBops } from "./bops";
-import deezerNotFoundJson from "./fixtures/deezer-notfound.json?raw";
-import deezerIsrcGotyeJson from "./fixtures/deezer-isrc-gotye.json?raw";
-import deezerIsrcGotyeGbJson from "./fixtures/deezer-isrc-gotye-gb.json?raw";
 import deezerIsrcKreeshaJson from "./fixtures/deezer-isrc-kreesha.json?raw";
-import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
 import musicBrainzSearchGotye from "./fixtures/musicbrainz-search-gotye.json";
 import musicBrainzSearchGotyeJson from "./fixtures/musicbrainz-search-gotye.json?raw";
-import embedTwoArtistsHtml from "./fixtures/spotify-embed-two-artists.html?raw";
-import { failureOf, HEALTHY, type Recorded } from "./helpers";
+import { failureOf, type Recorded } from "./helpers";
 import { musicBrainzSearchAnswers, musicBrainzSearches } from "./musicbrainz";
 import { setup, afterLook } from "./looks-setup";
+import { GOTYE_LINK, GOTYE_ROUTES } from "./gotye";
 
 beforeEach(resetBops);
 
-const GOTYE_LINK = "https://open.spotify.com/track/4wCmqSrbyCgxEXROQE6vtV";
 const ROUTES: Record<string, Recorded> = {
-  ...HEALTHY,
-  // Spotify's track page fails, so its embed page gives the details: no ISRC.
-  "https://open.spotify.com/track/": { status: 403 },
-  "https://open.spotify.com/embed/track/4wCmqSrbyCgxEXROQE6vtV": { body: embedTwoArtistsHtml },
-  "https://api.deezer.com/search": { body: deezerSearchNoneJson },
-  "https://api.deezer.com/track/isrc:": { body: deezerNotFoundJson },
-  "https://api.deezer.com/track/isrc:AUZS21100040": { body: deezerIsrcGotyeJson },
-  "https://api.deezer.com/track/isrc:GBUM71111004": { body: deezerIsrcGotyeGbJson },
+  ...GOTYE_ROUTES,
   "https://api.deezer.com/track/isrc:CAEZ11200024": { body: deezerIsrcKreeshaJson },
 };
 

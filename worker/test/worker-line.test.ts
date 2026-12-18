@@ -125,6 +125,8 @@ function workerLineAsksFirst(source: QueuedIsrcSource) {
   );
 }
 
+const NOT_DEEZER = "https://musicbrainz.org/ws/2/recording?query=isrc:GBARL0600786&fmt=json";
+
 describe("the Deezer gate and the Worker's line", () => {
   it("closes the Deezer gate when Deezer refuses a queued finder's call with a 429", async () => {
     const asked = network(refusing(DEEZER_TRACK));
@@ -149,11 +151,7 @@ describe("the Deezer gate and the Worker's line", () => {
     expect(asked).toContain(DEEZER_TRACK);
     expect(await deezerGateClosed(asked)).toBe(true);
   });
-});
 
-const NOT_DEEZER = "https://musicbrainz.org/ws/2/recording?query=isrc:GBARL0600786&fmt=json";
-
-describe("the Worker's line", () => {
   it("hands back the answer to a call that isn't Deezer's untouched, and closes nothing", async () => {
     const asked = network(refusing(NOT_DEEZER));
     await deezerGateOpen(asked);
@@ -173,7 +171,9 @@ describe("the Worker's line", () => {
     expect(answer).toEqual({ status: 429, retryAfter: "1", body: "slow down" });
     expect(await deezerGateClosed(asked)).toBe(false);
   });
+});
 
+describe("the Worker's line", () => {
   it("asks through the runtime's fetch, by the lists the Worker's env switches on", async () => {
     const asked = network(
       () => new Response('{"created":"2026-11-25T21:50:00.000Z","count":0,"offset":0,"recordings":[]}'),

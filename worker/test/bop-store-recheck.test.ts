@@ -3,7 +3,7 @@ import type { PasteLook } from "../src/bop-store";
 import { CATALOG } from "@boppin/catalog";
 import type { MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
-import { foundLink, resetBops, storedMatches, storeRows, testBopStore, testStart } from "./bops";
+import { foundLink, resetBops, storedMatches, storeRows, testBopStore, testStart, matches } from "./bops";
 import {
   COVERED_MUSIC_APPS,
   MINUTE,
@@ -16,17 +16,11 @@ import {
   look,
   NOTHING,
   EVERY_OTHER_MUSIC_APP,
-  matches,
   searchingOn,
   stored,
-} from "./bop-store-pastes";
+} from "./bop-store-setup";
 
-let T0 = testStart();
-
-beforeEach(async () => {
-  await resetBops();
-  T0 = testStart();
-});
+beforeEach(resetBops);
 
 describe("what a re-check asks for", () => {
   it("asks about the music apps that still have a search link, with the bop's details", async () => {
@@ -143,16 +137,16 @@ const onDeezer = (isrc: string) => ({ links: [DEEZER], details: deezerDetails({ 
 
 describe("the ISRC a re-check finds", () => {
   it("fills in the ISRC only when no other bop holds it, and never changes one already there", async () => {
-    let clock = T0;
+    let clock = testStart();
     const store = testBopStore(() => clock);
     await store.recordPaste(look({ pastedLinks: [] }));
     const { bop: taken } = await store.recordPaste(noIsrc("a"));
     const { bop: free } = await store.recordPaste(noIsrc("b"));
-    clock = T0 + DAY;
+    clock = testStart() + DAY;
 
     // Another bop holds GBARL0600786: the ISRC stays empty, but the rest of the re-check is written.
     const afterTaken = await store.recordLook({ bop: taken, source: null, ...onDeezer("GBARL0600786"), failed: false });
-    expect(afterTaken?.recording).toMatchObject({ isrc: null, checkedAt: T0 + DAY });
+    expect(afterTaken?.recording).toMatchObject({ isrc: null, checkedAt: testStart() + DAY });
     expect(afterTaken?.links.find((link) => link.musicApp === "deezer")).toEqual(DEEZER);
 
     const afterFree = await store.recordLook({ bop: free, source: null, ...onDeezer("USXXX2600001"), failed: false });
@@ -169,22 +163,22 @@ describe("the ISRC a re-check finds", () => {
 
 describe("re-check timing", () => {
   it("is not due before a day has passed since a clean look", async () => {
-    let clock = T0;
+    let clock = testStart();
     const store = testBopStore(() => clock);
     const { bop } = await store.recordPaste(look({ links: [DEEZER] }));
-    clock = T0 + DAY - 1;
+    clock = testStart() + DAY - 1;
     expect(store.isDue(bop)).toBe(false);
-    clock = T0 + DAY;
+    clock = testStart() + DAY;
     expect(store.isDue(bop)).toBe(true);
   });
 
   it("is due ten minutes after a failed look, from a paste or a re-check", async () => {
-    let clock = T0;
+    let clock = testStart();
     const store = testBopStore(() => clock);
     const { bop } = await store.recordPaste(look({ ...NOTHING, failed: true }));
-    clock = T0 + 10 * MINUTE - 1;
+    clock = testStart() + 10 * MINUTE - 1;
     expect(store.isDue(bop)).toBe(false);
-    clock = T0 + 10 * MINUTE;
+    clock = testStart() + 10 * MINUTE;
     expect(store.isDue(bop)).toBe(true);
 
     const after = await store.recordLook({ bop, source: null, ...NOTHING, failed: true });
@@ -198,12 +192,12 @@ describe("a bop due for a music app a finder covers", () => {
   it("is due for a Catalog music app some finder covers that the bop's rows lack, and asks about it", async () => {
     // A bop stored before Deezer was in the Catalog.
     await storeRows(stored(), [SPOTIFY, APPLE]);
-    let clock = T0;
+    let clock = testStart();
     const store = testBopStore(() => clock);
     const bop = await store.find({ id: stored().id });
     expect(COVERED_MUSIC_APPS.has("deezer")).toBe(true);
     expect(store.isDue(bop!)).toBe(false);
-    clock = T0 + DAY;
+    clock = testStart() + DAY;
     expect(store.isDue(bop!)).toBe(true);
     expect(store.recheckAsk(bop!, null).musicApps).toEqual([
       "deezer",
@@ -219,7 +213,7 @@ describe("a bop due for a music app a finder covers", () => {
   });
 
   it("is due for a covered music app a bop has no link for at all, not even a search link", () => {
-    const store = testBopStore(() => T0 + DAY);
+    const store = testBopStore(() => testStart() + DAY);
     const [missing, ...others] = [...COVERED_MUSIC_APPS];
     const allCovered = { recording: stored(), links: [...COVERED_MUSIC_APPS].map((musicApp) => foundLink(musicApp)) };
     const oneMissing = { recording: stored(), links: others.map((musicApp) => foundLink(musicApp)) };
@@ -233,20 +227,20 @@ describe("a bop due for a music app MusicBrainz covers", () => {
   it("is due for Qobuz and Audiomack on a bop stored with a real link for each of the seven music apps before them", async () => {
     const before = EVERY_OTHER_MUSIC_APP.filter((link) => !["qobuz", "audiomack"].includes(link.musicApp));
     await storeRows(stored(), [SPOTIFY, ...before]);
-    let clock = T0;
+    let clock = testStart();
     const store = testBopStore(() => clock);
     const bop = await store.find({ id: stored().id });
     expect(store.isDue(bop!)).toBe(false);
-    clock = T0 + DAY;
+    clock = testStart() + DAY;
     expect(store.isDue(bop!)).toBe(true);
     expect(store.recheckAsk(bop!, null).musicApps).toEqual(["qobuz", "audiomack"]);
   });
 
   it("is due when a music app a finder or MusicBrainz covers has no real link, and not for Amazon Music or SoundCloud alone", async () => {
-    let clock = T0;
+    let clock = testStart();
     const store = testBopStore(() => clock);
     const { bop } = await store.recordPaste(look({ failed: true }));
-    clock = T0 + 365 * DAY;
+    clock = testStart() + 365 * DAY;
 
     expect(CATALOG.map((musicApp) => musicApp.id).filter((id) => !COVERED_MUSIC_APPS.has(id))).toEqual([
       "amazon",

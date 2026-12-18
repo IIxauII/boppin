@@ -6,12 +6,12 @@ import type { SecretValues } from "../src/secrets";
 import type { SourceMusicApp } from "../src/source-music-apps";
 import type { MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
-import { resetBops, testBopStore, testStart } from "./bops";
+import { resetBops, testBopStore, testStart, matches } from "./bops";
 import deezerIsrcJson from "./fixtures/deezer-isrc.json?raw";
 import { failureOf, HEALTHY } from "./helpers";
 import { linesDrained } from "./lines";
 import { SPOTIFY_LINK, DEEZER_LINK } from "./song-links";
-import { setup, afterLook, outcomes, matches, sourceMusicAppsWithSpotify } from "./looks-setup";
+import { setup, afterLook, outcomes, sourceMusicAppsWithSpotify } from "./looks-setup";
 
 beforeEach(resetBops);
 
@@ -115,7 +115,7 @@ describe("a source music app that names a secret", () => {
   });
 });
 
-describe("re-checking a bop whose source music app names a secret", () => {
+describe("a source music app that names a secret, on a re-check", () => {
   it("isn't asked again by the re-check of a bop it gave only a title for", async () => {
     let clock = testStart();
     const titleOnly: TrackMeta = {

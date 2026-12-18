@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { Refusal } from "@boppin/paste";
-import { resetBops } from "./bops";
+import { resetBops, matches } from "./bops";
 import deezerBlindingLightsJson from "./fixtures/deezer-search-blinding-lights.json?raw";
 import qqMusicDetailJson from "./fixtures/qqmusic-detail.json?raw";
 import qqMusicNotFoundJson from "./fixtures/qqmusic-detail-notfound.json?raw";
@@ -10,7 +10,7 @@ import qqMusicSearchRickJson from "./fixtures/qqmusic-search-rick.json?raw";
 import { qqMusicAnswers, qqMusicCalls } from "./qqmusic";
 import { SPOTIFY_LINK } from "./song-links";
 import { failureOf } from "./helpers";
-import { NO_APPLE_MATCH, setup, afterLook, outcomes, matches } from "./looks-setup";
+import { NO_APPLE_MATCH, setup, afterLook, outcomes } from "./looks-setup";
 
 beforeEach(resetBops);
 

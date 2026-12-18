@@ -7,7 +7,6 @@ import { listenTo, looksEnded } from "./bops";
 import { HEALTHY, madeId, recordedFetcher, testRouter } from "./helpers";
 import { SPOTIFY_LINK } from "./song-links";
 
-// A file's last test can leave a look running, and one still running when its file ends fails the run.
 afterAll(() => looksEnded());
 
 export const ORIGIN = "https://boppin.test";

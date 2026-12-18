@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetBops } from "./bops";
-import { asking, seeded } from "./router-requests";
+import { asking, seeded } from "./router-setup";
 
 beforeEach(resetBops);
 

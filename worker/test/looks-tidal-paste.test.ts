@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { Refusal } from "@boppin/paste";
 import type { MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
-import { resetBops } from "./bops";
+import { resetBops, matches } from "./bops";
 import deezerIsrcJson from "./fixtures/deezer-isrc.json?raw";
 import deezerNotFoundJson from "./fixtures/deezer-notfound.json?raw";
 import { failureOf, HEALTHY, type Recorded } from "./helpers";
@@ -11,11 +11,10 @@ import tidalTracksJson from "./fixtures/tidal-tracks-isrc.json?raw";
 import tidalTrack from "./fixtures/tidal-track.json";
 import tidalTrackJson from "./fixtures/tidal-track.json?raw";
 import { SPOTIFY_LINK } from "./song-links";
-import { NO_DEEZER_MATCH, setup, afterLook, outcomes, matches, toTidal } from "./looks-setup";
+import { NO_DEEZER_MATCH, setup, afterLook, outcomes, toTidal, TIDAL_SECRETS } from "./looks-setup";
 
 beforeEach(resetBops);
 
-const SECRETS = { TIDAL_CLIENT_ID: "client-id", TIDAL_CLIENT_SECRET: "client-secret" };
 const TRACK_URL = "https://openapi.tidal.com/v2/tracks/1781883";
 const DEEZER_BY_ISRC = "https://api.deezer.com/track/isrc:GBARL0600786";
 const ROUTES: Record<string, Recorded> = {
@@ -30,7 +29,7 @@ describe("pasting a TIDAL song", () => {
   it.each(["https://tidal.com/browse/track/1781883/u", "https://listen.tidal.com/track/1781883"])(
     "makes a bop from %s with TIDAL's ISRC and Deezer's details, and the pasted link as its Tidal real link",
     async (pasted) => {
-      const { fake, logged, store, paste } = setup(ROUTES, { secrets: SECRETS });
+      const { fake, logged, store, paste } = setup(ROUTES, { secrets: TIDAL_SECRETS });
       const result = await paste(pasted);
       // TIDAL's terms don't let a bop keep TIDAL's details: Deezer's length and cover, not TIDAL's 3:33.
       expect(result.bop.recording).toMatchObject({
@@ -63,7 +62,7 @@ describe("pasting a TIDAL song", () => {
   );
 
   it("answers the same song pasted again from the stored bop, without asking TIDAL", async () => {
-    const { fake, paste } = setup(ROUTES, { secrets: SECRETS });
+    const { fake, paste } = setup(ROUTES, { secrets: TIDAL_SECRETS });
     const first = await paste("https://tidal.com/browse/track/1781883");
     await first.look;
     const again = await paste("https://listen.tidal.com/track/1781883");
@@ -79,7 +78,7 @@ describe("joining a bop with a TIDAL song", () => {
     compilation.data.attributes.duration = "PT3M34S";
     const { logged, store, paste } = setup(
       { ...ROUTES, "https://openapi.tidal.com/v2/tracks/51130851": { body: JSON.stringify(compilation) } },
-      { secrets: SECRETS },
+      { secrets: TIDAL_SECRETS },
     );
     const first = await afterLook(store, await paste(SPOTIFY_LINK));
     expect(first.links.find((link) => link.musicApp === "tidal")).toMatchObject({ trackId: "1781883", match: "isrc" });
@@ -103,7 +102,7 @@ describe("joining a bop with a TIDAL song Deezer needn't know", () => {
   it("joins the bop that holds its ISRC without asking Deezer, which needn't know the song", async () => {
     const { fake, logged, store, paste } = setup(
       { ...ROUTES, [DEEZER_BY_ISRC]: { status: 500 }, "https://api.deezer.com/search": { status: 500 } },
-      { secrets: SECRETS },
+      { secrets: TIDAL_SECRETS },
     );
     const meta: TrackMeta = {
       title: "Never Gonna Give You Up",
@@ -163,7 +162,7 @@ describe("a TIDAL song that makes no bop", () => {
         [DEEZER_BY_ISRC]: { body: deezerNotFoundJson },
         "https://api.deezer.com/search": { body: NO_DEEZER_MATCH },
       },
-      { secrets: SECRETS },
+      { secrets: TIDAL_SECRETS },
     );
     const error = await failureOf(paste("https://tidal.com/browse/track/1781883"));
     expect(error).toMatchObject({ code: "songNotFound", status: 404, values: {} });
@@ -171,7 +170,7 @@ describe("a TIDAL song that makes no bop", () => {
   });
 
   it("says a music service isn't answering when Deezer fails, and makes no bop", async () => {
-    const { store, paste } = setup({ ...ROUTES, [DEEZER_BY_ISRC]: { status: 500 } }, { secrets: SECRETS });
+    const { store, paste } = setup({ ...ROUTES, [DEEZER_BY_ISRC]: { status: 500 } }, { secrets: TIDAL_SECRETS });
     const error = await failureOf(paste("https://tidal.com/browse/track/1781883"));
     expect(error).toMatchObject({ code: "musicAppNotAnswering", status: 502, values: {} });
     expect(await store.find({ isrcs: ["GBARL0600786"] })).toBeNull();

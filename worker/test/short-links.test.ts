@@ -233,7 +233,7 @@ describe("apple.co, from the redirects recorded in test/fixtures/README.md", () 
   });
 });
 
-describe("an apple.co link that leads to no Apple Music song", () => {
+describe("an apple.co hop expandShortLink doesn't follow", () => {
   it("refuses a link that lands on a song in another music app", async () => {
     const fake = recordedFetcher({
       "https://apple.co/x": { status: 302, headers: { Location: `https://open.spotify.com/track/${SPOTIFY_ID}` } },

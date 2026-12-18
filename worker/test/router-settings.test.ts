@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { CATALOG } from "@boppin/catalog";
 import { resetBops } from "./bops";
 import { matched } from "./helpers";
-import { ORIGIN, setup, asking } from "./router-requests";
+import { ORIGIN, setup, asking } from "./router-setup";
 
 beforeEach(resetBops);
 
@@ -183,7 +183,7 @@ describe("Settings' language", () => {
   });
 });
 
-describe("Settings for a phone and for an agent", () => {
+describe("the card for the boppin app on Settings", () => {
   it.each([
     [
       "an iPhone",
@@ -200,7 +200,9 @@ describe("Settings for a phone and for an agent", () => {
     const page = await (await request("/settings", { headers: { "User-Agent": userAgent } })).text();
     expect(page).toMatch(card);
   });
+});
 
+describe("Settings in markdown", () => {
   it("gives an agent its rows in English markdown", async () => {
     const { request } = setup();
     const asked = await (

@@ -176,7 +176,9 @@ describe("bopPageRoute: the music apps by who asks", () => {
     });
     expect(page).toContain('<meta property="og:title" content="Never Gonna Give You Up – Rick Astley">');
   });
+});
 
+describe("bopPageRoute: what may keep the page", () => {
   it("sends the page private and unstored", async () => {
     const response = await visit(ID, store(false, FULL_BOP).open, { country: "DE" });
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");

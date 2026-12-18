@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { resetBops } from "./bops";
 import { madeId, matched } from "./helpers";
 import { SPOTIFY_LINK, DEEZER_LINK } from "./song-links";
-import { ORIGIN, setup, paste, buttons, markdownOf } from "./router-requests";
+import { ORIGIN, setup, paste, buttons, markdownOf } from "./router-setup";
 
 beforeEach(resetBops);
 

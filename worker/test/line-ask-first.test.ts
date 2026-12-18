@@ -7,7 +7,7 @@ import { inTurn } from "./helpers";
 import { linesDrained } from "./lines";
 import searchGotyeJson from "./fixtures/musicbrainz-search-gotye.json?raw";
 import { musicBrainzCalls, musicBrainzHeld, musicBrainzSearchAnswers, musicBrainzSearches } from "./musicbrainz";
-import { BUSY, GAP_MS, enqueue, RICK, OTHER, THIRD, seed } from "./line-bops";
+import { BUSY, GAP_MS, enqueue, RICK, OTHER, THIRD, seed } from "./line-setup";
 
 beforeEach(resetBops);
 
@@ -22,7 +22,7 @@ const GOTYE: TrackMeta = {
 const askFirst = (details: TrackMeta = GOTYE, until = Date.now() + 3000) =>
   lineOf(env.LINES, "musicbrainz").askFirst("musicbrainz", details, until);
 
-describe("a paste's call waited for at the front of the MusicBrainz line", () => {
+describe("a Waited call in the MusicBrainz line", () => {
   it("comes back with the ISRCs of the recording its search picks", async () => {
     musicBrainzSearchAnswers(() => ({ body: searchGotyeJson }));
     expect(await askFirst()).toEqual({
@@ -57,7 +57,7 @@ describe("a paste's call waited for at the front of the MusicBrainz line", () =>
   });
 });
 
-describe("the gaps around a paste's call at the front of the MusicBrainz line", () => {
+describe("when the MusicBrainz line makes a Waited call", () => {
   it("is served before the bops already waiting, the gap after the call before it and the gap before the next", async () => {
     const bops = [await seed(RICK), await seed(OTHER), await seed(THIRD)];
     // The first bop's call is held until the paste's is in the line: with the tests' short gap, a slow run could reach the second bop's turn first.
@@ -97,7 +97,7 @@ describe("the gaps around a paste's call at the front of the MusicBrainz line", 
   });
 });
 
-describe("a paste's call at the front of the MusicBrainz line that fails", () => {
+describe("a Waited call that fails", () => {
   it("fails after a second busy answer, and isn't tried a third time", async () => {
     musicBrainzSearchAnswers(() => BUSY);
     expect(await askFirst()).toEqual({ kind: "failed", error: "MusicBrainz answered 503", calls: 2 });

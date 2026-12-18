@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { Refusal } from "@boppin/paste";
-import { resetBops } from "./bops";
+import { resetBops, matches } from "./bops";
 import deezerNotFoundJson from "./fixtures/deezer-notfound.json?raw";
 import itunesSearch from "./fixtures/itunes-search.json";
 import { failureOf, HEALTHY } from "./helpers";
 import { SPOTIFY_LINK, DEEZER_LINK } from "./song-links";
-import { NO_DEEZER_MATCH, setup, afterLook, outcomes, matches } from "./looks-setup";
+import { NO_DEEZER_MATCH, setup, afterLook, outcomes } from "./looks-setup";
 
 beforeEach(resetBops);
 

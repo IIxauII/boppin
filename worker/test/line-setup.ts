@@ -9,7 +9,6 @@ import { testBopStore } from "./bops";
 import type { Recorded } from "./helpers";
 import { lineGapMs, linesDrained } from "./lines";
 
-// A file's last test can leave a line's call running, and one still running when its file ends fails the run.
 afterAll(() => linesDrained());
 
 export const BUSY: Recorded = {

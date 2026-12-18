@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { resetBops } from "./bops";
+import { resetBops, matches } from "./bops";
 import deezerIsrcJson from "./fixtures/deezer-isrc.json?raw";
 import embedHtml from "./fixtures/spotify-embed.html?raw";
 import { appleHeld, HEALTHY, type Routes } from "./helpers";
 import { musicBrainzCalls } from "./musicbrainz";
 import { SPOTIFY_LINK, DEEZER_LINK, APPLE_LINK } from "./song-links";
-import { setup, afterLook, outcomes, matches } from "./looks-setup";
+import { setup, afterLook, outcomes } from "./looks-setup";
 
 beforeEach(resetBops);
 

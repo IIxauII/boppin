@@ -1,19 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
-import { resetBops, storedMatches, testBopStore, testStart } from "./bops";
-import { RICK, SPOTIFY, DEEZER, deezerDetails, look, NOTHING, matches } from "./bop-store-pastes";
+import { resetBops, storedMatches, testBopStore, matches } from "./bops";
+import { RICK, SPOTIFY, DEEZER, deezerDetails, look, NOTHING } from "./bop-store-setup";
 
-let T0 = testStart();
-
-beforeEach(async () => {
-  await resetBops();
-  T0 = testStart();
-});
+beforeEach(resetBops);
 
 describe("recording a new paste", () => {
   it("creates a bop with the real links found and a search link for every other music app", async () => {
-    const store = testBopStore(() => T0);
+    const store = testBopStore();
     const { bop, joined } = await store.recordPaste(look({ links: [DEEZER] }));
     expect(joined).toBe(false);
     expect(bop.recording.id).toMatch(/^[0-9A-Za-z]{8}$/u);

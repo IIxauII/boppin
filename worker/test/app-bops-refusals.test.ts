@@ -7,7 +7,7 @@ import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
 import { HEALTHY, recordedFetcher, testRouter, type Recorded, type Routes } from "./helpers";
 import { expectSavedAnswer } from "./saved-answers";
 import { SPOTIFY_LINK } from "./song-links";
-import { ORIGIN, SAVED_ID, bopsRequest, textBody, setup } from "./app-bops-requests";
+import { ORIGIN, SAVED_ID, bopsRequest, textBody, setup } from "./app-bops-setup";
 
 beforeEach(resetBops);
 

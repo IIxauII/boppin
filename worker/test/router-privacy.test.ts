@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { resetBops } from "./bops";
 import { matched, storelessRouter } from "./helpers";
 import { SPOTIFY_LINK } from "./song-links";
-import { ORIGIN, setup, asking, postForm, paste, sectionIds } from "./router-requests";
+import { ORIGIN, setup, asking, postForm, paste, sectionIds } from "./router-setup";
 
 beforeEach(resetBops);
 

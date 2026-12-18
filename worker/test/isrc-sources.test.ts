@@ -105,7 +105,7 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
   });
 });
 
-describe("a paste whose ISRC sources give no ISRC", () => {
+describe("the ISRC sources when none gives an ISRC", () => {
   it("end as a miss once the wait has gone by, 3 s on boppin.de, asking no later source", async () => {
     // boppin.de's own wait is read off what a source is told, not waited out.
     let until = 0;
@@ -146,7 +146,7 @@ describe("a paste whose ISRC sources give no ISRC", () => {
   });
 });
 
-describe("a paste whose ISRCs two bops hold", () => {
+describe("the ISRC sources when two bops hold the ISRCs they give", () => {
   it("lead a paste whose ISRCs two bops hold to the first in source order", async () => {
     const { fakeSource } = fakeSources();
     const { store, paste } = setup([fakeSource("finds", { answer: found("QZPRB2600002", "QZPRB2600001") })]);

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { resetBops } from "./bops";
 import { bodyData, matched } from "./helpers";
 import { SPOTIFY_LINK } from "./song-links";
-import { ORIGIN, setup, postForm, paste, EVERY_SOURCE_MUSIC_APP_ON, SPOTIFY_SWITCHED_OFF } from "./router-requests";
+import { ORIGIN, setup, postForm, paste, EVERY_SOURCE_MUSIC_APP_ON, SPOTIFY_SWITCHED_OFF } from "./router-setup";
 
 beforeEach(resetBops);
 
