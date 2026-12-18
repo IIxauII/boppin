@@ -14,10 +14,17 @@ const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
 
 beforeEach(resetBops);
 
-async function request(path: string, init: RequestInit & { country?: string; endedVersions?: ReadonlySet<string> } = {}): Promise<Response> {
+async function request(
+  path: string,
+  init: RequestInit & { country?: string; endedVersions?: ReadonlySet<string> } = {},
+): Promise<Response> {
   const router = testRouter(recordedFetcher(HEALTHY).fetch, { endedVersions: init.endedVersions });
   const ctx = createExecutionContext();
-  const response = await router.fetch(new Request(`${ORIGIN}${path}`, { ...init, cf: { country: init.country } }), env, ctx);
+  const response = await router.fetch(
+    new Request(`${ORIGIN}${path}`, { ...init, cf: { country: init.country } }),
+    env,
+    ctx,
+  );
   await waitOnExecutionContext(ctx);
   return response;
 }
@@ -31,29 +38,66 @@ describe("GET /api/v1/music-apps", () => {
     expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
     const answer = await response.clone().json<MusicAppsAnswer>();
     expect(answer.shown).toBe(5);
-    expect(ids(answer)).toEqual(["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"]);
+    expect(ids(answer)).toEqual([
+      "spotify",
+      "youtube",
+      "amazon",
+      "apple",
+      "deezer",
+      "tidal",
+      "soundcloud",
+      "qobuz",
+      "audiomack",
+      "bandcamp",
+      "qqmusic",
+    ]);
     expect(answer.musicApps[0]).toEqual({ id: "spotify", name: "Spotify" });
-    await expectSavedAnswer("../libs/catalog/answers/saved/v1/music-apps/DE.json", { request: "GET /api/v1/music-apps", country: "DE", response });
+    await expectSavedAnswer("../libs/catalog/answers/saved/v1/music-apps/DE.json", {
+      request: "GET /api/v1/music-apps",
+      country: "DE",
+      response,
+    });
   });
 
   it("answers France's order, Deezer second", async () => {
     const response = await request("/api/v1/music-apps", { country: "FR" });
     const answer = await response.clone().json<MusicAppsAnswer>();
-    expect(ids(answer)).toEqual(["spotify", "deezer", "youtube", "apple", "amazon", "qobuz", "tidal", "soundcloud", "audiomack", "bandcamp", "qqmusic"]);
-    await expectSavedAnswer("../libs/catalog/answers/saved/v1/music-apps/FR.json", { request: "GET /api/v1/music-apps", country: "FR", response });
+    expect(ids(answer)).toEqual([
+      "spotify",
+      "deezer",
+      "youtube",
+      "apple",
+      "amazon",
+      "qobuz",
+      "tidal",
+      "soundcloud",
+      "audiomack",
+      "bandcamp",
+      "qqmusic",
+    ]);
+    await expectSavedAnswer("../libs/catalog/answers/saved/v1/music-apps/FR.json", {
+      request: "GET /api/v1/music-apps",
+      country: "FR",
+      response,
+    });
   });
 
   it("takes only GET and HEAD, refusing anything else as an address no endpoint answers", async () => {
     const response = await request("/api/v1/music-apps", { method: "POST" });
     expect(response.status).toBe(405);
     expect(response.headers.get("Allow")).toBe("GET, HEAD");
-    expect(await response.json()).toEqual({ refusal: { code: "noSuchEndpoint", values: {}, canRetry: false, pasteInstead: null } });
+    expect(await response.json()).toEqual({
+      refusal: { code: "noSuchEndpoint", values: {}, canRetry: false, pasteInstead: null },
+    });
   });
 });
 
 describe("a refusal from an app endpoint", () => {
   it("is the code, the values its text needs, whether trying again can help, and the music apps the Paste box hint names: no text", async () => {
-    const response = refusalAnswer(refused("notASourceMusicApp", { musicApp: "Amazon Music" }), [{ id: "spotify" }, { id: "apple" }]);
+    const response = refusalAnswer(refused("notASourceMusicApp", { musicApp: "Amazon Music" }), [
+      { id: "spotify" },
+      { id: "apple" },
+    ]);
     expect(response.status).toBe(422);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.json()).toEqual({
@@ -75,7 +119,9 @@ describe("a refusal from an app endpoint", () => {
   it("says when trying again can help", async () => {
     const response = refusalAnswer(refused("musicAppNotAnswering"), []);
     expect(response.status).toBe(502);
-    expect(await response.json()).toEqual({ refusal: { code: "musicAppNotAnswering", values: {}, canRetry: true, pasteInstead: null } });
+    expect(await response.json()).toEqual({
+      refusal: { code: "musicAppNotAnswering", values: {}, canRetry: true, pasteInstead: null },
+    });
   });
 });
 
@@ -87,7 +133,9 @@ describe("an ended version", () => {
     const response = await request("/api/v1/music-apps", { ...ended, country: "DE" });
     expect(response.status).toBe(410);
     expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
-    expect(await response.json()).toEqual({ refusal: { code: "appTooOld", values: {}, canRetry: false, pasteInstead: null } });
+    expect(await response.json()).toEqual({
+      refusal: { code: "appTooOld", values: {}, canRetry: false, pasteInstead: null },
+    });
   });
 
   it("answers so at every address and method under the ended version, and leaves the others be", async () => {
@@ -108,8 +156,13 @@ describe("an address under /api/ that no endpoint answers", () => {
     const response = await request("/api/v1/no-such-endpoint");
     expect(response.status).toBe(404);
     expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
-    expect(await response.clone().json()).toEqual({ refusal: { code: "noSuchEndpoint", values: {}, canRetry: false, pasteInstead: null } });
-    await expectSavedAnswer("../libs/paste/answers/saved/v1/no-such-endpoint.json", { request: "GET /api/v1/no-such-endpoint", response });
+    expect(await response.clone().json()).toEqual({
+      refusal: { code: "noSuchEndpoint", values: {}, canRetry: false, pasteInstead: null },
+    });
+    await expectSavedAnswer("../libs/paste/answers/saved/v1/no-such-endpoint.json", {
+      request: "GET /api/v1/no-such-endpoint",
+      response,
+    });
   });
 
   it("answers the same to a post, under no version and under a version that doesn't exist", async () => {
@@ -127,7 +180,11 @@ describe("an address under /api/ that no endpoint answers", () => {
 
 describe("GET /api/v1/bops/<id>/live", () => {
   async function paste(link: string): Promise<string> {
-    const response = await request("/api/v1/paste", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ url: link }).toString() });
+    const response = await request("/api/v1/paste", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ url: link }).toString(),
+    });
     return /^\/s\/([0-9A-Za-z]{8})\?made=1$/.exec(response.headers.get("Location") ?? "")?.[1] ?? "";
   }
 
@@ -169,7 +226,10 @@ describe("GET /api/v1/bops/<id>/live", () => {
     });
     expect(done).toEqual({ type: "done" });
     for (const [name, message] of Object.entries({ snapshot, link, done })) {
-      await expectSavedMessage(`../libs/bop/answers/saved/v1/bops/live/${name}.json`, { request: "GET /api/v1/bops/<id>/live", message });
+      await expectSavedMessage(`../libs/bop/answers/saved/v1/bops/live/${name}.json`, {
+        request: "GET /api/v1/bops/<id>/live",
+        message,
+      });
     }
   });
 
@@ -184,7 +244,10 @@ describe("GET /api/v1/bops/<id>/live", () => {
     await Promise.all([page.closed, boppinApp.closed]);
     expect(page.messages).toEqual([
       { type: "snapshot", links: expect.arrayContaining([{ musicApp: "spotify", url: SPOTIFY_LINK }]) },
-      { type: "link", links: [expect.objectContaining({ musicApp: "youtube" }), expect.objectContaining({ musicApp: "tidal" })] },
+      {
+        type: "link",
+        links: [expect.objectContaining({ musicApp: "youtube" }), expect.objectContaining({ musicApp: "tidal" })],
+      },
       { type: "done" },
     ]);
     expect(boppinApp.messages).toEqual([
@@ -210,8 +273,14 @@ describe("GET /api/v1/bops/<id>/live", () => {
       const response = await request(`/api/v1/bops/${id}/live`, { headers: { Upgrade: "websocket" } });
       expect(response.status, id).toBe(404);
       expect(response.headers.get("Content-Type"), id).toMatch(/^application\/json/);
-      expect(await response.clone().json(), id).toMatchObject({ refusal: { code: "noSuchBop", values: {}, canRetry: false } });
-      if (id === "AAAAAAAA") await expectSavedAnswer("../libs/bop/answers/saved/v1/bops/live/no-such-bop.json", { request: "GET /api/v1/bops/AAAAAAAA/live", response });
+      expect(await response.clone().json(), id).toMatchObject({
+        refusal: { code: "noSuchBop", values: {}, canRetry: false },
+      });
+      if (id === "AAAAAAAA")
+        await expectSavedAnswer("../libs/bop/answers/saved/v1/bops/live/no-such-bop.json", {
+          request: "GET /api/v1/bops/AAAAAAAA/live",
+          response,
+        });
     }
     expect(await storedTables("AAAAAAAA")).toEqual([]);
   });

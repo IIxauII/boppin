@@ -9,23 +9,69 @@ import { resetBops, storedMatches, storedTables, testBopStore } from "./bops";
 import isrcJson from "./fixtures/musicbrainz-isrc.json?raw";
 import { addQueuedFinder, addQueuedIsrcSource, lineGapMs, linesDrained } from "./lines";
 import searchGotyeJson from "./fixtures/musicbrainz-search-gotye.json?raw";
-import { musicBrainzAnswers, musicBrainzCalls, musicBrainzHeld, musicBrainzSearchAnswers, musicBrainzSearches } from "./musicbrainz";
+import {
+  musicBrainzAnswers,
+  musicBrainzCalls,
+  musicBrainzHeld,
+  musicBrainzSearchAnswers,
+  musicBrainzSearches,
+} from "./musicbrainz";
 
-const BUSY = { status: 503, body: '{"error": "The MusicBrainz web server is currently busy. Please try again later."}' };
+const BUSY = {
+  status: 503,
+  body: '{"error": "The MusicBrainz web server is currently busy. Please try again later."}',
+};
 const GAP_MS = lineGapMs(musicBrainzFinder);
 const enqueue = (id: string, finder = "musicbrainz") => lineOf(env.LINES, finder).enqueue(finder, id);
 
-const RICK: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_573, artworkUrl: null, isrc: "GBARL0600786" };
-const OTHER: TrackMeta = { title: "Get Lucky", artist: "Daft Punk", album: null, durationMs: 248_413, artworkUrl: null, isrc: "USQX91300809" };
-const THIRD: TrackMeta = { title: "Take On Me", artist: "a-ha", album: null, durationMs: 225_280, artworkUrl: null, isrc: "NOAAA8500001" };
+const RICK: TrackMeta = {
+  title: "Never Gonna Give You Up",
+  artist: "Rick Astley",
+  album: null,
+  durationMs: 213_573,
+  artworkUrl: null,
+  isrc: "GBARL0600786",
+};
+const OTHER: TrackMeta = {
+  title: "Get Lucky",
+  artist: "Daft Punk",
+  album: null,
+  durationMs: 248_413,
+  artworkUrl: null,
+  isrc: "USQX91300809",
+};
+const THIRD: TrackMeta = {
+  title: "Take On Me",
+  artist: "a-ha",
+  album: null,
+  durationMs: 225_280,
+  artworkUrl: null,
+  isrc: "NOAAA8500001",
+};
 
-const spotify = (id: string): MusicAppLink => ({ musicApp: "spotify", trackId: id, url: `https://open.spotify.com/track/${id}`, match: "source" });
-const youtube = (id: string): MusicAppLink => ({ musicApp: "youtube", trackId: id, url: `https://music.youtube.com/watch?v=${id}`, match: "fuzzy" });
+const spotify = (id: string): MusicAppLink => ({
+  musicApp: "spotify",
+  trackId: id,
+  url: `https://open.spotify.com/track/${id}`,
+  match: "source",
+});
+const youtube = (id: string): MusicAppLink => ({
+  musicApp: "youtube",
+  trackId: id,
+  url: `https://music.youtube.com/watch?v=${id}`,
+  match: "fuzzy",
+});
 
 /** A bop as a paste stores it, checked now. */
 async function seed(meta: TrackMeta = RICK) {
   const store = testBopStore(() => Date.now());
-  const { bop } = await store.recordPaste({ source: { meta, link: spotify(`track${meta.isrc}`) }, links: [], details: {}, failed: false, pastedLinks: [] });
+  const { bop } = await store.recordPaste({
+    source: { meta, link: spotify(`track${meta.isrc}`) },
+    links: [],
+    details: {},
+    failed: false,
+    pastedLinks: [],
+  });
   return { store, id: bop.recording.id };
 }
 
@@ -34,8 +80,15 @@ const GONE = "Gone1234";
 async function expectNoBop(id: string): Promise<void> {
   expect(await env.BOPS.getByName(id).read()).toBeNull();
   expect(await storedTables(id)).toEqual([]);
-  expect(await runInDurableObject(env.BOPS.getByName(id), async (_, state) => ({ alarm: await state.storage.getAlarm(), keys: [...(await state.storage.list()).keys()] }))).toEqual({ alarm: null, keys: [] });
-  expect(await env.DB.prepare("SELECT bop_id FROM bop_by_track WHERE bop_id = ?").bind(id).all()).toMatchObject({ results: [] });
+  expect(
+    await runInDurableObject(env.BOPS.getByName(id), async (_, state) => ({
+      alarm: await state.storage.getAlarm(),
+      keys: [...(await state.storage.list()).keys()],
+    })),
+  ).toEqual({ alarm: null, keys: [] });
+  expect(await env.DB.prepare("SELECT bop_id FROM bop_by_track WHERE bop_id = ?").bind(id).all()).toMatchObject({
+    results: [],
+  });
 }
 
 beforeEach(resetBops);
@@ -76,7 +129,13 @@ describe("the MusicBrainz finder's line", () => {
     musicBrainzAnswers({ GBARL0600786: { body: isrcJson } });
     await enqueue(id);
     await linesDrained();
-    expect(await storedMatches(id)).toEqual({ spotify: "source", apple: "isrc", deezer: "isrc", youtube: "isrc", tidal: "isrc" });
+    expect(await storedMatches(id)).toEqual({
+      spotify: "source",
+      apple: "isrc",
+      deezer: "isrc",
+      youtube: "isrc",
+      tidal: "isrc",
+    });
   });
 
   it("puts a busy answer back in the line, and after 3 tries marks the bop's look failed and changes nothing else", async () => {
@@ -114,8 +173,20 @@ describe("the MusicBrainz finder's line", () => {
 
   it("makes no call for a bop that got a real link for each of the finder's music apps while it waited", async () => {
     const { store, id } = await seed();
-    const real = (musicApp: MusicAppLink["musicApp"]): MusicAppLink => ({ musicApp, trackId: "1", url: `https://example.test/${musicApp}`, match: "fuzzy" });
-    await store.recordFound(id, [real("apple"), real("deezer"), real("youtube"), real("tidal"), real("qobuz"), real("audiomack")]);
+    const real = (musicApp: MusicAppLink["musicApp"]): MusicAppLink => ({
+      musicApp,
+      trackId: "1",
+      url: `https://example.test/${musicApp}`,
+      match: "fuzzy",
+    });
+    await store.recordFound(id, [
+      real("apple"),
+      real("deezer"),
+      real("youtube"),
+      real("tidal"),
+      real("qobuz"),
+      real("audiomack"),
+    ]);
     await enqueue(id);
     await linesDrained();
     expect(musicBrainzCalls).toEqual([]);
@@ -130,24 +201,43 @@ describe("the MusicBrainz finder's line", () => {
   });
 
   it("stores nothing when the answer comes for a bop that no longer exists", async () => {
-    await testBopStore(() => Date.now()).recordQueued(GONE, "musicbrainz", { kind: "answered", links: [youtube("dQw4w9WgXcQ")] });
+    await testBopStore(() => Date.now()).recordQueued(GONE, "musicbrainz", {
+      kind: "answered",
+      links: [youtube("dQw4w9WgXcQ")],
+    });
     await expectNoBop(GONE);
   });
 });
 
 describe("a paste's call waited for at the front of the MusicBrainz line", () => {
-  const GOTYE: TrackMeta = { title: "Somebody That I Used To Know", artist: "Gotye, Kimbra", album: null, durationMs: 244_973, artworkUrl: null, isrc: null };
-  const askFirst = (details: TrackMeta = GOTYE, until = Date.now() + 3000) => lineOf(env.LINES, "musicbrainz").askFirst("musicbrainz", details, until);
+  const GOTYE: TrackMeta = {
+    title: "Somebody That I Used To Know",
+    artist: "Gotye, Kimbra",
+    album: null,
+    durationMs: 244_973,
+    artworkUrl: null,
+    isrc: null,
+  };
+  const askFirst = (details: TrackMeta = GOTYE, until = Date.now() + 3000) =>
+    lineOf(env.LINES, "musicbrainz").askFirst("musicbrainz", details, until);
 
   it("comes back with the ISRCs of the recording its search picks", async () => {
     musicBrainzSearchAnswers(() => ({ body: searchGotyeJson }));
-    expect(await askFirst()).toEqual({ kind: "answered", isrcs: ["CAEZ11200024", "GBUM71111004", "AUZS21100040"], calls: 1 });
-    expect(musicBrainzSearches.map((search) => search.query)).toEqual(['recording:"Somebody That I Used To Know" AND artist:"Gotye" AND dur:[241973 TO 247973]']);
+    expect(await askFirst()).toEqual({
+      kind: "answered",
+      isrcs: ["CAEZ11200024", "GBUM71111004", "AUZS21100040"],
+      calls: 1,
+    });
+    expect(musicBrainzSearches.map((search) => search.query)).toEqual([
+      'recording:"Somebody That I Used To Know" AND artist:"Gotye" AND dur:[241973 TO 247973]',
+    ]);
   });
 
   it("searches on the whole name of an artist whose name starts like a featuring credit", async () => {
     await askFirst({ ...GOTYE, artist: "FTISLAND, Vsnares" });
-    expect(musicBrainzSearches.map((search) => search.query)).toEqual(['recording:"Somebody That I Used To Know" AND artist:"FTISLAND" AND dur:[241973 TO 247973]']);
+    expect(musicBrainzSearches.map((search) => search.query)).toEqual([
+      'recording:"Somebody That I Used To Know" AND artist:"FTISLAND" AND dur:[241973 TO 247973]',
+    ]);
   });
 
   it("makes no call once the paste has stopped waiting for it", async () => {
@@ -155,7 +245,11 @@ describe("a paste's call waited for at the front of the MusicBrainz line", () =>
     await enqueue(id);
     while (musicBrainzCalls.length === 0) await new Promise((resolve) => setTimeout(resolve, 10));
     // Counted from the bop's call, not from now: the paste gives up halfway through the gap however late this test gets here.
-    expect(await askFirst(GOTYE, musicBrainzCalls[0]!.at + GAP_MS / 2)).toEqual({ kind: "failed", error: "the paste stopped waiting", calls: 0 });
+    expect(await askFirst(GOTYE, musicBrainzCalls[0]!.at + GAP_MS / 2)).toEqual({
+      kind: "failed",
+      error: "the paste stopped waiting",
+      calls: 0,
+    });
     await linesDrained();
     expect(musicBrainzSearches).toEqual([]);
   });
@@ -189,7 +283,11 @@ describe("a paste's call waited for at the front of the MusicBrainz line", () =>
       busy = false;
       return BUSY;
     });
-    expect(await askFirst()).toEqual({ kind: "answered", isrcs: ["CAEZ11200024", "GBUM71111004", "AUZS21100040"], calls: 2 });
+    expect(await askFirst()).toEqual({
+      kind: "answered",
+      isrcs: ["CAEZ11200024", "GBUM71111004", "AUZS21100040"],
+      calls: 2,
+    });
     const [busyAt, againAt] = musicBrainzSearches.map((search) => search.at);
     expect(againAt! - busyAt!).toBeGreaterThanOrEqual(GAP_MS);
   });
@@ -317,14 +415,23 @@ describe("a line whose finder's music app refuses a call for a reason that isn't
 
 describe("a line with a day's budget", () => {
   it("makes no more calls in a day than the budget, and asks the finder's fallback after them", async () => {
-    const fake = addQueuedFinder("budgeted", { queued: { perDay: 2 }, answer: () => [youtube("searched")], fallback: () => [youtube("fellBack")] });
+    const fake = addQueuedFinder("budgeted", {
+      queued: { perDay: 2 },
+      answer: () => [youtube("searched")],
+      fallback: () => [youtube("fellBack")],
+    });
     const bops = [await seed(RICK), await seed(OTHER), await seed(THIRD)];
     for (const bop of bops) await enqueue(bop.id, "budgeted");
     await linesDrained();
 
     expect(fake.asked.map((details) => details.isrc)).toEqual(["GBARL0600786", "USQX91300809"]);
     expect(fake.askedOverBudget.map((details) => details.isrc)).toEqual(["NOAAA8500001"]);
-    const links = await Promise.all(bops.map(async (bop) => (await env.BOPS.getByName(bop.id).read())!.links.find((link) => link.musicApp === "youtube")?.trackId));
+    const links = await Promise.all(
+      bops.map(
+        async (bop) =>
+          (await env.BOPS.getByName(bop.id).read())!.links.find((link) => link.musicApp === "youtube")?.trackId,
+      ),
+    );
     expect(links).toEqual(["searched", "searched", "fellBack"]);
   });
 

@@ -5,7 +5,11 @@ export interface LinkUrl {
 }
 
 export function linkUrl(url: URL): LinkUrl {
-  return { host: url.hostname.toLowerCase(), segments: url.pathname.split("/").filter((segment) => segment.length > 0), url };
+  return {
+    host: url.hostname.toLowerCase(),
+    segments: url.pathname.split("/").filter((segment) => segment.length > 0),
+    url,
+  };
 }
 
 /** An http(s) link anywhere in text. The paste box's script reads links by it too. */

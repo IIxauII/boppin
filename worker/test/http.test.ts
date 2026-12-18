@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { ask, decodeEntities, isoDurationMs, metaContent, readAll, readSmall, readUntil, retryAfterSeconds, USER_AGENT } from "../src/lib/http";
+import {
+  ask,
+  decodeEntities,
+  isoDurationMs,
+  metaContent,
+  readAll,
+  readSmall,
+  readUntil,
+  retryAfterSeconds,
+  USER_AGENT,
+} from "../src/lib/http";
 import type { Fetcher } from "../src/types";
 import { trackedBody } from "./helpers";
 
@@ -7,7 +17,10 @@ const TARGET = "https://upstream.example/thing";
 const JSON_READ = { label: "X", read: "json" } as const;
 const HEAD_READ = { label: "X", read: { until: "</head>", maxBytes: 1024 } };
 
-function answering(answer: () => Response | Promise<Response>): { fetch: Fetcher; requests: Array<{ url: string; init?: RequestInit }> } {
+function answering(answer: () => Response | Promise<Response>): {
+  fetch: Fetcher;
+  requests: Array<{ url: string; init?: RequestInit }>;
+} {
   const requests: Array<{ url: string; init?: RequestInit }> = [];
   return {
     requests,
@@ -78,21 +91,31 @@ describe("ask: one request to a music app", () => {
   });
 
   it("reads a whole page as text within the cap", async () => {
-    const answer = await ask(answering(() => new Response("<html>all of it</html>")).fetch, TARGET, { label: "X", read: { maxBytes: 1024 } });
+    const answer = await ask(answering(() => new Response("<html>all of it</html>")).fetch, TARGET, {
+      label: "X",
+      read: { maxBytes: 1024 },
+    });
     expect(answer).toEqual({ kind: "answered", body: "<html>all of it</html>" });
   });
 
   it("answers a whole page over the cap with no body, unread when it declares its length", async () => {
     const declared = trackedBody(["<html>"]);
-    const unread = await ask(answering(() => new Response(declared.stream, { headers: { "Content-Length": "2048" } })).fetch, TARGET, {
-      label: "X",
-      read: { maxBytes: 1024 },
-    });
+    const unread = await ask(
+      answering(() => new Response(declared.stream, { headers: { "Content-Length": "2048" } })).fetch,
+      TARGET,
+      {
+        label: "X",
+        read: { maxBytes: 1024 },
+      },
+    );
     expect(unread).toEqual({ kind: "answered", body: null });
     expect(declared.pulls()).toBe(0);
     expect(declared.cancelled()).toBe(true);
 
-    const undeclared = await ask(answering(() => new Response("x".repeat(2048))).fetch, TARGET, { label: "X", read: { maxBytes: 1024 } });
+    const undeclared = await ask(answering(() => new Response("x".repeat(2048))).fetch, TARGET, {
+      label: "X",
+      read: { maxBytes: 1024 },
+    });
     expect(undeclared).toEqual({ kind: "answered", body: null });
   });
 
@@ -107,7 +130,11 @@ describe("ask: one request to a music app", () => {
   });
 
   it("calls a redirect without a Location failed", async () => {
-    const answer = await ask(answering(() => new Response("", { status: 302 })).fetch, TARGET, { label: "X", read: "none", redirect: "manual" });
+    const answer = await ask(answering(() => new Response("", { status: 302 })).fetch, TARGET, {
+      label: "X",
+      read: "none",
+      redirect: "manual",
+    });
     expect(answer).toMatchObject({ kind: "failed", status: 302, error: { message: "X answered 302" } });
   });
 
@@ -127,37 +154,66 @@ describe("ask: one request to a music app", () => {
     expect(body.cancelled()).toBe(true);
   });
 
-  it.each([503, 403])("calls any other status failed with that status, and releases the body unread (%d)", async (status) => {
-    const body = trackedBody(["<html>error</html>"]);
-    const answer = await ask(answering(() => new Response(body.stream, { status })).fetch, TARGET, HEAD_READ);
-    expect(answer).toMatchObject({ kind: "failed", status, error: { message: `X answered ${status}` } });
-    expect(answer.kind === "failed" && answer.error).toBeInstanceOf(Error);
-    expect(body.pulls()).toBe(0);
-    expect(body.cancelled()).toBe(true);
-  });
+  it.each([503, 403])(
+    "calls any other status failed with that status, and releases the body unread (%d)",
+    async (status) => {
+      const body = trackedBody(["<html>error</html>"]);
+      const answer = await ask(answering(() => new Response(body.stream, { status })).fetch, TARGET, HEAD_READ);
+      expect(answer).toMatchObject({ kind: "failed", status, error: { message: `X answered ${status}` } });
+      expect(answer.kind === "failed" && answer.error).toBeInstanceOf(Error);
+      expect(body.pulls()).toBe(0);
+      expect(body.cancelled()).toBe(true);
+    },
+  );
 
   it.each([
     [429, { "Retry-After": "28" }, 28],
     [403, {}, 60],
-  ])("calls a status the caller names as a refusal refused, with its Retry-After, and releases the body unread (%d)", async (status, headers, seconds) => {
-    const body = trackedBody(["slow down"]);
-    const answer = await ask(answering(() => new Response(body.stream, { status, headers })).fetch, TARGET, { ...JSON_READ, refuses: [403, 429] });
-    expect(answer).toMatchObject({ kind: "refused", status, retryAfterSeconds: seconds, error: { message: `X answered ${status}` } });
-    expect(body.pulls()).toBe(0);
-    expect(body.cancelled()).toBe(true);
-  });
+  ])(
+    "calls a status the caller names as a refusal refused, with its Retry-After, and releases the body unread (%d)",
+    async (status, headers, seconds) => {
+      const body = trackedBody(["slow down"]);
+      const answer = await ask(answering(() => new Response(body.stream, { status, headers })).fetch, TARGET, {
+        ...JSON_READ,
+        refuses: [403, 429],
+      });
+      expect(answer).toMatchObject({
+        kind: "refused",
+        status,
+        retryAfterSeconds: seconds,
+        error: { message: `X answered ${status}` },
+      });
+      expect(body.pulls()).toBe(0);
+      expect(body.cancelled()).toBe(true);
+    },
+  );
 
   it("reads a refusal's body when the caller asks, up to its limit", async () => {
     const refusing = (text: string) => answering(() => new Response(text, { status: 403 })).fetch;
     const options = { ...JSON_READ, refuses: [403], readRefusal: { maxBytes: 16 } };
-    expect(await ask(refusing('{"why":"quota"}'), TARGET, options)).toMatchObject({ kind: "refused", status: 403, body: '{"why":"quota"}' });
-    expect(await ask(refusing("x".repeat(17)), TARGET, options)).toMatchObject({ kind: "refused", status: 403, body: null });
-    expect(await ask(refusing('{"why":"quota"}'), TARGET, { ...JSON_READ, refuses: [403] })).toMatchObject({ kind: "refused", body: null });
+    expect(await ask(refusing('{"why":"quota"}'), TARGET, options)).toMatchObject({
+      kind: "refused",
+      status: 403,
+      body: '{"why":"quota"}',
+    });
+    expect(await ask(refusing("x".repeat(17)), TARGET, options)).toMatchObject({
+      kind: "refused",
+      status: 403,
+      body: null,
+    });
+    expect(await ask(refusing('{"why":"quota"}'), TARGET, { ...JSON_READ, refuses: [403] })).toMatchObject({
+      kind: "refused",
+      body: null,
+    });
   });
 
   it("still calls a refusal refused when its body can't be read", async () => {
     const broken = new ReadableStream({ pull: (controller) => controller.error(new TypeError("connection reset")) });
-    const answer = await ask(answering(() => new Response(broken, { status: 403 })).fetch, TARGET, { ...JSON_READ, refuses: [403], readRefusal: { maxBytes: 16 } });
+    const answer = await ask(answering(() => new Response(broken, { status: 403 })).fetch, TARGET, {
+      ...JSON_READ,
+      refuses: [403],
+      readRefusal: { maxBytes: 16 },
+    });
     expect(answer).toMatchObject({ kind: "refused", status: 403, body: null });
   });
 
@@ -183,14 +239,26 @@ describe("ask: one request to a music app", () => {
 
   it("calls a JSON body that doesn't parse failed, with the parser's own error", async () => {
     const answer = await ask(answering(() => new Response("<html>")).fetch, TARGET, JSON_READ);
-    expect(answer).toMatchObject({ kind: "failed", status: 200, error: { message: `Unexpected token '<', "<html>" is not valid JSON` } });
+    expect(answer).toMatchObject({
+      kind: "failed",
+      status: 200,
+      error: { message: `Unexpected token '<', "<html>" is not valid JSON` },
+    });
     expect(answer.kind === "failed" && answer.error).toBeInstanceOf(SyntaxError);
   });
 
   it("fails a JSON body over the cap, unread when it declares its length", async () => {
     const body = trackedBody(["{}"]);
-    const answer = await ask(answering(() => new Response(body.stream, { headers: { "Content-Length": "300000" } })).fetch, TARGET, JSON_READ);
-    expect(answer).toMatchObject({ kind: "failed", status: 200, error: { message: "X answered more than 262144 bytes" } });
+    const answer = await ask(
+      answering(() => new Response(body.stream, { headers: { "Content-Length": "300000" } })).fetch,
+      TARGET,
+      JSON_READ,
+    );
+    expect(answer).toMatchObject({
+      kind: "failed",
+      status: 200,
+      error: { message: "X answered more than 262144 bytes" },
+    });
     expect(body.pulls()).toBe(0);
     expect(body.cancelled()).toBe(true);
   });
@@ -200,7 +268,11 @@ describe("ask: one request to a music app", () => {
     const response = new Response(big);
     expect(response.headers.get("Content-Length")).toBeNull();
     const answer = await ask(answering(() => response).fetch, TARGET, JSON_READ);
-    expect(answer).toMatchObject({ kind: "failed", status: 200, error: { message: "X answered more than 262144 bytes" } });
+    expect(answer).toMatchObject({
+      kind: "failed",
+      status: 200,
+      error: { message: "X answered more than 262144 bytes" },
+    });
   });
 
   it.each([
@@ -229,7 +301,9 @@ function chunked(parts: string[]): Response {
 
 describe("readUntil", () => {
   it("stops at the marker and drops the rest", async () => {
-    expect(await readUntil(chunked(["<head><title>x</title></head>", "<body>big</body>"]), "</head>", 1024)).toBe("<head><title>x</title></head>");
+    expect(await readUntil(chunked(["<head><title>x</title></head>", "<body>big</body>"]), "</head>", 1024)).toBe(
+      "<head><title>x</title></head>",
+    );
   });
 
   it("finds a marker split across two chunks", async () => {
@@ -251,21 +325,32 @@ describe("readUntil", () => {
 
     it("stops at the first marker after it, not at one before it", async () => {
       const page = `<script src="a.js"></script>${JSON_LD}{"name":"x"}</script><script>late</script>`;
-      expect(await readUntil(chunked([page]), "</script>", 1024, JSON_LD)).toBe(`<script src="a.js"></script>${JSON_LD}{"name":"x"}</script>`);
+      expect(await readUntil(chunked([page]), "</script>", 1024, JSON_LD)).toBe(
+        `<script src="a.js"></script>${JSON_LD}{"name":"x"}</script>`,
+      );
     });
 
     it("finds both markers split across chunks", async () => {
-      const parts = ["<script></script><script type=\"application/l", 'd+json">{}</scr', "ipt><body>"];
-      expect(await readUntil(chunked(parts), "</script>", 1024, JSON_LD)).toBe(`<script></script>${JSON_LD}{}</script>`);
+      const parts = ['<script></script><script type="application/l', 'd+json">{}</scr', "ipt><body>"];
+      expect(await readUntil(chunked(parts), "</script>", 1024, JSON_LD)).toBe(
+        `<script></script>${JSON_LD}{}</script>`,
+      );
     });
 
     it("finds the end in the same chunk the start arrives in, after an earlier chunk's end", async () => {
       const parts = ["<script></script>", `${JSON_LD}{}</script><body>`];
-      expect(await readUntil(chunked(parts), "</script>", 1024, JSON_LD)).toBe(`<script></script>${JSON_LD}{}</script>`);
+      expect(await readUntil(chunked(parts), "</script>", 1024, JSON_LD)).toBe(
+        `<script></script>${JSON_LD}{}</script>`,
+      );
     });
 
     it("reads to the byte limit when the first marker never comes", async () => {
-      const text = await readUntil(chunked(["<script></script>".repeat(40), "<script></script>".repeat(40)]), "</script>", 600, JSON_LD);
+      const text = await readUntil(
+        chunked(["<script></script>".repeat(40), "<script></script>".repeat(40)]),
+        "</script>",
+        600,
+        JSON_LD,
+      );
       expect(text.length).toBe(680);
     });
   });

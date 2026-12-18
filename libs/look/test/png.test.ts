@@ -7,7 +7,12 @@ for (const channels of [2, 3, 4] as const) {
     const image = pngImage(pixels, 3, 2, channels);
     const file = encodePng(image);
     const turned = pngImage(pixels, 2, 3, channels);
-    const changed = pngImage(pixels.map((byte, index) => (index === 4 ? byte + 1 : byte)), 3, 2, channels);
+    const changed = pngImage(
+      pixels.map((byte, index) => (index === 4 ? byte + 1 : byte)),
+      3,
+      2,
+      channels,
+    );
     expect([image, turned, changed].map((other) => holdsImage(file, other))).toEqual([true, false, false]);
     expect(holdsImage(new TextEncoder().encode("no picture"), image)).toBe(false);
   });

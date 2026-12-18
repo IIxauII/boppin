@@ -29,7 +29,9 @@ const COUNTRY_HEADS: ReadonlyArray<readonly [countries: string, head: readonly M
   ["CN", ["qqmusic", "apple"]],
 ];
 
-const HEAD_BY_COUNTRY = new Map<Country, readonly MusicAppId[]>(COUNTRY_HEADS.flatMap(([countries, head]) => countries.split(" ").map((country) => [country, head])));
+const HEAD_BY_COUNTRY = new Map<Country, readonly MusicAppId[]>(
+  COUNTRY_HEADS.flatMap(([countries, head]) => countries.split(" ").map((country) => [country, head])),
+);
 
 /**
  * Where each music app says it is offered, in whichever form is shorter; a music app without a rule plays
@@ -41,25 +43,31 @@ const HEAD_BY_COUNTRY = new Map<Country, readonly MusicAppId[]>(COUNTRY_HEADS.fl
  */
 const PLAYS: Partial<Record<MusicAppId, { only: ReadonlySet<Country> } | { not: ReadonlySet<Country> }>> = {
   spotify: { not: countries("AF CF CN CU EH ER IR KP MM RU SD SO SS SY TM VA YE") },
-  apple: { not: countries("AD AF BD BI CF CU DJ EH ER ET GN GQ HT IR KI KM KP LI LS MC MH NR PS PW SD SM SO SS SY TG TL TV VA WS") },
+  apple: {
+    not: countries(
+      "AD AF BD BI CF CU DJ EH ER ET GN GQ HT IR KI KM KP LI LS MC MH NR PS PW SD SM SO SS SY TG TL TV VA WS",
+    ),
+  },
   deezer: { not: countries("AD BS BY BZ CN CU EH GY HK HT IN IR KP KR LI MC MM MO PS RU SD SM SR SS SY TT TW VA") },
   // South Korea is "paid memberships only"; Russia, "temporarily unavailable", is left out.
   youtube: {
     only: countries(
       "AE AR AS AT AU AW AZ BA BD BE BG BH BM BO BR BY CA CH CL CO CR CY CZ DE DK DO DZ EC EE EG ES FI FR GB GE GF GH GP GR GT GU HK HN HR HU " +
-      "ID IE IL IN IQ IS IT JM JO JP KE KH KR KW KY KZ LA LB LI LK LT LU LV LY MA MK MP MT MX MY NG NI NL NO NP NZ OM PA PE PF PG PH PK PL PR " +
-      "PT PY QA RE RO RS SA SE SG SI SK SN SV TC TH TN TR TW TZ UA UG US UY VE VI VN YE ZA ZW",
+        "ID IE IL IN IQ IS IT JM JO JP KE KH KR KW KY KZ LA LB LI LK LT LU LV LY MA MK MP MT MX MY NG NI NL NO NP NZ OM PA PE PF PG PH PK PL PR " +
+        "PT PY QA RE RO RS SA SE SG SI SK SN SV TC TH TN TR TW TZ UA UG US UY VE VI VN YE ZA ZW",
     ),
   },
   tidal: {
     only: countries(
       "AD AE AL AR AT AU BA BE BG BR CA CH CL CO CY CZ DE DK DO EE ES FI FR GB GR HK HR HU IE IL IS IT JM LI LT LU LV MC ME MK MT MX MY NG NL " +
-      "NO NZ PE PL PR PT RO RS SE SG SI SK TH UG US ZA",
+        "NO NZ PE PL PR PT RO RS SE SG SI SK TH UG US ZA",
     ),
   },
   // Switzerland has the download store only.
   amazon: {
-    only: countries("AR AT AU BE BG BO BR CA CL CO CR CY CZ DE DO EC EE ES FI FR GB GR GT HN HU IE IN IS IT JP LI LT LU LV MT MX NI NL NZ PA PE PL PT PY SE SK SV US UY"),
+    only: countries(
+      "AR AT AU BE BG BO BR CA CL CO CR CY CZ DE DO EC EE ES FI FR GB GR GT HN HU IE IN IS IT JP LI LT LU LV MT MX NI NL NZ PA PE PL PT PY SE SK SV US UY",
+    ),
   },
   qobuz: { only: countries("AR AT AU BE BR CA CH CL CO DE DK ES FI FR GB IE IT JP LU MX NL NO NZ PL PT SE US") },
   // Its pages open abroad, but it blocks playback outside mainland China by IP (#85's research, from its music app ranking research).
@@ -77,6 +85,8 @@ function plays(musicApp: MusicAppId, country: Country | null): boolean {
 export function countryOrder(country: Country | null): MusicAppId[] {
   const head = (country === null ? undefined : HEAD_BY_COUNTRY.get(country)) ?? DEFAULT_HEAD;
   const byListeners = [...new Set([...head, ...DEFAULT_HEAD, ...CATALOG.map((musicApp) => musicApp.id)])];
-  return [...byListeners.filter((musicApp) => plays(musicApp, country)), ...byListeners.filter((musicApp) => !plays(musicApp, country))];
+  return [
+    ...byListeners.filter((musicApp) => plays(musicApp, country)),
+    ...byListeners.filter((musicApp) => !plays(musicApp, country)),
+  ];
 }
-

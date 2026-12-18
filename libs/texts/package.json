@@ -2,9 +2,9 @@
   "name": "@boppin/texts",
   "version": "1.0.0",
   "private": true,
+  "description": "Every translated text, one file per language, and the script that writes each build's texts from them.",
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "Every translated text, one file per language, and the script that writes each build's texts from them.",
   "exports": {
     "./website": "./generated/website.ts",
     "./worker": "./generated/worker.ts",

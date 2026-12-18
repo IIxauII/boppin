@@ -12,7 +12,11 @@ export interface YouTubeAnswers {
   innerTube: Recorded;
 }
 
-const NOTHING: YouTubeAnswers = { search: { body: searchNoneJson }, videos: { status: 404 }, innerTube: { status: 404 } };
+const NOTHING: YouTubeAnswers = {
+  search: { body: searchNoneJson },
+  videos: { status: 404 },
+  innerTube: { status: 404 },
+};
 
 let answers: YouTubeAnswers = NOTHING;
 export const youTubeCalls: string[] = [];
@@ -27,7 +31,9 @@ export function youTubeFetch(url: string): Promise<Response> | null {
   const call = new URL(url).pathname.split("/").at(-1)!;
   youTubeCalls.push(call);
   const recorded = call === "search" ? answers.search : call === "videos" ? answers.videos : { status: 404 };
-  return Promise.resolve(new Response(recorded.body ?? "", { status: recorded.status ?? 200, headers: recorded.headers }));
+  return Promise.resolve(
+    new Response(recorded.body ?? "", { status: recorded.status ?? 200, headers: recorded.headers }),
+  );
 }
 
 export function youTubeAnswers(next: Partial<YouTubeAnswers>): void {

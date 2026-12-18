@@ -59,7 +59,9 @@ export interface PageOptions {
 // transition's pseudo-elements, so a page opts in only without it.
 const VIEW_TRANSITION_OPT_IN = "@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}";
 
-const LOGO = trusted(`<svg viewBox="${WORDMARK_VIEW_BOX}" aria-hidden="true" focusable="false">${WORDMARK_SHAPES}</svg>`);
+const LOGO = trusted(
+  `<svg viewBox="${WORDMARK_VIEW_BOX}" aria-hidden="true" focusable="false">${WORDMARK_SHAPES}</svg>`,
+);
 
 // YouTube's Developer Policies III.A.2 ask for the privacy policy to be easy to reach at all times.
 export function privacyLink(language: Language): SafeHtml {

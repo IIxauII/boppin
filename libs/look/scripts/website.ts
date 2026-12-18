@@ -13,17 +13,21 @@ function css({ r, g, b, a }: Rgba): string {
   return `rgba(${r},${g},${b},${a})`;
 }
 
-const entries = (values: Record<string, Value>) => declared(values, "website", "  ", "/**", (name, value) => `${name}: ${JSON.stringify(valueFor(value, "website"))},`);
+const entries = (values: Record<string, Value>) =>
+  declared(values, "website", "  ", "/**", (name, value) => `${name}: ${JSON.stringify(valueFor(value, "website"))},`);
 
 function table(name: string, comment: string, values: Record<string, Value>): string[] {
   return [...doc(comment, "", "/**"), `export const ${name} = {`, ...entries(values), "} as const;", ""];
 }
 
-const ring = ({ fadeIn, from, to, fadeOut }: Ring) => `{ fadeIn: ${fadeIn}, from: ${from}, to: ${to}, fadeOut: ${fadeOut} }`;
+const ring = ({ fadeIn, from, to, fadeOut }: Ring) =>
+  `{ fadeIn: ${fadeIn}, from: ${from}, to: ${to}, fadeOut: ${fadeOut} }`;
 
 function properties(mode: "light" | "dark"): string {
   const own = Object.entries(COLOURS).map(([name, colour]) => `--${camelToKebab(name)}:${css(colour[mode])}`);
-  const roles = Object.entries(ROLES).map(([name, role]) => `--${camelToKebab(name)}:var(--${camelToKebab(role[mode])})`);
+  const roles = Object.entries(ROLES).map(
+    ([name, role]) => `--${camelToKebab(name)}:var(--${camelToKebab(role[mode])})`,
+  );
   return [...own, ...roles].join(";");
 }
 
@@ -54,17 +58,28 @@ export function websiteLook(): string {
     `  dark: ${JSON.stringify(properties("dark"))},`,
     "} as const;",
     "",
-    ...table("MEASURES", "Sizes in CSS pixels, shares as fractions. A string is CSS, where boppin.de's size scales with the window.", MEASURES),
+    ...table(
+      "MEASURES",
+      "Sizes in CSS pixels, shares as fractions. A string is CSS, where boppin.de's size scales with the window.",
+      MEASURES,
+    ),
     ...table("TIMES", "Times in milliseconds.", TIMES),
     ...doc(`${ABOUT.curves}, as CSS reads them.`, "", "/**"),
     "export const CURVES = {",
-    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]) => [...doc(about, "  ", "/**"), `  ${name}: "cubic-bezier(${x1},${y1},${x2},${y2})",`]),
+    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]) => [
+      ...doc(about, "  ", "/**"),
+      `  ${name}: "cubic-bezier(${x1},${y1},${x2},${y2})",`,
+    ]),
     "} as const;",
     "",
     ...table("RULES", ABOUT.rules("milliseconds"), RULES),
     ...doc(ABOUT.record, "", "/**"),
     "export const RECORD = {",
-    ...doc("Where the grooves show: plain vinyl inside fadeIn, grooves from from to to, plain again after fadeOut.", "  ", "/**"),
+    ...doc(
+      "Where the grooves show: plain vinyl inside fadeIn, grooves from from to to, plain again after fadeOut.",
+      "  ",
+      "/**",
+    ),
     "  grooveBands: [",
     ...RECORD.grooveBands.map((band) => `    ${ring(band)},`),
     "  ],",
@@ -82,7 +97,11 @@ export function websiteLook(): string {
       `${ABOUT.emptySleeve}, which a CSS radial gradient at closest-side reads as the same percentages.`,
       EMPTY_SLEEVE,
     ),
-    ...doc("The paper grain: an feTurbulence tile. Each pixel is the ink at an opacity of strength × the noise's red − strength / offsetDivisor.", "", "/**"),
+    ...doc(
+      "The paper grain: an feTurbulence tile. Each pixel is the ink at an opacity of strength × the noise's red − strength / offsetDivisor.",
+      "",
+      "/**",
+    ),
     "export const GRAIN = {",
     `  ink: { light: "${css(GRAIN.ink.light)}", dark: "${css(GRAIN.ink.dark)}" },`,
     ...entries(GRAIN.values),

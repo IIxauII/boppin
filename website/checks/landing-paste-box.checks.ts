@@ -1,4 +1,24 @@
-import { BOP_BUTTON, FINDING, NO_SONG, PHONE_AND_DESKTOP, REFUSED, SPOTIFY_LINK, expect, held, linkRows, paste, pause, rowsShow, runOn, shownNote, shownRows, test, toldNote, type, typeUntilSuggested } from "./pages";
+import {
+  BOP_BUTTON,
+  FINDING,
+  NO_SONG,
+  PHONE_AND_DESKTOP,
+  REFUSED,
+  SPOTIFY_LINK,
+  expect,
+  held,
+  linkRows,
+  paste,
+  pause,
+  rowsShow,
+  runOn,
+  shownNote,
+  shownRows,
+  test,
+  toldNote,
+  type,
+  typeUntilSuggested,
+} from "./pages";
 import { COLOURS, MEASURES } from "../src/look";
 
 const EMPTY_BOX = "Paste a song link, or search for a song.";
@@ -24,7 +44,9 @@ for (const link of [
 // Words are never posted: with no Suggestions for them, Enter says so. A bare host and path on a
 // host boppin doesn't know is words too (#142), and so is a "://" that is no http(s) link.
 for (const words of ["Bohemian Rhapsody Queen", "will.i.am", "Mr.Brightside/Killers", "Nightcore://Remix"]) {
-  test(`pasting ${JSON.stringify(words)} waits for Enter, which posts nothing and says no song was found`, async ({ openLanding }) => {
+  test(`pasting ${JSON.stringify(words)} waits for Enter, which posts nothing and says no song was found`, async ({
+    openLanding,
+  }) => {
     const { page, submits, suggests } = await openLanding({ suggest: () => ({ rows: [], delay: 0 }) });
     await paste(page, words);
     await runOn(page, 500);
@@ -45,7 +67,9 @@ for (const [typed, says] of [
   ["isrc: usug1-19-04206", "Bop this ISRC"],
 ] as const) {
   for (const how of ["Enter", "a click"]) {
-    test(`typing ${JSON.stringify(typed)} shows one "${says}" row holding the text, and ${how} on it makes the bop`, async ({ openLanding }) => {
+    test(`typing ${JSON.stringify(typed)} shows one "${says}" row holding the text, and ${how} on it makes the bop`, async ({
+      openLanding,
+    }) => {
       const { page, submits, problems } = await openLanding();
       await type(page, typed);
       await pause(page);
@@ -58,7 +82,9 @@ for (const [typed, says] of [
   }
 }
 
-test('a pasted bare host and path, which only the server can tell is a link, gets the "Bop this link" row, and Enter posts it', async ({ openLanding }) => {
+test('a pasted bare host and path, which only the server can tell is a link, gets the "Bop this link" row, and Enter posts it', async ({
+  openLanding,
+}) => {
   const { page, submits } = await openLanding({ suggest: () => ({ rows: [], delay: 0 }) });
   await paste(page, "deezer.com/track/3135556");
   await pause(page);
@@ -66,10 +92,15 @@ test('a pasted bare host and path, which only the server can tell is a link, get
   const afterPaste = { submits: submits.length, rows: await linkRows(page) };
   await page.keyboard.press("Enter");
   await expect.poll(() => submits).toEqual(["deezer.com/track/3135556"]);
-  expect(afterPaste).toEqual({ submits: 0, rows: [{ says: "Bop this link", text: "deezer.com/track/3135556", on: true }] });
+  expect(afterPaste).toEqual({
+    submits: 0,
+    rows: [{ says: "Bop this link", text: "deezer.com/track/3135556", on: true }],
+  });
 });
 
-test("Enter on a typed bare host and path before the server says it is a link asks it, shows its row and bops nothing, and Enter again posts it", async ({ openLanding }) => {
+test("Enter on a typed bare host and path before the server says it is a link asks it, shows its row and bops nothing, and Enter again posts it", async ({
+  openLanding,
+}) => {
   // The page's clock stands still: Enter comes before the typing pause, so the server hasn't said yet.
   const answer = held();
   const { page, submits, suggests } = await openLanding({ suggest: () => ({ rows: [], delay: answer.until }) });
@@ -83,7 +114,12 @@ test("Enter on a typed bare host and path before the server says it is a link as
   const before = submits.length;
   await page.keyboard.press("Enter");
   await expect.poll(() => submits).toEqual(["deezer.com/track/3135556"]);
-  expect({ suggests, finding, rows, before }).toEqual({ suggests: ["deezer.com/track/3135556"], finding: FINDING, rows: [{ says: "Bop this link", text: "deezer.com/track/3135556", on: true }], before: 0 });
+  expect({ suggests, finding, rows, before }).toEqual({
+    suggests: ["deezer.com/track/3135556"],
+    finding: FINDING,
+    rows: [{ says: "Bop this link", text: "deezer.com/track/3135556", on: true }],
+    before: 0,
+  });
 });
 
 test('a pasted link boppin refused, edited afterwards, gets the "Bop this link" row', async ({ openLanding }) => {
@@ -93,25 +129,47 @@ test('a pasted link boppin refused, edited afterwards, gets the "Bop this link" 
   await page.focus("#url");
   await page.keyboard.press("End");
   await page.keyboard.press("Backspace");
-  expect({ rows: await linkRows(page), submits }).toEqual({ rows: [{ says: "Bop this link", text: SPOTIFY_LINK.slice(0, -1), on: true }], submits: [SPOTIFY_LINK] });
+  expect({ rows: await linkRows(page), submits }).toEqual({
+    rows: [{ says: "Bop this link", text: SPOTIFY_LINK.slice(0, -1), on: true }],
+    submits: [SPOTIFY_LINK],
+  });
 });
 
-test('the "Bop this ISRC" row is an option of the combobox, named by what it says and its text: the box points at it, Escape closes it, an arrow key reaches it again, and Enter picks it', async ({ openLanding }) => {
+test('the "Bop this ISRC" row is an option of the combobox, named by what it says and its text: the box points at it, Escape closes it, an arrow key reaches it again, and Enter picks it', async ({
+  openLanding,
+}) => {
   const { page, submits } = await openLanding();
   await type(page, ISRC);
   await rowsShow(page);
   const box = page.getByRole("combobox", { name: "Song link" });
   const listbox = page.getByRole("listbox", { name: "Songs" });
   const named = await listbox.getByRole("option", { name: `Bop this ISRC ${ISRC}` }).count();
-  const first = { expanded: await box.getAttribute("aria-expanded"), active: await box.getAttribute("aria-activedescendant") };
+  const first = {
+    expanded: await box.getAttribute("aria-expanded"),
+    active: await box.getAttribute("aria-activedescendant"),
+  };
   await page.keyboard.press("Escape");
   const closed = await page.locator(".suggest").isHidden();
   await page.keyboard.press("ArrowDown");
-  const reached = { shown: await page.locator(".suggest").isVisible(), rows: await linkRows(page), active: await box.getAttribute("aria-activedescendant") };
-  const activeIsRow = await page.evaluate((id) => document.getElementById(id ?? "")?.getAttribute("role") === "option", reached.active);
+  const reached = {
+    shown: await page.locator(".suggest").isVisible(),
+    rows: await linkRows(page),
+    active: await box.getAttribute("aria-activedescendant"),
+  };
+  const activeIsRow = await page.evaluate(
+    (id) => document.getElementById(id ?? "")?.getAttribute("role") === "option",
+    reached.active,
+  );
   await page.keyboard.press("Enter");
   await expect.poll(() => submits).toEqual([ISRC]);
-  expect({ named, expanded: first.expanded, closed, shown: reached.shown, rows: reached.rows.map((row) => row.on), activeIsRow }).toEqual({ named: 1, expanded: "true", closed: true, shown: true, rows: [true], activeIsRow: true });
+  expect({
+    named,
+    expanded: first.expanded,
+    closed,
+    shown: reached.shown,
+    rows: reached.rows.map((row) => row.on),
+    activeIsRow,
+  }).toEqual({ named: 1, expanded: "true", closed: true, shown: true, rows: [true], activeIsRow: true });
   expect(first.active).not.toBeNull();
 });
 
@@ -122,12 +180,18 @@ test("a typed link boppin refuses gets its message in the note, with the text st
   await rowsShow(page);
   await page.keyboard.press("Enter");
   await expect(page.locator("#error")).toBeVisible();
-  const after = { error: await page.locator("#error").textContent(), text: await page.locator("#url").inputValue(), busy: await page.locator("form.convert").evaluate((form) => form.classList.contains("busy")) };
+  const after = {
+    error: await page.locator("#error").textContent(),
+    text: await page.locator("#url").inputValue(),
+    busy: await page.locator("form.convert").evaluate((form) => form.classList.contains("busy")),
+  };
   expect({ after, submits }).toEqual({ after: { error: REFUSED, text: BARE_LINK, busy: false }, submits: [BARE_LINK] });
 });
 
 for (const typed of ["", "   "]) {
-  test(`Enter on ${typed === "" ? "an empty box" : "a box of spaces"} says what goes in it, and posts and asks nothing`, async ({ openLanding }) => {
+  test(`Enter on ${typed === "" ? "an empty box" : "a box of spaces"} says what goes in it, and posts and asks nothing`, async ({
+    openLanding,
+  }) => {
     const { page, submits, suggests } = await openLanding();
     await page.fill("#url", typed);
     await page.focus("#url");
@@ -145,16 +209,26 @@ test("without the script Enter submits the paste box", async ({ openLanding }) =
 });
 
 for (const viewport of PHONE_AND_DESKTOP) {
-  test(`at ${viewport.width} px the paste box has no bop button with the script, only the clear button`, async ({ openLanding }) => {
+  test(`at ${viewport.width} px the paste box has no bop button with the script, only the clear button`, async ({
+    openLanding,
+  }) => {
     const { page, problems } = await openLanding({ viewport });
     await page.fill("#url", "blinding lig");
-    const buttons = await page.locator("form.convert button:visible").evaluateAll((all) => all.map((button) => button.getAttribute("aria-label") ?? button.textContent!.trim()));
-    expect({ buttons, bopButtons: await page.locator(BOP_BUTTON).count(), problems }).toEqual({ buttons: ["Clear"], bopButtons: 0, problems: [] });
+    const buttons = await page
+      .locator("form.convert button:visible")
+      .evaluateAll((all) => all.map((button) => button.getAttribute("aria-label") ?? button.textContent!.trim()));
+    expect({ buttons, bopButtons: await page.locator(BOP_BUTTON).count(), problems }).toEqual({
+      buttons: ["Clear"],
+      bopButtons: 0,
+      problems: [],
+    });
   });
 }
 
 for (const viewport of PHONE_AND_DESKTOP) {
-  test(`at ${viewport.width} px without the script the bop button shows and submits a link`, async ({ openLanding }) => {
+  test(`at ${viewport.width} px without the script the bop button shows and submits a link`, async ({
+    openLanding,
+  }) => {
     const { page, submits } = await openLanding({ script: false, viewport });
     const shown = await page.locator(BOP_BUTTON).isVisible();
     await page.fill("#url", SPOTIFY_LINK);
@@ -170,7 +244,11 @@ test("typing removes an old error line", async ({ openLanding }) => {
   await page.focus("#url");
   await page.keyboard.press("End");
   await page.keyboard.type(" p");
-  expect({ before, after: await page.locator("#error").count(), describedBy: await page.locator("#url").getAttribute("aria-describedby") }).toEqual({ before: 1, after: 0, describedBy: null });
+  expect({
+    before,
+    after: await page.locator("#error").count(),
+    describedBy: await page.locator("#url").getAttribute("aria-describedby"),
+  }).toEqual({ before: 1, after: 0, describedBy: null });
 });
 
 test("the clear button", async ({ openLanding }) => {
@@ -187,25 +265,54 @@ test("the clear button", async ({ openLanding }) => {
       const style = getComputedStyle(stroke);
       const cross = stroke.getBoundingClientRect();
       const around = button.getBoundingClientRect();
-      return { button: [around.width, around.height], cross: [cross.width, cross.height], middle: [cross.x + cross.width / 2 - around.x, cross.y + cross.height / 2 - around.y], ink: style.stroke, stroke: style.strokeWidth, ends: style.strokeLinecap };
+      return {
+        button: [around.width, around.height],
+        cross: [cross.width, cross.height],
+        middle: [cross.x + cross.width / 2 - around.x, cross.y + cross.height / 2 - around.y],
+        ink: style.stroke,
+        stroke: style.strokeWidth,
+        ends: style.strokeLinecap,
+      };
     });
     const { clearButton, clearGlyph, clearGlyphInset, clearGlyphStroke } = MEASURES;
     const across = clearGlyph - 2 * clearGlyphInset;
-    expect.soft(drawn).toEqual({ button: [clearButton, clearButton], cross: [across, across], middle: [clearButton / 2, clearButton / 2], ink: rgb(COLOURS.light.clearGlyph), stroke: `${clearGlyphStroke}px`, ends: "round" });
+    expect.soft(drawn).toEqual({
+      button: [clearButton, clearButton],
+      cross: [across, across],
+      middle: [clearButton / 2, clearButton / 2],
+      ink: rgb(COLOURS.light.clearGlyph),
+      stroke: `${clearGlyphStroke}px`,
+      ends: "round",
+    });
   });
   await test.step("the clear button empties the box, takes the suggestions away and leaves the keyboard in the box, pressed with the mouse or from the keyboard", async () => {
     await clear.click();
-    const cleared = await page.evaluate(() => ({ text: (document.getElementById("url") as HTMLInputElement).value, focus: document.activeElement!.id, rows: document.querySelectorAll(".suggest [role=option]").length, panelHidden: document.querySelector<HTMLElement>(".suggest")!.hidden }));
+    const cleared = await page.evaluate(() => ({
+      text: (document.getElementById("url") as HTMLInputElement).value,
+      focus: document.activeElement!.id,
+      rows: document.querySelectorAll(".suggest [role=option]").length,
+      panelHidden: document.querySelector<HTMLElement>(".suggest")!.hidden,
+    }));
     // Pressed from the keyboard, the button itself has the focus: the script has to hand it back.
     await page.fill("#url", "bl");
     await clear.focus();
     await page.keyboard.press("Enter");
-    const byKeyboard = await page.evaluate(() => ({ text: (document.getElementById("url") as HTMLInputElement).value, focus: document.activeElement!.id }));
-    expect.soft({ cleared, shows: await clear.isVisible(), byKeyboard, problems }).toEqual({ cleared: { text: "", focus: "url", rows: 0, panelHidden: true }, shows: false, byKeyboard: { text: "", focus: "url" }, problems: [] });
+    const byKeyboard = await page.evaluate(() => ({
+      text: (document.getElementById("url") as HTMLInputElement).value,
+      focus: document.activeElement!.id,
+    }));
+    expect.soft({ cleared, shows: await clear.isVisible(), byKeyboard, problems }).toEqual({
+      cleared: { text: "", focus: "url", rows: 0, panelHidden: true },
+      shows: false,
+      byKeyboard: { text: "", focus: "url" },
+      problems: [],
+    });
   });
 });
 
-test("the clear button drops the suggestion call that was about to go, and typing again sends one", async ({ openLanding }) => {
+test("the clear button drops the suggestion call that was about to go, and typing again sends one", async ({
+  openLanding,
+}) => {
   const { page, suggests } = await openLanding();
   await page.fill("#url", "blinding lig");
   await page.click("[data-clear]");
@@ -224,10 +331,16 @@ test("without the script there is no clear button, and the bop button is never d
   const submit = page.locator(BOP_BUTTON);
   const emptyDisabled = await submit.isDisabled();
   await page.fill("#url", "blinding lig");
-  expect({ emptyDisabled, disabled: await submit.isDisabled(), clear: await page.locator("[data-clear]").isVisible() }).toEqual({ emptyDisabled: false, disabled: false, clear: false });
+  expect({
+    emptyDisabled,
+    disabled: await submit.isDisabled(),
+    clear: await page.locator("[data-clear]").isVisible(),
+  }).toEqual({ emptyDisabled: false, disabled: false, clear: false });
 });
 
-test("Enter on words the browser put back on back/forward asks for their rows and shows them", async ({ openLanding }) => {
+test("Enter on words the browser put back on back/forward asks for their rows and shows them", async ({
+  openLanding,
+}) => {
   // What a browser may do on a fresh back/forward load: the field's text is back, and no input
   // event fired. Playwright's Chromium can't be made to, so the check puts the text back and fires
   // pageshow itself.
@@ -239,5 +352,10 @@ test("Enter on words the browser put back on back/forward asks for their rows an
   await page.focus("#url");
   await page.keyboard.press("Enter");
   await rowsShow(page);
-  expect({ suggests, shown: (await shownRows(page)).length, submits, problems }).toEqual({ suggests: ["blinding lights"], shown: 5, submits: [], problems: [] });
+  expect({ suggests, shown: (await shownRows(page)).length, submits, problems }).toEqual({
+    suggests: ["blinding lights"],
+    shown: 5,
+    submits: [],
+    problems: [],
+  });
 });

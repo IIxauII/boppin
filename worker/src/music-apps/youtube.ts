@@ -45,9 +45,20 @@ export function canSearchYouTube(details: TrackMeta): boolean {
  * One search, and a second call only when it has a Topic upload. Throws `NotAnswered` when YouTube
  * refuses the key or the quota is spent, and any other error when a call gets no answer.
  */
-export async function findYouTubeLink(fetcher: Fetcher, details: TrackMeta, secrets: SecretValues, log: Log): Promise<MusicAppLink | null> {
+export async function findYouTubeLink(
+  fetcher: Fetcher,
+  details: TrackMeta,
+  secrets: SecretValues,
+  log: Log,
+): Promise<MusicAppLink | null> {
   const call = dataApi(fetcher, secrets, (entry) => log({ ...entry, finder: "youtube" }));
-  const query = new URLSearchParams({ part: "snippet", type: "video", regionCode: "DE", maxResults: String(SEARCH_RESULTS), q: `${details.artist} ${titleForSearch(details.title)}` });
+  const query = new URLSearchParams({
+    part: "snippet",
+    type: "video",
+    regionCode: "DE",
+    maxResults: String(SEARCH_RESULTS),
+    q: `${details.artist} ${titleForSearch(details.title)}`,
+  });
   const ids = topicVideoIds(await call(SEARCH_LABEL, `${API}/search?${query}`));
   if (ids.length === 0) return null;
   const videos = new URLSearchParams({ part: "snippet,contentDetails", id: ids.join(",") });
@@ -67,7 +78,11 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, log: Log): 
   return {
     async source(track) {
       const watch = `https://www.youtube.com/watch?v=${track.id}`;
-      const oembed = await ask(fetcher, `${OEMBED}?format=json&url=${encodeURIComponent(watch)}`, { label: "YouTube oEmbed", read: "json", refuses: NO_VIDEO });
+      const oembed = await ask(fetcher, `${OEMBED}?format=json&url=${encodeURIComponent(watch)}`, {
+        label: "YouTube oEmbed",
+        read: "json",
+        refuses: NO_VIDEO,
+      });
       if (oembed.kind === "missing" || oembed.kind === "refused") throw noSongAt("youtube");
       if (oembed.kind !== "answered") throw oembed.error;
       const title = text(field(oembed.body, "title"));
@@ -77,7 +92,10 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, log: Log): 
       const call = dataApi(fetcher, secrets, (entry) => log({ ...entry, source: "youtube" }));
       let videos: unknown;
       try {
-        videos = await call("YouTube videos", `${API}/videos?${new URLSearchParams({ part: "contentDetails", id: track.id })}`);
+        videos = await call(
+          "YouTube videos",
+          `${API}/videos?${new URLSearchParams({ part: "contentDetails", id: track.id })}`,
+        );
       } catch (error) {
         if (error instanceof NotAnswered) throw musicAppNotAnswering();
         throw error;
@@ -95,7 +113,10 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, log: Log): 
         artworkUrl: null,
         isrc: null,
       };
-      return { meta, link: { musicApp: "youtube", trackId: track.id, url: youTubeLinks.canonical(track.id), match: "source" } };
+      return {
+        meta,
+        link: { musicApp: "youtube", trackId: track.id, url: youTubeLinks.canonical(track.id), match: "source" },
+      };
     },
   };
 }
@@ -105,14 +126,21 @@ function dataApi(fetcher: Fetcher, secrets: SecretValues, log: Log): (label: str
   // In a header, so the key is in no URL a log or an error might print.
   const headers = { "X-goog-api-key": secrets.YOUTUBE_API_KEY ?? "" };
   return async (label, url) => {
-    const answer = await ask(fetcher, url, { label, read: "json", headers, refuses: REFUSED, readRefusal: { maxBytes: REFUSAL_LIMIT_BYTES } });
+    const answer = await ask(fetcher, url, {
+      label,
+      read: "json",
+      headers,
+      refuses: REFUSED,
+      readRefusal: { maxBytes: REFUSAL_LIMIT_BYTES },
+    });
     if (answer.kind === "answered") return answer.body;
     if (answer.kind === "refused") {
       const keyRejected = answer.status === 400 || answer.status === 401;
       log({ event: keyRejected ? "key_rejected" : "youtube_refused", call: label, status: answer.status });
       // A 403 can be the key or the quota; only its body tells. Only the search's own refusal means
       // the day's searches are spent: refused details come after a search YouTube counted.
-      if (label === SEARCH_LABEL && answer.status === 403 && quotaExceeded(answer.body)) throw new BudgetSpent(answer.error.message);
+      if (label === SEARCH_LABEL && answer.status === 403 && quotaExceeded(answer.body))
+        throw new BudgetSpent(answer.error.message);
       throw new NotAnswered(answer.error.message);
     }
     throw answer.error;
@@ -130,7 +158,9 @@ function topicVideoIds(body: unknown): string[] {
   return items.flatMap((item) => {
     const id = field(field(item, "id"), "videoId");
     const channel = field(field(item, "snippet"), "channelTitle");
-    return typeof id === "string" && VIDEO_ID.test(id) && typeof channel === "string" && channel.endsWith(TOPIC) ? [id] : [];
+    return typeof id === "string" && VIDEO_ID.test(id) && typeof channel === "string" && channel.endsWith(TOPIC)
+      ? [id]
+      : [];
   });
 }
 
@@ -144,9 +174,27 @@ function candidates(body: unknown): Candidate[] {
     const title = field(snippet, "title");
     const channel = field(snippet, "channelTitle");
     const durationMs = isoDurationMs(field(field(item, "contentDetails"), "duration") as string | undefined);
-    if (typeof id !== "string" || !VIDEO_ID.test(id) || typeof title !== "string" || typeof channel !== "string" || !channel.endsWith(TOPIC)) return [];
+    if (
+      typeof id !== "string" ||
+      !VIDEO_ID.test(id) ||
+      typeof title !== "string" ||
+      typeof channel !== "string" ||
+      !channel.endsWith(TOPIC)
+    )
+      return [];
     // The link is written for YouTube Music, the Catalog's music app, as MusicBrainz's are.
-    return [{ trackId: id, url: youTubeLinks.canonical(id), title, artist: channel.slice(0, -TOPIC.length), album: null, durationMs, artworkUrl: null, isrc: null }];
+    return [
+      {
+        trackId: id,
+        url: youTubeLinks.canonical(id),
+        title,
+        artist: channel.slice(0, -TOPIC.length),
+        album: null,
+        durationMs,
+        artworkUrl: null,
+        isrc: null,
+      },
+    ];
   });
 }
 
@@ -190,7 +238,8 @@ export const youTubeFinder: QueuedFinder = {
   },
   async whenBudgetSpent(details, fetcher, secrets) {
     // Switched off, the bop is searched again on its next look, as before the fallback.
-    if (secrets[INNERTUBE_SWITCH] !== "on") throw new NotAnswered(`the InnerTube fallback's switch ${INNERTUBE_SWITCH} isn't on`);
+    if (secrets[INNERTUBE_SWITCH] !== "on")
+      throw new NotAnswered(`the InnerTube fallback's switch ${INNERTUBE_SWITCH} isn't on`);
     const link = await findInnerTubeLink(fetcher, details, log);
     return link === null ? [] : [link];
   },

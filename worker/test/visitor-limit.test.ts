@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { visitorAllowed } from "../src/visitor-limit";
 
-const from = (ip?: string) => new Request("https://boppin.test/api/paste", { method: "POST", headers: ip === undefined ? {} : { "CF-Connecting-IP": ip } });
+const from = (ip?: string) =>
+  new Request("https://boppin.test/api/paste", {
+    method: "POST",
+    headers: ip === undefined ? {} : { "CF-Connecting-IP": ip },
+  });
 
 function binding(answer: () => Promise<RateLimitOutcome>): { binding: RateLimit; keys: string[] } {
   const keys: string[] = [];

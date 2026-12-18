@@ -1,16 +1,93 @@
 {
   "rule": "The Worker orders the music apps by the reader's country and says how many are shown. The Saved music app moves to the front of that order, the rest keeping theirs; then the order is cut after `shown`, and the rest go under More apps. A Saved music app the order doesn't hold moves nothing. A music app the build doesn't know keeps its place. `builds` names the builds that follow a case.",
   "cases": [
-    { "builds": ["website", "ios", "android"], "savedMusicApp": null, "workerOrder": ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud"], "shown": 5, "shows": ["spotify", "youtube", "amazon", "apple", "deezer"], "moreApps": ["tidal", "soundcloud"] },
-    { "builds": ["website", "ios", "android"], "savedMusicApp": "spotify", "workerOrder": ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud"], "shown": 5, "shows": ["spotify", "youtube", "amazon", "apple", "deezer"], "moreApps": ["tidal", "soundcloud"] },
-    { "builds": ["website", "ios", "android"], "savedMusicApp": "deezer", "workerOrder": ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud"], "shown": 5, "shows": ["deezer", "spotify", "youtube", "amazon", "apple"], "moreApps": ["tidal", "soundcloud"] },
-    { "builds": ["website", "ios", "android"], "savedMusicApp": "amazon", "workerOrder": ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud"], "shown": 5, "shows": ["amazon", "spotify", "youtube", "apple", "deezer"], "moreApps": ["tidal", "soundcloud"] },
-    { "builds": ["website", "ios", "android"], "savedMusicApp": "tidal", "workerOrder": ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud"], "shown": 5, "shows": ["tidal", "spotify", "youtube", "amazon", "apple"], "moreApps": ["deezer", "soundcloud"] },
-    { "builds": ["website", "ios", "android"], "savedMusicApp": "soundcloud", "workerOrder": ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud"], "shown": 5, "shows": ["soundcloud", "spotify", "youtube", "amazon", "apple"], "moreApps": ["deezer", "tidal"] },
-    { "builds": ["website", "ios", "android"], "savedMusicApp": "qobuz", "workerOrder": ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud"], "shown": 5, "shows": ["spotify", "youtube", "amazon", "apple", "deezer"], "moreApps": ["tidal", "soundcloud"] },
-    { "builds": ["website", "ios", "android"], "savedMusicApp": "deezer", "workerOrder": ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud"], "shown": 3, "shows": ["deezer", "spotify", "youtube"], "moreApps": ["amazon", "apple", "tidal", "soundcloud"] },
-    { "builds": ["website", "ios", "android"], "savedMusicApp": "apple", "workerOrder": ["spotify", "youtube", "apple"], "shown": 5, "shows": ["apple", "spotify", "youtube"], "moreApps": [] },
-    { "builds": ["website", "ios", "android"], "savedMusicApp": "deezer", "workerOrder": ["spotify", "a-new-music-app", "youtube", "amazon", "apple", "deezer"], "shown": 5, "shows": ["deezer", "spotify", "a-new-music-app", "youtube", "amazon"], "moreApps": ["apple"] },
-    { "builds": ["website", "ios", "android"], "savedMusicApp": "deezer", "workerOrder": [], "shown": 5, "shows": [], "moreApps": [] }
+    {
+      "builds": ["website", "ios", "android"],
+      "savedMusicApp": null,
+      "workerOrder": ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud"],
+      "shown": 5,
+      "shows": ["spotify", "youtube", "amazon", "apple", "deezer"],
+      "moreApps": ["tidal", "soundcloud"]
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "savedMusicApp": "spotify",
+      "workerOrder": ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud"],
+      "shown": 5,
+      "shows": ["spotify", "youtube", "amazon", "apple", "deezer"],
+      "moreApps": ["tidal", "soundcloud"]
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "savedMusicApp": "deezer",
+      "workerOrder": ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud"],
+      "shown": 5,
+      "shows": ["deezer", "spotify", "youtube", "amazon", "apple"],
+      "moreApps": ["tidal", "soundcloud"]
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "savedMusicApp": "amazon",
+      "workerOrder": ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud"],
+      "shown": 5,
+      "shows": ["amazon", "spotify", "youtube", "apple", "deezer"],
+      "moreApps": ["tidal", "soundcloud"]
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "savedMusicApp": "tidal",
+      "workerOrder": ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud"],
+      "shown": 5,
+      "shows": ["tidal", "spotify", "youtube", "amazon", "apple"],
+      "moreApps": ["deezer", "soundcloud"]
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "savedMusicApp": "soundcloud",
+      "workerOrder": ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud"],
+      "shown": 5,
+      "shows": ["soundcloud", "spotify", "youtube", "amazon", "apple"],
+      "moreApps": ["deezer", "tidal"]
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "savedMusicApp": "qobuz",
+      "workerOrder": ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud"],
+      "shown": 5,
+      "shows": ["spotify", "youtube", "amazon", "apple", "deezer"],
+      "moreApps": ["tidal", "soundcloud"]
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "savedMusicApp": "deezer",
+      "workerOrder": ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud"],
+      "shown": 3,
+      "shows": ["deezer", "spotify", "youtube"],
+      "moreApps": ["amazon", "apple", "tidal", "soundcloud"]
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "savedMusicApp": "apple",
+      "workerOrder": ["spotify", "youtube", "apple"],
+      "shown": 5,
+      "shows": ["apple", "spotify", "youtube"],
+      "moreApps": []
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "savedMusicApp": "deezer",
+      "workerOrder": ["spotify", "a-new-music-app", "youtube", "amazon", "apple", "deezer"],
+      "shown": 5,
+      "shows": ["deezer", "spotify", "a-new-music-app", "youtube", "amazon"],
+      "moreApps": ["apple"]
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "savedMusicApp": "deezer",
+      "workerOrder": [],
+      "shown": 5,
+      "shows": [],
+      "moreApps": []
+    }
   ]
 }

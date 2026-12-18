@@ -2,9 +2,9 @@
   "name": "@boppin/worker",
   "version": "1.0.0",
   "private": true,
+  "description": "The boppin Worker: serves boppin.de, finds a song's links and keeps the bops.",
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "The boppin Worker: serves boppin.de, finds a song's links and keeps the bops.",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",

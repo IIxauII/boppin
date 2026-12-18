@@ -11,13 +11,19 @@ const MARKDOWN_SPECIALS = /[\\`*_[\]<>|~&]/g;
 const BLOCK_START = /^(?:[#+=-]|\d+(?=[.)]))/;
 
 export function mdText(text: string): string {
-  const escaped = text.replace(/\s+/g, " ").trim().replace(MARKDOWN_SPECIALS, (char) => `\\${char}`);
+  const escaped = text
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(MARKDOWN_SPECIALS, (char) => `\\${char}`);
   return escaped.replace(BLOCK_START, (start) => (/^\d/.test(start) ? `${start}\\` : `\\${start}`));
 }
 
 /** A link destination stays one token: no space, angle bracket or parenthesis to end it early. */
 export function mdLink(text: string, url: string): string {
-  const destination = url.replace(/[\s()<>]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`);
+  const destination = url.replace(
+    /[\s()<>]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`,
+  );
   return `[${mdText(text)}](${destination})`;
 }
 
@@ -63,7 +69,10 @@ const BLOCK_PREFIX: Record<string, string> = { h1: "# ", h2: "## ", h3: "### ", 
 export function docMarkdown(markup: string): string {
   const inline = (inner: string) =>
     inner
-      .replace(/<a\b[^>]*?\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, (_, href: string, text: string) => `[${text}](${href})`)
+      .replace(
+        /<a\b[^>]*?\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g,
+        (_, href: string, text: string) => `[${text}](${href})`,
+      )
       .replace(/<code>([\s\S]*?)<\/code>/g, "`$1`")
       .replace(/<[^>]+>/g, "")
       .replace(/&(?:amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity] ?? entity)

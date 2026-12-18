@@ -34,7 +34,9 @@ function fetchClaimFile(): Promise<Response> {
 /** Apple's wildcards: `*` matches any run of characters, `?` any one. */
 function matches(pattern: string | undefined, value: string): boolean {
   if (pattern === undefined) return true;
-  const source = [...pattern].map((char) => (char === "*" ? ".*" : char === "?" ? "." : char.replace(/[.+^${}()|[\]\\/]/g, "\\$&"))).join("");
+  const source = [...pattern]
+    .map((char) => (char === "*" ? ".*" : char === "?" ? "." : char.replace(/[.+^${}()|[\]\\/]/g, "\\$&")))
+    .join("");
   return new RegExp(`^${source}$`).test(value);
 }
 
@@ -54,7 +56,9 @@ function componentMatches(component: Component, url: URL): boolean {
 /** Whether iOS opens this address in the app: the first component that matches decides, and none matching means no. */
 function claims(file: ClaimFile, address: string): boolean {
   const url = new URL(address, ORIGIN);
-  const components = file.applinks.details.filter((detail) => detail.appIDs.includes(APP_ID)).flatMap((detail) => detail.components);
+  const components = file.applinks.details
+    .filter((detail) => detail.appIDs.includes(APP_ID))
+    .flatMap((detail) => detail.components);
   const first = components.find((component) => componentMatches(component, url));
   return first !== undefined && first.exclude !== true;
 }

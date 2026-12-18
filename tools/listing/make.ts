@@ -64,15 +64,25 @@ export function plan(): Shot[] {
  * with an alpha channel.
  */
 export function checkPng(png: Buffer, size: Size): void {
-  if (!png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) || png.toString("latin1", 12, 16) !== "IHDR") throw new Error("not a PNG");
+  if (
+    !png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ||
+    png.toString("latin1", 12, 16) !== "IHDR"
+  )
+    throw new Error("not a PNG");
   const width = png.readUInt32BE(16);
   const height = png.readUInt32BE(20);
-  if (width !== size.width || height !== size.height) throw new Error(`${width} x ${height}, not ${size.width} x ${size.height}`);
+  if (width !== size.width || height !== size.height)
+    throw new Error(`${width} x ${height}, not ${size.width} x ${size.height}`);
   const [depth, colour] = [png[24], png[25]];
-  if (depth !== 8 || colour !== 2) throw new Error(`bit depth ${depth} and colour type ${colour}, not 8-bit RGB with no alpha`);
+  if (depth !== 8 || colour !== 2)
+    throw new Error(`bit depth ${depth} and colour type ${colour}, not 8-bit RGB with no alpha`);
 }
 
-export function screensPaths(store: Store, references: string, language: Language): { bopPage: string; songSearch: string } {
+export function screensPaths(
+  store: Store,
+  references: string,
+  language: Language,
+): { bopPage: string; songSearch: string } {
   const app = STORE_APPS[store];
   const at = (screen: string) => `references/${app}/${references}/${app}-listing-${screen}-${language}-light.png`;
   return { bopPage: at("bop-page"), songSearch: at("song-search") };
@@ -92,11 +102,19 @@ async function make(out: string): Promise<void> {
   const inTree = relative(root, out);
   const exclude = inTree === "" || inTree.startsWith("..") || isAbsolute(inTree) ? [] : [`:(exclude)${inTree}`];
   const uncommitted = git("status", "--porcelain", "--", ".", ...exclude).length > 0;
-  if (uncommitted) console.warn("The working tree has changes: the set goes in listing/uncommitted/, to look at, not to push. Commit, then make it again.");
+  if (uncommitted)
+    console.warn(
+      "The working tree has changes: the set goes in listing/uncommitted/, to look at, not to push. Commit, then make it again.",
+    );
   const folder = uncommitted ? "uncommitted" : commit;
   git("fetch", "--no-recurse-submodules", "origin", "screenshots:refs/remotes/origin/screenshots");
-  const font = await readFile(fileURLToPath(import.meta.resolve("@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2")));
-  const shared = { favicon: await readFile(join(root, "website/public/favicon.svg"), "utf8"), font: dataUrl("font/woff2", font) };
+  const font = await readFile(
+    fileURLToPath(import.meta.resolve("@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2")),
+  );
+  const shared = {
+    favicon: await readFile(join(root, "website/public/favicon.svg"), "utf8"),
+    font: dataUrl("font/woff2", font),
+  };
   const picture = (path: string) => dataUrl("image/png", git("show", `origin/screenshots:${path}`));
   const ingredients = {} as Record<Store, Record<Language, Ingredients>>;
   for (const store of Object.keys(STORES) as Store[]) {
@@ -105,7 +123,12 @@ async function make(out: string): Promise<void> {
     ingredients[store] = {} as Record<Language, Ingredients>;
     for (const language of Object.values(LOCALES)) {
       const paths = screensPaths(store, references, language);
-      ingredients[store][language] = { ...shared, app, bopPage: picture(paths.bopPage), songSearch: picture(paths.songSearch) };
+      ingredients[store][language] = {
+        ...shared,
+        app,
+        bopPage: picture(paths.bopPage),
+        songSearch: picture(paths.songSearch),
+      };
     }
   }
 
@@ -115,8 +138,19 @@ async function make(out: string): Promise<void> {
   try {
     for (const shot of plan()) {
       const language = LOCALES[shot.locale];
-      const page = await browser.newPage({ viewport: { width: shot.size.width / SCALE, height: shot.size.height / SCALE }, deviceScaleFactor: SCALE });
-      await page.setContent(posterPage({ image: shot.image, size: shot.size, scale: SCALE, language, ingredients: ingredients[shot.store][language] }));
+      const page = await browser.newPage({
+        viewport: { width: shot.size.width / SCALE, height: shot.size.height / SCALE },
+        deviceScaleFactor: SCALE,
+      });
+      await page.setContent(
+        posterPage({
+          image: shot.image,
+          size: shot.size,
+          scale: SCALE,
+          language,
+          ingredients: ingredients[shot.store][language],
+        }),
+      );
       // A string, not a function: the folder's types are Node's, with no DOM.
       await page.evaluate("document.fonts.ready.then(() => true)");
       const png = await page.screenshot({ type: "png" });

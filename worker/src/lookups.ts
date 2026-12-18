@@ -32,7 +32,9 @@ export interface LocalLookupOptions {
 }
 
 /** Each step never throws: a failure is in its result. */
-export function localLookups(options: LocalLookupOptions): Pick<Steps, "expand" | "isrc" | "source" | "findLinks" | "findIsrcs"> {
+export function localLookups(
+  options: LocalLookupOptions,
+): Pick<Steps, "expand" | "isrc" | "source" | "findLinks" | "findIsrcs"> {
   /** `count` is for requests made elsewhere on this lookup's behalf. */
   function counting(): { fetcher: Fetcher; count: () => void; calls: () => number } {
     let calls = 0;
@@ -102,7 +104,13 @@ export function localLookups(options: LocalLookupOptions): Pick<Steps, "expand" 
       });
       return { ...found, failed: false, calls: counter.calls() };
     } catch (error) {
-      const noIsrc = (failed: boolean): IsrcsFound => ({ isrcs: [], links: [], details: {}, failed, calls: counter.calls() });
+      const noIsrc = (failed: boolean): IsrcsFound => ({
+        isrcs: [],
+        links: [],
+        details: {},
+        failed,
+        calls: counter.calls(),
+      });
       // A miss, not a failure, as in findLinks: a failure would tell the person a music service isn't answering.
       if (source !== undefined && source.secrets.length > 0 && keyRejected(error)) {
         options.log({ event: "key_rejected", source: name, status: error.status });

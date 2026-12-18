@@ -14,13 +14,13 @@ inputs:
     description: "The version to release"
     required: true
   first:
-    description: "Where every build goes, such as \"TestFlight\""
+    description: 'Where every build goes, such as "TestFlight"'
     required: true
   to:
-    description: "What the switch sends a build to, such as \"App Review\""
+    description: 'What the switch sends a build to, such as "App Review"'
     required: true
   review:
-    description: "Where a build is then, such as \"App Review\""
+    description: 'Where a build is then, such as "App Review"'
     required: true
 outputs:
   submit:

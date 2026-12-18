@@ -11,10 +11,15 @@ import type { Fetcher, TrackMeta } from "./types";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** `unasked`: no call was made, and none will be for this turn in the line. */
-export type QueuedAnswer = { kind: "answered"; links: MusicAppLink[] } | { kind: "failed"; error: string } | { kind: "unasked" };
+export type QueuedAnswer =
+  | { kind: "answered"; links: MusicAppLink[] }
+  | { kind: "failed"; error: string }
+  | { kind: "unasked" };
 
 /** `calls` counts the calls made to the route. */
-export type WaitedAnswer = ({ kind: "answered"; isrcs: string[] } | { kind: "failed"; error: string }) & { calls: number };
+export type WaitedAnswer = ({ kind: "answered"; isrcs: string[] } | { kind: "failed"; error: string }) & {
+  calls: number;
+};
 
 /** A route answers 503 when it is busy: a waited call is tried once more then, the gap later. */
 const BUSY = 503;
@@ -88,7 +93,11 @@ export class Line extends DurableObject<Env> {
       const answered = sql.exec<{ at: number }>("SELECT at FROM answered WHERE bop_id = ?", bopId).toArray()[0];
       if (answered !== undefined && now - answered.at < askAgainAfterMs) return false;
     }
-    sql.exec("INSERT INTO waiting (bop_id, finder, tries, seq) VALUES (?, ?, 0, (SELECT COALESCE(MAX(seq), 0) + 1 FROM waiting)) ON CONFLICT DO NOTHING", bopId, finder);
+    sql.exec(
+      "INSERT INTO waiting (bop_id, finder, tries, seq) VALUES (?, ?, 0, (SELECT COALESCE(MAX(seq), 0) + 1 FROM waiting)) ON CONFLICT DO NOTHING",
+      bopId,
+      finder,
+    );
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Math.max(now, this.nextCallAt()));
     return true;
   }
@@ -118,15 +127,21 @@ export class Line extends DurableObject<Env> {
     const { parts, fetcher } = this.turn();
     const source = queuedIsrcSources(parts.isrcSources).find((candidate) => candidate.name === name);
     const route = source === undefined ? undefined : queuedFinder(parts, source.line);
-    if (source === undefined || route === undefined) return { kind: "failed", error: `no line for the ISRC source ${name}`, calls: 0 };
+    if (source === undefined || route === undefined)
+      return { kind: "failed", error: `no line for the ISRC source ${name}`, calls: 0 };
     const { gapMs } = route.queued;
-    for (let calls = 0; ; ) {
-      for (let wait = this.nextCallAt() - Date.now(); wait > 0 && Date.now() < until; wait = this.nextCallAt() - Date.now()) {
+    for (let calls = 0; ;) {
+      for (
+        let wait = this.nextCallAt() - Date.now();
+        wait > 0 && Date.now() < until;
+        wait = this.nextCallAt() - Date.now()
+      ) {
         await new Promise((resolve) => setTimeout(resolve, Math.min(wait, TURN_CHECK_MS)));
       }
       const calledAt = Date.now();
       if (calledAt >= until) return { kind: "failed", error: "the paste stopped waiting", calls };
-      if (!this.spend(route, calledAt)) return { kind: "failed", error: `the day's budget of the ${route.name} line is spent`, calls };
+      if (!this.spend(route, calledAt))
+        return { kind: "failed", error: `the day's budget of the ${route.name} line is spent`, calls };
       this.setNextCallAt(calledAt + TIMEOUT_MS + gapMs);
       calls++;
       const stamped = this.stampedFetcher(gapMs, fetcher);
@@ -143,7 +158,11 @@ export class Line extends DurableObject<Env> {
 
   override async alarm(): Promise<void> {
     const sql = this.ctx.storage.sql;
-    const head = sql.exec<{ bop_id: string; finder: string; tries: number }>("SELECT bop_id, finder, tries FROM waiting ORDER BY seq LIMIT 1").toArray()[0];
+    const head = sql
+      .exec<{ bop_id: string; finder: string; tries: number }>(
+        "SELECT bop_id, finder, tries FROM waiting ORDER BY seq LIMIT 1",
+      )
+      .toArray()[0];
     if (head === undefined) return;
     // The last waited call sets the alarm again when it is done; this one is in case it never is.
     if (this.waited > 0) {
@@ -172,9 +191,14 @@ export class Line extends DurableObject<Env> {
 
       if (answer.kind === "failed" && tries < finder.queued.tries) {
         log({ event: "line_retry", finder: finder.name, id: head.bop_id, tries, error: answer.error });
-        sql.exec("UPDATE waiting SET tries = ?, seq = (SELECT MAX(seq) + 1 FROM waiting) WHERE bop_id = ?", tries, head.bop_id);
+        sql.exec(
+          "UPDATE waiting SET tries = ?, seq = (SELECT MAX(seq) + 1 FROM waiting) WHERE bop_id = ?",
+          tries,
+          head.bop_id,
+        );
       } else {
-        if (answer.kind === "failed") log({ event: "line_failed", finder: finder.name, id: head.bop_id, tries, error: answer.error });
+        if (answer.kind === "failed")
+          log({ event: "line_failed", finder: finder.name, id: head.bop_id, tries, error: answer.error });
         let stored = true;
         try {
           await parts.store().recordQueued(head.bop_id, finder.name, answer);
@@ -186,13 +210,19 @@ export class Line extends DurableObject<Env> {
           sql.exec("DELETE FROM waiting WHERE bop_id = ?", head.bop_id);
           if (askAgainAfterMs === undefined) return;
           // An answer that wasn't stored is asked for again on the bop's next look.
-          if (answer.kind === "answered" && stored) sql.exec("INSERT INTO answered (bop_id, at) VALUES (?, ?) ON CONFLICT DO UPDATE SET at = excluded.at", head.bop_id, now);
+          if (answer.kind === "answered" && stored)
+            sql.exec(
+              "INSERT INTO answered (bop_id, at) VALUES (?, ?) ON CONFLICT DO UPDATE SET at = excluded.at",
+              head.bop_id,
+              now,
+            );
           sql.exec("DELETE FROM answered WHERE at < ?", now - askAgainAfterMs);
         });
       }
     }
     // An enqueue during the call may have set the alarm to the call's own hold.
-    if (sql.exec("SELECT 1 FROM waiting LIMIT 1").toArray().length > 0) await this.ctx.storage.setAlarm(Math.max(Date.now(), this.nextCallAt()));
+    if (sql.exec("SELECT 1 FROM waiting LIMIT 1").toArray().length > 0)
+      await this.ctx.storage.setAlarm(Math.max(Date.now(), this.nextCallAt()));
     else await this.ctx.storage.deleteAlarm();
   }
 
@@ -201,7 +231,11 @@ export class Line extends DurableObject<Env> {
    * finder wasn't called. An `ask` the music app refused as `BudgetSpent` is given back, and
    * `whenBudgetSpent` is asked in the same turn, since the music app won't take another call today either.
    */
-  private async ask(finder: QueuedFinder, bopId: string, { parts, fetcher }: Turn): Promise<{ answer: QueuedAnswer; countFrom: number | null }> {
+  private async ask(
+    finder: QueuedFinder,
+    bopId: string,
+    { parts, fetcher }: Turn,
+  ): Promise<{ answer: QueuedAnswer; countFrom: number | null }> {
     let calledAt: number | null = null;
     let spentAt: number | null = null;
     const stamped = this.stampedFetcher(finder.queued.gapMs, fetcher);
@@ -214,18 +248,26 @@ export class Line extends DurableObject<Env> {
       if (spentAt !== null) {
         calledAt = Date.now();
         try {
-          return { answer: { kind: "answered", links: await finder.ask(details, stamped.fetcher, secrets) }, countFrom: stamped.countFrom(calledAt) };
+          return {
+            answer: { kind: "answered", links: await finder.ask(details, stamped.fetcher, secrets) },
+            countFrom: stamped.countFrom(calledAt),
+          };
         } catch (error) {
           if (!(error instanceof BudgetSpent)) throw error;
           this.giveBack(finder, spentAt);
           spentAt = null;
         }
       }
-      if (finder.whenBudgetSpent === undefined) return { answer: { kind: "unasked" }, countFrom: stamped.countFrom(calledAt) };
+      if (finder.whenBudgetSpent === undefined)
+        return { answer: { kind: "unasked" }, countFrom: stamped.countFrom(calledAt) };
       calledAt = Date.now();
-      return { answer: { kind: "answered", links: await finder.whenBudgetSpent(details, stamped.fetcher, secrets) }, countFrom: stamped.countFrom(calledAt) };
+      return {
+        answer: { kind: "answered", links: await finder.whenBudgetSpent(details, stamped.fetcher, secrets) },
+        countFrom: stamped.countFrom(calledAt),
+      };
     } catch (error) {
-      if (!(error instanceof NotAnswered)) return { answer: { kind: "failed", error: describe(error) }, countFrom: stamped.countFrom(calledAt) };
+      if (!(error instanceof NotAnswered))
+        return { answer: { kind: "failed", error: describe(error) }, countFrom: stamped.countFrom(calledAt) };
       if (spentAt !== null) this.giveBack(finder, spentAt);
       return { answer: { kind: "unasked" }, countFrom: stamped.countFrom(calledAt) };
     }
@@ -239,7 +281,10 @@ export class Line extends DurableObject<Env> {
    * during code, as in the tests' runtime, a stamp taken before could fall short of the request's
    * own time. The hold moves with each request, so a finder's second request can't outlast it.
    */
-  private stampedFetcher(gapMs: number, fetcher: Fetcher): { fetcher: Fetcher; countFrom<T extends number | null>(calledAt: T): number | T } {
+  private stampedFetcher(
+    gapMs: number,
+    fetcher: Fetcher,
+  ): { fetcher: Fetcher; countFrom<T extends number | null>(calledAt: T): number | T } {
     let lastAt: number | null = null;
     return {
       fetcher: (url, init) => {
@@ -248,7 +293,8 @@ export class Line extends DurableObject<Env> {
         this.setNextCallAt(lastAt + TIMEOUT_MS + gapMs);
         return response;
       },
-      countFrom: <T extends number | null>(calledAt: T) => (lastAt === null || calledAt === null ? (lastAt ?? calledAt) : Math.max(lastAt, calledAt)),
+      countFrom: <T extends number | null>(calledAt: T) =>
+        lastAt === null || calledAt === null ? (lastAt ?? calledAt) : Math.max(lastAt, calledAt),
     };
   }
 
@@ -270,7 +316,10 @@ export class Line extends DurableObject<Env> {
 
   private giveBack(finder: QueuedFinder, spentAt: number): void {
     if (finder.queued.perDay === undefined) return;
-    this.ctx.storage.sql.exec("UPDATE spent SET calls = calls - 1 WHERE day = ? AND calls > 0", Math.floor(spentAt / DAY_MS));
+    this.ctx.storage.sql.exec(
+      "UPDATE spent SET calls = calls - 1 WHERE day = ? AND calls > 0",
+      Math.floor(spentAt / DAY_MS),
+    );
   }
 
   /** Built anew each turn: the object outlives a test, and the tests add finders and set secrets between turns. */
@@ -280,10 +329,16 @@ export class Line extends DurableObject<Env> {
   }
 
   private nextCallAt(): number {
-    return this.ctx.storage.sql.exec<{ next_call_at: number }>("SELECT next_call_at FROM clock").toArray()[0]?.next_call_at ?? 0;
+    return (
+      this.ctx.storage.sql.exec<{ next_call_at: number }>("SELECT next_call_at FROM clock").toArray()[0]
+        ?.next_call_at ?? 0
+    );
   }
 
   private setNextCallAt(at: number): void {
-    this.ctx.storage.sql.exec("INSERT INTO clock (one, next_call_at) VALUES (1, ?) ON CONFLICT DO UPDATE SET next_call_at = excluded.next_call_at", at);
+    this.ctx.storage.sql.exec(
+      "INSERT INTO clock (one, next_call_at) VALUES (1, ?) ON CONFLICT DO UPDATE SET next_call_at = excluded.next_call_at",
+      at,
+    );
   }
 }

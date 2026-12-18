@@ -16,18 +16,35 @@ const RECORDING: Recording = {
   createdAt: T0,
   checkedAt: T0,
 };
-const SPOTIFY: MusicAppLink = { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
-const APPLE: MusicAppLink = { musicApp: "apple", trackId: "1559885421", url: "https://music.apple.com/de/album/x/1559885420?i=1559885421", match: "fuzzy" };
+const SPOTIFY: MusicAppLink = {
+  musicApp: "spotify",
+  trackId: "4uLU6hMCjMI75M1A2tKUQC",
+  url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+  match: "source",
+};
+const APPLE: MusicAppLink = {
+  musicApp: "apple",
+  trackId: "1559885421",
+  url: "https://music.apple.com/de/album/x/1559885420?i=1559885421",
+  match: "fuzzy",
+};
 const { id: _id, createdAt: _createdAt, ...DETAILS } = RECORDING;
 
 const object = () => env.BOPS.getByName(RECORDING.id);
 
 /** A paste's look, wanted while Apple has no real link. A bop it joins is due unless `dueIfCheckedBy` says otherwise. */
-const lock = (now: number, dueIfCheckedBy = now) => ({ now, until: now + LOOK, forMusicApps: ["apple" as const], dueIfCheckedBy });
+const lock = (now: number, dueIfCheckedBy = now) => ({
+  now,
+  until: now + LOOK,
+  forMusicApps: ["apple" as const],
+  dueIfCheckedBy,
+});
 
 /** A bop page's socket: every message it got, and whether the object closed it. */
 async function connect(): Promise<{ messages: LiveMessage[]; closed: Promise<void> }> {
-  const response = await object().fetch(new Request(`https://boppin.test/s/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }));
+  const response = await object().fetch(
+    new Request(`https://boppin.test/s/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }),
+  );
   expect(response.status).toBe(101);
   const socket = response.webSocket!;
   const messages: LiveMessage[] = [];
@@ -82,13 +99,22 @@ describe("a look's lock", () => {
 
   it("takes the lock on a join only when the bop was last checked by the time the look names", async () => {
     await object().record(RECORDING, [SPOTIFY], null);
-    expect(await object().record(RECORDING, [SPOTIFY], lock(T0 + 1000, T0 - 1))).toMatchObject({ joined: true, started: false });
+    expect(await object().record(RECORDING, [SPOTIFY], lock(T0 + 1000, T0 - 1))).toMatchObject({
+      joined: true,
+      started: false,
+    });
     expect((await object().read())?.lookUntil).toBeNull();
-    expect(await object().record(RECORDING, [SPOTIFY], lock(T0 + 1000, T0))).toMatchObject({ joined: true, started: true });
+    expect(await object().record(RECORDING, [SPOTIFY], lock(T0 + 1000, T0))).toMatchObject({
+      joined: true,
+      started: true,
+    });
   });
 
   it("takes the lock with the bop's first record whatever time the look names", async () => {
-    expect(await object().record(RECORDING, [SPOTIFY], lock(T0, T0 - 1))).toMatchObject({ joined: false, started: true });
+    expect(await object().record(RECORDING, [SPOTIFY], lock(T0, T0 - 1))).toMatchObject({
+      joined: false,
+      started: true,
+    });
   });
 
   it("starts nothing for an ID with no bop", async () => {
@@ -112,7 +138,9 @@ describe("an open bop page's socket", () => {
     await object().record(RECORDING, [SPOTIFY], lock(T0));
     const page = await connect();
     await settle();
-    expect(page.messages).toEqual<LiveMessage[]>([{ type: "snapshot", links: [{ musicApp: "spotify", url: SPOTIFY.url }] }]);
+    expect(page.messages).toEqual<LiveMessage[]>([
+      { type: "snapshot", links: [{ musicApp: "spotify", url: SPOTIFY.url }] },
+    ]);
 
     await object().found([APPLE]);
     await settle();
@@ -130,24 +158,36 @@ describe("an open bop page's socket", () => {
     await object().finishLook(DETAILS, [APPLE]);
     await Promise.all(pages.map((page) => page.closed));
     for (const page of pages) {
-      expect(page.messages.slice(1)).toEqual<LiveMessage[]>([{ type: "link", links: [{ musicApp: "apple", url: APPLE.url }] }, { type: "done" }]);
+      expect(page.messages.slice(1)).toEqual<LiveMessage[]>([
+        { type: "link", links: [{ musicApp: "apple", url: APPLE.url }] },
+        { type: "done" },
+      ]);
     }
   });
 
   it("sends a found link only once, and nothing for a link that was already real", async () => {
     await object().record(RECORDING, [SPOTIFY], lock(T0));
     const page = await connect();
-    await object().found([APPLE, { ...SPOTIFY, trackId: "other", url: "https://open.spotify.com/track/other", match: "isrc" }]);
+    await object().found([
+      APPLE,
+      { ...SPOTIFY, trackId: "other", url: "https://open.spotify.com/track/other", match: "isrc" },
+    ]);
     await object().finishLook(DETAILS, [APPLE]);
     await page.closed;
-    expect(page.messages.slice(1)).toEqual<LiveMessage[]>([{ type: "link", links: [{ musicApp: "apple", url: APPLE.url }] }, { type: "done" }]);
+    expect(page.messages.slice(1)).toEqual<LiveMessage[]>([
+      { type: "link", links: [{ musicApp: "apple", url: APPLE.url }] },
+      { type: "done" },
+    ]);
   });
 
   it("gets the snapshot and done at once when no look is running", async () => {
     await object().record(RECORDING, [SPOTIFY], null);
     const page = await connect();
     await page.closed;
-    expect(page.messages).toEqual<LiveMessage[]>([{ type: "snapshot", links: [{ musicApp: "spotify", url: SPOTIFY.url }] }, { type: "done" }]);
+    expect(page.messages).toEqual<LiveMessage[]>([
+      { type: "snapshot", links: [{ musicApp: "spotify", url: SPOTIFY.url }] },
+      { type: "done" },
+    ]);
   });
 
   it("gets done when the look's time runs out before it ended", async () => {
@@ -160,7 +200,9 @@ describe("an open bop page's socket", () => {
   });
 
   it("is refused for an ID with no bop, and for a request that isn't a socket", async () => {
-    const none = await object().fetch(new Request(`https://boppin.test/s/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }));
+    const none = await object().fetch(
+      new Request(`https://boppin.test/s/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }),
+    );
     expect(none.status).toBe(404);
     await object().record(RECORDING, [SPOTIFY], null);
     expect((await object().fetch(new Request(`https://boppin.test/s/${RECORDING.id}/live`))).status).toBe(426);

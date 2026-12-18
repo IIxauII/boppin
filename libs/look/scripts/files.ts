@@ -23,7 +23,11 @@ export function lookFiles(): Map<string, string | PngImage> {
       xcodeJson({
         images: [
           { filename: `${GRAIN_FILE}.png`, idiom: "universal" },
-          { appearances: [{ appearance: "luminosity", value: "dark" }], filename: `${GRAIN_FILE}-dark.png`, idiom: "universal" },
+          {
+            appearances: [{ appearance: "luminosity", value: "dark" }],
+            filename: `${GRAIN_FILE}-dark.png`,
+            idiom: "universal",
+          },
         ],
         info: ASSET_INFO,
       }),

@@ -9,8 +9,16 @@
     { "builds": ["website", "ios", "android", "worker"], "text": "a b", "asks": "a b" },
     { "builds": ["website", "ios", "android", "worker"], "text": "🎵🎵", "asks": null },
     { "builds": ["website", "ios", "android", "worker"], "text": "🎵🎵🎵", "asks": "🎵🎵🎵" },
-    { "builds": ["website", "ios", "android", "worker"], "text": "never gonna give you up", "asks": "never gonna give you up" },
-    { "builds": ["website", "ios", "android", "worker"], "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "asks": null },
+    {
+      "builds": ["website", "ios", "android", "worker"],
+      "text": "never gonna give you up",
+      "asks": "never gonna give you up"
+    },
+    {
+      "builds": ["website", "ios", "android", "worker"],
+      "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "asks": null
+    },
     { "builds": ["website", "ios", "android", "worker"], "text": "USUG11904206", "asks": null }
   ]
 }

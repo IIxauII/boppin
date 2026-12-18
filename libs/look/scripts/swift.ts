@@ -23,14 +23,19 @@ function typed(value: Value): string {
   }
 }
 
-const constants = (entries: Record<string, Value>) => declared(entries, "ios", "        ", "///", (name, value) => `public static let ${name}: ${typed(value)}`);
+const constants = (entries: Record<string, Value>) =>
+  declared(entries, "ios", "        ", "///", (name, value) => `public static let ${name}: ${typed(value)}`);
 
-const ring = ({ fadeIn, from, to, fadeOut }: Ring) => `Ring(fadeIn: ${fadeIn}, from: ${from}, to: ${to}, fadeOut: ${fadeOut})`;
+const ring = ({ fadeIn, from, to, fadeOut }: Ring) =>
+  `Ring(fadeIn: ${fadeIn}, from: ${from}, to: ${to}, fadeOut: ${fadeOut})`;
 
 const rgba = ({ r, g, b, a }: Rgba) => `(${r}, ${g}, ${b}, ${a})`;
 
 function colour(name: string, about: string, light: Rgba, dark: Rgba): string[] {
-  return [...doc(about, "        ", "///"), `        public static var ${name}: Color { adaptive(${rgba(light)}, ${rgba(dark)}) }`];
+  return [
+    ...doc(about, "        ", "///"),
+    `        public static var ${name}: Color { adaptive(${rgba(light)}, ${rgba(dark)}) }`,
+  ];
 }
 
 export function swiftLook(): string {
@@ -107,7 +112,9 @@ export function swiftLook(): string {
     `        public static let sheenRing = ${ring(RECORD.sheenRing)}`,
     ...doc(ABOUT.sheenStops, "        ", "///"),
     "        public static let sheenStops: [SheenStop] = [",
-    ...RECORD.sheenStops.map((stop) => `            SheenStop(location: ${stop.at}, white: ${stop.grey} / 255, opacity: ${stop.a}),`),
+    ...RECORD.sheenStops.map(
+      (stop) => `            SheenStop(location: ${stop.at}, white: ${stop.grey} / 255, opacity: ${stop.a}),`,
+    ),
     "        ]",
     ...constants(RECORD.values),
     "    }",
@@ -132,7 +139,12 @@ export function swiftLook(): string {
     ...Object.entries(ROLES).flatMap(([name, role]) =>
       role.light === role.dark
         ? [...doc(role.about, "        ", "///"), `        public static var ${name}: Color { ${role.light} }`]
-        : colour(name, `${role.about} ${role.light} in light, ${role.dark} in dark.`, COLOURS[role.light as ColourName].light, COLOURS[role.dark as ColourName].dark),
+        : colour(
+            name,
+            `${role.about} ${role.light} in light, ${role.dark} in dark.`,
+            COLOURS[role.light as ColourName].light,
+            COLOURS[role.dark as ColourName].dark,
+          ),
     ),
     ...colour("grain", GRAIN.ink.about, GRAIN.ink.light, GRAIN.ink.dark),
     "",

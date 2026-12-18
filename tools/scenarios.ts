@@ -72,7 +72,12 @@ function testProblems(repo: Repo, where: string, build: Build, test: unknown): s
 /** Every problem with the scenario lists and the cases' builds; none when each is whole. */
 export function scenarioProblems(repo: Repo): string[] {
   const problems: string[] = [];
-  const subjects = repo.list("libs").filter((subject) => repo.list(`libs/${subject}/cases`).length > 0 || repo.read(`libs/${subject}/scenarios.json`) !== null);
+  const subjects = repo
+    .list("libs")
+    .filter(
+      (subject) =>
+        repo.list(`libs/${subject}/cases`).length > 0 || repo.read(`libs/${subject}/scenarios.json`) !== null,
+    );
   for (const subject of subjects) {
     const builds = caseBuilds(repo, subject, problems);
     const path = `libs/${subject}/scenarios.json`;
@@ -93,7 +98,8 @@ export function scenarioProblems(repo: Repo): string[] {
       const tests = entry.tests ?? {};
       const gaps = entry.gaps ?? {};
       for (const build of [...Object.keys(tests), ...Object.keys(gaps)]) {
-        if (!entry.builds.some((own) => own === build)) problems.push(`${where}: a test or gap for ${build}, which isn't one of its builds`);
+        if (!entry.builds.some((own) => own === build))
+          problems.push(`${where}: a test or gap for ${build}, which isn't one of its builds`);
       }
       for (const build of entry.builds) {
         const test = tests[build];
@@ -116,7 +122,8 @@ export function scenarioProblems(repo: Repo): string[] {
     for (const [name, named] of builds) {
       const seen = covered.get(name) ?? new Set<Build>();
       const missing = [...named].filter((build) => !seen.has(build));
-      if (missing.length > 0) problems.push(`libs/${subject}/cases/${name}: no scenario in ${path} runs its cases for ${missing.join(", ")}`);
+      if (missing.length > 0)
+        problems.push(`libs/${subject}/cases/${name}: no scenario in ${path} runs its cases for ${missing.join(", ")}`);
     }
   }
   return problems;

@@ -47,7 +47,13 @@ export interface BopPageRules {
 export function bopPageRules(inputs: RuleInputs): BopPageRules {
   const rules: BopPageRules = {
     autoOpens(reader, link, foundAtMs) {
-      return !reader.maker && reader.savedMusicApp !== null && link.musicApp === reader.savedMusicApp && link.real && foundAtMs < inputs.autoOpenMs;
+      return (
+        !reader.maker &&
+        reader.savedMusicApp !== null &&
+        link.musicApp === reader.savedMusicApp &&
+        link.real &&
+        foundAtMs < inputs.autoOpenMs
+      );
     },
     stopsListeningAt(doneAtMs) {
       return doneAtMs === null ? inputs.listenMs : Math.min(doneAtMs, inputs.listenMs);
@@ -61,12 +67,20 @@ export function bopPageRules(inputs: RuleInputs): BopPageRules {
       return backAtMs < rules.stopsListeningAt(doneAtMs);
     },
     takesAt(reachedAtMs, leftAtMs, backAtMs) {
-      return leftAtMs === null || reachedAtMs < leftAtMs || (backAtMs !== null && reachedAtMs >= backAtMs) ? reachedAtMs : backAtMs;
+      return leftAtMs === null || reachedAtMs < leftAtMs || (backAtMs !== null && reachedAtMs >= backAtMs)
+        ? reachedAtMs
+        : backAtMs;
     },
     replaces(link, sentAtMs, doneAtMs, shows) {
       if (sentAtMs >= rules.stopsListeningAt(doneAtMs) || typeof link !== "object" || link === null) return false;
       const { musicApp, url } = link as { musicApp?: unknown; url?: unknown };
-      return typeof musicApp === "string" && inputs.musicAppId.test(musicApp) && typeof url === "string" && url.indexOf("https://") === 0 && shows(musicApp) === "search link";
+      return (
+        typeof musicApp === "string" &&
+        inputs.musicAppId.test(musicApp) &&
+        typeof url === "string" &&
+        url.indexOf("https://") === 0 &&
+        shows(musicApp) === "search link"
+      );
     },
   };
   return rules;
@@ -76,7 +90,11 @@ export function bopPageRules(inputs: RuleInputs): BopPageRules {
 // shape. test/catalog.test.ts holds every Catalog id to it.
 export const MUSIC_APP_ID_PATTERN = /^[a-z0-9-]+$/;
 
-const INPUTS: RuleInputs = { listenMs: RULES.liveLinksFor, autoOpenMs: RULES.autoOpenWithin, musicAppId: MUSIC_APP_ID_PATTERN };
+const INPUTS: RuleInputs = {
+  listenMs: RULES.liveLinksFor,
+  autoOpenMs: RULES.autoOpenWithin,
+  musicAppId: MUSIC_APP_ID_PATTERN,
+};
 
 export const BOP_PAGE_RULES = bopPageRules(INPUTS);
 

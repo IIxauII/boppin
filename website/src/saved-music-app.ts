@@ -5,7 +5,17 @@
 import { isPreviewBot } from "./bots";
 import { redirect } from "./redirect";
 import { countryOrder, isMusicAppId, type Country, type MusicAppId } from "@boppin/catalog";
-import { bopPagePath, type BROWSER_MEANING, isRealMatch, MADE, MUSIC_APP_PARAM, SHARE_ID_PATTERN, SHOW, type MusicAppLink, type Bop } from "@boppin/bop";
+import {
+  bopPagePath,
+  type BROWSER_MEANING,
+  isRealMatch,
+  MADE,
+  MUSIC_APP_PARAM,
+  SHARE_ID_PATTERN,
+  SHOW,
+  type MusicAppLink,
+  type Bop,
+} from "@boppin/bop";
 import { BOP_PAGE_RULES, type AutoOpenReader } from "./bop-page-rules";
 
 const COOKIE = "saved-music-app";
@@ -54,7 +64,11 @@ interface Reader {
 function reader(request: Request): Reader {
   const value = readCookie(request);
   const savedMusicApp = value !== null && isMusicAppId(value) ? value : null;
-  return { savedMusicApp, asked: savedMusicApp !== null || value === ASKED, bot: isPreviewBot(request.headers.get("User-Agent")) };
+  return {
+    savedMusicApp,
+    asked: savedMusicApp !== null || value === ASKED,
+    bot: isPreviewBot(request.headers.get("User-Agent")),
+  };
 }
 
 function readCookie(request: Request): string | null {
@@ -108,7 +122,10 @@ function stopUrl(shareId: string): string {
 /** The stored link the bop page Auto-opens as it is asked for, if any. */
 function autoOpenLink(bop: Bop, autoOpenReader: AutoOpenReader): MusicAppLink | null {
   const link = bop.links.find((candidate) => candidate.musicApp === autoOpenReader.savedMusicApp);
-  return link !== undefined && BOP_PAGE_RULES.autoOpens(autoOpenReader, { musicApp: link.musicApp, real: isRealMatch(link.match) }, 0) ? link : null;
+  return link !== undefined &&
+    BOP_PAGE_RULES.autoOpens(autoOpenReader, { musicApp: link.musicApp, real: isRealMatch(link.match) }, 0)
+    ? link
+    : null;
 }
 
 /** Apple's claim can't leave out an item whose value is empty without leaving out every address, so no build reads one. */
@@ -127,7 +144,8 @@ export function bopPageDecision(request: Request, url: URL, bop: Bop): Response 
   // A Preview bot holds Auto-open back on boppin.de only. An address the claims leave to the browser never
   // Auto-opens, as in the boppin apps (../libs/bop/cases/boppin-link-addresses.json): here that is `?show=`, or
   // `?music-app=` naming no music app to save.
-  const held = who.bot || hasBrowserMeaning(url.searchParams, SHOW) || hasBrowserMeaning(url.searchParams, MUSIC_APP_PARAM);
+  const held =
+    who.bot || hasBrowserMeaning(url.searchParams, SHOW) || hasBrowserMeaning(url.searchParams, MUSIC_APP_PARAM);
   const autoOpenReader = { savedMusicApp: held ? null : who.savedMusicApp, maker: made };
   const link = autoOpenLink(bop, autoOpenReader);
   if (link !== null) return redirect(link.url, 302);
@@ -151,9 +169,12 @@ function bopPageNotice(url: URL, bop: Bop, savedMusicApp: MusicAppId | null): Bo
   if (stopped !== null) return { kind: "stopped", musicApp: stopped };
   if (savedMusicApp === null) return null;
   // `?saved=` confirms only the music app the browser actually has saved.
-  if (musicAppParam(url, "saved") === savedMusicApp) return { kind: "saved", musicApp: savedMusicApp, undoUrl: stopUrl(bop.recording.id) };
+  if (musicAppParam(url, "saved") === savedMusicApp)
+    return { kind: "saved", musicApp: savedMusicApp, undoUrl: stopUrl(bop.recording.id) };
   // Says what a Receiver's next visit does, whoever reads it now.
-  return autoOpenLink(bop, { savedMusicApp, maker: false }) === null ? null : { kind: "opens-here", musicApp: savedMusicApp };
+  return autoOpenLink(bop, { savedMusicApp, maker: false }) === null
+    ? null
+    : { kind: "opens-here", musicApp: savedMusicApp };
 }
 
 /**
@@ -168,7 +189,9 @@ export function changeDecision(request: Request, url: URL): Response {
   }
   if (url.searchParams.has(MUSIC_APP_PARAM)) {
     const chosen = musicAppToSave(url, who);
-    return chosen === null ? redirect(SETTINGS_PATH, 302) : redirect(SETTINGS_PATH, 302, { "Set-Cookie": savedCookie(chosen) });
+    return chosen === null
+      ? redirect(SETTINGS_PATH, 302)
+      : redirect(SETTINGS_PATH, 302, { "Set-Cookie": savedCookie(chosen) });
   }
   const id = url.searchParams.get("id");
   const query = who.savedMusicApp === null ? "" : `?stopped=${who.savedMusicApp}`;
@@ -181,7 +204,11 @@ export function settingsDecision(request: Request, country: Country | null): Set
   const { savedMusicApp } = reader(request);
   const choices = [
     { musicApp: null, url: CHANGE_PATH, saved: savedMusicApp === null },
-    ...countryOrder(country).map((musicApp) => ({ musicApp, url: `${CHANGE_PATH}?${MUSIC_APP_PARAM}=${musicApp}`, saved: musicApp === savedMusicApp })),
+    ...countryOrder(country).map((musicApp) => ({
+      musicApp,
+      url: `${CHANGE_PATH}?${MUSIC_APP_PARAM}=${musicApp}`,
+      saved: musicApp === savedMusicApp,
+    })),
   ];
   return { savedMusicApp, choices };
 }

@@ -28,7 +28,8 @@ function qqMusic(route: Recorded | (() => Recorded)) {
 
 const withSong = (songinfo: unknown): string => JSON.stringify({ code: 0, songinfo });
 const track = JSON.parse(detailJson).songinfo.data.track_info as Record<string, unknown>;
-const withTrack = (changes: Record<string, unknown>): string => withSong({ code: 0, data: { track_info: { ...track, ...changes } } });
+const withTrack = (changes: Record<string, unknown>): string =>
+  withSong({ code: 0, data: { track_info: { ...track, ...changes } } });
 
 describe("QQ Music look: the pasted song (recorded detail answers)", () => {
   it("reads title, artist, album, length and cover from one detail call, sent with boppin's User-Agent", async () => {
@@ -51,18 +52,31 @@ describe("QQ Music look: the pasted song (recorded detail answers)", () => {
 
   it("links to the song by its ryqq_v2 page, whichever form was pasted", async () => {
     const { look } = qqMusic({ body: detailJson });
-    expect((await look.source(PASTED)).link).toEqual({ musicApp: "qqmusic", trackId: MID, url: SONG_PAGE, match: "source" });
+    expect((await look.source(PASTED)).link).toEqual({
+      musicApp: "qqmusic",
+      trackId: MID,
+      url: SONG_PAGE,
+      match: "source",
+    });
   });
 
   it("names every singer, joined as the other music apps join them", async () => {
     const { look } = qqMusic({ body: twoSingersJson });
     const pasted = parseLink("https://y.qq.com/n/ryqq/songDetail/001JITda3sTVCc") as TrackRef & { musicApp: "qqmusic" };
-    expect((await look.source(pasted)).meta).toMatchObject({ title: "Somebody That I Used to Know", artist: "Gotye, Kimbra", album: "Making Mirrors", durationMs: 244_000 });
+    expect((await look.source(pasted)).meta).toMatchObject({
+      title: "Somebody That I Used to Know",
+      artist: "Gotye, Kimbra",
+      album: "Making Mirrors",
+      durationMs: 244_000,
+    });
   });
 
   it("says the song doesn't exist when QQ Music answers 404 for it, and logs it", async () => {
     const { look, logged } = qqMusic({ body: notFoundJson });
-    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "musicAppHasNoSong", values: { musicApp: "QQ Music" } });
+    await expect(look.source(PASTED)).rejects.toMatchObject({
+      code: "musicAppHasNoSong",
+      values: { musicApp: "QQ Music" },
+    });
     expect(logged).toEqual([{ event: "qqmusic_read_failed", mid: MID, reason: "songinfo code 404" }]);
   });
 
@@ -118,32 +132,61 @@ describe("QQ Music song reader, for a pasted song or a search hit", () => {
     expect(fake.calls).toHaveLength(1);
   });
 
-  it.each(["000th8ka2Nd", "000th8ka2NdnID/../x", "000th8ka2NdnID?a=1"])("reads no song for the malformed mid %j, without a call", async (mid) => {
-    const fake = recordedFetcher({ [DETAIL]: { body: detailJson } });
-    expect(await readQqMusicSong(fake.fetch, mid)).toEqual({ kind: "unusable", reason: "malformed mid" });
-    expect(fake.calls).toHaveLength(0);
-  });
+  it.each(["000th8ka2Nd", "000th8ka2NdnID/../x", "000th8ka2NdnID?a=1"])(
+    "reads no song for the malformed mid %j, without a call",
+    async (mid) => {
+      const fake = recordedFetcher({ [DETAIL]: { body: detailJson } });
+      expect(await readQqMusicSong(fake.fetch, mid)).toEqual({ kind: "unusable", reason: "malformed mid" });
+      expect(fake.calls).toHaveLength(0);
+    },
+  );
 
   it("tells a song QQ Music doesn't have from a failed read", async () => {
-    expect(await readQqMusicSong(recordedFetcher({ [DETAIL]: { body: notFoundJson } }).fetch, MID)).toEqual({ kind: "missing" });
-    expect(await readQqMusicSong(recordedFetcher({ [DETAIL]: { status: 502 } }).fetch, MID)).toEqual({ kind: "failed", reason: "QQ Music answered 502" });
+    expect(await readQqMusicSong(recordedFetcher({ [DETAIL]: { body: notFoundJson } }).fetch, MID)).toEqual({
+      kind: "missing",
+    });
+    expect(await readQqMusicSong(recordedFetcher({ [DETAIL]: { status: 502 } }).fetch, MID)).toEqual({
+      kind: "failed",
+      reason: "QQ Music answered 502",
+    });
   });
 });
 
 describe("QQ Music finder: search, then the best hit's detail (recorded answers)", () => {
   const SEARCH = "https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg";
   const searchCall = (key: string): string => `${SEARCH}?key=${encodeURIComponent(key)}&format=json`;
-  const RICK: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: "Whenever You Need Somebody", durationMs: 214_000, artworkUrl: null, isrc: "GBARL9300135" };
-  const BLINDING_LIGHTS: TrackMeta = { title: "Blinding Lights", artist: "The Weeknd", album: "After Hours", durationMs: 200_040, artworkUrl: null, isrc: "USUG11904206" };
+  const RICK: TrackMeta = {
+    title: "Never Gonna Give You Up",
+    artist: "Rick Astley",
+    album: "Whenever You Need Somebody",
+    durationMs: 214_000,
+    artworkUrl: null,
+    isrc: "GBARL9300135",
+  };
+  const BLINDING_LIGHTS: TrackMeta = {
+    title: "Blinding Lights",
+    artist: "The Weeknd",
+    album: "After Hours",
+    durationMs: 200_040,
+    artworkUrl: null,
+    isrc: "USUG11904206",
+  };
 
   function finder(routes: Record<string, Recorded | (() => Recorded)>) {
     const fake = recordedFetcher(routes);
     const logged: Array<Record<string, unknown>> = [];
-    return { fake, logged, find: (details: TrackMeta) => findQqMusicLink(fake.fetch, details, (entry) => void logged.push(entry)) };
+    return {
+      fake,
+      logged,
+      find: (details: TrackMeta) => findQqMusicLink(fake.fetch, details, (entry) => void logged.push(entry)),
+    };
   }
 
   it("links the hit whose detail length matches, as a fuzzy match, in one search and one detail call", async () => {
-    const { fake, logged, find } = finder({ [SEARCH]: { body: searchBlindingLightsJson }, [DETAIL]: { body: detailJson } });
+    const { fake, logged, find } = finder({
+      [SEARCH]: { body: searchBlindingLightsJson },
+      [DETAIL]: { body: detailJson },
+    });
     expect(await find(BLINDING_LIGHTS)).toEqual({ musicApp: "qqmusic", trackId: MID, url: SONG_PAGE, match: "fuzzy" });
     expect(fake.calls).toEqual([searchCall("The Weeknd Blinding Lights"), detailCall(MID)]);
     expect(logged).toEqual([]);
@@ -151,16 +194,36 @@ describe("QQ Music finder: search, then the best hit's detail (recorded answers)
 
   it("refuses the hit when its detail length is more than 3 s off, without reading another", async () => {
     const { fake, find } = finder({ [SEARCH]: { body: searchTwoSingersJson }, [DETAIL]: { body: twoSingersJson } });
-    const longer: TrackMeta = { title: "Somebody That I Used to Know", artist: "Gotye, Kimbra", album: null, durationMs: 247_500, artworkUrl: null, isrc: null };
+    const longer: TrackMeta = {
+      title: "Somebody That I Used to Know",
+      artist: "Gotye, Kimbra",
+      album: null,
+      durationMs: 247_500,
+      artworkUrl: null,
+      isrc: null,
+    };
     expect(await find(longer)).toBeNull();
-    expect(await find({ ...longer, durationMs: 246_900 })).toEqual({ musicApp: "qqmusic", trackId: "001JITda3sTVCc", url: "https://y.qq.com/n/ryqq_v2/songDetail/001JITda3sTVCc", match: "fuzzy" });
-    expect(fake.calls).toEqual([searchCall("Gotye, Kimbra Somebody That I Used to Know"), detailCall("001JITda3sTVCc"), searchCall("Gotye, Kimbra Somebody That I Used to Know"), detailCall("001JITda3sTVCc")]);
+    expect(await find({ ...longer, durationMs: 246_900 })).toEqual({
+      musicApp: "qqmusic",
+      trackId: "001JITda3sTVCc",
+      url: "https://y.qq.com/n/ryqq_v2/songDetail/001JITda3sTVCc",
+      match: "fuzzy",
+    });
+    expect(fake.calls).toEqual([
+      searchCall("Gotye, Kimbra Somebody That I Used to Know"),
+      detailCall("001JITda3sTVCc"),
+      searchCall("Gotye, Kimbra Somebody That I Used to Know"),
+      detailCall("001JITda3sTVCc"),
+    ]);
   });
 
   it("reads the first hit with the song's title and artist, passing over the ones without", async () => {
     const { fake, find } = finder({ [SEARCH]: { body: searchRickJson }, [DETAIL]: { body: detailRickJson } });
     await find({ ...RICK, title: "Never Gonna Give You Up - Remix" });
-    expect(fake.calls).toEqual([searchCall("Rick Astley Never Gonna Give You Up - Remix"), detailCall("002bciBT0yl6fl")]);
+    expect(fake.calls).toEqual([
+      searchCall("Rick Astley Never Gonna Give You Up - Remix"),
+      detailCall("002bciBT0yl6fl"),
+    ]);
   });
 
   it("reads a hit with the song's own literal title before an earlier one that differs only by a version note", async () => {
@@ -168,7 +231,10 @@ describe("QQ Music finder: search, then the best hit's detail (recorded answers)
       { mid: "0000000000000A", name: "Blinding Lights (2020 Remaster)", singer: "The Weeknd" },
       { mid: MID, name: "Blinding Lights", singer: "The Weeknd" },
     ];
-    const { fake, find } = finder({ [SEARCH]: { body: JSON.stringify({ code: 0, data: { song: { itemlist: hits } } }) }, [DETAIL]: { body: detailJson } });
+    const { fake, find } = finder({
+      [SEARCH]: { body: JSON.stringify({ code: 0, data: { song: { itemlist: hits } } }) },
+      [DETAIL]: { body: detailJson },
+    });
     expect(await find(BLINDING_LIGHTS)).toMatchObject({ trackId: MID });
     expect(fake.calls).toEqual([searchCall("The Weeknd Blinding Lights"), detailCall(MID)]);
   });
@@ -186,7 +252,16 @@ describe("QQ Music finder: search, then the best hit's detail (recorded answers)
   it.each([
     ["a non-zero code", { body: '{"code":-2,"subcode":-2}' }, "code -2"],
     ["no song list", { body: JSON.stringify({ code: 0, data: {} }) }, "changed shape"],
-    ["a hit without a mid", { body: JSON.stringify({ code: 0, data: { song: { itemlist: [{ name: "Blinding Lights", singer: "The Weeknd" }] } } }) }, "changed shape"],
+    [
+      "a hit without a mid",
+      {
+        body: JSON.stringify({
+          code: 0,
+          data: { song: { itemlist: [{ name: "Blinding Lights", singer: "The Weeknd" }] } },
+        }),
+      },
+      "changed shape",
+    ],
     ["a page in place of JSON", { body: "<html>QQ音乐</html>" }, "changed shape"],
     ["a 403", { status: 403 }, "blocked (403)"],
     ["a 429", { status: 429 }, "blocked (429)"],
@@ -216,7 +291,11 @@ describe("QQ Music finder: search, then the best hit's detail (recorded answers)
   it.each([
     ["the search", { [SEARCH]: { status: 503 }, [DETAIL]: { body: detailJson } }, "QQ Music search answered 503"],
     ["the search", { [SEARCH]: down, [DETAIL]: { body: detailJson } }, "network down"],
-    ["the detail", { [SEARCH]: { body: searchBlindingLightsJson }, [DETAIL]: { status: 502 } }, "QQ Music answered 502"],
+    [
+      "the detail",
+      { [SEARCH]: { body: searchBlindingLightsJson }, [DETAIL]: { status: 502 } },
+      "QQ Music answered 502",
+    ],
   ])("throws when %s gets no answer, so the line counts the call failed", async (_, routes, message) => {
     const { logged, find } = finder(routes);
     await expect(find(BLINDING_LIGHTS)).rejects.toThrow(message);

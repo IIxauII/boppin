@@ -11,7 +11,9 @@ import type { MatchKind, MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "./types";
 
 /** A missing, null or empty value is not known. */
-export type FoundDetails = Partial<Pick<TrackMeta, "isrc" | "title" | "artist" | "album" | "durationMs" | "artworkUrl">>;
+export type FoundDetails = Partial<
+  Pick<TrackMeta, "isrc" | "title" | "artist" | "album" | "durationMs" | "artworkUrl">
+>;
 
 export interface LinksFound {
   links: MusicAppLink[];
@@ -96,7 +98,15 @@ export function foundNothing(failed: boolean): LinksFound {
  * Order matters among the ones asked at once: an earlier finder's details win over a later one's,
  * and its link wins a tie.
  */
-export const FINDERS: readonly AnyFinder[] = [deezerFinder, appleFinder, tidalFinder, musicBrainzFinder, youTubeFinder, qqMusicFinder, bandcampFinder];
+export const FINDERS: readonly AnyFinder[] = [
+  deezerFinder,
+  appleFinder,
+  tidalFinder,
+  musicBrainzFinder,
+  youTubeFinder,
+  qqMusicFinder,
+  bandcampFinder,
+];
 
 export function queuedFinders(finders: readonly AnyFinder[]): QueuedFinder[] {
   return finders.filter((finder): finder is QueuedFinder => "queued" in finder);
@@ -155,7 +165,9 @@ export async function findRealLinks(
 
   async function handOn(): Promise<void> {
     const settled = bestLinks(inOrder(), wanted).filter(
-      (link) => !handed.has(link.musicApp) && useful.every((finder) => !finder.musicApps.includes(link.musicApp) || answers.has(finder)),
+      (link) =>
+        !handed.has(link.musicApp) &&
+        useful.every((finder) => !finder.musicApps.includes(link.musicApp) || answers.has(finder)),
     );
     if (settled.length === 0) return;
     for (const link of settled) handed.add(link.musicApp);

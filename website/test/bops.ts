@@ -1,7 +1,22 @@
 import type { Bop, MusicAppLink } from "@boppin/bop";
 
-export const RECORDING: Bop["recording"] = { id: "Ab3dE9xZ", isrc: null, title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: null, artworkUrl: null, createdAt: 1, checkedAt: 1 };
+export const RECORDING: Bop["recording"] = {
+  id: "Ab3dE9xZ",
+  isrc: null,
+  title: "Never Gonna Give You Up",
+  artist: "Rick Astley",
+  album: null,
+  durationMs: null,
+  artworkUrl: null,
+  createdAt: 1,
+  checkedAt: 1,
+};
 
 export const DEEZER_TRACK = "https://www.deezer.com/track/14408104";
 
-export const DEEZERS_REAL_LINK: MusicAppLink = { musicApp: "deezer", trackId: "14408104", url: DEEZER_TRACK, match: "isrc" };
+export const DEEZERS_REAL_LINK: MusicAppLink = {
+  musicApp: "deezer",
+  trackId: "14408104",
+  url: DEEZER_TRACK,
+  match: "isrc",
+};

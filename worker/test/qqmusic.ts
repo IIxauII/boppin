@@ -19,7 +19,9 @@ export function qqMusicFetch(url: string): Promise<Response> | null {
   const recorded = url.startsWith(SEARCH) ? answers.search : url.startsWith(DETAIL) ? answers.detail : null;
   if (recorded === null) return null;
   qqMusicCalls.push(url);
-  return Promise.resolve(new Response(recorded.body ?? "", { status: recorded.status ?? 200, headers: recorded.headers }));
+  return Promise.resolve(
+    new Response(recorded.body ?? "", { status: recorded.status ?? 200, headers: recorded.headers }),
+  );
 }
 
 export function qqMusicAnswers(next: Partial<QqMusicAnswers>): void {

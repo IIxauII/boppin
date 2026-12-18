@@ -30,7 +30,8 @@ function literal(value: Value): string {
   }
 }
 
-const constants = (entries: Record<string, Value>) => declared(entries, "android", "        ", "/**", (name, value) => `val ${name} = ${literal(value)}`);
+const constants = (entries: Record<string, Value>) =>
+  declared(entries, "android", "        ", "/**", (name, value) => `val ${name} = ${literal(value)}`);
 
 const ring = ({ fadeIn, from, to, fadeOut }: Ring) => `Ring(${[fadeIn, from, to, fadeOut].map(float).join(", ")})`;
 
@@ -68,14 +69,19 @@ export function kotlinLook(): string {
     "object Look {",
     "    /** The colours in light or in dark: [current] picks by the system's theme. */",
     "    class Colours private constructor(",
-    ...Object.entries(COLOURS).flatMap(([name, each]) => [...doc(each.about, "        ", "/**"), `        val ${name}: Color,`]),
+    ...Object.entries(COLOURS).flatMap(([name, each]) => [
+      ...doc(each.about, "        ", "/**"),
+      `        val ${name}: Color,`,
+    ]),
     ...doc(GRAIN.ink.about, "        ", "/**"),
     "        val grain: Color,",
     "        private val isDark: Boolean,",
     "    ) {",
     ...Object.entries(ROLES).flatMap(([name, role]) => [
       ...doc(role.about, "        ", "/**"),
-      role.light === role.dark ? `        val ${name}: Color get() = ${role.light}` : `        val ${name}: Color get() = if (isDark) ${role.dark} else ${role.light}`,
+      role.light === role.dark
+        ? `        val ${name}: Color get() = ${role.light}`
+        : `        val ${name}: Color get() = if (isDark) ${role.dark} else ${role.light}`,
     ]),
     "",
     "        companion object {",
@@ -134,7 +140,9 @@ export function kotlinLook(): string {
     ...doc(ABOUT.sheenStops, "        ", "/**"),
     "        val sheenStops =",
     "            listOf(",
-    ...RECORD.sheenStops.map((stop) => `                SheenStop(${float(stop.at)}, ${color(grey(stop.grey, stop.a))}),`),
+    ...RECORD.sheenStops.map(
+      (stop) => `                SheenStop(${float(stop.at)}, ${color(grey(stop.grey, stop.a))}),`,
+    ),
     "            )",
     "",
     ...constants(RECORD.values),

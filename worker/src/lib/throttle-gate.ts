@@ -31,7 +31,10 @@ export class ThrottleGate {
   async close(now: number, seconds: number): Promise<void> {
     this.until = now + seconds * 1000;
     try {
-      await this.sharedCache()?.put(this.key, new Response(String(this.until), { headers: { "Cache-Control": `max-age=${seconds}` } }));
+      await this.sharedCache()?.put(
+        this.key,
+        new Response(String(this.until), { headers: { "Cache-Control": `max-age=${seconds}` } }),
+      );
     } catch {
       // See isOpen.
     }

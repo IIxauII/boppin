@@ -5,7 +5,9 @@ import type { LiveMessage } from "@boppin/bop";
 export type LiveListener = "website" | "boppinApp";
 
 /** Each music app named by `id`, as in a bop answer. */
-export type BoppinAppLiveMessage = { type: "snapshot" | "link"; links: { id: MusicAppId; url: string }[] } | { type: "done" };
+export type BoppinAppLiveMessage =
+  | { type: "snapshot" | "link"; links: { id: MusicAppId; url: string }[] }
+  | { type: "done" };
 
 /** Set by the bop store on the request it passes to the bop's object (`src/bop-object.ts`); the website's when absent. */
 export const LIVE_LISTENER_HEADER = "X-Boppin-Live-Listener";
@@ -27,6 +29,9 @@ export function listenerTagged(tags: readonly string[]): LiveListener {
 
 export function liveMessageText(message: LiveMessage, listener: LiveListener): string {
   if (listener === "website" || message.type === "done") return JSON.stringify(message);
-  const forBoppinApp: BoppinAppLiveMessage = { type: message.type, links: message.links.map(({ musicApp, url }) => ({ id: musicApp, url })) };
+  const forBoppinApp: BoppinAppLiveMessage = {
+    type: message.type,
+    links: message.links.map(({ musicApp, url }) => ({ id: musicApp, url })),
+  };
   return JSON.stringify(forBoppinApp);
 }

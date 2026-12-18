@@ -21,7 +21,7 @@ export function readPng(bytes: Uint8Array): Picture {
   let height = 0;
   let channels = 0;
   const data: Uint8Array[] = [];
-  for (let at = SIGNATURE.length; at < bytes.length; ) {
+  for (let at = SIGNATURE.length; at < bytes.length;) {
     const length = view.getUint32(at);
     const type = String.fromCharCode(...bytes.subarray(at + 4, at + 8));
     const body = bytes.subarray(at + 8, at + 8 + length);
@@ -31,7 +31,9 @@ export function readPng(bytes: Uint8Array): Picture {
       const [depth, colourType, , , interlace] = body.subarray(8, 13);
       channels = CHANNELS[colourType ?? -1] ?? 0;
       if (depth !== 8 || channels === 0 || interlace !== 0) {
-        throw new Error(`only 8-bit RGB or RGBA PNGs without interlacing are read (bit depth ${depth}, colour type ${colourType}, interlace ${interlace})`);
+        throw new Error(
+          `only 8-bit RGB or RGBA PNGs without interlacing are read (bit depth ${depth}, colour type ${colourType}, interlace ${interlace})`,
+        );
       }
     } else if (type === "IDAT") {
       data.push(body);
@@ -48,13 +50,19 @@ export function readPng(bytes: Uint8Array): Picture {
 export function writePng(picture: Picture): Uint8Array {
   const stride = picture.width * 4;
   const raw = new Uint8Array((stride + 1) * picture.height);
-  for (let y = 0; y < picture.height; y++) raw.set(picture.rgba.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
+  for (let y = 0; y < picture.height; y++)
+    raw.set(picture.rgba.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
   const header = new Uint8Array(13);
   const view = new DataView(header.buffer);
   view.setUint32(0, picture.width);
   view.setUint32(4, picture.height);
   header.set([8, 6, 0, 0, 0], 8);
-  return Buffer.concat([new Uint8Array(SIGNATURE), chunk("IHDR", header), chunk("IDAT", deflateSync(raw)), chunk("IEND", new Uint8Array())]);
+  return Buffer.concat([
+    new Uint8Array(SIGNATURE),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(raw)),
+    chunk("IEND", new Uint8Array()),
+  ]);
 }
 
 function chunk(type: string, body: Uint8Array): Uint8Array {

@@ -27,7 +27,10 @@ function searchLink(musicApp: MusicAppId, song: { title: string; artist: string 
 
 /** One per link host, as a finder would hand them over. */
 function exampleLinks(musicApp: MusicAppInfo): LiveLink[] {
-  return (musicApp.linkHosts ?? []).map((host) => ({ musicApp: musicApp.id, url: `https://${host.replace(/^\*\./, "artist.")}/track/1` }));
+  return (musicApp.linkHosts ?? []).map((host) => ({
+    musicApp: musicApp.id,
+    url: `https://${host.replace(/^\*\./, "artist.")}/track/1`,
+  }));
 }
 
 export const ID = "Ab3dE9xZ";
@@ -38,12 +41,28 @@ export const LINKS = `https://boppin.test/api/v1/bop-pages/${ID}/links`;
 export const ARRIVAL = new URL(arrivalUrl(ID), PAGE).href;
 const track = { title: "Never Gonna Give You Up", artist: "Rick Astley" };
 const BOP: Bop = {
-  recording: { id: ID, isrc: "GBARL0600786", ...track, album: null, durationMs: 213_573, artworkUrl: null, createdAt: 1, checkedAt: 1 },
+  recording: {
+    id: ID,
+    isrc: "GBARL0600786",
+    ...track,
+    album: null,
+    durationMs: 213_573,
+    artworkUrl: null,
+    createdAt: 1,
+    checkedAt: 1,
+  },
   links: [
-    { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" },
+    {
+      musicApp: "spotify",
+      trackId: "4uLU6hMCjMI75M1A2tKUQC",
+      url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      match: "source",
+    },
     searchLink("apple", track),
     { musicApp: "deezer", trackId: "14408104", url: "https://www.deezer.com/track/14408104", match: "fuzzy" },
-    ...(["youtube", "tidal", "amazon", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] as const).map((musicApp) => searchLink(musicApp, track)),
+    ...(["youtube", "tidal", "amazon", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] as const).map(
+      (musicApp) => searchLink(musicApp, track),
+    ),
   ],
 };
 
@@ -52,13 +71,18 @@ const EVERY_MUSIC_APP_A_SEARCH: Bop = { ...BOP, links: CATALOG.map((musicApp) =>
 
 export const EVERY_MUSIC_APP_FOUND: LiveLink[] = CATALOG.flatMap((musicApp) => exampleLinks(musicApp).slice(0, 1));
 
-export const APPLE_LINK: LiveLink = { musicApp: "apple", url: "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421" };
+export const APPLE_LINK: LiveLink = {
+  musicApp: "apple",
+  url: "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421",
+};
 export const TIDAL_LINK: LiveLink = { musicApp: "tidal", url: "https://tidal.com/track/1582390" };
 
 /** What the Bop's object sends a socket and what LINKS answers, as the text that travels. */
 export const wire = {
-  snapshot: (more: readonly LiveLink[] = []): string => JSON.stringify({ type: "snapshot", links: [...liveLinks(BOP.links), ...more] } satisfies LiveMessage),
-  found: (links: readonly LiveLink[]): string => JSON.stringify({ type: "link", links: [...links] } satisfies LiveMessage),
+  snapshot: (more: readonly LiveLink[] = []): string =>
+    JSON.stringify({ type: "snapshot", links: [...liveLinks(BOP.links), ...more] } satisfies LiveMessage),
+  found: (links: readonly LiveLink[]): string =>
+    JSON.stringify({ type: "link", links: [...links] } satisfies LiveMessage),
   done: (): string => JSON.stringify({ type: "done" } satisfies LiveMessage),
   links: (links: readonly LiveLink[] = []): string => JSON.stringify({ links: [...links] } satisfies LinksAnswer),
 };
@@ -77,27 +101,50 @@ export async function render(
   // Node's Request drops the `cf` a Worker's request carries.
   Object.defineProperty(request, "cf", { value: { country } });
   const bop = everyMusicAppASearch ? EVERY_MUSIC_APP_A_SEARCH : BOP;
-  const outcome = bopPageOutcome(request, new URL(request.url), { ...bop, recording: { ...bop.recording, ...song } }, looking);
+  const outcome = bopPageOutcome(
+    request,
+    new URL(request.url),
+    { ...bop, recording: { ...bop.recording, ...song } },
+    looking,
+  );
   return fulfilment(outcome instanceof Response ? outcome : pageResponse(outcome));
 }
 
 export function renderLanding(url: string): Promise<Fulfilment> {
-  return fulfilment(landingPage(landingContext(new Request(url), new URL(url), SOURCE_MUSIC_APPS, { shows: "paste-box" })));
+  return fulfilment(
+    landingPage(landingContext(new Request(url), new URL(url), SOURCE_MUSIC_APPS, { shows: "paste-box" })),
+  );
 }
 
 /** The Settings page for the browser's request headers (its cookie, user agent and languages), with these store listings. */
-export function renderSettings(url: string, headers: Record<string, string>, storeListings?: readonly StoreListing[]): Promise<Fulfilment> {
+export function renderSettings(
+  url: string,
+  headers: Record<string, string>,
+  storeListings?: readonly StoreListing[],
+): Promise<Fulfilment> {
   return fulfilment(settingsPage(new Request(url, { headers }), storeListings));
 }
 
 /** A pick on Settings or a bop page's Stop auto-opening: the redirect, and the cookie it sets. */
 export function renderChange(url: string, cookie: string | null): Promise<Fulfilment> {
-  return fulfilment(changeDecision(new Request(url, { headers: cookie === null ? {} : { Cookie: cookie } }), new URL(url)));
+  return fulfilment(
+    changeDecision(new Request(url, { headers: cookie === null ? {} : { Cookie: cookie } }), new URL(url)),
+  );
 }
 
 /** The landing page after a paste that failed, the paste back in the box and its error in the note. */
 export function renderPasteFailed(url: string, pasted: string): Promise<Fulfilment> {
-  return fulfilment(landingPage(landingContext(new Request(url), new URL(url), SOURCE_MUSIC_APPS, { shows: "paste-failed", pasted, error: "No song found.", englishError: "No song found." }), 404));
+  return fulfilment(
+    landingPage(
+      landingContext(new Request(url), new URL(url), SOURCE_MUSIC_APPS, {
+        shows: "paste-failed",
+        pasted,
+        error: "No song found.",
+        englishError: "No song found.",
+      }),
+      404,
+    ),
+  );
 }
 
 /** The paste endpoint's answer to the page's script for a paste of the bop. */
@@ -110,19 +157,61 @@ export const REFUSALS = { "unknown site": unknownSite, "music app not answering"
 export type RefusalName = keyof typeof REFUSALS;
 
 /** The paste endpoint's answer to a paste it refuses: as JSON for the script, the landing page with the message for a form post. */
-export function renderRefused(byScript: boolean, url: string, pasted: string, refusal: RefusalName): Promise<Fulfilment> {
+export function renderRefused(
+  byScript: boolean,
+  url: string,
+  pasted: string,
+  refusal: RefusalName,
+): Promise<Fulfilment> {
   const { status, body } = REFUSALS[refusal];
   if (byScript) return fulfilment(Response.json(body satisfies PasteAnswer, { status }));
   const request = new Request(url, { method: "POST" });
-  return fulfilment(pasteFailedPage(request, new URL(url), { pasted, message: () => body.error, status, sourceMusicApps: SOURCE_MUSIC_APPS }));
+  return fulfilment(
+    pasteFailedPage(request, new URL(url), {
+      pasted,
+      message: () => body.error,
+      status,
+      sourceMusicApps: SOURCE_MUSIC_APPS,
+    }),
+  );
 }
 
 export const SUGGESTED_ROWS: SongRow[] = [
-  { link: "https://www.deezer.com/track/908604612", title: "Blinding Lights", artist: "The Weeknd", album: null, cover: null },
-  { link: "https://www.deezer.com/track/3638278102", title: "Blinding Lights", artist: "Emily Dawn", album: null, cover: null },
-  { link: "https://www.deezer.com/track/2695430402", title: "Blinding Lights (Country Version)", artist: "Tebey", album: null, cover: null },
-  { link: "https://www.deezer.com/track/851937072", title: "Blinding Lights (Acoustic Version)", artist: "Victoria Voss", album: null, cover: null },
-  { link: "https://www.deezer.com/track/1486911192", title: "Blinding Lights", artist: "Loi", album: null, cover: null },
+  {
+    link: "https://www.deezer.com/track/908604612",
+    title: "Blinding Lights",
+    artist: "The Weeknd",
+    album: null,
+    cover: null,
+  },
+  {
+    link: "https://www.deezer.com/track/3638278102",
+    title: "Blinding Lights",
+    artist: "Emily Dawn",
+    album: null,
+    cover: null,
+  },
+  {
+    link: "https://www.deezer.com/track/2695430402",
+    title: "Blinding Lights (Country Version)",
+    artist: "Tebey",
+    album: null,
+    cover: null,
+  },
+  {
+    link: "https://www.deezer.com/track/851937072",
+    title: "Blinding Lights (Acoustic Version)",
+    artist: "Victoria Voss",
+    album: null,
+    cover: null,
+  },
+  {
+    link: "https://www.deezer.com/track/1486911192",
+    title: "Blinding Lights",
+    artist: "Loi",
+    album: null,
+    cover: null,
+  },
 ];
 
 /** The suggest endpoint's answer for `typed`: these rows, none, or a refusal for any words; the paste mark for a link. */

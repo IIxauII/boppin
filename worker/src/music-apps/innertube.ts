@@ -39,11 +39,19 @@ const unusable = (reason: string): Unusable => ({ kind: "unusable", reason });
  * being searched again for 30 days (owner decision, 2026-11-26, #152). Throws any other error when
  * the call gets no answer.
  */
-export async function findInnerTubeLink(fetcher: Fetcher, details: TrackMeta, log: (entry: Record<string, unknown>) => void): Promise<MusicAppLink | null> {
+export async function findInnerTubeLink(
+  fetcher: Fetcher,
+  details: TrackMeta,
+  log: (entry: Record<string, unknown>) => void,
+): Promise<MusicAppLink | null> {
   const answer = await ask(fetcher, SEARCH, {
     label: "InnerTube search",
     read: { maxBytes: READ_LIMIT_BYTES },
-    json: { context: { client: CLIENT }, query: `${details.artist} ${titleForSearch(details.title)}`, params: SONGS_FILTER },
+    json: {
+      context: { client: CLIENT },
+      query: `${details.artist} ${titleForSearch(details.title)}`,
+      params: SONGS_FILTER,
+    },
     headers: { "User-Agent": "Mozilla/5.0" },
     refuses: BLOCKED,
   });
@@ -68,7 +76,17 @@ function readSongs(text: string): SongsRead {
   } catch {
     return unusable("not JSON");
   }
-  const sections = path(body, "contents", "tabbedSearchResultsRenderer", "tabs", "0", "tabRenderer", "content", "sectionListRenderer", "contents");
+  const sections = path(
+    body,
+    "contents",
+    "tabbedSearchResultsRenderer",
+    "tabs",
+    "0",
+    "tabRenderer",
+    "content",
+    "sectionListRenderer",
+    "contents",
+  );
   if (!Array.isArray(sections)) return unusable("no section list");
   const items = sections.flatMap((section) => {
     const contents = path(section, "musicShelfRenderer", "contents");
@@ -97,7 +115,18 @@ function readItem(item: unknown): ItemRead {
   const parts = byline.split(" • ");
   const length = LENGTH.exec(parts.at(-1)!);
   if (parts.length < 2 || length === null) return { kind: "unreadable" };
-  const type = path(item, "overlay", "musicItemThumbnailOverlayRenderer", "content", "musicPlayButtonRenderer", "playNavigationEndpoint", "watchEndpoint", "watchEndpointMusicSupportedConfigs", "watchEndpointMusicConfig", "musicVideoType");
+  const type = path(
+    item,
+    "overlay",
+    "musicItemThumbnailOverlayRenderer",
+    "content",
+    "musicPlayButtonRenderer",
+    "playNavigationEndpoint",
+    "watchEndpoint",
+    "watchEndpointMusicSupportedConfigs",
+    "watchEndpointMusicConfig",
+    "musicVideoType",
+  );
   if (typeof type !== "string") return { kind: "unreadable" };
   if (type !== ART_TRACK) return { kind: "not an art track" };
   const [, hours = "0", minutes, seconds] = length;

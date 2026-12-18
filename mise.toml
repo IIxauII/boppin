@@ -37,11 +37,31 @@ pnpm = "12.28.0"
 description = "Install every folder's dependencies exactly as pnpm-lock.yaml records them"
 run = "pnpm install --frozen-lockfile"
 
+# Twice: oxfmt 0.83.0 breaks some long method chains in its first pass and folds them in its second,
+# and format-check would fail in between.
+[tasks.format]
+description = "Format the Node folders, the config files and the JSON, by the root .oxfmtrc.jsonc"
+run = ["pnpm exec oxfmt", "pnpm exec oxfmt"]
+
+[tasks.format-check]
+description = "Fail on a file `mise run format` would change"
+run = "pnpm exec oxfmt --check"
+
 # Each Node folder named, not //...:check: that would also pick up a native folder's check,
 # and this one has to run where no Xcode or Android SDK is installed.
 [tasks.check]
-description = "Every Node folder's check: the local gate before a PR"
-depends = ["//worker:check", "//website:check", "//libs/catalog:check", "//libs/look:check", "//libs/bop:check", "//libs/paste:check", "//libs/texts:check", "//tools:check"]
+description = "The format, then every Node folder's check: the local gate before a PR"
+depends = [
+  "//:format-check",
+  "//worker:check",
+  "//website:check",
+  "//libs/catalog:check",
+  "//libs/look:check",
+  "//libs/bop:check",
+  "//libs/paste:check",
+  "//libs/texts:check",
+  "//tools:check",
+]
 
 # Needs `mise run browsers` once. Not a `depends` on the website's task: that would drop what follows `--`,
 # such as `-g "<words of a check's name>"` to run one check alone.

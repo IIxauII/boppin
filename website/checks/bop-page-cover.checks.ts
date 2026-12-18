@@ -9,7 +9,10 @@ const sleeve = (page: Page) =>
   page.evaluate(() => {
     const art = document.querySelector<HTMLElement>("#sleeve .art")!;
     const cover = art.querySelector("img")!;
-    return { cover: getComputedStyle(cover).visibility === "visible", drawn: getComputedStyle(art).backgroundImage.startsWith("radial-gradient") };
+    return {
+      cover: getComputedStyle(cover).visibility === "visible",
+      drawn: getComputedStyle(art).backgroundImage.startsWith("radial-gradient"),
+    };
   });
 
 /** Whether the sleeve showed its cover, each time that changed, from the page's first look at it. */
@@ -31,7 +34,9 @@ const watchTheCover = (context: BrowserContext) =>
 
 const APART = RULES.sleeveCoverApart;
 
-test(`a sleeve's cover that fails is tried once more ${APART / 1000} s later, and shows when that try loads`, async ({ openBopPage }) => {
+test(`a sleeve's cover that fails is tried once more ${APART / 1000} s later, and shows when that try loads`, async ({
+  openBopPage,
+}) => {
   let served!: { tries: number; at: number[] };
   const { page, problems } = await openBopPage({
     looking: false,
@@ -51,10 +56,21 @@ test(`a sleeve's cover that fails is tried once more ${APART / 1000} s later, an
   }).toEqual({ shown: [false, true], apart: true, problems: [] });
 });
 
-test("a sleeve's cover that fails each of its tries is tried no more, and the drawn record stays", async ({ openBopPage }) => {
+test("a sleeve's cover that fails each of its tries is tried no more, and the drawn record stays", async ({
+  openBopPage,
+}) => {
   let served!: { tries: number; at: number[] };
-  const { page } = await openBopPage({ looking: false, song: { artworkUrl: COVER }, beforeLoad: async (context) => void (served = await serveCover(context, COVER, () => true)) });
-  await expect.poll(() => served.tries, { timeout: APART * RULES.sleeveCoverTries + 3000 }).toBeGreaterThanOrEqual(RULES.sleeveCoverTries);
+  const { page } = await openBopPage({
+    looking: false,
+    song: { artworkUrl: COVER },
+    beforeLoad: async (context) => void (served = await serveCover(context, COVER, () => true)),
+  });
+  await expect
+    .poll(() => served.tries, { timeout: APART * RULES.sleeveCoverTries + 3000 })
+    .toBeGreaterThanOrEqual(RULES.sleeveCoverTries);
   await page.waitForTimeout(APART + 1000);
-  expect({ tries: served.tries, sleeve: await sleeve(page) }).toEqual({ tries: RULES.sleeveCoverTries, sleeve: { cover: false, drawn: true } });
+  expect({ tries: served.tries, sleeve: await sleeve(page) }).toEqual({
+    tries: RULES.sleeveCoverTries,
+    sleeve: { cover: false, drawn: true },
+  });
 });
