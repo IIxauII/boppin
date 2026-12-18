@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { byCodeUnit, generate, type Paths } from "../generate.ts";
+import { byCodeUnit, generate, type Paths, type Run } from "../generate.ts";
 
 const FIXTURES = new URL("./fixtures/", import.meta.url).pathname;
 const EXPECTED = join(FIXTURES, "expected");
@@ -34,7 +34,7 @@ function pathsIn(root: string): Paths {
 }
 
 /** Unknown, so a test can hand `generate` a file it must refuse. */
-async function files(en: unknown, de: unknown): Promise<Paths & { from: string }> {
+async function files(en: unknown, de: unknown): Promise<Run> {
   const from = await mkdtemp(join(tmpdir(), "texts-"));
   await writeFile(join(from, "en.json"), JSON.stringify(en));
   await writeFile(join(from, "de.json"), JSON.stringify(de));
@@ -48,7 +48,7 @@ async function output(): Promise<{ root: string; paths: Paths }> {
 }
 
 /** Each text for the website. */
-function pair(en: Record<string, string>, de: Record<string, string>): Promise<Paths & { from: string }> {
+function pair(en: Record<string, string>, de: Record<string, string>): Promise<Run> {
   const file = (texts: Record<string, string>) =>
     Object.fromEntries(Object.entries(texts).map(([key, text]) => [key, { builds: ["website"], text }]));
   return files(file(en), file(de));
@@ -166,6 +166,7 @@ describe("generate", () => {
     const texts = await files(named, named);
     await generate(texts);
     const catalog = await readFile(texts.stringCatalog, "utf8");
+    // As text: `JSON.parse` gives an untyped value, and only the order in the file counts.
     expect(catalog.match(/(?<=^ {4}")\w+(?=" : \{$)/gmu)).toEqual(["songs", "songTitle", "step2", "step10"]);
   });
 

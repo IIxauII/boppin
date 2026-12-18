@@ -100,6 +100,9 @@ export type Paths = Record<
   string
 >;
 
+/** The folder of en.json and de.json, and where what they say is written. */
+export type Run = Paths & { from: string };
+
 /** App Store Connect and Google Play name the languages alike. */
 const STORE_LANGUAGES: Record<Language, string> = { en: "en-US", de: "de-DE" };
 
@@ -172,7 +175,7 @@ function perLanguage<T>(value: (language: Language) => T): Record<Language, T> {
  * file of a build no text names. Returns the paths it changed, added or
  * removed.
  */
-export async function generate({ from, ...paths }: Paths & { from: string }): Promise<{ changed: string[] }> {
+export async function generate({ from, ...paths }: Run): Promise<{ changed: string[] }> {
   const texts = await read(from);
   const files = new Map<string, string>();
   for (const [build, { write }] of Object.entries(BUILDS)) {
@@ -227,7 +230,7 @@ async function filesIn(paths: string[]): Promise<Set<string>> {
   return files;
 }
 
-/** Every text in en.json's order. Throws one error that lists every problem in the files. */
+/** Every text in en.json's order. Throws at a file that holds no texts at all, else one error that lists every problem. */
 async function read(from: string): Promise<Text[]> {
   const files = { en: await readEntries(from, "en"), de: await readEntries(from, "de") };
   const keys = [...new Set(LANGUAGES.flatMap((language) => Object.keys(files[language])))];
