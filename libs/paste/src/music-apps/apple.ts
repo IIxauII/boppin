@@ -6,7 +6,7 @@ const OTHER_PAGES = new Set(["playlist", "artist", "station", "music-video"]);
 
 export const appleLinks: SourceMusicAppLinks = {
   read({ host, segments, url }) {
-    // www.apple.co answers as apple.co does, so both are one pasted link.
+    // www.apple.co answers as apple.co does, so both get one key.
     if (SHORT_HOSTS.has(host))
       return segments.length > 0
         ? { kind: "short", url: `https://apple.co/${segments.join("/")}` }
@@ -29,6 +29,6 @@ export const appleLinks: SourceMusicAppLinks = {
     return type !== undefined && OTHER_PAGES.has(type) ? { kind: "other-page" } : { kind: "no-song" };
   },
   canonical: (id) => `https://music.apple.com/song/${id}`,
-  // apple.co has no host to hop to and no page to read: its one redirect has to land on the song itself.
+  // Empty, not left out: apple.co's one redirect has to land on the song itself.
   shortLinks: {},
 };

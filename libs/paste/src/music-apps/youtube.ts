@@ -10,7 +10,6 @@ function videoIdIn({ host, segments, url }: LinkUrl): string | null {
   return WATCH_HOSTS.has(host) && segments.join("/") === "watch" ? url.searchParams.get("v") : null;
 }
 
-/** youtu.be carries the video's ID, so it needs no hop: it is no short link. */
 export const youTubeLinks: SourceMusicAppLinks = {
   read(link) {
     const { host, segments } = link;
@@ -21,6 +20,6 @@ export const youTubeLinks: SourceMusicAppLinks = {
       ? { kind: "other-page" }
       : { kind: "no-song" };
   },
-  /** The Catalog's music app is YouTube Music, so a youtube.com or youtu.be paste is keyed and linked as its link. */
+  /** The Catalog's music app is YouTube Music, so a youtube.com or youtu.be paste becomes its link too. */
   canonical: (id) => `https://music.youtube.com/watch?v=${id}`,
 };

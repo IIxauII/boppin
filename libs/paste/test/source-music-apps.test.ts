@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { linkUrl, parseLink, readTrackLink, SOURCE_MUSIC_APP_IDS, type SourceMusicAppId } from "../src";
 
-// Keyed by source music app, so a new entry doesn't compile until it has a link here.
 const A_SONG_LINK: Record<SourceMusicAppId, string> = {
   spotify: "https://open.spotify.com/intl-de/track/4cOdK2wGLETKBW3PvgPWqT?si=abc",
   apple: "https://music.apple.com/de/album/never-gonna-give-you-up/1558533900?i=1558534271",
@@ -23,7 +22,6 @@ describe("every source music app's link facts", () => {
   it.each(SOURCE_MUSIC_APP_IDS)("read %s's canonical link back as the same track", (id) => {
     const track = pastedTrack(A_SONG_LINK[id]);
     expect(track.musicApp).toBe(id);
-    // The canonical link is the pasted-link key: a bop's own link, pasted again, has to find the bop.
     expect(track.canonical).not.toBe(A_SONG_LINK[id]);
     expect(parseLink(track.canonical)).toEqual({ ...track, storefront: null });
   });

@@ -11,14 +11,12 @@ export const deezerLinks: SourceMusicAppLinks = {
         ? { kind: "short", url: `https://${host}/${segments.join("/")}` }
         : { kind: "no-path" };
     if (!HOSTS.has(host)) return null;
-    // Optional language prefix: /de/track/…
     const rest = segments[0] !== undefined && /^[A-Za-z]{2}$/u.test(segments[0]) ? segments.slice(1) : segments;
     const [type, id] = rest;
     if (type === "track" && id !== undefined && /^\d+$/u.test(id)) return { kind: "track", id };
     return type !== undefined && OTHER_PAGES.has(type) ? { kind: "other-page" } : { kind: "no-song" };
   },
   canonical: (id) => `https://www.deezer.com/track/${id}`,
-  // Its short links stay on its own hosts.
   shortLinks: {
     hops: /^(deezer\.page\.link|dzr\.page\.link|link\.deezer\.com|(www\.)?deezer\.com)$/u,
     page: {

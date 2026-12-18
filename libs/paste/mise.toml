@@ -1,5 +1,3 @@
-# Node and pnpm come from the root mise.toml.
-
 [tasks.typecheck]
 description = "Run tsc"
 run = "pnpm run typecheck"
@@ -16,7 +14,6 @@ run = "pnpm test"
 description = "Typecheck, lint, then test"
 run = ["pnpm run typecheck", "pnpm run lint", "pnpm test"]
 
-# Not part of check. Only these tests count: the Worker's coverage counts this library too.
 [tasks.coverage]
 description = "Run the tests and print how much of each file they ran; line by line in coverage/"
 run = "pnpm run coverage"

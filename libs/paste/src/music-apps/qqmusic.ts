@@ -4,7 +4,7 @@ import type { SourceMusicAppLinks } from "../source-music-app-links";
 const HOSTS = new Set(["y.qq.com", "i.y.qq.com"]);
 const OTHER_PAGES = new Set(["albumDetail", "singer", "playlist", "mv"]);
 
-/** A song's `mid`, not its numeric `songid`: the detail call takes the mid. */
+/** QQ Music's detail call takes a song's `mid`, not its numeric `songid`. */
 export function isQqMusicMid(value: string): boolean {
   return /^[0-9A-Za-z]{14}$/u.test(value);
 }
@@ -15,7 +15,6 @@ function midIn({ host, segments, url }: LinkUrl): string | null {
   return prefix === "n" && (site === "ryqq_v2" || site === "ryqq") && type === "songDetail" ? (mid ?? null) : null;
 }
 
-/** QQ Music's share links aren't taken as short links. */
 export const qqMusicLinks: SourceMusicAppLinks = {
   read(link) {
     if (!HOSTS.has(link.host)) return null;
