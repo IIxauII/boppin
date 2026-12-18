@@ -1,18 +1,51 @@
-// Turns en.json and de.json into each build's texts. Plain JavaScript, not TypeScript, so it runs
-// on Node alone and the folder needs no Node types.
+// Turns en.json and de.json into each build's texts. It imports Node's own modules only, so the iOS Build
+// workflow runs it with no install.
 //
-//   node generate.mjs            write generated/, the iOS String Catalog, the iOS actions' InfoPlist.strings, Android's string resources, each app's table of refusals and both stores' fastlane/metadata/
-//   node generate.mjs --check    write them, and fail if that changed a file
+//   node generate.ts            write generated/, the iOS String Catalog, the iOS actions' InfoPlist.strings, Android's string resources, each app's table of refusals and both stores' fastlane/metadata/
+//   node generate.ts --check    write them, and fail if that changed a file
 
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** English first: the language boppin is written in, and every build's fallback. */
-const LANGUAGES = ["en", "de"];
+const LANGUAGES = ["en", "de"] as const;
+
+type Language = (typeof LANGUAGES)[number];
+
+/** What a texts file holds under a text's name. A refusal's name is also the code it is answered with. */
+interface Entry {
+  builds: string[];
+  refusal?: true;
+  text: string;
+}
+
+interface Text {
+  key: string;
+  builds: string[];
+  refusal: boolean;
+  /** The names of its values, sorted. */
+  values: string[];
+  text: Record<Language, string>;
+}
+
+/** Each file's content, by its path. */
+type Files = Record<string, string>;
+
+interface Store {
+  name: string;
+  /** By the text a field is written from. */
+  fields: Record<string, { file: string; limit?: number; inBytes?: boolean }>;
+}
+
+interface InfoPlist {
+  name: string;
+  /** By the text a key is written from. */
+  keys: Record<string, string>;
+}
 
 const WRITTEN_BY =
-  "Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`.";
+  "Written by libs/texts/generate.ts from en.json and de.json. Change those, then run `mise run //libs/texts:generate`.";
 
 /**
  * Each store's listing, as fastlane reads it: one file per field and language, named by the field
@@ -43,7 +76,7 @@ const STORES = {
       storeReleaseNote: { file: "changelogs/default", limit: 500 },
     },
   },
-};
+} satisfies Record<string, Store>;
 
 /**
  * The iOS actions whose title in the share sheet is a text: an Info.plist key each localizes, named by the text it
@@ -53,10 +86,25 @@ const STORES = {
 const INFO_PLISTS = {
   iosShareLink: { name: "Share boppin link", keys: { shareBoppinLinkTitle: "CFBundleDisplayName" } },
   iosOpen: { name: "Open in boppin", keys: { openInBoppinTitle: "CFBundleDisplayName" } },
-};
+} satisfies Record<string, InfoPlist>;
+
+/** Where the written texts go: one folder for each store and each action, under its name, and the rest by format. */
+export type Paths = Record<
+  | "to"
+  | "stringCatalog"
+  | "iosRefusals"
+  | "androidResources"
+  | "androidRefusals"
+  | keyof typeof STORES
+  | keyof typeof INFO_PLISTS,
+  string
+>;
+
+/** The folder of en.json and de.json, and where what they say is written. */
+export type Run = Paths & { from: string };
 
 /** App Store Connect and Google Play name the languages alike. */
-const STORE_LANGUAGES = { en: "en-US", de: "de-DE" };
+const STORE_LANGUAGES: Record<Language, string> = { en: "en-US", de: "de-DE" };
 
 /**
  * A format is written only once a build reads it. The TypeScript goes into `to`; the String Catalog
@@ -64,7 +112,7 @@ const STORE_LANGUAGES = { en: "en-US", de: "de-DE" };
  * Android boppin app's resource folder; each store's listing into the metadata folder its app's
  * fastlane reads, given under the store's name.
  */
-const BUILDS = {
+const BUILDS: Record<string, { write: (texts: Text[], paths: Paths) => Files }> = {
   website: { write: (texts, { to }) => ({ [join(to, "website.ts")]: typeScript(texts) }) },
   worker: { write: (texts, { to }) => ({ [join(to, "worker.ts")]: typeScript(texts) }) },
   // The store listing's images: their headlines and the words on their drawn screens (tools/listing/).
@@ -86,18 +134,38 @@ const BUILDS = {
   ...Object.fromEntries(
     Object.entries(STORES).map(([build, store]) => [
       build,
-      { write: (texts, paths) => metadata(store, texts, paths[build]) },
+      { write: (texts, paths) => metadata(store, texts, known(paths, build)) },
     ]),
   ),
   ...Object.fromEntries(
     Object.entries(INFO_PLISTS).map(([build, plist]) => [
       build,
-      { write: (texts, paths) => infoPlistStrings(plist, texts, paths[build]) },
+      { write: (texts, paths) => infoPlistStrings(plist, texts, known(paths, build)) },
     ]),
   ),
 };
 
-const VALUE = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
+const VALUE = /\{([A-Za-z][A-Za-z0-9]*)\}/gu;
+
+/** Not `record[key]` alone: a key such as "constructor" would find Object.prototype's. */
+function own<T>(record: Readonly<Record<string, T>>, key: string): T | undefined {
+  return Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
+/** For a key `read` let through, or one of this file's own: where it is missing, this script is wrong, not a text. */
+function known<T>(record: Readonly<Record<string, T>>, key: string): T {
+  const value = own(record, key);
+  if (value === undefined) throw new Error(`${key} is none of ${Object.keys(record).join(", ")}`);
+  return value;
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function perLanguage<T>(value: (language: Language) => T): Record<Language, T> {
+  return { en: value("en"), de: value("de") };
+}
 
 /**
  * Writes the files of each build a text names into `paths`: `to`, `stringCatalog`, `iosRefusals`,
@@ -107,14 +175,14 @@ const VALUE = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
  * file of a build no text names. Returns the paths it changed, added or
  * removed.
  */
-export async function generate({ from, ...paths }) {
+export async function generate({ from, ...paths }: Run): Promise<{ changed: string[] }> {
   const texts = await read(from);
-  const files = new Map();
+  const files = new Map<string, string>();
   for (const [build, { write }] of Object.entries(BUILDS)) {
-    const own = texts.filter((text) => text.builds.includes(build));
-    if (own.length > 0) for (const [path, content] of Object.entries(write(own, paths))) files.set(path, content);
+    const named = texts.filter((text) => text.builds.includes(build));
+    if (named.length > 0) for (const [path, content] of Object.entries(write(named, paths))) files.set(path, content);
   }
-  const changed = [];
+  const changed: string[] = [];
   for (const path of await filesIn(owned(paths))) {
     if (files.has(path)) continue;
     await rm(path);
@@ -136,61 +204,45 @@ export async function generate({ from, ...paths }) {
  * folder only `strings.xml`: the app's themes, drawings and other resources live beside it. In an
  * action's folder only `InfoPlist.strings`: its code and Info.plist live beside it.
  */
-function owned(paths) {
+function owned(paths: Paths): string[] {
   const fields = Object.entries(STORES).flatMap(([build, store]) =>
     Object.values(store.fields).flatMap(({ file }) =>
-      LANGUAGES.map((language) => fieldFile(paths[build], language, file)),
+      LANGUAGES.map((language) => fieldFile(known(paths, build), language, file)),
     ),
   );
   const strings = LANGUAGES.map((language) => stringsFile(paths.androidResources, language));
   const plists = Object.keys(INFO_PLISTS).flatMap((build) =>
-    LANGUAGES.map((language) => infoPlistStringsFile(paths[build], language)),
+    LANGUAGES.map((language) => infoPlistStringsFile(known(paths, build), language)),
   );
   return [paths.to, paths.stringCatalog, paths.iosRefusals, paths.androidRefusals, ...strings, ...fields, ...plists];
 }
 
 /** Every file at or under the paths, once each. */
-async function filesIn(paths) {
-  const files = new Set();
+async function filesIn(paths: string[]): Promise<Set<string>> {
+  const files = new Set<string>();
   for (const path of paths) {
     const stats = await stat(path).catch(() => null);
-    if (stats?.isFile()) files.add(path);
-    if (!stats?.isDirectory()) continue;
+    if (stats?.isFile() === true) files.add(path);
+    if (stats?.isDirectory() !== true) continue;
     for (const entry of await readdir(path, { recursive: true, withFileTypes: true }))
       if (entry.isFile()) files.add(join(entry.parentPath, entry.name));
   }
   return files;
 }
 
-/**
- * Every text in en.json's order: `{ key, builds, refusal, values, text: { en, de } }`. Throws one error that
- * lists every problem in the files.
- */
-async function read(from) {
-  const files = {};
-  for (const language of LANGUAGES)
-    files[language] = JSON.parse(await readFile(join(from, `${language}.json`), "utf8"));
+/** Every text in en.json's order. Throws at a file that holds no texts at all, else one error that lists every problem. */
+async function read(from: string): Promise<Text[]> {
+  const files = { en: await readEntries(from, "en"), de: await readEntries(from, "de") };
   const keys = [...new Set(LANGUAGES.flatMap((language) => Object.keys(files[language])))];
-  const problems = [];
-  const texts = [];
+  const problems: string[] = [];
+  const texts: Text[] = [];
   for (const key of keys) {
-    // Not files[language][key] alone: a key such as "constructor" would find Object.prototype's.
-    const entries = Object.fromEntries(
-      LANGUAGES.map((language) => [language, Object.hasOwn(files[language], key) ? files[language][key] : undefined]),
-    );
-    const found = problemsWith(key, entries);
-    if (found.length > 0) {
-      problems.push(...found.map((problem) => `${key}: ${problem}`));
-      continue;
-    }
-    const [first] = LANGUAGES;
-    texts.push({
+    const found = textOf(
       key,
-      builds: files[first][key].builds,
-      refusal: files[first][key].refusal === true,
-      values: valuesIn(files[first][key].text),
-      text: Object.fromEntries(LANGUAGES.map((language) => [language, files[language][key].text])),
-    });
+      perLanguage((language) => own(files[language], key)),
+    );
+    if ("problems" in found) problems.push(...found.problems.map((problem) => `${key}: ${problem}`));
+    else texts.push(found);
   }
   if (problems.length > 0)
     throw new Error(
@@ -199,28 +251,55 @@ async function read(from) {
   return texts;
 }
 
-function problemsWith(key, entries) {
-  // Letters and digits suit every format's names: TypeScript's, the String Catalog's, Android's.
-  if (!/^[a-z][A-Za-z0-9]*$/.test(key)) return ["a name of letters and digits, starting with a lowercase letter"];
-  const missing = LANGUAGES.filter((language) => entries[language] === undefined);
-  if (missing.length > 0) return [`missing in ${missing.map((language) => `${language}.json`).join(" and ")}`];
-  const malformed = LANGUAGES.filter((language) => !isEntry(entries[language]));
-  if (malformed.length > 0)
-    return malformed.map(
-      (language) => `not { "builds": [...], "text": "..." } in ${language}.json, with an optional "refusal": true`,
-    );
+async function readEntries(from: string, language: Language): Promise<Record<string, unknown>> {
+  const path = join(from, `${language}.json`);
+  const entries: unknown = JSON.parse(await readFile(path, "utf8"));
+  if (!isObject(entries)) throw new Error(`${path} isn't an object of texts`);
+  return entries;
+}
 
-  const problems = [];
+/** The text its entries make, or every problem that keeps them from making one. */
+function textOf(key: string, entries: Record<Language, unknown>): Text | { problems: string[] } {
+  // Letters and digits suit every format's names: TypeScript's, the String Catalog's, Android's.
+  if (!/^[a-z][A-Za-z0-9]*$/u.test(key))
+    return { problems: ["a name of letters and digits, starting with a lowercase letter"] };
+  const missing = LANGUAGES.filter((language) => entries[language] === undefined);
+  if (missing.length > 0)
+    return { problems: [`missing in ${missing.map((language) => `${language}.json`).join(" and ")}`] };
+  if (!areEntries(entries))
+    return {
+      problems: LANGUAGES.filter((language) => !isEntry(entries[language])).map(
+        (language) => `not { "builds": [...], "text": "..." } in ${language}.json, with an optional "refusal": true`,
+      ),
+    };
+  const problems = problemsWith(key, entries);
+  if (problems.length > 0) return { problems };
+  const { builds, refusal, text } = entries[LANGUAGES[0]];
+  return {
+    key,
+    builds,
+    refusal: refusal === true,
+    values: valuesIn(text),
+    text: perLanguage((language) => entries[language].text),
+  };
+}
+
+function problemsWith(key: string, entries: Record<Language, Entry>): string[] {
+  const problems: string[] = [];
   for (const language of LANGUAGES) {
     const { builds, text } = entries[language];
     if (builds.length === 0) problems.push(`names no build in ${language}.json`);
     for (const build of builds)
       if (!Object.hasOwn(BUILDS, build)) problems.push(`${JSON.stringify(build)} in ${language}.json is no build`);
-    for (const build of builds.filter((build) => Object.hasOwn(STORES, build)))
-      problems.push(...storeProblems(STORES[build], key, text, language));
-    for (const build of builds.filter((build) => Object.hasOwn(INFO_PLISTS, build)))
-      problems.push(...infoPlistProblems(INFO_PLISTS[build], key, text, language));
-    if (/[{}]/.test(text.replace(VALUE, ""))) problems.push(`a { or } in ${language}.json that isn't a value`);
+    for (const build of builds) {
+      const store = own<Store>(STORES, build);
+      if (store !== undefined) problems.push(...storeProblems(store, key, text, language));
+    }
+    for (const build of builds) {
+      const plist = own<InfoPlist>(INFO_PLISTS, build);
+      if (plist !== undefined) problems.push(...infoPlistProblems(plist, key, text, language));
+    }
+    if (/[{}]/u.test(text.replaceAll(VALUE, ""))) problems.push(`a { or } in ${language}.json that isn't a value`);
     // Refused rather than written as %%: whether iOS reads a text with no value as a format depends
     // on the call, so neither spelling is right everywhere.
     if (builds.includes("ios") && text.includes("%"))
@@ -238,7 +317,7 @@ function problemsWith(key, entries) {
   if (refusalIn.length > 0 && refusalIn.length < LANGUAGES.length)
     problems.push(`a refusal in ${refusalIn.map((language) => `${language}.json`).join(" and ")} only`);
 
-  const values = Object.fromEntries(LANGUAGES.map((language) => [language, valuesIn(entries[language].text)]));
+  const values = perLanguage((language) => valuesIn(entries[language].text));
   const lone = LANGUAGES.flatMap((language) => {
     const only = values[language].filter((value) => LANGUAGES.some((other) => !values[other].includes(value)));
     return only.length === 0 ? [] : [`${only.map((value) => `{${value}}`).join(" ")} only in ${language}.json`];
@@ -248,17 +327,18 @@ function problemsWith(key, entries) {
 }
 
 /** A store shows a text as it is, so a value would show as `{name}`; and each field has its limit. */
-function storeProblems(store, key, text, language) {
-  if (!Object.hasOwn(store.fields, key)) {
+function storeProblems(store: Store, key: string, text: string, language: Language): string[] {
+  const field = own(store.fields, key);
+  if (field === undefined) {
     return [
       `no field of ${store.name}'s listing, named in ${language}.json: those are ${Object.keys(store.fields).join(", ")}`,
     ];
   }
-  const problems = [];
+  const problems: string[] = [];
   if (valuesIn(text).length > 0) problems.push(`a value in ${language}.json, which ${store.name} would show as it is`);
-  const { file, limit, inBytes } = store.fields[key];
-  const length = inBytes ? new TextEncoder().encode(text).length : [...text].length;
-  if (length > limit)
+  const { file, limit, inBytes = false } = field;
+  const length = inBytes ? new TextEncoder().encode(text).length : Array.from(text).length;
+  if (limit !== undefined && length > limit)
     problems.push(
       `${length} ${inBytes ? "bytes" : "characters"} in ${language}.json, over ${store.name}'s ${limit} for ${file}`,
     );
@@ -266,7 +346,7 @@ function storeProblems(store, key, text, language) {
 }
 
 /** An Info.plist shows a text as it is, so a value would show as `{name}`. */
-function infoPlistProblems(plist, key, text, language) {
+function infoPlistProblems(plist: InfoPlist, key: string, text: string, language: Language): string[] {
   if (!Object.hasOwn(plist.keys, key)) {
     return [
       `no key of ${plist.name}'s Info.plist, named in ${language}.json: those are ${Object.keys(plist.keys).join(", ")}`,
@@ -278,39 +358,41 @@ function infoPlistProblems(plist, key, text, language) {
 }
 
 /** Each language's `InfoPlist.strings`, which Xcode compiles into the action's `<language>.lproj/`. */
-function infoPlistStrings(plist, texts, folder) {
+function infoPlistStrings(plist: InfoPlist, texts: Text[], folder: string): Files {
   const header = `/* ${WRITTEN_BY} */`;
   return Object.fromEntries(
     LANGUAGES.map((language) => [
       infoPlistStringsFile(folder, language),
       [
         header,
-        ...texts.map(({ key, text }) => `${stringsLiteral(plist.keys[key])} = ${stringsLiteral(text[language])};`),
+        ...texts.map(
+          ({ key, text }) => `${stringsLiteral(known(plist.keys, key))} = ${stringsLiteral(text[language])};`,
+        ),
         "",
       ].join("\n"),
     ]),
   );
 }
 
-function infoPlistStringsFile(folder, language) {
+function infoPlistStringsFile(folder: string, language: Language): string {
   return join(folder, `${language}.lproj`, "InfoPlist.strings");
 }
 
 /** A quoted string as a `.strings` file reads it, a backslash, a quote and a newline escaped as in C. */
-function stringsLiteral(text) {
+function stringsLiteral(text: string): string {
   return `"${text.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("\n", "\\n")}"`;
 }
 
 /** fastlane's `<language>/<field>.txt` for each field with a text, with no newline after it: supply sends a file as it is. */
-function metadata(store, texts, folder) {
+function metadata(store: Store, texts: Text[], folder: string): Files {
   return Object.fromEntries(
     texts.flatMap(({ key, text }) =>
-      LANGUAGES.map((language) => [fieldFile(folder, language, store.fields[key].file), text[language]]),
+      LANGUAGES.map((language) => [fieldFile(folder, language, known(store.fields, key).file), text[language]]),
     ),
   );
 }
 
-function fieldFile(folder, language, file) {
+function fieldFile(folder: string, language: Language, file: string): string {
   return join(folder, STORE_LANGUAGES[language], `${file}.txt`);
 }
 
@@ -318,7 +400,7 @@ const JAVA_KEYWORDS = new Set(
   `abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally
   float for goto if implements import instanceof int interface long native new package private protected public return short
   static strictfp super switch synchronized this throw throws transient try void volatile while true false null`.split(
-    /\s+/,
+    /\s+/u,
   ),
 );
 
@@ -326,7 +408,7 @@ const JAVA_KEYWORDS = new Set(
  * English in `values/`, the resources Android falls back to: a device whose languages name neither
  * gets English. Android reads that folder as English when it picks from the device's order.
  */
-function stringsFile(folder, language) {
+function stringsFile(folder: string, language: Language): string {
   return join(folder, language === LANGUAGES[0] ? "values" : `values-${language}`, "strings.xml");
 }
 
@@ -334,9 +416,9 @@ function stringsFile(folder, language) {
  * Android's string resources in one language. A value becomes a numbered `%N$s`, numbered as in the
  * String Catalog; the comment above the text says which number is which value.
  */
-function stringResources(texts, language) {
+function stringResources(texts: Text[], language: Language): string {
   const strings = texts.flatMap(({ key, values, text }) => {
-    const number = (name) => `%${values.indexOf(name) + 1}$s`;
+    const number = (name: string) => `%${values.indexOf(name) + 1}$s`;
     const comment =
       values.length === 0 ? [] : [`    <!-- ${values.map((name) => `${number(name)} is {${name}}`).join(", ")}. -->`];
     return [...comment, `    <string name="${key}">${androidString(text[language], number)}</string>`];
@@ -356,16 +438,16 @@ function stringResources(texts, language) {
  * it, and in double quotes when it holds whitespace the compiler would otherwise trim or collapse
  * into one space. A leading @ or ? would make it a reference to another resource.
  */
-function androidString(text, number) {
+function androidString(text: string, number: (name: string) => string): string {
   const escaped = text
     .split(VALUE)
     .map((part, index) => (index % 2 === 1 ? number(part) : escapeAndroid(part)))
     .join("");
-  const notAReference = /^[@?]/.test(escaped) ? `\\${escaped}` : escaped;
-  return /^\s|\s$|\s\s|[^\S ]/.test(text) ? `"${notAReference}"` : notAReference;
+  const notAReference = /^[@?]/u.test(escaped) ? `\\${escaped}` : escaped;
+  return /^\s|\s$|\s\s|[^\S ]/u.test(text) ? `"${notAReference}"` : notAReference;
 }
 
-function escapeAndroid(text) {
+function escapeAndroid(text: string): string {
   return text
     .replaceAll("\\", "\\\\")
     .replaceAll("'", "\\'")
@@ -376,22 +458,26 @@ function escapeAndroid(text) {
     .replaceAll("<", "&lt;");
 }
 
-/** A refusal is marked `"refusal": true`: the code a refusal is answered with, and the name of its text. */
-function isEntry(entry) {
-  const keys = typeof entry === "object" && entry !== null ? Object.keys(entry).sort().join() : "";
+function isEntry(entry: unknown): entry is Entry {
+  if (!isObject(entry)) return false;
+  const keys = Object.keys(entry).sort().join();
   return (
     (keys === "builds,text" || (keys === "builds,refusal,text" && entry.refusal === true)) &&
     Array.isArray(entry.builds) &&
-    entry.builds.every((build) => typeof build === "string") &&
+    entry.builds.every((build: unknown) => typeof build === "string") &&
     typeof entry.text === "string"
   );
 }
 
-function valuesIn(text) {
-  return [...new Set([...text.matchAll(VALUE)].map((match) => match[1]))].sort(byCodeUnit);
+function areEntries(entries: Record<Language, unknown>): entries is Record<Language, Entry> {
+  return LANGUAGES.every((language) => isEntry(entries[language]));
 }
 
-function typeScript(texts) {
+function valuesIn(text: string): string[] {
+  return [...new Set(text.split(VALUE).filter((_, index) => index % 2 === 1))].sort(byCodeUnit);
+}
+
+function typeScript(texts: Text[]): string {
   const header = `// ${WRITTEN_BY}`;
   const types = texts.map(({ key, values }) =>
     values.length === 0
@@ -425,14 +511,19 @@ function typeScript(texts) {
  * Xcode's String Catalog. A value becomes a numbered `%N$@`, numbered in the order of `values` so
  * each language may place it elsewhere; the comment says which number is which value.
  */
-function stringCatalog(texts) {
+function stringCatalog(texts: Text[]): string {
   const strings = Object.fromEntries(
     texts.map(({ key, values, text }) => {
-      const number = (name) => `%${values.indexOf(name) + 1}$@`;
+      const number = (name: string) => `%${values.indexOf(name) + 1}$@`;
       const localizations = Object.fromEntries(
         LANGUAGES.map((language) => [
           language,
-          { stringUnit: { state: "translated", value: text[language].replace(VALUE, (_, name) => number(name)) } },
+          {
+            stringUnit: {
+              state: "translated",
+              value: text[language].replaceAll(VALUE, (_, name: string) => number(name)),
+            },
+          },
         ]),
       );
       const comment =
@@ -448,8 +539,8 @@ function stringCatalog(texts) {
  * opening it in Xcode should change little. Unchecked on a Mac: if Xcode does change it, the check
  * fails and `generate` puts it back.
  */
-function xcodeJson(value, indent = "") {
-  if (typeof value !== "object" || value === null) return JSON.stringify(value);
+function xcodeJson(value: unknown, indent = ""): string {
+  if (!isObject(value)) return JSON.stringify(value);
   const inner = `${indent}  `;
   const entries = Object.keys(value)
     .sort(byXcodeOrder)
@@ -458,13 +549,13 @@ function xcodeJson(value, indent = "") {
 }
 
 /** Foundation's sorted keys: case ignored and digits by number (`songs` before `songTitle`, `step2` before `step10`). */
-function byXcodeOrder(a, b) {
+function byXcodeOrder(a: string, b: string): number {
   const order = a.localeCompare(b, "en", { numeric: true, sensitivity: "base" });
   return order === 0 ? byCodeUnit(a, b) : order;
 }
 
 /** The order `sort()` gives strings. */
-export function byCodeUnit(a, b) {
+export function byCodeUnit(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
@@ -472,7 +563,7 @@ export function byCodeUnit(a, b) {
  * The refusals the iOS boppin app has a text for, by code, with the value names each text holds in the String
  * Catalog's order. `Texts.says` picks a refusal's text by it; a code missing here is unknown to the app.
  */
-function swiftRefusals(texts, path) {
+function swiftRefusals(texts: Text[], path: string): Files {
   const refusals = texts.filter(({ refusal }) => refusal);
   if (refusals.length === 0) return {};
   return {
@@ -496,10 +587,10 @@ function swiftRefusals(texts, path) {
 }
 
 /** The same for the Android boppin app, each code with its string resource. */
-function kotlinRefusals(texts, path) {
+function kotlinRefusals(texts: Text[], path: string): Files {
   const refusals = texts.filter(({ refusal }) => refusal);
   if (refusals.length === 0) return {};
-  const names = (values) =>
+  const names = (values: string[]) =>
     values.length === 0 ? "emptyList()" : `listOf(${values.map((name) => JSON.stringify(name)).join(", ")})`;
   return {
     [path]: [
@@ -521,7 +612,7 @@ function kotlinRefusals(texts, path) {
 }
 
 /** `Hi {name}!` as `"Hi " + values.name + "!"`. */
-function expression(text) {
+function expression(text: string): string {
   return text
     .split(VALUE)
     .map((part, index) => (index % 2 === 1 ? `values.${part}` : part === "" ? null : JSON.stringify(part)))

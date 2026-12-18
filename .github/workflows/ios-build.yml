@@ -173,7 +173,7 @@ jobs:
 
       # The script needs Node alone, no install.
       - name: The String Catalog and the actions' titles are what the texts files write
-        run: node libs/texts/generate.mjs --check
+        run: node libs/texts/generate.ts --check
 
   result:
     name: iOS Build

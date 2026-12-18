@@ -14,7 +14,7 @@
 		<string>en</string>
 		<string>de</string>
 	</array>
-	<!-- The action's title in the share sheet is the one in en.lproj and de.lproj, which libs/texts/generate.mjs writes
+	<!-- The action's title in the share sheet is the one in en.lproj and de.lproj, which libs/texts/generate.ts writes
 	     from shareBoppinLinkTitle: never a title here, so it stays the texts library's, which How to share reads too.
 	     Shown, this one would be "ShareLink", which no language falls back to. -->
 	<key>CFBundleDisplayName</key>
