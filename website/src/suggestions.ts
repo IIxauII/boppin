@@ -3,13 +3,8 @@ import { TEXTS, type Language } from "@boppin/texts/website";
 import { html, trusted, type SafeHtml } from "./html";
 import { MEASURES } from "./look";
 
-/** A Suggestion with no cover, or whose cover failed: the drawn record. */
 export const DRAWN_COVER = trusted('<span class="song-cover drawn"></span>');
 
-/**
- * The options of the paste box's combobox, which the landing script puts in its listbox. The
- * script picks a row by its data-link, through the paste path.
- */
 function suggestionRows(rows: readonly SongRow[]): SafeHtml {
   return html`${rows.map(
     (row, i) =>
@@ -23,17 +18,11 @@ function suggestionRows(rows: readonly SongRow[]): SafeHtml {
   )}`;
 }
 
-/** The one option for a link that didn't arrive by paste. The script fills in what it says, and the link as its text and data-link. */
 export const LINK_ROW = html`<li class="song" role="option" id="suggest-link" aria-selected="false"><span class="song-cover link-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="song-text"><span class="song-title"></span><span class="song-artist"></span></span></li>`;
 
-// Only the server can tell a bare host and path that is a link (deezer.com/track/1) from words
-// (example.com/song), so its answer says which, and the script gives a link its row.
+// Only the server can tell a bare host and path that is a link (deezer.com/track/1) from words (example.com/song).
 export const PASTE_HEADER = "X-Boppin-Paste";
 
-/**
- * The suggest endpoint's answer: the rows for words, or none and the paste mark for text that is a paste.
- * A refusal gets its own status, so the panel can say which.
- */
 export function suggestAnswer(answer: readonly SongRow[] | "paste" | SuggestRefusal): Response {
   const headers = new Headers({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
   if (answer === "limit" || answer === "down")
@@ -42,7 +31,6 @@ export function suggestAnswer(answer: readonly SongRow[] | "paste" | SuggestRefu
   return new Response(answer === "paste" ? "" : suggestionRows(answer).value, { headers });
 }
 
-/** For the `<body>`'s data attributes, which the Suggestions script reads its texts from. */
 export function suggestionsData(language: Language): Record<string, string> {
   const texts = TEXTS[language];
   return {

@@ -4,12 +4,8 @@ import { TIMES } from "./look";
 import { suggestionRulesScript } from "./suggestion-rules";
 import { DRAWN_COVER, LINK_ROW, PASTE_HEADER } from "./suggestions";
 
-/** Goes after the Paste box's script, which it hooks into and whose `convert`, `pageSays`, `pasteBoxRules` and `widePage` it uses. */
-export const SUGGESTIONS_SCRIPT = `// Suggestions as you type (#157): the paste box is a combobox only with this script, and the
-// Suggestions are the only list of songs. Words are never posted: a song search needs this script.
-// What the panel holds and what is asked for is suggestionRules' (suggestion-rules.ts); this draws it,
-// keeps the rows' markup, and asks.
-${suggestionRulesScript("suggestionRules", "pasteBoxRules")}
+/** Goes after the Paste box's script, whose hooks, `convert`, `pageSays`, `pasteBoxRules` and `widePage` it uses. */
+export const SUGGESTIONS_SCRIPT = `${suggestionRulesScript("suggestionRules", "pasteBoxRules")}
 ${coverRulesScript("suggestionCovers")}
 ${coverRetryScript("tryASuggestionCoverAgain", "suggestionCovers")}
 var suggested = suggestionRules.closed("");
@@ -23,8 +19,7 @@ pasteBoxHooks.setup.push(function (form) { if (form) setupSuggestions(form); });
 pasteBoxHooks.clear.push(function () { var input = document.getElementById("url"); move(suggestionRules.closed(input ? input.value : "")); });
 pasteBoxHooks.submit.push(submitTyped);
 
-// A note in the panel says why no rows show. It is not an option: the box's status region reads
-// it out, as a live region inside the hidden panel might not be.
+// The box's status region reads the note out, as a live region inside the hidden panel might not be read.
 function setupSuggestions(form) {
   var input = form.elements.url;
   var panel = document.createElement("div");
@@ -65,7 +60,6 @@ function paused() {
   if (step.ask !== null) askForSuggestions(step.ask);
 }
 
-// The rows' markup stays while the rules hold songs: they are for the words in data-words.
 function draw() {
   var panel = suggestPanel(), input = document.getElementById("url");
   if (!panel) return;
@@ -85,7 +79,6 @@ function draw() {
   if (open) reveal(panel, input);
 }
 
-// The same note again while typing is not read out again.
 function setNote(text, finding) {
   var panel = suggestPanel(), note = panel.querySelector(".note");
   note.textContent = text;
@@ -95,7 +88,7 @@ function setNote(text, finding) {
   if (status.textContent.trim() !== text) status.textContent = text;
 }
 
-// Enter reads the note out again: a status region is read out only when its text changes, so the same note again gets a space.
+// A status region is read out only when its text changes, so the same note again gets a space.
 function sayNoteAgain(before) {
   var text = NOTES[suggestionRules.shows(suggested)];
   if (!text || before.trim() !== text) return;
@@ -110,7 +103,6 @@ function setRows(markup, words) {
   highlight(null);
 }
 
-// Also for a bare host and path the server's answer calls a link, which the box itself gives no row.
 function setLinkRow(link, holds) {
   setRows(LINK_ROW, link);
   var row = suggestRows()[0];
@@ -129,15 +121,12 @@ function highlight(row) {
   input.setAttribute("aria-activedescendant", row.id);
   if (row.closest("[hidden]")) return;
   if (widePage.matches) { row.scrollIntoView({ block: "nearest" }); return; }
-  // On the phone's pick the page stays put under the keyboard: only the panel scrolls.
+  // On the phone's pick scrollIntoView could move the page under the keyboard, so only the panel scrolls.
   var panel = suggestPanel(), shows = panel.getBoundingClientRect(), at = row.getBoundingClientRect();
   if (at.top < shows.top) panel.scrollTop -= shows.top - at.top + 6;
   else if (at.bottom > shows.bottom) panel.scrollTop += at.bottom - shows.bottom + 6;
 }
 
-// On the wide page, in a window too short for the rows under the box: scroll them up into what still
-// shows, but never the box out of sight. Rows that still don't fit scroll inside the panel. On the
-// phone's pick the styles give the panel the room above the box.
 function reveal(panel, input) {
   if (!widePage.matches) return;
   var view = window.visualViewport;
@@ -155,8 +144,6 @@ if (window.visualViewport) {
   });
 }
 
-// The visitor's limit (429) and Deezer not answering (503) say so; any other failed call is no answer.
-// Text the server calls a paste gets the link's row.
 var REFUSED = { 429: "limit", 503: "down" };
 function askForSuggestions(words) {
   var call = new AbortController();
@@ -185,12 +172,11 @@ function askForSuggestions(words) {
     });
 }
 
-// Enter picks the highlighted row, or shows rows or a note, or does nothing while a refusal's note shows.
 function submitTyped(form, noteShows) {
   var input = form.elements.url, panel = suggestPanel();
   if (!panel) return false;
   input.focus();
-  // The browser may have put text back on back/forward with no input event: nothing shows or is asked for it yet.
+  // The browser may have put text back on back/forward with no input event.
   if (suggested.box !== input.value) suggested = suggestionRules.closed(input.value);
   var before = form.querySelector(".suggest-status").textContent;
   var step = suggestionRules.enter(suggested, noteShows);
@@ -214,12 +200,11 @@ document.addEventListener("click", function (event) {
   if (row) pick(row);
 });
 
-// Keep focus (and a phone's keyboard) in the field when a suggestion is pressed.
+// Keeps the focus, and a phone's keyboard, in the field when a Suggestion is pressed.
 document.addEventListener("mousedown", function (event) {
   if (event.target.closest && event.target.closest(".suggest")) event.preventDefault();
 });
 
-// A failed cover with no try left gives its place to the drawn record's own markup; one still to be tried keeps it.
 document.addEventListener("error", function (event) {
   var cover = event.target;
   if (!cover.matches || !cover.matches(".suggest img.song-cover")) return;
@@ -263,7 +248,7 @@ document.addEventListener("keydown", function (event) {
   event.preventDefault();
   if (panel.hidden) { move(suggestionRules.focused(suggested)); return; }
   var on = panel.querySelector(".on");
-  // The keys follow the screen: on the phone's pick the rows are drawn upward from the box.
+  // On the phone's pick the rows are drawn upward from the box, so the keys turn round.
   var step = (event.key === "ArrowDown") === widePage.matches ? 1 : -1;
   var at = on ? (rows.indexOf(on) + step + rows.length) % rows.length : step > 0 ? 0 : rows.length - 1;
   highlight(rows[at]);
@@ -274,7 +259,7 @@ document.addEventListener("mouseover", function (event) {
   if (row && !row.classList.contains("on")) highlight(row);
 });
 
-// On boppin.de the Suggestions stay open when the box loses the focus: only the clear button and Escape close them.
+// No focusout on purpose: the Suggestions stay open when the box loses the focus.
 document.addEventListener("focusin", function (event) {
   if (event.target.id === "url") move(suggestionRules.focused(suggested));
 });`;

@@ -5,7 +5,6 @@ import { SUGGESTION_RULES } from "../../src/suggestion-rules";
 import { WAIT_RULES } from "../../src/wait-rules";
 import { quoted, eachCase, REASON, ruleFile } from "./rule-case";
 
-// A wait runs beside the Suggestions: a case's refusal and its note are the wait's, which a pick or a paste starts.
 eachCase(
   "the Suggestions (suggestions.json)",
   ruleFile(suggestions),

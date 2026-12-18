@@ -28,7 +28,6 @@ eachCase(
   },
 );
 
-// boppin.de writes these sentences itself, from the texts the page carries: the Worker writes the rest.
 const WRITTEN_HERE: Record<string, (language: Language) => string | undefined> = {
   musicAppNotAnswering: (language) => pasteBoxData(language)["give-up"],
   songSearchShort: (language) => suggestionsData(language)["note-short"],
