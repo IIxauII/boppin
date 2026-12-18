@@ -10,7 +10,9 @@ private actor Calls {
 
 /// A Paste box with no pause before asking, whose Suggestions are the saved answer `suggestions/<file>` and whose
 /// pastes all make the new song's bop, counting the words it asks for and the texts it pastes.
-@MainActor private func songSearch(suggesting file: String, asked: Calls = Calls(), pasted: Calls = Calls()) throws -> PasteBox {
+@MainActor private func songSearch(suggesting file: String, asked: Calls = Calls(), pasted: Calls = Calls()) throws
+    -> PasteBox
+{
     let bops = try Answers.api(answering: "bop/answers/saved/v1/bops/new-song.json")
     let suggestions = try Answers.api(answering: "paste/answers/saved/v1/suggestions/\(file)")
     return PasteBox(
@@ -39,7 +41,10 @@ private actor Calls {
     let box = try songSearch(suggesting: "words.json", asked: asked)
     await type("blinding", into: box)
     #expect(await asked.texts == ["bli", "blin", "blind", "blindi", "blindin", "blinding"])
-    guard case .songs(let songs) = box.panel else { Issue.record("no Suggestions: \(box.panel)"); return }
+    guard case .songs(let songs) = box.panel else {
+        Issue.record("no Suggestions: \(box.panel)")
+        return
+    }
     #expect(songs.map(\.artist) == ["The Weeknd", "Emily Dawn", "Tebey", "Victoria Voss", "Loi"])
     #expect(box.state == .ready)
 }
@@ -48,7 +53,10 @@ private actor Calls {
     let pasted = Calls()
     let box = try songSearch(suggesting: "words.json", pasted: pasted)
     await type("blinding", into: box)
-    guard case .songs(let songs) = box.panel else { Issue.record("no Suggestions: \(box.panel)"); return }
+    guard case .songs(let songs) = box.panel else {
+        Issue.record("no Suggestions: \(box.panel)")
+        return
+    }
     await box.pick(songs[0].link)
     let made = try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")
     #expect(box.state == .made(made, looking: true))
@@ -128,7 +136,10 @@ private actor Calls {
     let box = try songSearch(suggesting: "words.json", asked: asked, pasted: pasted)
     box.text = "blinding"
     await box.submit()
-    guard case .songs = box.panel else { Issue.record("no Suggestions: \(box.panel)"); return }
+    guard case .songs = box.panel else {
+        Issue.record("no Suggestions: \(box.panel)")
+        return
+    }
     await box.submit()
     #expect(await asked.texts == ["blinding"])
     #expect(await pasted.texts.isEmpty)
@@ -171,11 +182,16 @@ private actor Calls {
     box.text = "blind"
     await box.changed(from: "blindi", to: "blind")
     await longer.value
-    guard case .songs(let songs) = box.panel else { Issue.record("not the Suggestions for the box's words: \(box.panel)"); return }
+    guard case .songs(let songs) = box.panel else {
+        Issue.record("not the Suggestions for the box's words: \(box.panel)")
+        return
+    }
     #expect(songs.count == 5)
 }
 
-@MainActor @Test(.timeLimit(.minutes(1))) func whiteSpaceAddedToWordsStillAskedForAsksNothingAndKeepsTheirNote() async throws {
+@MainActor @Test(.timeLimit(.minutes(1))) func whiteSpaceAddedToWordsStillAskedForAsksNothingAndKeepsTheirNote()
+    async throws
+{
     let asks = Asks()
     let box = PasteBox(makeBop: { _ in .refused(.noConnection) }, suggest: { await asks.suggest($0) }, pause: .zero)
     box.text = "never gonna"
@@ -195,7 +211,10 @@ private actor Calls {
 @MainActor @Test func backFromTheBopPageNoSuggestionsShow() async throws {
     let box = try songSearch(suggesting: "words.json")
     await type("blinding", into: box)
-    guard case .songs(let songs) = box.panel else { Issue.record("no Suggestions: \(box.panel)"); return }
+    guard case .songs(let songs) = box.panel else {
+        Issue.record("no Suggestions: \(box.panel)")
+        return
+    }
     await box.pick(songs[0].link)
     box.leftBopPage()
     #expect(box.panel == .none)
@@ -292,7 +311,9 @@ private func settled() async throws {
 @MainActor @Test(.timeLimit(.minutes(1))) func theSuggestionsFollowTheirRuleCases() async throws {
     let cases: [SuggestionsCase] = try Answers.ruleCases("paste/cases/suggestions.json")
     #expect(cases.count > 15)
-    let song = Suggestion(link: "https://www.deezer.com/track/908604612", title: "Never Gonna Give You Up", artist: "Rick Astley", album: nil, cover: nil)
+    let song = Suggestion(
+        link: "https://www.deezer.com/track/908604612", title: "Never Gonna Give You Up", artist: "Rick Astley",
+        album: nil, cover: nil)
     let pause = Duration.seconds(Look.Times.suggestionsPause)
 
     for rule in cases {
@@ -325,13 +346,16 @@ private func settled() async throws {
                 // started after on a busy runner and never ended (iOS Build runs 49708953976 and 49711898701). Text whose
                 // search is out starts none, and is in flight until the answer.
                 _ = await eventually {
-                    typing.inFlight == 0 || moments.waiting.contains(typed.at + pause) || (asks.pending > 0 && asks.words.last == typed.words)
+                    typing.inFlight == 0 || moments.waiting.contains(typed.at + pause)
+                        || (asks.pending > 0 && asks.words.last == typed.words)
                 }
                 now += step.comes == "the pause" ? pause : pause * 2 / 3
                 moments.pass(to: now)
             case "songs", "no songs", "no answer":
                 #expect(await eventually { asks.pending > 0 }, "\(rule.says): nothing asked to answer")
-                asks.answerLatest(with: step.comes == "songs" ? .songs([song]) : step.comes == "no songs" ? .songs([]) : .refused(.noConnection))
+                asks.answerLatest(
+                    with: step.comes == "songs"
+                        ? .songs([song]) : step.comes == "no songs" ? .songs([]) : .refused(.noConnection))
             case "a pick":
                 switch box.panel {
                 case .songs(let songs): Task { await box.pick(songs[0].link, cover: songs[0].cover) }

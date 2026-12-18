@@ -134,12 +134,15 @@ private struct Card: View {
             switch shows {
             case .sharing(let card, let tryAgain):
                 if card.state.refusal != nil {
-                    RefusedOnTheCard(said: card.words(), canTryAgain: card.canTryAgain, tryAgain: tryAgain, close: close)
+                    RefusedOnTheCard(
+                        said: card.words(), canTryAgain: card.canTryAgain, tryAgain: tryAgain, close: close)
                 } else {
                     Waiting(close: close)
                 }
             case .didNotOpen:
-                RefusedOnTheCard(said: String(localized: Texts.failedTitle), canTryAgain: false, tryAgain: {}, close: close, announced: true)
+                RefusedOnTheCard(
+                    said: String(localized: Texts.failedTitle), canTryAgain: false, tryAgain: {}, close: close,
+                    announced: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -149,7 +152,9 @@ private struct Card: View {
             RoundedRectangle(cornerRadius: Self.corner)
                 .fill(Look.Colours.shareCardGround)
                 .overlay { PaperGrain.tiles.clipShape(RoundedRectangle(cornerRadius: Self.corner)) }
-                .shadow(color: Look.Colours.shadow, radius: Look.Measures.shareCardShadow, y: Look.Measures.shareCardShadowDrop)
+                .shadow(
+                    color: Look.Colours.shadow, radius: Look.Measures.shareCardShadow,
+                    y: Look.Measures.shareCardShadowDrop)
         }
     }
 }
@@ -164,12 +169,13 @@ private struct Waiting: View {
             Spacer(minLength: 0)
             closeButton
         }
-        .padding(EdgeInsets(
-            top: Look.Measures.shareCardPaddingTop,
-            leading: Look.Measures.shareCardPaddingLeading,
-            bottom: Look.Measures.shareCardPaddingBottom,
-            trailing: Look.Measures.shareCardPaddingTrailing
-        ))
+        .padding(
+            EdgeInsets(
+                top: Look.Measures.shareCardPaddingTop,
+                leading: Look.Measures.shareCardPaddingLeading,
+                bottom: Look.Measures.shareCardPaddingBottom,
+                trailing: Look.Measures.shareCardPaddingTrailing
+            ))
     }
 
     private var closeButton: some View {
@@ -209,7 +215,9 @@ private struct RefusedOnTheCard: View {
                 if canTryAgain {
                     Button(action: tryAgain) {
                         Text(Texts.tryAgain)
-                            .scaledFont(size: Look.Measures.shareCardButtonText, weight: .medium, relativeTo: .subheadline)
+                            .scaledFont(
+                                size: Look.Measures.shareCardButtonText, weight: .medium, relativeTo: .subheadline
+                            )
                             .frame(maxWidth: .infinity, minHeight: Look.Measures.tryAgain)
                             .foregroundStyle(Look.Colours.bg)
                             .background(Look.Colours.fg, in: RoundedRectangle(cornerRadius: Look.Measures.buttonRadius))
@@ -219,17 +227,20 @@ private struct RefusedOnTheCard: View {
                     Text(Texts.close)
                         .scaledFont(size: Look.Measures.shareCardButtonText, weight: .medium, relativeTo: .subheadline)
                         .frame(maxWidth: .infinity, minHeight: Look.Measures.tryAgain)
-                        .overlay(RoundedRectangle(cornerRadius: Look.Measures.buttonRadius).strokeBorder(Look.Colours.shareCardCloseEdge))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Look.Measures.buttonRadius).strokeBorder(
+                                Look.Colours.shareCardCloseEdge))
                 }
                 .foregroundStyle(Look.Colours.fg)
             }
         }
-        .padding(EdgeInsets(
-            top: Look.Measures.shareCardRefusedPaddingTop,
-            leading: Look.Measures.shareCardRefusedPadding,
-            bottom: Look.Measures.shareCardRefusedPadding,
-            trailing: Look.Measures.shareCardRefusedPadding
-        ))
+        .padding(
+            EdgeInsets(
+                top: Look.Measures.shareCardRefusedPaddingTop,
+                leading: Look.Measures.shareCardRefusedPadding,
+                bottom: Look.Measures.shareCardRefusedPadding,
+                trailing: Look.Measures.shareCardRefusedPadding
+            ))
     }
 }
 #endif

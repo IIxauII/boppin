@@ -23,16 +23,24 @@ public struct Dust: Equatable, Sendable {
 
     public init(diameter: Double) {
         var random = SeededRandom(seed: UInt32(Look.Record.dustSeed))
-        let r = diameter / 2, inner = r * Look.Record.dustInner, outer = r * Look.Record.dustOuter
-        let radius = inner + (Look.Record.scratchPlace + random.next() * Look.Record.scratchPlaceRange) * (outer - inner)
+        let r = diameter / 2
+        let inner = r * Look.Record.dustInner
+        let outer = r * Look.Record.dustOuter
+        let radius =
+            inner + (Look.Record.scratchPlace + random.next() * Look.Record.scratchPlaceRange) * (outer - inner)
         let start = random.next() * .pi * 2
-        scratch = Scratch(radius: radius, start: start, length: Look.Record.scratchLength + random.next() * Look.Record.scratchLengthRange)
+        scratch = Scratch(
+            radius: radius, start: start,
+            length: Look.Record.scratchLength + random.next() * Look.Record.scratchLengthRange)
         let count = Int((Double.pi * (outer * outer - inner * inner) / Look.Record.dustArea).rounded())
         specks = (0..<count).map { _ in
             let d = (inner * inner + random.next() * (outer * outer - inner * inner)).squareRoot()
             let a = random.next() * .pi * 2
             let opacity = Look.Record.speckOpacity + random.next() * Look.Record.speckOpacityRange
-            return Speck(x: d * cos(a), y: d * sin(a), radius: Look.Record.speckRadius + pow(random.next(), Look.Record.speckRadiusPower) * Look.Record.speckRadiusRange, opacity: opacity)
+            return Speck(
+                x: d * cos(a), y: d * sin(a),
+                radius: Look.Record.speckRadius + pow(random.next(), Look.Record.speckRadiusPower)
+                    * Look.Record.speckRadiusRange, opacity: opacity)
         }
     }
 

@@ -21,7 +21,9 @@ import Testing
 }
 
 /// Frames a sixtieth of a second apart, for `seconds`, returning the last angle.
-private func turn(_ turntable: Turntable, from start: Date, for seconds: Double, goal: Double) -> (angle: Double, end: Date) {
+private func turn(_ turntable: Turntable, from start: Date, for seconds: Double, goal: Double) -> (
+    angle: Double, end: Date
+) {
     var now = start
     var angle = turntable.angle(at: now, goal: goal)
     for _ in 0..<Int(seconds * 60) {

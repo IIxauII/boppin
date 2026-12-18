@@ -37,7 +37,8 @@ struct BopPage: View {
         let passOn = PassOn(bop)
         let order = MusicAppOrder(bop, saved: saved.id)
         // At the accessibility text sizes the artist beside Copy and Share would wrap a word to a line.
-        let meta = textSize.isAccessibilitySize
+        let meta =
+            textSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.Measures.roundButtonsLeading))
             : AnyLayout(HStackLayout(spacing: Look.Measures.roundButtonsLeading))
         ScrollView {
@@ -56,7 +57,8 @@ struct BopPage: View {
                                 Text(bop.artist).scaledFont(size: Look.Measures.artist, relativeTo: .title3)
                             }
                             if let album = bop.album {
-                                Text(album).scaledFont(size: Look.Measures.album, relativeTo: .subheadline).foregroundStyle(.muted)
+                                Text(album).scaledFont(size: Look.Measures.album, relativeTo: .subheadline)
+                                    .foregroundStyle(.muted)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -154,7 +156,11 @@ private struct CoverAndRecord: View {
                     }
                 }
                 .frame(width: record, height: record)
-                .offset(x: inSleeve.x + record * (spinning ? Look.Measures.recordOutTapped : recordOut ? PasteScreenLayout.halfOutShare : 0), y: inSleeve.y)
+                .offset(
+                    x: inSleeve.x + record
+                        * (spinning ? Look.Measures.recordOutTapped : recordOut ? PasteScreenLayout.halfOutShare : 0),
+                    y: inSleeve.y
+                )
                 .allowsHitTesting(false)
                 Sleeve(art: art)
                     .frame(width: side, height: side)
@@ -174,7 +180,10 @@ private struct CoverAndRecord: View {
         .containerRelativeFrame(.horizontal) { width, _ in CGFloat(PasteScreenLayout.sleeveSide(width: Double(width))) }
         .onAppear {
             covers?.loadAnew(bop.cover, for: .sleeve)
-            withAnimation(reduceMotion ? nil : Look.Curves.move.animation(duration: Look.Times.slideOut).delay(Look.Times.slideOutDelay)) {
+            withAnimation(
+                reduceMotion
+                    ? nil : Look.Curves.move.animation(duration: Look.Times.slideOut).delay(Look.Times.slideOutDelay)
+            ) {
                 recordOut = true
             }
         }
@@ -250,15 +259,18 @@ private struct MusicAppRow: View {
             .padding(.vertical, textSize.isAccessibilitySize ? 12 : 0)
             .frame(minHeight: Look.Measures.musicAppRow)
             .contentShape(RoundedRectangle(cornerRadius: Look.Measures.musicAppRadius))
-            .overlay(RoundedRectangle(cornerRadius: Look.Measures.musicAppRadius).strokeBorder(Look.Colours.musicAppEdge))
+            .overlay(
+                RoundedRectangle(cornerRadius: Look.Measures.musicAppRadius).strokeBorder(Look.Colours.musicAppEdge))
         }
         .buttonStyle(RowStyle(radius: Look.Measures.musicAppRadius))
         .accessibilityLabel(link.real ? Texts.openIn(link.name) : Texts.searchIn(link.name))
         // A Link opens through this action, so the tap is seen without taking the link's trait from VoiceOver.
-        .environment(\.openURL, OpenURLAction { url in
-            firstOpen.opened(MusicApp(id: link.id, name: link.name))
-            return .systemAction(BuildSettings.main.musicAppLink(url))
-        })
+        .environment(
+            \.openURL,
+            OpenURLAction { url in
+                firstOpen.opened(MusicApp(id: link.id, name: link.name))
+                return .systemAction(BuildSettings.main.musicAppLink(url))
+            })
     }
 
     private var markView: some View {
@@ -274,7 +286,9 @@ private struct MusicAppRow: View {
         ZStack {
             if link.real {
                 endMark("arrow.up.right")
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: Look.Measures.endMarkFadeScale)))
+                    .transition(
+                        reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: Look.Measures.endMarkFadeScale))
+                    )
             } else {
                 endMark("magnifyingglass").transition(.identity)
             }
@@ -342,12 +356,15 @@ private struct MoreMusicApps: View {
             } label: {
                 HStack(spacing: Look.Measures.moreAppsGap) {
                     // At the accessibility text sizes the marks go above the text, as in a music app's row.
-                    let marksAndText = textSize.isAccessibilitySize
+                    let marksAndText =
+                        textSize.isAccessibilitySize
                         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
                         : AnyLayout(HStackLayout(spacing: Look.Measures.moreAppsGap))
                     marksAndText {
                         HStack(spacing: -Look.Measures.moreAppsMarkOverlap) {
-                            ForEach(links.filter { !Self.neverStacked.contains($0.id) }.prefix(Self.marksShown), id: \.id) { link in
+                            ForEach(
+                                links.filter { !Self.neverStacked.contains($0.id) }.prefix(Self.marksShown), id: \.id
+                            ) { link in
                                 MusicAppMark(id: link.id, name: link.name, size: min(mark, MusicAppMark.largest))
                                     // The ring, as boppin.de's shadow is: it takes no room.
                                     .background(Circle().fill(Look.Colours.bg).padding(-Look.Measures.moreAppsMarkRing))
@@ -374,14 +391,16 @@ private struct MoreMusicApps: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: Look.Measures.musicAppRadius).strokeBorder(
                         Look.Colours.musicAppEdge,
-                        style: StrokeStyle(lineWidth: 1, dash: [Look.Measures.moreAppsDash, Look.Measures.moreAppsDashGap])
+                        style: StrokeStyle(
+                            lineWidth: 1, dash: [Look.Measures.moreAppsDash, Look.Measures.moreAppsDashGap])
                     )
                 )
             }
             .buttonStyle(RowStyle(radius: Look.Measures.musicAppRadius))
             .accessibilityLabel(Text(Texts.moreMusicApps))
             // A <details> on boppin.de, which says whether it is open; a button doesn't on its own.
-            .accessibilityValue(Text(verbatim: "\(links.count), \(String(localized: open ? Texts.expanded : Texts.collapsed))"))
+            .accessibilityValue(
+                Text(verbatim: "\(links.count), \(String(localized: open ? Texts.expanded : Texts.collapsed))"))
             if open {
                 ForEach(links, id: \.id) { MusicAppRow(link: $0) }
             }
@@ -450,7 +469,8 @@ private struct PassOnButtons: View {
     // way, as a second one in its place when the cover lands could close a sheet already open.
     private var share: some View {
         let record = ShareSheetRecord.picture.map(Image.init(uiImage:)) ?? Image(systemName: "link")
-        return ShareLink(item: passOn.link, preview: SharePreview(passOn.header, image: cover ?? record, icon: record)) {
+        return ShareLink(item: passOn.link, preview: SharePreview(passOn.header, image: cover ?? record, icon: record))
+        {
             RoundFace(symbol: "square.and.arrow.up", filled: false)
         }
     }
@@ -493,8 +513,8 @@ private struct CopiedFlash: ViewModifier {
     }
 }
 
-private extension View {
-    func copiedFlash(after copies: Int, place: CopiedPlace) -> some View {
+extension View {
+    fileprivate func copiedFlash(after copies: Int, place: CopiedPlace) -> some View {
         modifier(CopiedFlash(copies: copies, place: place))
     }
 }
@@ -524,6 +544,8 @@ private struct RoundFace: View {
             .frame(width: Look.Measures.roundButton, height: Look.Measures.roundButton)
             .foregroundStyle(filled ? Look.Colours.bg : Look.Colours.fg)
             .background(Circle().fill(filled ? Look.Colours.fg : Color.clear))
-            .overlay(Circle().strokeBorder(filled ? Look.Colours.fg : Look.Colours.roundButtonEdge, lineWidth: Look.Measures.roundButtonEdge))
+            .overlay(
+                Circle().strokeBorder(
+                    filled ? Look.Colours.fg : Look.Colours.roundButtonEdge, lineWidth: Look.Measures.roundButtonEdge))
     }
 }

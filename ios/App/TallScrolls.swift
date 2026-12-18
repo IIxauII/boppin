@@ -9,7 +9,11 @@ struct TallScrolls<Content: View>: View {
     var body: some View {
         ScrollView {
             content()
-                .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
+                .onGeometryChange(for: Double.self) {
+                    $0.size.height
+                } action: {
+                    height = $0
+                }
         }
         .frame(maxHeight: height)
         .defaultScrollAnchor(.bottom)

@@ -56,14 +56,21 @@ final class OpenSocket: Sendable {
 /// The Worker's answer to a bop's read while its look runs: `musicApp` shows what a rule case says, its real link at
 /// `url`, beside Spotify's real link.
 func bopRead(where musicApp: String, shows: String, url: String = "https://example.com/track/1") throws -> Data {
-    var musicApps: [[String: Any]] = [["id": "spotify", "name": "Spotify", "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "real": true]]
+    var musicApps: [[String: Any]] = [
+        [
+            "id": "spotify", "name": "Spotify", "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+            "real": true,
+        ]
+    ]
     switch shows {
-    case "search link": musicApps.append(["id": musicApp, "name": musicApp, "url": "https://example.com/search?q=rick", "real": false])
+    case "search link":
+        musicApps.append(["id": musicApp, "name": musicApp, "url": "https://example.com/search?q=rick", "real": false])
     case "real link": musicApps.append(["id": musicApp, "name": musicApp, "url": url, "real": true])
     default: break
     }
     let bop: [String: Any] = [
-        "id": "Ab3dE9xZ", "shortLink": "https://boppin.de/s/Ab3dE9xZ", "title": "Never Gonna Give You Up", "artist": "Rick Astley",
+        "id": "Ab3dE9xZ", "shortLink": "https://boppin.de/s/Ab3dE9xZ", "title": "Never Gonna Give You Up",
+        "artist": "Rick Astley",
         "shown": 5, "musicApps": musicApps,
     ]
     return try JSONSerialization.data(withJSONObject: ["bop": bop, "looking": true] as [String: Any])

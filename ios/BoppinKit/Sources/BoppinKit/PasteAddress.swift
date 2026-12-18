@@ -9,7 +9,8 @@ public struct PasteAddress: Equatable, Sendable {
     private static let host = "paste"
     private static let item = "text"
     /// Every other character is percent-encoded, so a link's own `?`, `&`, `=` and `#` arrive whole.
-    private static let keptAsIs = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+    private static let keptAsIs = CharacterSet(
+        charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
 
     public let text: String
 
@@ -22,11 +23,11 @@ public struct PasteAddress: Equatable, Sendable {
     /// Nil for any other scheme, host, path, query or fragment.
     public init?(_ url: URL) {
         guard url.scheme?.lowercased() == Self.scheme,
-              let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              components.host?.lowercased() == Self.host, components.path.isEmpty,
-              components.user == nil, components.password == nil, components.port == nil, components.fragment == nil,
-              let items = components.queryItems, items.count == 1, items[0].name == Self.item,
-              let text = items[0].value, ShareCard.takes(text)
+            let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+            components.host?.lowercased() == Self.host, components.path.isEmpty,
+            components.user == nil, components.password == nil, components.port == nil, components.fragment == nil,
+            let items = components.queryItems, items.count == 1, items[0].name == Self.item,
+            let text = items[0].value, ShareCard.takes(text)
         else { return nil }
         self.text = text
     }

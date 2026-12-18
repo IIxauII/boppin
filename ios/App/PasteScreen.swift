@@ -57,7 +57,8 @@ struct PasteScreen: View {
                 // animation, so the box moves with it.
                 GeometryReader { geometry in
                     if let screen = measuredScreen {
-                        let layout = PasteScreenLayout(screen: screen, bottomInset: geometry.safeAreaInsets.bottom, waiting: box.waitingInSight)
+                        let layout = PasteScreenLayout(
+                            screen: screen, bottomInset: geometry.safeAreaInsets.bottom, waiting: box.waitingInSight)
                         // Behind: Suggestions open above a resting box, with a hardware keyboard, cover the wordmark.
                         column(layout, screen: screen)
                             .background(alignment: .top) { topRow(layout, screen: screen, width: geometry.size.width) }
@@ -132,10 +133,11 @@ struct PasteScreen: View {
         .onChange(of: box.told) { old, new in
             for told in new.dropFirst(old.count) {
                 let said = Texts.spoken(told)
-                let ending = switch told {
-                case .refused, .tryAgain: true
-                case .bopping, .openingIn, .takingAWhile, .boppinTakingAWhile: false
-                }
+                let ending =
+                    switch told {
+                    case .refused, .tryAgain: true
+                    case .bopping, .openingIn, .takingAWhile, .boppinTakingAWhile: false
+                    }
                 guard ending, box.refusedClaimedLink else {
                     AccessibilityNotification.Announcement(said).post()
                     continue
@@ -167,10 +169,12 @@ struct PasteScreen: View {
                 // held all through it: the record would stay where the glide started.
                 let now = glideOver ? Date.now : timeline.date
                 let record = glide?.place(at: now) ?? PasteScreenLayout.record(on: screen)
-                TurningRecord(playing: false, waiting: box.state == .bopping, label: covers.image(box.label), turntable: turntable)
-                    .frame(width: record.diameter, height: record.diameter)
-                    .offset(x: record.x - origin.leading, y: record.y - origin.top)
-                    .opacity(glide?.opacity(at: now) ?? 1)
+                TurningRecord(
+                    playing: false, waiting: box.state == .bopping, label: covers.image(box.label), turntable: turntable
+                )
+                .frame(width: record.diameter, height: record.diameter)
+                .offset(x: record.x - origin.leading, y: record.y - origin.top)
+                .opacity(glide?.opacity(at: now) ?? 1)
             }
         }
     }
@@ -240,8 +244,10 @@ struct PasteScreen: View {
         .accessibilityElement(children: .contain)
         // The note fades in; after a Claimed link's refusal once the record flying back is out of its way.
         .animation(
-            screensRunHoldsStill ? nil
-                : .easeOut(duration: Look.Times.noteFadeIn).delay(box.refusedClaimedLink ? Look.Times.noteAfterClaimedLink : 0),
+            screensRunHoldsStill
+                ? nil
+                : .easeOut(duration: Look.Times.noteFadeIn).delay(
+                    box.refusedClaimedLink ? Look.Times.noteAfterClaimedLink : 0),
             value: box.state.refusal
         )
         .padding(.horizontal, Look.Measures.columnPadding)
@@ -266,7 +272,9 @@ struct PasteScreen: View {
                 .position(x: width / 2, y: layout.wordmarkCenter - screen.top)
                 .opacity(layout.topRowShown ? 1 : 0)
                 .accessibilityHidden(!layout.topRowShown)
-                .animation(reduceMotion ? nil : Look.Curves.move.animation(duration: Look.Times.wordmarkMove), value: layout.wordmark)
+                .animation(
+                    reduceMotion ? nil : Look.Curves.move.animation(duration: Look.Times.wordmarkMove),
+                    value: layout.wordmark)
             if layout.topRowShown {
                 Button {
                     settingsOpen.wrappedValue = true
@@ -283,7 +291,11 @@ struct PasteScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(Texts.settings))
                 .accessibilityShowsLargeContentViewer {
-                    Label { Text(Texts.settings) } icon: { Image("Faders") }
+                    Label {
+                        Text(Texts.settings)
+                    } icon: {
+                        Image("Faders")
+                    }
                 }
                 .padding(.trailing, 16)
             }
@@ -300,7 +312,9 @@ struct PasteScreen: View {
 
     /// Where this screen's own record goes for `state`. Landed, the record in sight is the Bop page's: this one goes
     /// back to its rest under the page, for Back.
-    private func firstScreenRecord(for state: PasteBox.State, on screen: PasteScreenLayout.Screen) -> PasteScreenLayout.Record {
+    private func firstScreenRecord(for state: PasteBox.State, on screen: PasteScreenLayout.Screen)
+        -> PasteScreenLayout.Record
+    {
         switch FirstScreenRecord(state, tapped: false, reduceMotion: reduceMotion).place {
         case .waiting: PasteScreenLayout.record(.waiting, on: screen)
         case .rest, .sleeve: PasteScreenLayout.record(.rest, on: screen)
@@ -312,7 +326,8 @@ struct PasteScreen: View {
     /// where the state has it at once.
     private func placeRecord(on screen: PasteScreenLayout.Screen, first: Bool) {
         let rest = PasteScreenLayout.record(.rest, on: screen)
-        let place = box.state.landed && !box.underBopPage
+        let place =
+            box.state.landed && !box.underBopPage
             ? glide?.place(at: .now) ?? rest
             : firstScreenRecord(for: box.state, on: screen)
         guard first, !screensRunHoldsStill else {
@@ -325,7 +340,8 @@ struct PasteScreen: View {
             glide = .still(rest)
         } else {
             let offScreen = PasteScreenLayout.Record(x: screen.width, y: rest.y, diameter: rest.diameter)
-            glide = RecordGlide(.move, from: offScreen, to: rest, start: .now + Look.Times.launchDelay, moving: Look.Times.launch)
+            glide = RecordGlide(
+                .move, from: offScreen, to: rest, start: .now + Look.Times.launchDelay, moving: Look.Times.launch)
         }
     }
 
@@ -347,7 +363,8 @@ struct PasteScreen: View {
             // A Claimed link's record is handed over from the start of its wait.
             if !claimedWaiting { handOver.reset() }
             let place = firstScreenRecord(for: state, on: screen)
-            glide = screensRunHoldsStill ? .still(place) : current.turned(to: place, at: now, reduceMotion: reduceMotion)
+            glide =
+                screensRunHoldsStill ? .still(place) : current.turned(to: place, at: now, reduceMotion: reduceMotion)
             return
         }
         // Not `box.label`: a pick's is its Suggestion's cover, which is tried once.
@@ -437,7 +454,10 @@ private struct PasteField: View {
         .padding(Look.Measures.pasteBoxPadding)
         // Opaque, as boppin.de's fill over its paper, so the black record never shows through under the text.
         .background { shape.fill(Look.Colours.pasteBoxFill).overlay { PaperGrain.tiles.clipShape(shape) } }
-        .overlay(shape.strokeBorder(focused.wrappedValue ? Look.Colours.pasteBoxFocusedEdge : Look.Colours.pasteBoxEdge, lineWidth: Look.Measures.pasteBoxEdge))
+        .overlay(
+            shape.strokeBorder(
+                focused.wrappedValue ? Look.Colours.pasteBoxFocusedEdge : Look.Colours.pasteBoxEdge,
+                lineWidth: Look.Measures.pasteBoxEdge))
     }
 }
 
@@ -455,7 +475,10 @@ private struct ClearCross: View {
             cross.move(to: CGPoint(x: far, y: near))
             cross.addLine(to: CGPoint(x: near, y: far))
         }
-        .stroke(Look.Colours.clearGlyph, style: StrokeStyle(lineWidth: Look.Measures.clearGlyphStroke * scale, lineCap: .round))
+        .stroke(
+            Look.Colours.clearGlyph,
+            style: StrokeStyle(lineWidth: Look.Measures.clearGlyphStroke * scale, lineCap: .round)
+        )
         .frame(width: side, height: side)
     }
 }
@@ -495,6 +518,8 @@ private struct RefusalNote: View {
         .padding(.horizontal, Look.Measures.notePaddingHorizontal)
         .frame(maxWidth: .infinity)
         .background(Look.Colours.bg, in: RoundedRectangle(cornerRadius: Look.Measures.noteRadius))
-        .overlay(RoundedRectangle(cornerRadius: Look.Measures.noteRadius).strokeBorder(Look.Colours.refusalNoteEdge, lineWidth: Look.Measures.noteEdge))
+        .overlay(
+            RoundedRectangle(cornerRadius: Look.Measures.noteRadius).strokeBorder(
+                Look.Colours.refusalNoteEdge, lineWidth: Look.Measures.noteEdge))
     }
 }

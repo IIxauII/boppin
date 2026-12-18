@@ -145,7 +145,9 @@ public struct BoppinAPI: Sendable {
     let base: URL
     let transport: Transport
 
-    public init(base: URL, transport: @escaping Transport = { request in try await URLSession.shared.data(for: request) }) {
+    public init(
+        base: URL, transport: @escaping Transport = { request in try await URLSession.shared.data(for: request) }
+    ) {
         self.base = base
         self.transport = transport
     }

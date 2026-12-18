@@ -62,19 +62,28 @@ enum Answers {
 
     static func api(status: Int, body: Data, contentType: String = "application/json") -> BoppinAPI {
         BoppinAPI(base: BuildSettings.boppinDe) { request in
-            (body, HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": contentType])!)
+            (
+                body,
+                HTTPURLResponse(
+                    url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": contentType]
+                )!
+            )
         }
     }
 
     static func bop(_ path: String) async throws -> Bop {
-        guard case .made(let bop, _) = try await api(answering: path).makeBop(from: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC") else {
+        guard
+            case .made(let bop, _) = try await api(answering: path).makeBop(
+                from: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
+        else {
             throw Unreadable(path: path)
         }
         return bop
     }
 
     static func refusal(_ path: String) async throws -> Refusal {
-        guard case .refused(let refusal) = try await api(answering: path).makeBop(from: "https://tidal.com/track/1") else {
+        guard case .refused(let refusal) = try await api(answering: path).makeBop(from: "https://tidal.com/track/1")
+        else {
             throw Unreadable(path: path)
         }
         return refusal

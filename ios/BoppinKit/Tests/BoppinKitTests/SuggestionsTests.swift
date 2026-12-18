@@ -7,15 +7,23 @@ private func suggestions(answering path: String) async throws -> SuggestionsOutc
 }
 
 @Test func wordsGetUpToFiveSongsWithWhatTheirRowsShowAndTheLinkAPickPastes() async throws {
-    guard case .songs(let songs) = try await suggestions(answering: "words.json") else { Issue.record("no songs"); return }
+    guard case .songs(let songs) = try await suggestions(answering: "words.json") else {
+        Issue.record("no songs")
+        return
+    }
     #expect(songs.count == 5)
-    #expect(songs.first == Suggestion(
-        link: "https://www.deezer.com/track/908604612",
-        title: "Blinding Lights",
-        artist: "The Weeknd",
-        album: nil,
-        cover: URL(string: "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg")!
-    ))
+    #expect(
+        songs.first
+            == Suggestion(
+                link: "https://www.deezer.com/track/908604612",
+                title: "Blinding Lights",
+                artist: "The Weeknd",
+                album: nil,
+                cover: URL(
+                    string:
+                        "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg"
+                )!
+            ))
     #expect(songs.map(\.artist) == ["The Weeknd", "Emily Dawn", "Tebey", "Victoria Voss", "Loi"])
 }
 
@@ -29,12 +37,18 @@ private func suggestions(answering path: String) async throws -> SuggestionsOutc
 }
 
 @Test func tooFewLettersAreRefusedWithHowManyASongSearchNeeds() async throws {
-    #expect(try await suggestions(answering: "too-few-letters.json") == .refused(Refusal(code: "songSearchShort", values: ["letters": "3"], canRetry: false)))
+    #expect(
+        try await suggestions(answering: "too-few-letters.json")
+            == .refused(Refusal(code: "songSearchShort", values: ["letters": "3"], canRetry: false)))
 }
 
 @Test func theVisitorLimitAndASongSearchThatsDownAreRefusals() async throws {
-    #expect(try await suggestions(answering: "visitor-limit.json") == .refused(Refusal(code: "songSearchLimit", canRetry: true)))
-    #expect(try await suggestions(answering: "song-search-down.json") == .refused(Refusal(code: "songSearchDown", canRetry: true)))
+    #expect(
+        try await suggestions(answering: "visitor-limit.json")
+            == .refused(Refusal(code: "songSearchLimit", canRetry: true)))
+    #expect(
+        try await suggestions(answering: "song-search-down.json")
+            == .refused(Refusal(code: "songSearchDown", canRetry: true)))
 }
 
 @Test func noAnswerAtAllIsNoConnection() async {

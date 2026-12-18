@@ -26,7 +26,8 @@ public final class CoverLoads<Picture: Sendable> {
 
     public func shows(_ url: URL?, for place: CoverTries.Place) -> CoverTries.Shows {
         guard let url else { return CoverTries.shows(place, address: false, loaded: false, failed: false) }
-        return CoverTries.shows(place, address: true, loaded: pictures[url] != nil, failed: failed[url] != nil && loading[url] == nil)
+        return CoverTries.shows(
+            place, address: true, loaded: pictures[url] != nil, failed: failed[url] != nil && loading[url] == nil)
     }
 
     /// Tries the cover for `place`, unless it is here, or failed as often as `place` tries it.
@@ -39,7 +40,8 @@ public final class CoverLoads<Picture: Sendable> {
         if let tried = failed[url], CoverTries.tries(tried) >= CoverTries.tries(place) { return }
         loading[url] = place
         Task {
-            let picture = await CoverTries.load(url, tries: { loading[url].map(CoverTries.tries) ?? 0 }, fetch: fetch, sleep: sleep)
+            let picture = await CoverTries.load(
+                url, tries: { loading[url].map(CoverTries.tries) ?? 0 }, fetch: fetch, sleep: sleep)
             if let picture {
                 pictures[url] = picture
             } else {

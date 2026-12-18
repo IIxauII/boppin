@@ -21,7 +21,8 @@ public struct FirstScreenRecord: Equatable, Sendable {
         case .made, .received: place = .sleeve
         case .ready, .refused: place = .rest
         }
-        turnsPerMinute = Turntable.turnsPerMinute(waiting: state == .bopping, tapped: tapped, reduceMotion: reduceMotion)
+        turnsPerMinute = Turntable.turnsPerMinute(
+            waiting: state == .bopping, tapped: tapped, reduceMotion: reduceMotion)
     }
 }
 
@@ -52,7 +53,8 @@ public enum RecordMotion {
             3 * (1 - s) * (1 - s) * s * p1 + 3 * (1 - s) * s * s * p2 + s * s * s
         }
         // x grows with s, so halving finds the s whose x is `x`.
-        var low = 0.0, high = 1.0
+        var low = 0.0
+        var high = 1.0
         for _ in 0..<40 {
             let s = (low + high) / 2
             if bezier(s, move.x1, move.x2) < x { low = s } else { high = s }
@@ -86,7 +88,10 @@ public struct RecordGlide: Equatable, Sendable {
     /// A move's length, the rise's unless said: the first screen's record slides in at launch over a second.
     private let moving: Double
 
-    public init(_ kind: Kind, from: PasteScreenLayout.Record, to: PasteScreenLayout.Record, start: Date, moving: Double = RecordMotion.rise) {
+    public init(
+        _ kind: Kind, from: PasteScreenLayout.Record, to: PasteScreenLayout.Record, start: Date,
+        moving: Double = RecordMotion.rise
+    ) {
         self.kind = kind
         self.from = from
         self.to = to

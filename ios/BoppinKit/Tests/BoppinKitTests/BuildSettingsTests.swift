@@ -40,6 +40,8 @@ private struct VersionCase: Decodable {
     let cases: [VersionCase] = try Answers.ruleCases("catalog/cases/version.json")
     #expect(cases.count >= 2)
     for rule in cases {
-        #expect(BuildSettings(info: ["CFBundleShortVersionString": rule.version, "CFBundleVersion": "\(rule.build)"]).version == rule.shows)
+        #expect(
+            BuildSettings(info: ["CFBundleShortVersionString": rule.version, "CFBundleVersion": "\(rule.build)"])
+                .version == rule.shows)
     }
 }

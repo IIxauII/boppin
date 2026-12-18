@@ -97,7 +97,7 @@ public struct LiveLinks: Equatable, Sendable {
     /// A music app showing a real link, or with no row on the page, keeps what it shows.
     private mutating func replaceSearchLink(with link: LiveLink) -> MusicAppLink? {
         guard link.url.hasPrefix("https://"), let url = URL(string: link.url),
-              let index = bop.musicApps.firstIndex(where: { $0.id == link.id }), !bop.musicApps[index].real
+            let index = bop.musicApps.firstIndex(where: { $0.id == link.id }), !bop.musicApps[index].real
         else { return nil }
         let real = MusicAppLink(id: link.id, name: bop.musicApps[index].name, url: url, real: true)
         bop.musicApps[index] = real
@@ -131,7 +131,9 @@ public final class LiveBop {
         let elapsed: @Sendable () -> TimeInterval
         let wait: @Sendable (TimeInterval) async -> Void
 
-        public init(elapsed: @escaping @Sendable () -> TimeInterval, wait: @escaping @Sendable (TimeInterval) async -> Void) {
+        public init(
+            elapsed: @escaping @Sendable () -> TimeInterval, wait: @escaping @Sendable (TimeInterval) async -> Void
+        ) {
             self.elapsed = elapsed
             self.wait = wait
         }

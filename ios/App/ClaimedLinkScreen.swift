@@ -15,7 +15,8 @@ extension View {
             // A UI test's own hand-over relaunches the boppin app: a Screens run's test opens a Claimed link warm by
             // launching with it in `BOPPIN_OPENS_LATER`, which the running app opens 3 s after launch.
             guard BuildSettings.main.screensRun,
-                  let later = ProcessInfo.processInfo.environment["BOPPIN_OPENS_LATER"].flatMap(URL.init(string:)) else { return }
+                let later = ProcessInfo.processInfo.environment["BOPPIN_OPENS_LATER"].flatMap(URL.init(string:))
+            else { return }
             try? await Task.sleep(for: .seconds(3))
             guard !Task.isCancelled else { return }
             openAddress(later, pasteBox: pasteBox, saved: saved)
@@ -26,12 +27,16 @@ extension View {
     /// box's Claimed link comes and goes, `fadingOut` with Reduce Motion before a refusal closes it. Back closes it too.
     func showsClaimedLinks(_ box: PasteBox, presented: Binding<ClaimedLinkOpening?>, fadingOut: Bool) -> some View {
         let shown = presented.wrappedValue
-        return navigationDestination(isPresented: Binding(get: { shown != nil }, set: { open in
-            // A stack an arrival replaced may report its screen gone while a newer link's is pushed.
-            guard !open, let shown, presented.wrappedValue === shown else { return }
-            presented.wrappedValue = nil
-            box.closedClaimedLink(shown)
-        })) {
+        return navigationDestination(
+            isPresented: Binding(
+                get: { shown != nil },
+                set: { open in
+                    // A stack an arrival replaced may report its screen gone while a newer link's is pushed.
+                    guard !open, let shown, presented.wrappedValue === shown else { return }
+                    presented.wrappedValue = nil
+                    box.closedClaimedLink(shown)
+                })
+        ) {
             if let shown {
                 // A second Claimed link while one shows starts afresh.
                 ClaimedLinkScreen(opening: shown)
@@ -84,7 +89,9 @@ private struct Reading: View {
         ScrollView {
             Color.clear
                 .aspectRatio(1, contentMode: .fit)
-                .containerRelativeFrame(.horizontal) { width, _ in CGFloat(PasteScreenLayout.sleeveSide(width: Double(width))) }
+                .containerRelativeFrame(.horizontal) { width, _ in
+                    CGFloat(PasteScreenLayout.sleeveSide(width: Double(width)))
+                }
                 .padding(.horizontal, 20)
                 .padding(.top, 28)
                 .frame(maxWidth: 468)

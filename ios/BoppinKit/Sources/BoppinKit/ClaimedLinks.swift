@@ -11,11 +11,11 @@ public struct ClaimedLink: Equatable, Hashable, Sendable {
 
     public init?(_ url: URL) {
         guard url.scheme == "https", url.host()?.lowercased() == BoppinLinkAddresses.host,
-              let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+            let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         else { return nil }
         let path = url.path(percentEncoded: false).split(separator: "/", omittingEmptySubsequences: false)
         guard path.count == 3, path[0].isEmpty, path[1] == BoppinLinkAddresses.bopPageFolder,
-              path[2].count == BoppinLinkAddresses.shareIDLength
+            path[2].count == BoppinLinkAddresses.shareIDLength
         else { return nil }
         id = String(path[2])
         browserOnly = (components.queryItems ?? []).contains {
@@ -29,7 +29,9 @@ public struct ClaimedLink: Equatable, Hashable, Sendable {
 public enum AutoOpen {
     public static let within: TimeInterval = Look.Rules.autoOpenWithin
 
-    public static func opens(_ link: MusicAppLink, foundAt time: TimeInterval, savedMusicApp: String?, maker: Bool) -> Bool {
+    public static func opens(_ link: MusicAppLink, foundAt time: TimeInterval, savedMusicApp: String?, maker: Bool)
+        -> Bool
+    {
         !maker && savedMusicApp != nil && link.id == savedMusicApp && link.real && time < within
     }
 }
@@ -102,10 +104,13 @@ public final class ClaimedLinkOpening {
 
     /// Reads the bop on the wait's clock (`BopWait`): its answer, the give-up's refusal, or nil once the task waiting is
     /// cancelled.
-    func read(sleep: @escaping ShareCard.Sleep, takingAWhile: @MainActor () -> Void) async -> Result<BopAnswer, Refusal>? {
+    func read(sleep: @escaping ShareCard.Sleep, takingAWhile: @MainActor () -> Void) async -> Result<
+        BopAnswer, Refusal
+    >? {
         state = .reading
         readStarted = clock()
-        let api = api, id = link.id
+        let api = api
+        let id = link.id
         return await BopWait.answerOrGiveUp(
             asking: { await api.readBop(id) },
             gaveUp: Result<BopAnswer, Refusal>.failure(.notBoppinsAnswer),
@@ -117,7 +122,8 @@ public final class ClaimedLinkOpening {
     /// The read's bop: its Bop page, Auto-opened at once if the Saved music app's real link is stored, or on coming back
     /// when the read ended while the person was away.
     func show(_ answer: BopAnswer) {
-        let page = LiveBop(answer.bop, looking: answer.looking, api: api, socket: socket, clock: readStarted ?? clock()) { [weak self] link, time in
+        let page = LiveBop(answer.bop, looking: answer.looking, api: api, socket: socket, clock: readStarted ?? clock())
+        { [weak self] link, time in
             self?.found(link, at: time)
         }
         state = .bopPage(page)
@@ -133,7 +139,9 @@ public final class ClaimedLinkOpening {
     }
 
     private func found(_ link: MusicAppLink, at time: TimeInterval) {
-        guard !autoOpened, AutoOpen.opens(link, foundAt: time, savedMusicApp: savedMusicApp?.id, maker: false) else { return }
+        guard !autoOpened, AutoOpen.opens(link, foundAt: time, savedMusicApp: savedMusicApp?.id, maker: false) else {
+            return
+        }
         autoOpened = true
         openMusicApp(link.url)
     }

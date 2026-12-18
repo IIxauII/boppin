@@ -78,9 +78,9 @@ struct SettingsScreen: View {
     }
 }
 
-private extension View {
+extension View {
     /// A row's button in a List, its row in boppin's grey while it is pressed, in place of the List's own highlight.
-    func greyWhilePressed() -> some View {
+    fileprivate func greyWhilePressed() -> some View {
         modifier(GreyWhilePressed())
     }
 }
@@ -169,7 +169,8 @@ struct MusicAppPicker: View {
                     ForEach(musicApps.musicApps, id: \.id) { musicApp in
                         row(chosen: saved.id == musicApp.id, choose: { saved.save(musicApp) }) {
                             HStack(spacing: Look.Measures.musicAppGap) {
-                                MusicAppMark(id: musicApp.id, name: musicApp.name, size: min(mark, MusicAppMark.largest))
+                                MusicAppMark(
+                                    id: musicApp.id, name: musicApp.name, size: min(mark, MusicAppMark.largest))
                                 Text(verbatim: musicApp.name)
                             }
                         }
@@ -202,7 +203,9 @@ struct MusicAppPicker: View {
         .navigationTitle(Text(Texts.changeMenuLabel))
     }
 
-    private func row(chosen: Bool, choose: @escaping @MainActor () -> Void, @ViewBuilder label: () -> some View) -> some View {
+    private func row(chosen: Bool, choose: @escaping @MainActor () -> Void, @ViewBuilder label: () -> some View)
+        -> some View
+    {
         Button {
             choose()
             dismiss()

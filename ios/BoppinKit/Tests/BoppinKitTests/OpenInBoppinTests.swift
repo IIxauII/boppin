@@ -3,7 +3,8 @@ import Foundation
 import Synchronization
 import Testing
 
-private let rickAstley = "Never Gonna Give You Up by Rick Astley\nhttps://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"
+private let rickAstley =
+    "Never Gonna Give You Up by Rick Astley\nhttps://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"
 
 /// Stands for the open call: keeps each address it was asked to open and the way to answer it, and reaches iOS's
 /// `open` or not as `reached` says.

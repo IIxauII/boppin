@@ -33,7 +33,8 @@ struct BoppinApp: App {
 
     /// The store listing's pictures have no time or signal bars: their test launches with `BOPPIN_NO_STATUS_BAR=YES`,
     /// which only a Screens run reads. The simulator's own override can fix the bar but not take it away.
-    private static let statusBarHidden = BuildSettings.main.screensRun && ProcessInfo.processInfo.environment["BOPPIN_NO_STATUS_BAR"] == "YES"
+    private static let statusBarHidden =
+        BuildSettings.main.screensRun && ProcessInfo.processInfo.environment["BOPPIN_NO_STATUS_BAR"] == "YES"
 
     /// In a Screens run each launch starts with none saved, so a test that saves one never reorders another test's
     /// Bop page; a test launches with `BOPPIN_KEEPS_SAVED_MUSIC_APP=YES` to keep it, because handing a Claimed link to

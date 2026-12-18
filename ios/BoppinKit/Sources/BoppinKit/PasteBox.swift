@@ -428,7 +428,8 @@ public final class PasteBox {
         pastes += 1
         let sent = pastes
         askedAt = clock()
-        let makeBop = makeBop, sleep = sleep
+        let makeBop = makeBop
+        let sleep = sleep
         let wait = Task {
             await BopWait.answerOrGiveUp(paste, makeBop: makeBop, sleep: sleep) {
                 if sent == self.pastes { self.told.append(.takingAWhile) }
@@ -505,7 +506,9 @@ public enum PasteBoxRules {
         var same = 0
         while same < shorter, old[same] == new[same] { same += 1 }
         var sameAtEnd = 0
-        while sameAtEnd < shorter - same, old[old.count - 1 - sameAtEnd] == new[new.count - 1 - sameAtEnd] { sameAtEnd += 1 }
+        while sameAtEnd < shorter - same, old[old.count - 1 - sameAtEnd] == new[new.count - 1 - sameAtEnd] {
+            sameAtEnd += 1
+        }
         return new.count - same - sameAtEnd > 1
     }
 

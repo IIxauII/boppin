@@ -32,7 +32,9 @@ import Testing
 }
 
 @Test func aMusicAppANewerWorkerAddsIsListedAsItComes() async throws {
-    let body = Data(#"{"shown":5,"musicApps":[{"id":"spotify","name":"Spotify"},{"id":"napster","name":"Napster","new":true}],"new":1}"#.utf8)
+    let body = Data(
+        #"{"shown":5,"musicApps":[{"id":"spotify","name":"Spotify"},{"id":"napster","name":"Napster","new":true}],"new":1}"#
+            .utf8)
     let listed = try await Answers.api(status: 200, body: body).musicApps().get()
     #expect(listed.musicApps.map(\.id) == ["spotify", "napster"])
 }
@@ -44,7 +46,8 @@ import Testing
 
 @Test func anAnswerThatIsntBoppinsIsRefusedAsAMusicAppNotAnswering() async {
     let page = Data("<html>Just a moment…</html>".utf8)
-    #expect(await Answers.api(status: 403, body: page, contentType: "text/html").musicApps() == .failure(.notBoppinsAnswer))
+    #expect(
+        await Answers.api(status: 403, body: page, contentType: "text/html").musicApps() == .failure(.notBoppinsAnswer))
 }
 
 @Test func anEndedVersionIsRefusedByItsCode() async throws {
@@ -102,22 +105,24 @@ private final class HeldReads: Sendable {
                 #expect(await eventually { held.asked })
             case "closes": break
             case "the list", "no answer", "a refusal":
-                let answer: Result<MusicApps, Refusal> = switch step.comes {
-                case "the list": theList
-                case "no answer": .failure(.noConnection)
-                default: .failure(Refusal(code: "appTooOld", canRetry: false))
-                }
+                let answer: Result<MusicApps, Refusal> =
+                    switch step.comes {
+                    case "the list": theList
+                    case "no answer": .failure(.noConnection)
+                    default: .failure(Refusal(code: "appTooOld", canRetry: false))
+                    }
                 held.answer(answer)
                 for task in reading { await task.value }
                 reading = []
             default: Issue.record("a step no test knows: \(step.comes)")
             }
         }
-        let shows = switch list.listed {
-        case nil: "being read"
-        case .success?: "the list"
-        case .failure?: list.reason == nil ? "nothing" : "the reason"
-        }
+        let shows =
+            switch list.listed {
+            case nil: "being read"
+            case .success?: "the list"
+            case .failure?: list.reason == nil ? "nothing" : "the reason"
+            }
         let said = "\(rule.then.map(\.comes))"
         #expect(shows == rule.shows, "\(said)")
         #expect(list.canTryAgain == rule.tryAgain, "\(said)")
