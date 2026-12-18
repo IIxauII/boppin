@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { BOP_BUTTON, expect, test, typeUntilSuggested } from "./pages";
+import { REFUSED, SPOTIFY_LINK, expect, held, paste, test, typeUntilSuggested, BOP_BUTTON } from "./pages";
 import { COLOURS, MEASURES } from "../src/look";
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(", ")})`;
@@ -93,4 +93,32 @@ test("without the script there is no clear button, and the bop button is never d
     disabled: await submit.isDisabled(),
     clear: await page.locator("[data-clear]").isVisible(),
   }).toEqual({ emptyDisabled: false, disabled: false, clear: false });
+});
+
+test("the clear button empties the box and closes the Suggestions, and hides during a wait", async ({
+  openLanding,
+}) => {
+  const answer = held();
+  const { page, suggests } = await openLanding({ held: answer.until, answer: "refused" });
+  const clear = () => page.locator(".field .clear").isVisible();
+  await typeUntilSuggested(page, "blinding lig");
+  const before = await clear();
+  await page.click(".field .clear");
+  await page.clock.runFor(500);
+  const cleared = {
+    box: await page.inputValue("#url"),
+    open: await page.locator(".suggest").isVisible(),
+    after: await clear(),
+  };
+  await paste(page, SPOTIFY_LINK);
+  const waiting = await clear();
+  answer.release();
+  await expect(page.locator("#error")).toHaveText(REFUSED);
+  expect({ before, cleared, waiting, refused: await clear(), suggests }).toEqual({
+    before: true,
+    cleared: { box: "", open: false, after: false },
+    waiting: false,
+    refused: true,
+    suggests: ["blinding lig"],
+  });
 });

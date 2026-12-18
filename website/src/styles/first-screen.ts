@@ -37,7 +37,7 @@ export const FIRST_SCREEN_STYLES = `/* The landing page's wide page: the box in 
   .keyboard-up .wrap,.keyboard-up .settings-button,.keyboard-up .deck{translate:0 var(--pan,0px)}
   /* The wait (.record-waits, set by the Paste box's script while it holds the box): the record rises to the
      middle of the window, as big and as high as it is in the Bop page's sleeve (.bop-page-wrap, .cover and
-     .cover .disc below): 94% of the cover, 3% inside its top edge. In one column the cover is 76% of the
+     .cover .disc in styles/bop-page.ts): 94% of the cover, 3% inside its top edge. In one column the cover is 76% of the
      column, at most 300 px, under the page's 28 px padding, where the Bop page runs past the window as it
      does on a phone; there the record waits just under the top row instead, clear of the shrunk wordmark.
      A refusal takes the class off, and the record goes back from wherever it is. */

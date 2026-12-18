@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
-import { keys, turning } from "./pages";
+import { turning } from "./drawn";
+import { keys } from "./paste-box";
 
 /** What the first screen holds: the box's text and ink, the status line, the note and its Try again, and where the focus is. */
 export const holds = (page: Page) =>

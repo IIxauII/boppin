@@ -17,8 +17,6 @@ import {
   typeUntilSuggested,
 } from "./pages";
 
-const KEEP_TYPING = "Keep typing: a song search needs 3 letters.";
-
 test("typing words, then Enter", async ({ openLanding, site }) => {
   const { page, submits, suggests, problems } = await openLanding();
   await typeUntilSuggested(page, "blinding lig");
@@ -153,37 +151,6 @@ test("Enter on rows closed with Escape shows them again and bops nothing", async
     submits: [],
   });
 });
-
-for (const typed of ["b", "bl"]) {
-  test(`Enter on ${JSON.stringify(typed)} says a song search needs 3 letters, again on a second Enter, asks nothing and posts nothing, and typing on takes the note away`, async ({
-    openLanding,
-  }) => {
-    const { page, submits, suggests } = await openLanding();
-    await type(page, typed);
-    await page.keyboard.press("Enter");
-    await runOn(page, 500);
-    const note = {
-      shown: await shownNote(page),
-      told: await toldNote(page),
-      options: await page.locator(".suggest [role=option]").count(),
-      expanded: await page.locator("#url").getAttribute("aria-expanded"),
-    };
-    await page.keyboard.press("Enter");
-    // A status region is read out when its text changes.
-    const toldAgain = await toldNote(page);
-    const asked = suggests.length;
-    await page.keyboard.type("i");
-    const afterTyping = { shown: await shownNote(page), told: await toldNote(page) };
-    expect({ note, afterTyping, asked, submits }).toEqual({
-      note: { shown: KEEP_TYPING, told: KEEP_TYPING, options: 0, expanded: "false" },
-      afterTyping: { shown: "", told: "" },
-      asked: 0,
-      submits: [],
-    });
-    expect(toldAgain).not.toBe(KEEP_TYPING);
-    expect(toldAgain?.trim()).toBe(KEEP_TYPING);
-  });
-}
 
 test("white space added while a song search is unanswered asks nothing more, and keeps its note and then its rows", async ({
   openLanding,

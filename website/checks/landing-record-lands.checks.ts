@@ -11,7 +11,7 @@ import {
   test,
   turning,
 } from "./pages";
-import { places } from "./record-places";
+import { recordPlaces } from "./record-places";
 
 declare global {
   interface Window {
@@ -127,10 +127,10 @@ test("with Reduce Motion the record waits in the middle at once, nothing animate
     held: answer.until,
   });
   await watchReveals(context);
-  const rest = await places(page);
+  const rest = await recordPlaces(page);
   await paste(page, SPOTIFY_LINK);
   const animating = await page.evaluate(() => document.getAnimations().length);
-  const waiting = await places(page);
+  const waiting = await recordPlaces(page);
   answer.release();
   await expect(page).toHaveURL(site.PAGE);
   const revealed = await page.evaluate(() => window.revealed);

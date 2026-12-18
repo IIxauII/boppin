@@ -26,7 +26,7 @@
       "builds": ["website"],
       "cases": ["suggestions.json"],
       "tests": {
-        "website": "website/checks/landing-suggestions-steps.checks.ts#losing the focus keeps the Suggestions"
+        "website": "website/checks/landing-suggestions-cases.checks.ts#losing the focus keeps the Suggestions"
       }
     },
     {
@@ -44,7 +44,7 @@
       "builds": ["website", "ios", "android"],
       "cases": ["suggestions.json"],
       "tests": {
-        "website": "website/checks/landing-suggestions-steps.checks.ts#white space typed during the typing pause",
+        "website": "website/checks/landing-suggestions-cases.checks.ts#white space typed during the typing pause",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/SongSearchTests.swift#theSuggestionsFollowTheirRuleCases",
         "android": "android/app/src/test/kotlin/de/boppin/SongSearchTest.kt#theSuggestionsFollowTheirRuleCases"
       }
@@ -164,7 +164,7 @@
       "scenario": "The clear button shows once the box holds text",
       "builds": ["website", "ios", "android"],
       "tests": {
-        "website": "website/checks/landing-suggestions-panel.checks.ts#the clear button empties the box and closes the Suggestions, and hides during a wait",
+        "website": "website/checks/landing-clear-button.checks.ts#the clear button empties the box and closes the Suggestions, and hides during a wait",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/PasteBoxTests.swift#theClearButtonShowsOnceTheBoxHoldsTextAndEmptiesItAndTheNote",
         "android": "android/app/src/test/kotlin/de/boppin/PasteBoxTest.kt#theClearButtonShowsOnceTheBoxHoldsTextAndNeverDuringAWait"
       }
@@ -173,7 +173,7 @@
       "scenario": "The clear button never shows during a wait",
       "builds": ["website", "ios", "android"],
       "tests": {
-        "website": "website/checks/landing-suggestions-panel.checks.ts#the clear button empties the box and closes the Suggestions, and hides during a wait",
+        "website": "website/checks/landing-clear-button.checks.ts#the clear button empties the box and closes the Suggestions, and hides during a wait",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/PasteBoxTests.swift#theClearButtonHidesDuringAWaitAndOnTheBopPage",
         "android": "android/app/src/test/kotlin/de/boppin/PasteBoxTest.kt#theClearButtonShowsOnceTheBoxHoldsTextAndNeverDuringAWait"
       }

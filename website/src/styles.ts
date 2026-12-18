@@ -2,6 +2,7 @@ import { BASE_STYLES } from "./styles/base";
 import { BOP_PAGE_STYLES } from "./styles/bop-page";
 import { DOC_STYLES } from "./styles/doc";
 import { FIRST_SCREEN_STYLES } from "./styles/first-screen";
+import { MESSAGE_STYLES } from "./styles/message";
 import { PASTE_BOX_STYLES } from "./styles/paste-box";
 import { RECORD_STYLES } from "./styles/record";
 import { SETTINGS_STYLES } from "./styles/settings";
@@ -23,11 +24,7 @@ ${PASTE_BOX_STYLES}
 
 ${BOP_PAGE_STYLES}
 
-.message{flex:1;display:grid;place-content:center;justify-items:center;gap:12px;padding:40px 24px;text-align:center}
-.message .wordmark{font-size:56px;margin-bottom:8px}
-.message h1{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
-.message p{color:var(--muted);max-width:34ch}
-.message .btn{margin-top:12px}
+${MESSAGE_STYLES}
 
 ${SETTINGS_STYLES}
 

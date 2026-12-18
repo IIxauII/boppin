@@ -1,5 +1,6 @@
-import type { Page } from "@playwright/test";
-import { boxes, expect, type Screen } from "./pages";
+import { expect, type Page } from "@playwright/test";
+import { boxes } from "./drawn";
+import type { Screen } from "./screens";
 
 export const PHONE_SIDEWAYS: Screen = {
   name: "a phone held sideways",

@@ -19,7 +19,7 @@ import {
   typeUntilSuggested,
   type Screen,
 } from "./pages";
-import { places, type Box } from "./record-places";
+import { recordPlaces, type Box } from "./record-places";
 
 // The record as the wait (#310): it rises to wait in the middle of the window at the sleeve's height,
 // lands in the Bop page's sleeve by a view transition, and goes back to its rest on a refusal.
@@ -55,9 +55,9 @@ for (const screen of PHONES_PICK_SCREENS) {
     const sleeve = await recordInTheSleeve(openBopPage, screen);
     const answer = held();
     const { page, problems } = await openLanding({ screen, held: answer.until, answer: "refused" });
-    const rest = await places(page);
+    const rest = await recordPlaces(page);
     await paste(page, SPOTIFY_LINK);
-    const waiting = await places(page);
+    const waiting = await recordPlaces(page);
     // The top row is the Settings button's row: where the sleeve is higher than its bottom edge, the record waits just under it.
     const underTheTopRow = waiting.settingsButton.bottom + 16;
     await test.step("it waits centred sideways, as wide as the record in the sleeve, at the sleeve's height or just under the top row", () => {
@@ -73,7 +73,7 @@ for (const screen of PHONES_PICK_SCREENS) {
     });
     answer.release();
     await expect(page.locator("#error")).toHaveText(REFUSED);
-    const refused = await places(page);
+    const refused = await recordPlaces(page);
     expect
       .soft(
         { record: refused.record, wordmark: refused.wordmark, problems },
@@ -87,13 +87,13 @@ test(`on a phone the give-up at ${RULES.giveUp / 1000} s puts the record back at
   openLanding,
 }) => {
   const { page, problems } = await openLanding({ screen: PHONE_WITH_TOUCH, held: new Promise(() => {}) });
-  const rest = await places(page);
+  const rest = await recordPlaces(page);
   const start = await page.evaluate(() => performance.now());
   await paste(page, SPOTIFY_LINK);
-  const waiting = await places(page);
+  const waiting = await recordPlaces(page);
   await runClockTo(page, start + 1 + RULES.giveUp);
   await expect(page.locator("#error")).toHaveText(NOT_ANSWERING);
-  const gaveUp = await places(page);
+  const gaveUp = await recordPlaces(page);
   expect({
     rose: waiting.record.top < rest.record.top,
     record: gaveUp.record,
@@ -106,10 +106,10 @@ test(`on ${DESKTOP_WITH_A_MOUSE.name} the record turns at the wait's speed where
   openLanding,
 }) => {
   const { page, problems } = await openLanding({ screen: DESKTOP_WITH_A_MOUSE, held: new Promise(() => {}) });
-  const rest = await places(page);
+  const rest = await recordPlaces(page);
   await paste(page, SPOTIFY_LINK);
   await page.clock.runFor(RECORD_SETTLES);
-  const waiting = await places(page);
+  const waiting = await recordPlaces(page);
   expect({
     record: waiting.record,
     wordmark: waiting.wordmark,

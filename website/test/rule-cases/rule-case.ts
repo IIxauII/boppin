@@ -26,5 +26,5 @@ export function eachCase<Case>(
   });
 }
 
-// The cases name what the box holds and what a wait asks for, and those words are the texts here.
+/** The cases' name for a refusal's own message, which the tests give as its text. */
 export const REASON = "the reason";

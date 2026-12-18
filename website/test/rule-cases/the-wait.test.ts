@@ -30,6 +30,7 @@ type WaitCase = {
   turnsPerMinute: number | null;
 };
 
+// The cases name what the box holds and what a wait asks for, and those words are the texts here.
 eachCase(
   "the wait (the-wait.json)",
   theWait as Rule<WaitCase>,

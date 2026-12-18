@@ -1,7 +1,7 @@
 // The website's tests run no browser, so the checks are the only place the bop page's and the
 // landing page's scripts run before a deploy. Playwright routes stand in for the socket,
 // the links endpoint, the paste and suggest endpoints, and every address outside the site.
-// Every check imports from here: the parts are in the files named below.
+// The checks import from here what more than one subject of them uses.
 import { mkdtempSync, rmSync } from "node:fs";
 import type { Server } from "node:http";
 import { tmpdir } from "node:os";

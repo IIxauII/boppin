@@ -66,13 +66,10 @@ export interface WaitRules {
   shows(wait: Wait): Shows;
 }
 
-// The landing script inlines the source of each function below, so the page runs what the tests check. Each reads
-// nothing outside its arguments, and holds no named function: the Worker's bundler (keepNames) puts a call to its own
-// helper after each one, which the page doesn't have.
+// The landing script inlines each function below: what that asks of them is in inlined-rules.ts.
 
 type ClockRules = Pick<WaitRules, "due" | "clock">;
 
-/** What time does to a wait. */
 function waitClock(inputs: WaitInputs): ClockRules {
   return {
     due(wait) {
@@ -96,7 +93,7 @@ function waitClock(inputs: WaitInputs): ClockRules {
   };
 }
 
-/** What the person does to it. */
+/** What the person does to a wait. */
 function waitMoves(time: ClockRules): Pick<WaitRules, "atRest" | "start" | "tryAgain" | "changed" | "back"> {
   const moves: ReturnType<typeof waitMoves> = {
     atRest(box) {
@@ -144,7 +141,6 @@ function waitMoves(time: ClockRules): Pick<WaitRules, "atRest" | "start" | "tryA
   return moves;
 }
 
-/** What an answer does to it. */
 function waitAnswers(time: ClockRules): Pick<WaitRules, "answer"> {
   return {
     answer(wait, to, now, answer) {
@@ -166,7 +162,6 @@ function waitAnswers(time: ClockRules): Pick<WaitRules, "answer"> {
   };
 }
 
-/** What the first screen draws of it. */
 function waitPicture(): Pick<WaitRules, "shows"> {
   return {
     shows(wait) {

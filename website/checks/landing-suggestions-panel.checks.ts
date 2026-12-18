@@ -1,17 +1,5 @@
 import { RULES } from "../src/look";
-import {
-  DESKTOP_WITH_A_MOUSE,
-  REFUSED,
-  SCREENS,
-  SPOTIFY_LINK,
-  expect,
-  held,
-  highlighted,
-  paste,
-  serveCover,
-  test,
-  typeUntilSuggested,
-} from "./pages";
+import { DESKTOP_WITH_A_MOUSE, SCREENS, expect, highlighted, serveCover, test, typeUntilSuggested } from "./pages";
 
 // The phone's pick, where the rows are drawn upward and the arrow keys follow them, is in landing-keyboard-suggestions.checks.ts.
 test(`the combobox and its arrow keys on ${DESKTOP_WITH_A_MOUSE.name}`, async ({ openLanding, site }) => {
@@ -76,34 +64,6 @@ test("Escape closes the suggestions, an arrow key opens them again, and leaving 
     reopened: true,
     blurred: true,
     submits: [],
-  });
-});
-
-test("the clear button empties the box and closes the Suggestions, and hides during a wait", async ({
-  openLanding,
-}) => {
-  const answer = held();
-  const { page, suggests } = await openLanding({ held: answer.until, answer: "refused" });
-  const clear = () => page.locator(".field .clear").isVisible();
-  await typeUntilSuggested(page, "blinding lig");
-  const before = await clear();
-  await page.click(".field .clear");
-  await page.clock.runFor(500);
-  const cleared = {
-    box: await page.inputValue("#url"),
-    open: await page.locator(".suggest").isVisible(),
-    after: await clear(),
-  };
-  await paste(page, SPOTIFY_LINK);
-  const waiting = await clear();
-  answer.release();
-  await expect(page.locator("#error")).toHaveText(REFUSED);
-  expect({ before, cleared, waiting, refused: await clear(), suggests }).toEqual({
-    before: true,
-    cleared: { box: "", open: false, after: false },
-    waiting: false,
-    refused: true,
-    suggests: ["blinding lig"],
   });
 });
 

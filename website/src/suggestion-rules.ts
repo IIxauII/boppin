@@ -54,9 +54,7 @@ export interface SuggestionRules {
   shows(suggestions: Suggestions): Holds;
 }
 
-// The landing script inlines the source of each function below, so the page runs what the tests check. Each reads
-// nothing outside its arguments, and holds no named function: the Worker's bundler (keepNames) puts a call to its own
-// helper after each one, which the page doesn't have.
+// The landing script inlines each function below: what that asks of them is in inlined-rules.ts.
 
 /** What text in the box does: it shows its row, or is asked for after the pause. */
 function suggestionArrivals(pasteBox: PasteBoxRules): Pick<SuggestionRules, "closed" | "arrived"> {
@@ -155,7 +153,6 @@ function suggestionEnter(pasteBox: PasteBoxRules): Pick<SuggestionRules, "enter"
   };
 }
 
-/** Whether the panel shows what it holds. */
 function suggestionPanel(): Pick<SuggestionRules, "escape" | "focused" | "shows"> {
   return {
     escape(suggestions) {
