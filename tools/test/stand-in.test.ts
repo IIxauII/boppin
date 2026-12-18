@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { type StandIn, startStandIn } from "../stand-in/stand-in.ts";
@@ -31,6 +32,51 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     expect(await response.json()).toEqual(saved("v1/music-apps/FR.json").body);
   });
 
+  it("logs each request with the time it came, to read beside the boppin app's own log", async () => {
+    const lines: string[] = [];
+    standIn = await startStandIn({ answers: SAVED, log: (line) => void lines.push(line) });
+    await fetch(`${standIn.url}/api/v1/music-apps`);
+    expect(lines).toEqual([expect.stringMatching(/^\d\d:\d\d:\d\d\.\d{3} 200 GET \/api\/v1\/music-apps$/)]);
+  });
+
+  it("answers 404 naming a request it has no saved answer for, so a test's failure says what was asked", async () => {
+    standIn = await startStandIn({ answers: SAVED });
+    const response = await fetch(`${standIn.url}/api/v1/nothing`, { method: "POST" });
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ standIn: "No saved answer for POST /api/v1/nothing in DE" });
+  });
+});
+
+describe("the stand-in server's connections", () => {
+  it("answers on localhost's IPv6 address too, which the boppin app tries first", async () => {
+    standIn = await startStandIn({ answers: SAVED });
+    const { port } = new URL(standIn.url);
+    const response = await fetch(`http://[::1]:${port}/api/v1/music-apps`);
+    expect(response.status).toBe(200);
+  });
+
+  it("goes on answering after a request is broken off before its body has all arrived, as a call the boppin app cancels can be", async () => {
+    standIn = await startStandIn({ answers: SAVED });
+    const { port } = new URL(standIn.url);
+    await new Promise<void>((resolve, reject) => {
+      const socket = connect(Number(port), "127.0.0.1", () => {
+        socket.write('POST /api/v1/bops HTTP/1.1\r\nHost: stand-in\r\nContent-Length: 100\r\n\r\n{"text":', () => {
+          socket.destroy();
+        });
+      });
+      socket.on("close", () => {
+        resolve();
+      });
+      socket.on("error", reject);
+    });
+    // Long enough for the stand-in to have met the broken request.
+    await sleep(50);
+    const response = await fetch(`${standIn.url}/api/v1/music-apps`);
+    expect(response.status).toBe(200);
+  });
+});
+
+describe("saved answers that share a request", () => {
   it("answers a request several saved answers share with the one a pasted stand-in.test link names, and the first by path otherwise", async () => {
     const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
     standIn = await startStandIn({ answers: [`${libs}bop/answers/saved`, `${libs}paste/answers/saved`] });
@@ -50,7 +96,9 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     const unnamed = await paste("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC");
     expect(await unnamed.json()).toEqual(answer("bop", "known-song.json").body);
   });
+});
 
+describe("words typed for Suggestions", () => {
   it("answers words typed for Suggestions with the answer a bare stand-in.test/<name> names, which the boppin app sends as words", async () => {
     const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
     standIn = await startStandIn({ answers: [`${libs}paste/answers/saved`] });
@@ -82,7 +130,9 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     expect(await (await suggest(" Vangelis  Blade ")).json()).toEqual(answer("vangelis-blade.json").body);
     expect(await (await suggest("vangelis bla")).json()).toEqual(answer("isrc.json").body);
   });
+});
 
+describe("a hand-written answer", () => {
   it("answers with a hand-written answer only when a pasted stand-in.test link names it, its byHand note left out as the Worker would", async () => {
     const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
     standIn = await startStandIn({
@@ -108,34 +158,15 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     }
   });
 
-  it("holds a hand-written answer for its holdSeconds, so a UI test sees a wait", async () => {
-    const folder = mkdtempSync(join(tmpdir(), "stand-in-"));
-    try {
-      const libFolder = join(folder, "bop", "answers", "by-hand", "v1", "bops");
-      mkdirSync(libFolder, { recursive: true });
-      writeFileSync(
-        join(libFolder, "slow.json"),
-        JSON.stringify({
-          byHand: "slow",
-          request: "POST /api/v1/bops",
-          status: 200,
-          holdSeconds: 0.4,
-          body: { held: true },
-        }),
-      );
-      standIn = await startStandIn({ answers: [], namedOnly: [join(folder, "bop", "answers", "by-hand")] });
-      const started = performance.now();
-      const response = await fetch(`${standIn.url}/api/v1/bops`, {
-        method: "POST",
-        body: JSON.stringify({ text: "https://stand-in.test/bop/v1/bops/slow" }),
-      });
-      expect(await response.json()).toEqual({ held: true });
-      expect(performance.now() - started).toBeGreaterThanOrEqual(400);
-    } finally {
-      rmSync(folder, { recursive: true });
-    }
+  it("never answers with a hand-written answer in place of a missing one, though some hold no country", async () => {
+    const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
+    standIn = await startStandIn({ answers: [...SAVED], namedOnly: [`${libs}paste/answers/by-hand`], country: "JP" });
+    const response = await fetch(`${standIn.url}/api/v1/music-apps`);
+    expect(response.status).toBe(404);
   });
+});
 
+describe("a hand-written answer to a GET", () => {
   it("answers a GET, which has no body to name an answer, with the hand-written answer for its address when no saved answer has it", async () => {
     const folder = mkdtempSync(join(tmpdir(), "stand-in-"));
     try {
@@ -168,56 +199,40 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
       rmSync(folder, { recursive: true });
     }
   });
+});
+
+describe("a hand-written answer that comes late or never", () => {
+  it("holds a hand-written answer for its holdSeconds, so a UI test sees a wait", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "stand-in-"));
+    try {
+      const libFolder = join(folder, "bop", "answers", "by-hand", "v1", "bops");
+      mkdirSync(libFolder, { recursive: true });
+      writeFileSync(
+        join(libFolder, "slow.json"),
+        JSON.stringify({
+          byHand: "slow",
+          request: "POST /api/v1/bops",
+          status: 200,
+          holdSeconds: 0.4,
+          body: { held: true },
+        }),
+      );
+      standIn = await startStandIn({ answers: [], namedOnly: [join(folder, "bop", "answers", "by-hand")] });
+      const started = performance.now();
+      const response = await fetch(`${standIn.url}/api/v1/bops`, {
+        method: "POST",
+        body: JSON.stringify({ text: "https://stand-in.test/bop/v1/bops/slow" }),
+      });
+      expect(await response.json()).toEqual({ held: true });
+      expect(performance.now() - started).toBeGreaterThanOrEqual(400);
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
+  });
 
   it("closes the connection without answering for a hand-written answer that drops it, as a lost connection does", async () => {
     const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
     standIn = await startStandIn({ answers: [`${libs}bop/answers/saved`], namedOnly: [`${libs}bop/answers/by-hand`] });
     await expect(fetch(`${standIn.url}/api/v1/bops/NoAnswer`)).rejects.toThrow("fetch failed");
-  });
-
-  it("never answers with a hand-written answer in place of a missing one, though some hold no country", async () => {
-    const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
-    standIn = await startStandIn({ answers: [...SAVED], namedOnly: [`${libs}paste/answers/by-hand`], country: "JP" });
-    const response = await fetch(`${standIn.url}/api/v1/music-apps`);
-    expect(response.status).toBe(404);
-  });
-
-  it("answers on localhost's IPv6 address too, which the boppin app tries first", async () => {
-    standIn = await startStandIn({ answers: SAVED });
-    const { port } = new URL(standIn.url);
-    const response = await fetch(`http://[::1]:${port}/api/v1/music-apps`);
-    expect(response.status).toBe(200);
-  });
-
-  it("logs each request with the time it came, to read beside the boppin app's own log", async () => {
-    const lines: string[] = [];
-    standIn = await startStandIn({ answers: SAVED, log: (line) => lines.push(line) });
-    await fetch(`${standIn.url}/api/v1/music-apps`);
-    expect(lines).toEqual([expect.stringMatching(/^\d\d:\d\d:\d\d\.\d{3} 200 GET \/api\/v1\/music-apps$/)]);
-  });
-
-  it("answers 404 naming a request it has no saved answer for, so a test's failure says what was asked", async () => {
-    standIn = await startStandIn({ answers: SAVED });
-    const response = await fetch(`${standIn.url}/api/v1/nothing`, { method: "POST" });
-    expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({ standIn: "No saved answer for POST /api/v1/nothing in DE" });
-  });
-
-  it("goes on answering after a request is broken off before its body has all arrived, as a call the boppin app cancels can be", async () => {
-    standIn = await startStandIn({ answers: SAVED });
-    const { port } = new URL(standIn.url);
-    await new Promise<void>((resolve, reject) => {
-      const socket = connect(Number(port), "127.0.0.1", () => {
-        socket.write('POST /api/v1/bops HTTP/1.1\r\nHost: stand-in\r\nContent-Length: 100\r\n\r\n{"text":', () =>
-          socket.destroy(),
-        );
-      });
-      socket.on("close", () => resolve());
-      socket.on("error", reject);
-    });
-    // Long enough for the stand-in to have met the broken request.
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    const response = await fetch(`${standIn.url}/api/v1/music-apps`);
-    expect(response.status).toBe(200);
   });
 });

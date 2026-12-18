@@ -33,11 +33,13 @@ beforeEach(() => {
   mkdirSync(screens);
 });
 
-const put = (folder: string, name: string, picture: Picture) => writeFileSync(join(folder, name), writePng(picture));
+function put(folder: string, name: string, picture: Picture): void {
+  writeFileSync(join(folder, name), writePng(picture));
+}
 const verdicts = (report: Awaited<ReturnType<typeof compareScreens>>) =>
   report.screens.map((screen) => [screen.name, screen.verdict]);
 
-describe("comparing a Screens run's screens with their references", () => {
+describe("comparing a screen with its reference", () => {
   it("passes a screen that is the same as its reference", async () => {
     put(references, "ios-launch-light.png", plain([255, 255, 255]));
     put(screens, "ios-launch-light.png", plain([255, 255, 255]));
@@ -76,7 +78,9 @@ describe("comparing a Screens run's screens with their references", () => {
     ]);
     expect(report.passed).toBe(true);
   });
+});
 
+describe("comparing sets of screens and references that don't match", () => {
   it("fails when a referenced screen wasn't captured", async () => {
     put(references, "ios-launch-light.png", plain([255, 255, 255]));
     const report = await compareScreens({ references, screens, out });

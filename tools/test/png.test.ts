@@ -25,7 +25,7 @@ function pixelsOf(picture: { width: number; height: number; rgba: Uint8Array }):
   return rows;
 }
 
-describe("reading a PNG", () => {
+describe("reading a PNG without alpha", () => {
   it("reads an RGB picture through every row filter, with each pixel made opaque", () => {
     const picture = readPng(bytes(PYTHON_RGB));
     expect([picture.width, picture.height]).toEqual([3, 5]);
@@ -57,7 +57,9 @@ describe("reading a PNG", () => {
       ],
     ]);
   });
+});
 
+describe("reading a PNG with alpha", () => {
   it("reads an RGBA picture's alpha as it is", () => {
     expect(pixelsOf(readPng(bytes(PYTHON_RGBA)))).toEqual([
       [
@@ -87,7 +89,9 @@ describe("reading a PNG", () => {
       ],
     ]);
   });
+});
 
+describe("reading a browser's PNG", () => {
   it("reads a picture from a browser's own encoder", () => {
     expect(pixelsOf(readPng(bytes(CHROMIUM_RGBA)))).toEqual([
       [
@@ -110,7 +114,9 @@ describe("reading a PNG", () => {
       ],
     ]);
   });
+});
 
+describe("a file that can't be read as a PNG", () => {
   it("refuses a 16-bit picture by name instead of reading it wrong", () => {
     const sixteenBit = bytes(PYTHON_RGB);
     sixteenBit[24] = 16;

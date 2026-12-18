@@ -20,7 +20,7 @@ run = ["pnpm run typecheck", "pnpm run lint", "pnpm test"]
 description = "Run the tests and print how much of each file they ran; line by line in coverage/"
 run = "pnpm run coverage"
 
-# The check fails until this has run after a change to src/look.ts.
+# The check fails until this has run after a change in src/look/.
 [tasks.write]
 description = "Write the look into boppin.de, the iOS boppin app and the Android boppin app"
 run = "node scripts/write.ts"

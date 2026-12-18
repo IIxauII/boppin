@@ -42,7 +42,7 @@ function parsed(repo: Repo, path: string, problems: string[]): unknown {
 /** Each case's builds, by case file: every case names at least one build, and only builds. */
 function caseBuilds(repo: Repo, subject: string, problems: string[]): Map<string, Set<Build>> {
   const byFile = new Map<string, Set<Build>>();
-  for (const name of repo.list(`libs/${subject}/cases`).filter((name) => name.endsWith(".json"))) {
+  for (const name of repo.list(`libs/${subject}/cases`).filter((file) => file.endsWith(".json"))) {
     const path = `libs/${subject}/cases/${name}`;
     const file = parsed(repo, path, problems) as { cases?: { builds?: unknown }[] } | null;
     if (file === null) continue;
@@ -69,62 +69,74 @@ function testProblems(repo: Repo, where: string, build: Build, test: unknown): s
   return text.includes(words) ? [] : [`${where}: ${build}'s test file ${path} has no "${words}"`];
 }
 
+/** What is wrong with a scenario's tests and gaps: each of its builds has one or the other, and no other build has any. */
+function coverProblems(repo: Repo, where: string, { builds, ...entry }: Scenario): string[] {
+  const tests = entry.tests ?? {};
+  const gaps = entry.gaps ?? {};
+  const problems = [...Object.keys(tests), ...Object.keys(gaps)]
+    .filter((build) => !builds.some((own) => own === build))
+    .map((build) => `${where}: a test or gap for ${build}, which isn't one of its builds`);
+  for (const build of builds) {
+    const test = tests[build];
+    const gap = gaps[build];
+    if (test !== undefined && gap !== undefined) problems.push(`${where}: both a test and a gap for ${build}`);
+    else if (test !== undefined) problems.push(...testProblems(repo, where, build, test));
+    else if (gap === undefined) problems.push(`${where}: no test for ${build}, and no gap written down`);
+    else if (typeof gap !== "string" || gap.trim() === "") problems.push(`${where}: ${build}'s gap says no why`);
+  }
+  return problems;
+}
+
+/** The list's problems, and by case file the builds whose scenarios run its cases. */
+function checkList(
+  repo: Repo,
+  subject: string,
+  scenarios: Scenario[],
+  caseFiles: ReadonlyMap<string, Set<Build>>,
+): { problems: string[]; covered: Map<string, Set<Build>> } {
+  const problems: string[] = [];
+  const covered = new Map<string, Set<Build>>();
+  for (const [index, entry] of scenarios.entries()) {
+    const named = typeof entry.scenario === "string" && entry.scenario !== "";
+    const where = `libs/${subject}/scenarios.json, "${named ? entry.scenario : `scenario ${index + 1}`}"`;
+    if (!named) problems.push(`${where}: says no scenario`);
+    if (!Array.isArray(entry.builds) || entry.builds.length === 0 || !entry.builds.every(isBuild)) {
+      problems.push(`${where}: names no builds, or one that isn't ${BUILDS.join(", ")}`);
+      continue;
+    }
+    problems.push(...coverProblems(repo, where, entry));
+    for (const name of entry.cases ?? []) {
+      if (caseFiles.has(name)) covered.set(name, new Set([...(covered.get(name) ?? []), ...entry.builds]));
+      else problems.push(`${where}: names ${name}, which isn't in libs/${subject}/cases`);
+    }
+  }
+  return { problems, covered };
+}
+
+function subjectProblems(repo: Repo, subject: string): string[] {
+  const problems: string[] = [];
+  const caseFiles = caseBuilds(repo, subject, problems);
+  const path = `libs/${subject}/scenarios.json`;
+  const list = parsed(repo, path, problems) as { scenarios?: unknown } | null;
+  if (list === null) return problems;
+  if (!Array.isArray(list.scenarios)) return [...problems, `${path}: no "scenarios" list`];
+  const { problems: own, covered } = checkList(repo, subject, list.scenarios as Scenario[], caseFiles);
+  problems.push(...own);
+  for (const [name, builds] of caseFiles) {
+    const missing = [...builds].filter((build) => covered.get(name)?.has(build) !== true);
+    if (missing.length > 0)
+      problems.push(`libs/${subject}/cases/${name}: no scenario in ${path} runs its cases for ${missing.join(", ")}`);
+  }
+  return problems;
+}
+
 /** Every problem with the scenario lists and the cases' builds; none when each is whole. */
 export function scenarioProblems(repo: Repo): string[] {
-  const problems: string[] = [];
-  const subjects = repo
+  return repo
     .list("libs")
     .filter(
       (subject) =>
         repo.list(`libs/${subject}/cases`).length > 0 || repo.read(`libs/${subject}/scenarios.json`) !== null,
-    );
-  for (const subject of subjects) {
-    const builds = caseBuilds(repo, subject, problems);
-    const path = `libs/${subject}/scenarios.json`;
-    const list = parsed(repo, path, problems) as { scenarios?: unknown } | null;
-    if (list === null) continue;
-    if (!Array.isArray(list.scenarios)) {
-      problems.push(`${path}: no "scenarios" list`);
-      continue;
-    }
-    const covered = new Map<string, Set<Build>>();
-    for (const [index, entry] of (list.scenarios as Scenario[]).entries()) {
-      const where = `${path}, "${typeof entry.scenario === "string" && entry.scenario !== "" ? entry.scenario : `scenario ${index + 1}`}"`;
-      if (typeof entry.scenario !== "string" || entry.scenario === "") problems.push(`${where}: says no scenario`);
-      if (!Array.isArray(entry.builds) || entry.builds.length === 0 || !entry.builds.every(isBuild)) {
-        problems.push(`${where}: names no builds, or one that isn't ${BUILDS.join(", ")}`);
-        continue;
-      }
-      const tests = entry.tests ?? {};
-      const gaps = entry.gaps ?? {};
-      for (const build of [...Object.keys(tests), ...Object.keys(gaps)]) {
-        if (!entry.builds.some((own) => own === build))
-          problems.push(`${where}: a test or gap for ${build}, which isn't one of its builds`);
-      }
-      for (const build of entry.builds) {
-        const test = tests[build];
-        const gap = gaps[build];
-        if (test !== undefined && gap !== undefined) problems.push(`${where}: both a test and a gap for ${build}`);
-        else if (test !== undefined) problems.push(...testProblems(repo, where, build, test));
-        else if (gap === undefined) problems.push(`${where}: no test for ${build}, and no gap written down`);
-        else if (typeof gap !== "string" || gap.trim() === "") problems.push(`${where}: ${build}'s gap says no why`);
-      }
-      for (const name of entry.cases ?? []) {
-        if (!builds.has(name)) {
-          problems.push(`${where}: names ${name}, which isn't in libs/${subject}/cases`);
-          continue;
-        }
-        const seen = covered.get(name) ?? new Set<Build>();
-        for (const build of entry.builds) seen.add(build);
-        covered.set(name, seen);
-      }
-    }
-    for (const [name, named] of builds) {
-      const seen = covered.get(name) ?? new Set<Build>();
-      const missing = [...named].filter((build) => !seen.has(build));
-      if (missing.length > 0)
-        problems.push(`libs/${subject}/cases/${name}: no scenario in ${path} runs its cases for ${missing.join(", ")}`);
-    }
-  }
-  return problems;
+    )
+    .flatMap((subject) => subjectProblems(repo, subject));
 }

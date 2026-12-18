@@ -60,7 +60,9 @@ describe("the scenario lists", () => {
       scenarioProblems(repo({ "libs/paste/cases/a.json": CASES, "libs/paste/scenarios.json": list(gone), ...TESTS })),
     ).toEqual(["libs/paste/scenarios.json, \"A case\": ios's test file ios/Tests/B.swift isn't there"]);
   });
+});
 
+describe("the scenario lists' gaps and builds", () => {
   it("fail on a gap without a why, and on a test and a gap for one build", () => {
     const empty = { ...whole, tests: { website: whole.tests.website }, gaps: { ios: " " } };
     const both = { ...whole, gaps: { ios: "why" } };
@@ -82,7 +84,9 @@ describe("the scenario lists", () => {
       ),
     ).toEqual(['libs/paste/scenarios.json, "A case": a test or gap for ios, which isn\'t one of its builds']);
   });
+});
 
+describe("the scenario lists against the rule cases", () => {
   it("fail on a case file a build follows that no scenario of that build runs", () => {
     const websiteOnly = { ...whole, builds: ["website"], tests: { website: whole.tests.website } };
     expect(

@@ -38,22 +38,8 @@ function colour(name: string, about: string, light: Rgba, dark: Rgba): string[] 
   ];
 }
 
-export function swiftLook(): string {
-  const lines = [
-    header("//"),
-    "// swift-format-ignore-file",
-    "",
-    "import SwiftUI",
-    "#if canImport(UIKit)",
-    "import UIKit",
-    "#endif",
-    "",
-    ...doc(
-      "boppin's look, the same as boppin.de's and the Android boppin app's. The colours are in Look.Colours, where UIKit is.",
-      "",
-      "///",
-    ),
-    "public enum Look {",
+function measuresAndTimes(): string[] {
+  return [
     "    /// Sizes in points, text sizes in points at the default text size, shares as fractions.",
     "    public enum Measures {",
     ...constants(MEASURES),
@@ -64,6 +50,15 @@ export function swiftLook(): string {
     ...constants(TIMES),
     "    }",
     "",
+  ];
+}
+
+function rules(): string[] {
+  return [...doc(ABOUT.rules("seconds"), "    ", "///"), "    public enum Rules {", ...constants(RULES), "    }", ""];
+}
+
+function curves(): string[] {
+  return [
     "    /// A cubic Bézier from (0, 0) to (1, 1) by two control points: how far a move is at each moment of its time.",
     "    public struct Curve: Equatable, Sendable {",
     "        public let x1: Double",
@@ -85,11 +80,11 @@ export function swiftLook(): string {
     ]),
     "    }",
     "",
-    ...doc(ABOUT.rules("seconds"), "    ", "///"),
-    "    public enum Rules {",
-    ...constants(RULES),
-    "    }",
-    "",
+  ];
+}
+
+function record(): string[] {
+  return [
     ...doc(ABOUT.record, "    ", "///"),
     "    public enum Record {",
     "        /// A ring of the record: plain inside `fadeIn`, whole from `from` to `to`, gone after `fadeOut`. boppin.de",
@@ -121,6 +116,11 @@ export function swiftLook(): string {
     ...constants(RECORD.values),
     "    }",
     "",
+  ];
+}
+
+function sleeveAndGrain(): string[] {
+  return [
     ...doc(`${ABOUT.emptySleeve}.`, "    ", "///"),
     "    public enum EmptySleeve {",
     ...constants(EMPTY_SLEEVE),
@@ -131,8 +131,12 @@ export function swiftLook(): string {
     `        public static let imageName = "${GRAIN_IMAGE_SET}"`,
     ...constants(GRAIN.values),
     "    }",
-    "}",
-    "",
+  ];
+}
+
+/** An extension, as the package also builds where there is no UIKit. */
+function colours(): string[] {
+  return [
     "#if canImport(UIKit)",
     "extension Look {",
     "    /// The colours, each in light and dark as the system's appearance picks.",
@@ -163,6 +167,33 @@ export function swiftLook(): string {
     "    }",
     "}",
     "#endif",
+  ];
+}
+
+export function swiftLook(): string {
+  const lines = [
+    header("//"),
+    "// swift-format-ignore-file",
+    "",
+    "import SwiftUI",
+    "#if canImport(UIKit)",
+    "import UIKit",
+    "#endif",
+    "",
+    ...doc(
+      "boppin's look, the same as boppin.de's and the Android boppin app's. The colours are in Look.Colours, where UIKit is.",
+      "",
+      "///",
+    ),
+    "public enum Look {",
+    ...measuresAndTimes(),
+    ...curves(),
+    ...rules(),
+    ...record(),
+    ...sleeveAndGrain(),
+    "}",
+    "",
+    ...colours(),
   ];
   return `${lines.join("\n")}\n`;
 }

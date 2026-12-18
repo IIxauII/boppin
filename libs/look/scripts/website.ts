@@ -31,7 +31,7 @@ function properties(mode: "light" | "dark"): string {
   return [...own, ...roles].join(";");
 }
 
-function colours(mode: "light" | "dark"): string[] {
+function coloursIn(mode: "light" | "dark"): string[] {
   return [
     `  ${mode}: {`,
     ...Object.entries(COLOURS).map(([name, colour]) => `    ${name}: "${css(colour[mode])}",`),
@@ -40,17 +40,16 @@ function colours(mode: "light" | "dark"): string[] {
   ];
 }
 
-export function websiteLook(): string {
-  const lines = [
-    header("//"),
+function colours(): string[] {
+  return [
     ...doc(
       "The colours in light and dark, the roles by what they colour beside them. Each also as CSS custom properties, the name in kebab case: a role's refers to its colour's.",
       "",
       "/**",
     ),
     "export const COLOURS = {",
-    ...colours("light"),
-    ...colours("dark"),
+    ...coloursIn("light"),
+    ...coloursIn("dark"),
     "} as const;",
     "",
     "export const COLOUR_PROPERTIES = {",
@@ -58,21 +57,11 @@ export function websiteLook(): string {
     `  dark: ${JSON.stringify(properties("dark"))},`,
     "} as const;",
     "",
-    ...table(
-      "MEASURES",
-      "Sizes in CSS pixels, shares as fractions. A string is CSS, where boppin.de's size scales with the window.",
-      MEASURES,
-    ),
-    ...table("TIMES", "Times in milliseconds.", TIMES),
-    ...doc(`${ABOUT.curves}, as CSS reads them.`, "", "/**"),
-    "export const CURVES = {",
-    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]) => [
-      ...doc(about, "  ", "/**"),
-      `  ${name}: "cubic-bezier(${x1},${y1},${x2},${y2})",`,
-    ]),
-    "} as const;",
-    "",
-    ...table("RULES", ABOUT.rules("milliseconds"), RULES),
+  ];
+}
+
+function record(): string[] {
+  return [
     ...doc(ABOUT.record, "", "/**"),
     "export const RECORD = {",
     ...doc(
@@ -92,6 +81,29 @@ export function websiteLook(): string {
     ...entries(RECORD.values),
     "} as const;",
     "",
+  ];
+}
+
+export function websiteLook(): string {
+  const lines = [
+    header("//"),
+    ...colours(),
+    ...table(
+      "MEASURES",
+      "Sizes in CSS pixels, shares as fractions. A string is CSS, where boppin.de's size scales with the window.",
+      MEASURES,
+    ),
+    ...table("TIMES", "Times in milliseconds.", TIMES),
+    ...doc(`${ABOUT.curves}, as CSS reads them.`, "", "/**"),
+    "export const CURVES = {",
+    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]) => [
+      ...doc(about, "  ", "/**"),
+      `  ${name}: "cubic-bezier(${x1},${y1},${x2},${y2})",`,
+    ]),
+    "} as const;",
+    "",
+    ...table("RULES", ABOUT.rules("milliseconds"), RULES),
+    ...record(),
     ...table(
       "EMPTY_SLEEVE",
       `${ABOUT.emptySleeve}, which a CSS radial gradient at closest-side reads as the same percentages.`,

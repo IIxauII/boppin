@@ -68,7 +68,7 @@ describe("the listing images' set", () => {
   });
 });
 
-describe("a listing image's page", () => {
+describe("a listing image's words", () => {
   it("has the headline from the texts files, in English and in German", () => {
     const headlines = {
       share: "listingShareHeadline",
@@ -89,15 +89,17 @@ describe("a listing image's page", () => {
     expect(page("send")).toContain("boppin.de");
   });
 
+  it("names boppin alone in the share sheet", () => {
+    const sheet = page("share").split('<div class="sheet">')[1]!;
+    expect(sheet.match(/<\/span>([^<]+)<\/div>/g)).toEqual(["</span>boppin</div>"]);
+  });
+});
+
+describe("a listing image's pictures", () => {
   it("shows the Bop page and Song search as the Screens run took them, and draws the share sheet and the chat", () => {
     const pictures = (image: Image) =>
       [INGREDIENTS.bopPage, INGREDIENTS.songSearch].filter((picture) => page(image).includes(picture));
     expect(IMAGES.map(pictures)).toEqual([[], [], [INGREDIENTS.bopPage], [INGREDIENTS.songSearch]]);
-  });
-
-  it("names boppin alone in the share sheet", () => {
-    const sheet = page("share").split('<div class="sheet">')[1]!;
-    expect(sheet.match(/<\/span>([^<]+)<\/div>/g)).toEqual(["</span>boppin</div>"]);
   });
 
   it("runs one record across the first three images, and leaves the fourth without it", () => {
@@ -109,6 +111,15 @@ describe("a listing image's page", () => {
     expect([lefts[0]! - lefts[1]!, lefts[1]! - lefts[2]!]).toEqual([342, 342]);
   });
 
+  it("draws the record from the favicon without its ground, and refuses a favicon it can't read", () => {
+    // The chat's image has the record and no other drawing of the favicon.
+    expect(page("send")).toContain('<svg class="record"');
+    expect(page("send")).not.toContain("<rect");
+    expect(() => recordShapes(FAVICON.replace(/<rect[^>]*\/>/, ""))).toThrow("one <rect>");
+  });
+});
+
+describe("a listing image's size", () => {
   it("keeps Apple's window at both of Apple's sizes, and shrinks it whole on Play's shorter poster", () => {
     for (const size of [
       { width: 1320, height: 2868 },
@@ -129,27 +140,20 @@ describe("a listing image's page", () => {
         /class="screen drawn[^"]*" style="height:717px"/,
       );
   });
-
-  it("draws the record from the favicon without its ground, and refuses a favicon it can't read", () => {
-    // The chat's image has the record and no other drawing of the favicon.
-    expect(page("send")).toContain('<svg class="record"');
-    expect(page("send")).not.toContain("<rect");
-    expect(() => recordShapes(FAVICON.replace(/<rect[^>]*\/>/, ""))).toThrow("one <rect>");
-  });
 });
+
+const checking = (png: Buffer) => () => {
+  checkPng(png, LARGEST_IPHONE);
+};
 
 describe("checking a taken image", () => {
   it("passes an 8-bit RGB PNG of the size asked for", () => {
-    expect(() => checkPng(pngStart(1320, 2868, 2), { width: 1320, height: 2868 })).not.toThrow();
+    expect(checking(pngStart(1320, 2868, 2))).not.toThrow();
   });
 
   it("refuses another size, an alpha channel, or a file that isn't a PNG", () => {
-    expect(() => checkPng(pngStart(1206, 2622, 2), { width: 1320, height: 2868 })).toThrow(
-      "1206 x 2622, not 1320 x 2868",
-    );
-    expect(() => checkPng(pngStart(1320, 2868, 6), { width: 1320, height: 2868 })).toThrow("colour type 6");
-    expect(() => checkPng(Buffer.from("not a picture at all, but long enough"), { width: 1320, height: 2868 })).toThrow(
-      "not a PNG",
-    );
+    expect(checking(pngStart(1206, 2622, 2))).toThrow("1206 x 2622, not 1320 x 2868");
+    expect(checking(pngStart(1320, 2868, 6))).toThrow("colour type 6");
+    expect(checking(Buffer.from("not a picture at all, but long enough"))).toThrow("not a PNG");
   });
 });

@@ -33,31 +33,33 @@ function pixels(png: Buffer): (x: number, y: number) => number[] {
 /** Android's densities and their scale over mdpi, where 1 dp is 1 px. */
 const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 
-describe("the icon script", () => {
-  let out: string;
-  let ios: string;
-  let android: string;
-  let play: string;
-  let paths: Parameters<typeof writeIcons>[0];
-  beforeEach(async () => {
-    out = await mkdtemp(join(tmpdir(), "icons-"));
-    ios = join(out, "ios");
-    android = join(out, "android");
-    play = join(out, "play");
-    for (const language of ["en-US", "de-DE"]) await mkdir(join(play, language), { recursive: true });
-    paths = { favicon: FAVICON, ios, android, play };
-  });
-  afterEach(async () => {
-    await rm(out, { recursive: true, force: true });
-  });
+let out: string;
+let ios: string;
+let android: string;
+let play: string;
+let paths: Parameters<typeof writeIcons>[0];
+beforeEach(async () => {
+  out = await mkdtemp(join(tmpdir(), "icons-"));
+  ios = join(out, "ios");
+  android = join(out, "android");
+  play = join(out, "play");
+  for (const language of ["en-US", "de-DE"]) await mkdir(join(play, language), { recursive: true });
+  paths = { favicon: FAVICON, ios, android, play };
+});
+afterEach(async () => {
+  await rm(out, { recursive: true, force: true });
+});
 
+describe("the iOS icon", () => {
   it("writes the iOS icon at 1024 x 1024, without an alpha channel", async () => {
     await writeIcons(paths);
     const header = pngHeader(await readFile(join(ios, "AppIcon.png")));
     // Colour type 2 is RGB: Apple refuses an App Store icon with an alpha channel.
     expect(header).toEqual({ width: 1024, height: 1024, bitDepth: 8, colourType: 2 });
   });
+});
 
+describe("Android's launcher icon", () => {
   it("writes Android's launcher layers at every density, 108 x 108 dp, with an alpha channel", async () => {
     await writeIcons(paths);
     for (const [density, scale] of Object.entries(DENSITIES)) {
@@ -81,7 +83,9 @@ describe("the icon script", () => {
     expect(xml).toContain('<foreground android:drawable="@mipmap/ic_launcher_foreground" />');
     expect(xml).toContain('<monochrome android:drawable="@mipmap/ic_launcher_monochrome" />');
   });
+});
 
+describe("the record on Android's launcher icon", () => {
   // Android's numbers: a logo at least 48 dp and inside the 66 dp no launcher's mask clips.
   it("keeps the record inside the 66 dp safe zone, and at least 48 dp across", async () => {
     await writeIcons(paths);
@@ -113,7 +117,9 @@ describe("the icon script", () => {
     expect(colour(...disc)).toEqual([11, 11, 11, 255]);
     expect(themed(...disc)[3]).toBeGreaterThan(230);
   });
+});
 
+describe("Play's images", () => {
   it("writes Play's icon at 512 x 512 and the feature graphic at 1024 x 500 for each language of the listing", async () => {
     await writeIcons(paths);
     for (const language of ["en-US", "de-DE"]) {
@@ -134,6 +140,13 @@ describe("the icon script", () => {
     }
   });
 
+  it("refuses a Play listing with no language folder, rather than leave Play without images", async () => {
+    await rm(play, { recursive: true });
+    await expect(writeIcons(paths)).rejects.toThrow(/a folder per language/);
+  });
+});
+
+describe("Play's feature graphic", () => {
   it("draws the feature graphic as the wordmark above the record, centred on white, and nothing else", async () => {
     await writeIcons(paths);
     const rgbAt = pixels(await readFile(join(play, "en-US", "images", "featureGraphic.png")));
@@ -158,12 +171,9 @@ describe("the icon script", () => {
     expect(Math.abs(record.right - record.left - (record.bottom - record.top))).toBeLessThanOrEqual(1);
     for (const band of bands) expect(Math.abs((band.left + band.right) / 2 - 511.5)).toBeLessThanOrEqual(1);
   });
+});
 
-  it("refuses a Play listing with no language folder, rather than leave Play without images", async () => {
-    await rm(play, { recursive: true });
-    await expect(writeIcons(paths)).rejects.toThrow(/a folder per language/);
-  });
-
+describe("icons that are there already", () => {
   it("changes nothing when the icons are current", async () => {
     await writeIcons(paths);
     expect(await writeIcons(paths)).toEqual({ changed: [] });
