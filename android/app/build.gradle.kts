@@ -59,7 +59,7 @@ tasks.withType<Test>().configureEach {
         exceptionFormat = TestExceptionFormat.FULL
     }
     // The unit tests read the Worker's saved answers and the rule cases where they live, in the repo's libs/
-    // (root CLAUDE.md, "Saved answers"): a changed one runs them again.
+    // (libs/CLAUDE.md): a changed one runs them again.
     val repoLibs = rootProject.layout.projectDirectory.dir("../libs")
     inputs.files(fileTree(repoLibs) { include("*/answers/**", "*/cases/**") }).withPathSensitivity(
         PathSensitivity.RELATIVE
