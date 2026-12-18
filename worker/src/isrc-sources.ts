@@ -249,7 +249,9 @@ function askingOrder<T extends IsrcSourcePlan>(sources: readonly T[], track: Tra
 async function within<T>(ms: number, pending: Promise<T>): Promise<T | null> {
   if (ms <= 0) return null;
   let timer: ReturnType<typeof setTimeout> | null = null;
-  const ranOut = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), ms)));
+  const ranOut = new Promise<null>((resolve) => {
+    timer = setTimeout(resolve, ms, null);
+  });
   try {
     return await Promise.race([pending, ranOut]);
   } finally {

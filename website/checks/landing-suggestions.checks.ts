@@ -33,10 +33,10 @@ test("typing words, then Enter", async ({ openLanding, site }) => {
   const { page, submits, suggests, problems } = await openLanding();
   await typeUntilSuggested(page, "blinding lig");
   const shown = await shownRows(page);
-  await test.step("typing words and pausing sends one suggestion call, for the words typed", async () => {
+  await test.step("typing words and pausing sends one suggestion call, for the words typed", () => {
     expect.soft(suggests).toEqual(["blinding lig"]);
   });
-  await test.step("the suggestions show with The Weeknd's song first and highlighted", async () => {
+  await test.step("the suggestions show with The Weeknd's song first and highlighted", () => {
     expect.soft(shown.length).toBe(5);
     expect.soft(shown[0]).toEqual({ link: site.SUGGESTED_ROWS[0]!.link, on: true });
     expect.soft(shown.filter((row) => row.on).length).toBe(1);
@@ -139,7 +139,7 @@ test("Enter after the words changed", async ({ openLanding, site }) => {
   answer.release();
   await rowsShow(page);
   const shown = await shownRows(page);
-  await test.step("Enter after the words changed, before new rows show, takes the old rows away, asks for the new words' rows and bops nothing, also when pressed again", async () => {
+  await test.step("Enter after the words changed, before new rows show, takes the old rows away, asks for the new words' rows and bops nothing, also when pressed again", () => {
     expect
       .soft({ finding, suggests, submits })
       .toEqual({ finding: { note: FINDING, rows: 0 }, suggests: ["blinding lig", "blinding light"], submits: [] });
@@ -246,7 +246,9 @@ test("Escape closes the suggestions, an arrow key opens them again, and leaving 
   const closed = await page.locator(".suggest").isHidden();
   await page.keyboard.press("ArrowDown");
   const reopened = await page.locator(".suggest").isVisible();
-  await page.evaluate(() => document.getElementById("url")!.blur());
+  await page.evaluate(() => {
+    document.getElementById("url")!.blur();
+  });
   await page.clock.runFor(500);
   expect({ closed, reopened, blurred: await page.locator(".suggest").isVisible(), submits }).toEqual({
     closed: true,
@@ -375,7 +377,9 @@ test("words that fit no song say so in the panel while typing and after Enter, r
   await page.keyboard.press("Enter");
   await runOn(page, 300);
   const entered = await shownNote(page);
-  await page.evaluate(() => document.getElementById("url")!.blur());
+  await page.evaluate(() => {
+    document.getElementById("url")!.blur();
+  });
   await page.clock.runFor(200);
   const blurred = await shownNote(page);
   await page.focus("#url");
@@ -595,7 +599,9 @@ for (const [rule, step] of [
           answer.release();
           await expect.poll(() => suggestionsShow(page)).toBe(comes === "songs" ? "songs" : "songSearchNone");
         } else if (comes === "losing the focus") {
-          await page.evaluate(() => document.getElementById("url")!.blur());
+          await page.evaluate(() => {
+            document.getElementById("url")!.blur();
+          });
           await runOn(page, 500);
         } else if (comes === "getting the focus") await page.focus("#url");
         else throw new Error(`no step ${comes}`);

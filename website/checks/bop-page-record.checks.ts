@@ -26,15 +26,15 @@ test("the record under the pointer", async ({ openBopPage }) => {
   });
 
   // Chromium folds the pointer moves made within one frame into one, so each move waits until the page has seen it.
-  await page.evaluate(() =>
+  await page.evaluate(() => {
     document.addEventListener(
       "pointermove",
       (event) => {
         window.pointerAt = `${event.clientX},${event.clientY}`;
       },
       true,
-    ),
-  );
+    );
+  });
   const moveTo = async ([x, y]: Spot) => {
     await page.mouse.move(x, y);
     await expect.poll(() => page.evaluate(() => window.pointerAt)).toBe(`${x},${y}`);

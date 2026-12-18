@@ -34,9 +34,9 @@ const withTrack = (changes: Record<string, unknown>): string =>
 describe("QQ Music look: the pasted song (recorded detail answers)", () => {
   it("reads title, artist, album, length and cover from one detail call, sent with boppin's User-Agent", async () => {
     const sent: Array<{ url: string; userAgent: string | null }> = [];
-    const fetcher: Fetcher = async (url, init) => {
+    const fetcher: Fetcher = (url, init) => {
       sent.push({ url, userAgent: new Headers(init?.headers).get("User-Agent") });
-      return new Response(detailJson);
+      return Promise.resolve(new Response(detailJson));
     };
     const { meta } = await qqMusicLook(fetcher, () => {}).source(PASTED);
     expect(meta).toEqual({

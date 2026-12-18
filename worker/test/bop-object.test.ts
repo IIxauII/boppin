@@ -1,7 +1,7 @@
 import { env, runDurableObjectAlarm } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { LiveMessage, MusicAppLink, Recording } from "@boppin/bop";
-import { resetBops } from "./bops";
+import { listenTo, resetBops } from "./bops";
 
 const T0 = Date.now();
 const LOOK = 35_000;
@@ -41,21 +41,16 @@ const lock = (now: number, dueIfCheckedBy = now) => ({
 });
 
 /** A bop page's socket: every message it got, and whether the object closed it. */
-async function connect(): Promise<{ messages: LiveMessage[]; closed: Promise<void> }> {
+async function connect(): Promise<{ messages: unknown[]; closed: Promise<void> }> {
   const response = await object().fetch(
     new Request(`https://boppin.test/s/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }),
   );
   expect(response.status).toBe(101);
-  const socket = response.webSocket!;
-  const messages: LiveMessage[] = [];
-  const closed = new Promise<void>((resolve) => socket.addEventListener("close", () => resolve()));
-  socket.addEventListener("message", (event) => void messages.push(JSON.parse(event.data as string) as LiveMessage));
-  socket.accept();
-  return { messages, closed };
+  return listenTo(response.webSocket!);
 }
 
 /** Lets the object's sends reach the socket. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const settle = () => scheduler.wait(20);
 
 beforeEach(resetBops);
 

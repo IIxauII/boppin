@@ -65,10 +65,9 @@ describe("pasteAndOpen: a paste", () => {
   });
 
   it("keeps the paste running from its start, past a caller that gave up, and its look after it", async () => {
-    let answer: (pasted: Pasted) => void = () => {};
-    let lookDone: () => void = () => {};
-    const look = new Promise<void>((resolve) => (lookDone = resolve));
-    const { bops, kept } = setup({ paste: () => new Promise<Pasted>((resolve) => (answer = resolve)) });
+    const paste = Promise.withResolvers<Pasted>();
+    const look = Promise.withResolvers<void>();
+    const { bops, kept } = setup({ paste: () => paste.promise });
 
     void bops.paste(SPOTIFY_LINK, HOST, notALink());
     await Promise.resolve();
@@ -76,18 +75,23 @@ describe("pasteAndOpen: a paste", () => {
 
     let settled = false;
     void kept[0]!.then(() => (settled = true));
-    answer(pasted(look));
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    paste.resolve(pasted(look.promise));
+    await scheduler.wait(0);
     expect(settled).toBe(false);
-    lookDone();
+    look.resolve();
     await kept[0];
     expect(settled).toBe(true);
   });
 
   it("gives the bop with the paste's headers, and says a look runs when it started one or the bop's object knows of another", async () => {
     const asked: string[] = [];
-    const store = { open: async (id: string) => (asked.push(id), { bop: BOP, looking: true }) };
-    const started = await setup({ paste: async () => pasted(Promise.resolve()) }, store).bops.paste(
+    const store = {
+      open: (id: string) => {
+        asked.push(id);
+        return Promise.resolve({ bop: BOP, looking: true });
+      },
+    };
+    const started = await setup({ paste: () => Promise.resolve(pasted(Promise.resolve())) }, store).bops.paste(
       SPOTIFY_LINK,
       HOST,
       notALink(),
@@ -98,7 +102,11 @@ describe("pasteAndOpen: a paste", () => {
     expect(await started.looking()).toBe(true);
     expect(asked).toEqual([]);
 
-    const joined = await setup({ paste: async () => pasted() }, store).bops.paste(SPOTIFY_LINK, HOST, notALink());
+    const joined = await setup({ paste: () => Promise.resolve(pasted()) }, store).bops.paste(
+      SPOTIFY_LINK,
+      HOST,
+      notALink(),
+    );
     if (joined instanceof Refusal) throw joined;
     expect(await joined.looking()).toBe(true);
     expect(asked).toEqual([ID]);
@@ -108,10 +116,10 @@ describe("pasteAndOpen: a paste", () => {
 describe("pasteAndOpen: an opening", () => {
   function opening(looking = false, look: Promise<void> | null = null) {
     const asked: Array<{ id: string; byPerson: boolean }> = [];
-    const open = async (id: string, byPerson: boolean): Promise<Opened | null> => (
-      asked.push({ id, byPerson }),
-      id === ID ? { bop: BOP, looking, look } : null
-    );
+    const open = (id: string, byPerson: boolean): Promise<Opened | null> => {
+      asked.push({ id, byPerson });
+      return Promise.resolve(id === ID ? { bop: BOP, looking, look } : null);
+    };
     return { asked, ...setup({ open }) };
   }
 

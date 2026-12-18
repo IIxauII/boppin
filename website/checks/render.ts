@@ -89,7 +89,7 @@ export const wire = {
 
 export type Song = Partial<Pick<Bop["recording"], "title" | "artist" | "album" | "artworkUrl">>;
 
-export async function render(
+export function render(
   url: string,
   cookie: string | null,
   looking: boolean,

@@ -4,7 +4,7 @@ import { HEALTHY, recordedFetcher, testRouter } from "./helpers";
 import { expectSavedAnswer, expectSavedMessage } from "./saved-answers";
 import { refused } from "@boppin/paste";
 import { refusalAnswer, type MusicAppsAnswer } from "../src/app-endpoints";
-import { resetBops, storedTables } from "./bops";
+import { listenTo, resetBops, storedTables } from "./bops";
 import { linesDrained } from "./lines";
 import { musicBrainzHeld } from "./musicbrainz";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
@@ -191,12 +191,7 @@ describe("GET /api/v1/bops/<id>/live", () => {
   async function listen(path: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
     const response = await request(path, { headers: { Upgrade: "websocket" } });
     expect(response.status).toBe(101);
-    const socket = response.webSocket!;
-    const messages: unknown[] = [];
-    const closed = new Promise<void>((resolve) => socket.addEventListener("close", () => resolve()));
-    socket.addEventListener("message", (event) => void messages.push(JSON.parse(event.data as string)));
-    socket.accept();
-    return { messages, closed };
+    return listenTo(response.webSocket!);
   }
 
   it("sends the bop's real links, then each new one, then done, naming each music app by its id as a bop does", async () => {

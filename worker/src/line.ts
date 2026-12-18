@@ -136,7 +136,7 @@ export class Line extends DurableObject<Env> {
         wait > 0 && Date.now() < until;
         wait = this.nextCallAt() - Date.now()
       ) {
-        await new Promise((resolve) => setTimeout(resolve, Math.min(wait, TURN_CHECK_MS)));
+        await scheduler.wait(Math.min(wait, TURN_CHECK_MS));
       }
       const calledAt = Date.now();
       if (calledAt >= until) return { kind: "failed", error: "the paste stopped waiting", calls };

@@ -17,7 +17,7 @@ import songHtml from "../fixtures/apple-song.html?raw";
 import throttledText from "../fixtures/itunes-429.txt?raw";
 import lookupJson from "../fixtures/itunes-lookup.json?raw";
 import searchJson from "../fixtures/itunes-search.json?raw";
-import { recordedFetcher, type Recorded } from "../helpers";
+import { recordedFetcher, sharedCache, type Recorded } from "../helpers";
 
 const SOURCE = {
   title: "Never Gonna Give You Up",
@@ -230,15 +230,6 @@ describe("Apple access: public pages, used when the iTunes API throttles (record
   });
 });
 
-function sharedCache(): { cache: Cache; stored: Map<string, Response> } {
-  const stored = new Map<string, Response>();
-  const cache = {
-    match: async (key: string) => stored.get(key)?.clone(),
-    put: async (key: string, response: Response) => void stored.set(key, response),
-  } as unknown as Cache;
-  return { cache, stored };
-}
-
 const PAGES_ANSWER = {
   "https://music.apple.com/de/search": { body: searchHtml },
   "https://music.apple.com/de/song/": { body: songHtml },
@@ -357,14 +348,14 @@ describe("Apple access: the iTunes throttle gate", () => {
 function pagesElsewhere(overrides: Partial<ApplePageCalls> = {}) {
   const asked: string[] = [];
   const binding: ApplePageCalls = {
-    appleSearchPage: async (term, storefront) => (
-      asked.push(`search ${storefront} ${term}`),
-      overrides.appleSearchPage ? overrides.appleSearchPage(term, storefront) : parseSearchPage(searchHtml)
-    ),
-    appleSongPage: async (id, storefront) => (
-      asked.push(`song ${storefront} ${id}`),
-      overrides.appleSongPage ? overrides.appleSongPage(id, storefront) : parseSongPage(songHtml, id, storefront)
-    ),
+    appleSearchPage: (term, storefront) => {
+      asked.push(`search ${storefront} ${term}`);
+      return overrides.appleSearchPage?.(term, storefront) ?? Promise.resolve(parseSearchPage(searchHtml));
+    },
+    appleSongPage: (id, storefront) => {
+      asked.push(`song ${storefront} ${id}`);
+      return overrides.appleSongPage?.(id, storefront) ?? Promise.resolve(parseSongPage(songHtml, id, storefront));
+    },
   };
   return { pages: applePagesOverBinding(binding), asked };
 }
@@ -429,7 +420,7 @@ describe("Apple access: counting every request a look makes", () => {
 
 describe("Apple access: what a look answers", () => {
   it("says the song doesn't exist when the page read elsewhere finds none", async () => {
-    const elsewhere = pagesElsewhere({ appleSongPage: async () => null });
+    const elsewhere = pagesElsewhere({ appleSongPage: () => Promise.resolve(null) });
     const { look } = apple({ "https://itunes.apple.com/": THROTTLED }, { pages: elsewhere.pages });
     await expect(look().source(pasted("1", "de"))).rejects.toMatchObject({
       code: "musicAppHasNoSong",
@@ -449,10 +440,11 @@ describe("Apple access: what a look answers", () => {
 
   it("falls back to the pasted link, on the German storefront when it has none, if Apple's own link is off its host", async () => {
     const elsewhere = pagesElsewhere({
-      appleSongPage: async (id, storefront) => ({
-        ...(parseSongPage(songHtml, id, storefront) as NonNullable<ReturnType<typeof parseSongPage>>),
-        url: "https://evil.example/song",
-      }),
+      appleSongPage: (id, storefront) =>
+        Promise.resolve({
+          ...(parseSongPage(songHtml, id, storefront) as NonNullable<ReturnType<typeof parseSongPage>>),
+          url: "https://evil.example/song",
+        }),
     });
     const { look } = apple({ "https://itunes.apple.com/": THROTTLED }, { pages: elsewhere.pages });
     const { link } = await look().source(pasted("1559523359", null));
@@ -490,31 +482,35 @@ const hitUrl = (id: string) => `https://music.apple.com/de/album/x/1?i=${id}`;
 /** Built by hand rather than recorded: one recording can't give several releases of a song that all fit. */
 function pagesListing(releases: Release[]) {
   const elsewhere = pagesElsewhere({
-    appleSearchPage: async () =>
-      releases.map((r) => ({
-        trackId: r.id,
-        url: hitUrl(r.id),
-        title: r.title,
-        artist: SONG.artist,
-        album: null,
-        durationMs: null,
-        artworkUrl: null,
-        isrc: null,
-      })),
-    appleSongPage: async (id) => {
+    appleSearchPage: () =>
+      Promise.resolve(
+        releases.map((r) => ({
+          trackId: r.id,
+          url: hitUrl(r.id),
+          title: r.title,
+          artist: SONG.artist,
+          album: null,
+          durationMs: null,
+          artworkUrl: null,
+          isrc: null,
+        })),
+      ),
+    appleSongPage: (id) => {
       const r = releases.find((release) => release.id === id);
-      return r === undefined
-        ? null
-        : {
-            trackId: id,
-            url: `https://music.apple.com/de/song/x/${id}`,
-            title: r.title,
-            artist: SONG.artist,
-            album: r.album,
-            durationMs: r.durationMs ?? SONG.durationMs,
-            artworkUrl: null,
-            isrc: null,
-          };
+      return Promise.resolve(
+        r === undefined
+          ? null
+          : {
+              trackId: id,
+              url: `https://music.apple.com/de/song/x/${id}`,
+              title: r.title,
+              artist: SONG.artist,
+              album: r.album,
+              durationMs: r.durationMs ?? SONG.durationMs,
+              artworkUrl: null,
+              isrc: null,
+            },
+      );
     },
   });
   const { look } = apple({ "https://itunes.apple.com/": THROTTLED }, { pages: elsewhere.pages });

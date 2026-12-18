@@ -5,7 +5,7 @@ import { CATALOG } from "@boppin/catalog";
 import { SOURCE_MUSIC_APPS } from "../src/source-music-apps";
 import type { LinksAnswer, LiveMessage } from "@boppin/bop";
 import type { Fetcher } from "../src/types";
-import { resetBops, seedBop, storedTables, testStart } from "./bops";
+import { listenTo, resetBops, seedBop, storedTables, testStart } from "./bops";
 import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
 import deezerTrackJson from "./fixtures/deezer-track.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
@@ -91,15 +91,10 @@ function bodyData(page: string): Record<string, string> {
 }
 
 /** A bop page's socket: every message it got, and whether it was closed. */
-async function listen(request: Requester, id: string): Promise<{ messages: LiveMessage[]; closed: Promise<void> }> {
+async function listen(request: Requester, id: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
   const response = await request(`/s/${id}/live`, { headers: { Upgrade: "websocket" } });
   expect(response.status).toBe(101);
-  const socket = response.webSocket!;
-  const messages: LiveMessage[] = [];
-  const closed = new Promise<void>((resolve) => socket.addEventListener("close", () => resolve()));
-  socket.addEventListener("message", (event) => void messages.push(JSON.parse(event.data as string) as LiveMessage));
-  socket.accept();
-  return { messages, closed };
+  return listenTo(response.webSocket!);
 }
 
 beforeEach(resetBops);
@@ -209,7 +204,7 @@ describe("POST /api/paste", () => {
   });
 
   it("answers the script's post with JSON when the source music app doesn't answer, saying trying again can help", async () => {
-    const { request } = setup(async () => new Response("down", { status: 500 }));
+    const { request } = setup(() => Promise.resolve(new Response("down", { status: 500 })));
     const response = await postAsScript(request, SPOTIFY_LINK);
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({
@@ -1005,7 +1000,7 @@ describe("the browser's endpoints at their versioned addresses", () => {
   });
 
   it("POST /api/v1/paste answers a paste whose music app doesn't answer with its message, and that trying again can help", async () => {
-    const { request } = setup(async () => new Response("down", { status: 500 }));
+    const { request } = setup(() => Promise.resolve(new Response("down", { status: 500 })));
     const response = await request("/api/v1/paste", {
       method: "POST",
       headers: { ...FORM, Accept: "application/json" },

@@ -31,6 +31,8 @@ const standIn = await startStandIn({
   namedOnly,
   country,
   port: Number(port),
-  log: (line) => console.log(line),
+  log: (line) => {
+    console.log(line);
+  },
 });
 console.log(`Stand-in serving ${answers.join(", ")}, and ${namedOnly.join(", ")} when named, at ${standIn.url}`);

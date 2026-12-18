@@ -41,7 +41,7 @@ function setup(
 ) {
   const fake = recordedFetcher(routes);
   const sent: Sent[] = [];
-  const fetcher: Fetcher = async (url, init) => {
+  const fetcher: Fetcher = (url, init) => {
     sent.push({
       url,
       method: init?.method ?? "GET",
@@ -183,7 +183,7 @@ describe("TIDAL's rate limit", () => {
     const waited: number[] = [];
     const { find } = setup(
       { [TOKEN_URL]: { body: tokenJson }, [TRACKS_URL]: inTurn(THROTTLED, { body: tracksJson }) },
-      { sleep: async (ms) => void waited.push(ms) },
+      { sleep: (ms) => Promise.resolve(void waited.push(ms)) },
     );
     expect(await find()).toMatchObject({ links: [{ trackId: "1781883" }], failed: false, calls: 3 });
     expect(waited).toEqual([4000]);
@@ -199,7 +199,7 @@ describe("TIDAL's rate limit", () => {
     const waited: number[] = [];
     const { find } = setup(
       { [TOKEN_URL]: { body: tokenJson }, [TRACKS_URL]: { status: 429, headers: { "Retry-After": "30" } } },
-      { sleep: async (ms) => void waited.push(ms) },
+      { sleep: (ms) => Promise.resolve(void waited.push(ms)) },
     );
     expect(await find()).toEqual({ links: [], details: {}, failed: false, calls: 2 });
     expect(waited).toEqual([]);

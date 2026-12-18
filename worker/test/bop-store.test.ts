@@ -997,7 +997,7 @@ describe("a finder that names a secret", () => {
     musicApps: ["amazon"],
     secrets: ["TEST_AMAZON_KEY"],
     canRun: () => true,
-    find: async () => ({ links: [], details: {} }),
+    find: () => Promise.resolve({ links: [], details: {} }),
   };
   const ALL = [...FINDERS, amazonFinder];
   const ALL_BUT_AMAZON = EVERY_OTHER_MUSIC_APP.filter((link) => link.musicApp !== "amazon");

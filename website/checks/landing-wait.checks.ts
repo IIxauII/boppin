@@ -211,7 +211,7 @@ test("a refusal that trying again can help", async ({ openLanding, site }) => {
   await page.getByRole("button", { name: "Try again" }).click();
   await expect.poll(() => second.asked.length).toBe(2);
   const again = await holds(page);
-  await test.step("the note shows the reason with Try again under it and takes no focus; Try again takes the note away and waits again with the paste", async () => {
+  await test.step("the note shows the reason with Try again under it and takes no focus; Try again takes the note away and waits again with the paste", () => {
     expect.soft({ refused, describedBy, again, posts: second.asked }).toEqual({
       refused: { box: SPOTIFY_LINK, ink: "full", told: "", note: NOT_ANSWERING, tryAgain: "Try again", focused: false },
       describedBy: "error",

@@ -42,7 +42,7 @@ describe("asking MusicBrainz by ISRC (recorded response)", () => {
   it("makes one call, the ISRC lookup with URL relationships, as boppin", async () => {
     const fake = recordedFetcher({ "https://musicbrainz.org/": { body: isrcJson } });
     let userAgent: string | null = null;
-    await askMusicBrainz(async (url, init) => {
+    await askMusicBrainz((url, init) => {
       userAgent = new Headers(init?.headers).get("User-Agent");
       return fake.fetch(url, init);
     }, ISRC);

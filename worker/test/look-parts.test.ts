@@ -59,9 +59,9 @@ describe("a look's parts", () => {
     musicApps: ["amazon"],
     secrets: ["TEST_SECRET"],
     canRun: () => true,
-    find: async (_, tools) => {
+    find: (_, tools) => {
       secretsGiven.push(tools.secrets);
-      return { links: [], details: {} };
+      return Promise.resolve({ links: [], details: {} });
     },
   };
 

@@ -131,8 +131,7 @@ export class BopsObject extends DurableObject<Env> {
 
   /** False when another look holds the lock, or there is no bop. */
   async startLook(now: number, until: number): Promise<boolean> {
-    if (this.rows() === null) return false;
-    return this.lock({ now, until });
+    return this.rows() !== null && (await this.lock({ now, until }));
   }
 
   found(links: readonly MusicAppLink[]): StoredBop | null {

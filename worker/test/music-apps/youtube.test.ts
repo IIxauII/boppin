@@ -67,9 +67,9 @@ describe("YouTube Music search finder", () => {
 
   it("sends the key in a header, not in the URL", async () => {
     const headers: (string | null)[] = [];
-    const fetcher = async (url: string, init?: RequestInit) => {
+    const fetcher = (url: string, init?: RequestInit) => {
       headers.push(new Headers(init?.headers).get("X-goog-api-key"));
-      return new Response(url.startsWith(SEARCH) ? searchRickJson : videosRickJson);
+      return Promise.resolve(new Response(url.startsWith(SEARCH) ? searchRickJson : videosRickJson));
     };
     await findYouTubeLink(fetcher, RICK, SECRETS, noLog);
     expect(headers).toEqual(["test-key", "test-key"]);
@@ -191,9 +191,9 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
 
   it("sends the key to the video's details in a header, and none to oEmbed", async () => {
     const keys: (string | null)[] = [];
-    const fetcher = async (url: string, init?: RequestInit) => {
+    const fetcher = (url: string, init?: RequestInit) => {
       keys.push(new Headers(init?.headers).get("X-goog-api-key"));
-      return new Response(url.startsWith(OEMBED) ? oembedRickTopicJson : videosRickTopicJson);
+      return Promise.resolve(new Response(url.startsWith(OEMBED) ? oembedRickTopicJson : videosRickTopicJson));
     };
     await youTubeLook(fetcher, SECRETS, noLog).source(pasted(TOPIC_LINK));
     expect(keys).toEqual([null, "test-key"]);

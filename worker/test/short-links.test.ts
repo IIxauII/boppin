@@ -30,11 +30,13 @@ describe("expandShortLink", () => {
 
   it("asks each hop for a manual redirect and follows its Location itself", async () => {
     const asked: Array<{ url: string; redirect: RequestInit["redirect"] }> = [];
-    const fetcher = async (url: string, init?: RequestInit) => {
+    const fetcher = (url: string, init?: RequestInit) => {
       asked.push({ url, redirect: init?.redirect });
-      return url === "https://link.deezer.com/s/xyz"
-        ? new Response(null, { status: 302, headers: { Location: "https://www.deezer.com/de/track/14408104" } })
-        : new Response(null, { status: 302, headers: { Location: "https://link.deezer.com/s/xyz" } });
+      const next =
+        url === "https://link.deezer.com/s/xyz"
+          ? "https://www.deezer.com/de/track/14408104"
+          : "https://link.deezer.com/s/xyz";
+      return Promise.resolve(new Response(null, { status: 302, headers: { Location: next } }));
     };
     expect(await expandShortLink(fetcher, short("https://deezer.page.link/AbC"))).toMatchObject({
       musicApp: "deezer",
@@ -48,9 +50,7 @@ describe("expandShortLink", () => {
 
   it("rejects with the request's own error when a hop gets no answer", async () => {
     const down = new TypeError("network down");
-    const unreachable = async () => {
-      throw down;
-    };
+    const unreachable = () => Promise.reject(down);
     await expect(expandShortLink(unreachable, short("https://spotify.link/x"))).rejects.toBe(down);
   });
 

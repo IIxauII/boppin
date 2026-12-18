@@ -117,7 +117,7 @@ describe("the MusicBrainz finder's line", () => {
     const { id } = await seed();
     const musicBrainz = musicBrainzHeld({});
     await enqueue(id);
-    while (musicBrainzCalls.length === 0) await new Promise((resolve) => setTimeout(resolve, 10));
+    while (musicBrainzCalls.length === 0) await scheduler.wait(10);
     expect(await enqueue(id)).toBe(true);
     musicBrainz.release();
     await linesDrained();
@@ -243,7 +243,7 @@ describe("a paste's call waited for at the front of the MusicBrainz line", () =>
   it("makes no call once the paste has stopped waiting for it", async () => {
     const { id } = await seed();
     await enqueue(id);
-    while (musicBrainzCalls.length === 0) await new Promise((resolve) => setTimeout(resolve, 10));
+    while (musicBrainzCalls.length === 0) await scheduler.wait(10);
     // Counted from the bop's call, not from now: the paste gives up halfway through the gap however late this test gets here.
     expect(await askFirst(GOTYE, musicBrainzCalls[0]!.at + GAP_MS / 2)).toEqual({
       kind: "failed",
@@ -259,7 +259,7 @@ describe("a paste's call waited for at the front of the MusicBrainz line", () =>
     // The first bop's call is held until the paste's is in the line: with the tests' short gap, a slow run could reach the second bop's turn first.
     const musicBrainz = musicBrainzHeld({});
     for (const bop of bops) await enqueue(bop.id);
-    while (musicBrainzCalls.length === 0) await new Promise((resolve) => setTimeout(resolve, 10));
+    while (musicBrainzCalls.length === 0) await scheduler.wait(10);
     const line = lineOf(env.LINES, "musicbrainz");
     const waited = line.askFirst("musicbrainz", GOTYE, Date.now() + 3000);
     // One stub's calls reach the line in the order they were made: once this one is back, the paste's is in.
@@ -337,7 +337,7 @@ describe("a line whose finder does I/O before its first request", () => {
   const GAP_MS = 300;
   // Long enough that the next turn's own I/O (the alarm, reading the bop) can't make up for it.
   const SLOW_START_MS = 250;
-  const slowStart = () => new Promise((resolve) => setTimeout(resolve, SLOW_START_MS));
+  const slowStart = () => scheduler.wait(SLOW_START_MS);
 
   it("sends no two requests closer than its gap", async () => {
     let turns = 0;

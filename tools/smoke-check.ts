@@ -1,10 +1,9 @@
 // usage: node tools/smoke-check.ts [<base>]
 // Asks a site, boppin.de unless told otherwise, the smoke check's GETs (smoke.ts) and fails unless
 // every one is answered as this checkout says. Run from the commit that is live. The deploy runs it last.
-import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { setTimeout as wait } from "node:timers/promises";
-import { promisify } from "node:util";
+import { run } from "./run.ts";
 import { CURL_WRITE_OUT, curlAnswer, smokeChecks, type Check, type Get } from "./smoke.ts";
 import { stderrOf } from "./stderr.ts";
 
@@ -30,9 +29,8 @@ const expected = {
   claimFile: await inRepo("website/public/.well-known/apple-app-site-association"),
 };
 
-const curl = promisify(execFile);
 const get: Get = async (path) => {
-  const asked = await curl("curl", [
+  const asked = await run("curl", [
     "-sS",
     "--max-time",
     String(ANSWER_WITHIN_S),

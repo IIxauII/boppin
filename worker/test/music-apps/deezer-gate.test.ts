@@ -3,18 +3,10 @@ import { deezerGate, watchDeezer, type DeezerGate } from "../../src/music-apps/d
 import notFoundJson from "../fixtures/deezer-notfound.json?raw";
 import quotaJson from "../fixtures/deezer-quota.json?raw";
 import trackJson from "../fixtures/deezer-track.json?raw";
-import { recordedFetcher, type Recorded } from "../helpers";
+import { recordedFetcher, sharedCache, type Recorded } from "../helpers";
 
 const TRACK = "https://api.deezer.com/track/14408104";
 const REFUSED: Recorded = { status: 429, body: '{"error":"too many requests"}' };
-
-function sharedCache(): Cache {
-  const stored = new Map<string, Response>();
-  return {
-    match: async (key: string) => stored.get(key)?.clone(),
-    put: async (key: string, response: Response) => void stored.set(key, response),
-  } as unknown as Cache;
-}
 
 const brokenCache = {
   match: () => Promise.reject(new Error("cache down")),
@@ -119,7 +111,7 @@ describe("the Deezer throttle gate", () => {
   });
 
   it("shares the wait with other isolates in the data centre through the cache", async () => {
-    const cache = sharedCache();
+    const { cache } = sharedCache();
     const first = isolate({ [TRACK]: REFUSED }, { cache });
     const second = isolate({}, { cache });
     await first.fetch(TRACK);

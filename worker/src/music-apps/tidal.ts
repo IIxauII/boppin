@@ -49,7 +49,7 @@ export interface TidalLook {
 
 export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
   let held: Token | null = null;
-  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const sleep = deps.sleep ?? ((ms: number) => scheduler.wait(ms));
 
   async function token(
     fetcher: Fetcher,

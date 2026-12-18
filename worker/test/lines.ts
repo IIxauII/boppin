@@ -34,7 +34,7 @@ export async function linesDrained(timeoutMs = 10_000): Promise<void> {
   const until = Date.now() + timeoutMs;
   while (Date.now() < until) {
     if (!(await linesWaiting())) return;
-    await new Promise((resolve) => setTimeout(resolve, 25));
+    await scheduler.wait(25);
   }
   throw new Error("the lines never drained");
 }
@@ -129,9 +129,9 @@ export function fakeQueuedFinder(name: string, options: FakeQueuedFinderOptions 
     ...(fallback === undefined
       ? {}
       : {
-          async whenBudgetSpent(details: TrackMeta) {
+          whenBudgetSpent(details: TrackMeta) {
             askedOverBudget.push(details);
-            return fallback(details);
+            return Promise.try(() => fallback(details));
           },
         }),
   };
@@ -152,7 +152,7 @@ export function fakeQueuedIsrcSource(name: string, line: string, inLine: QueuedI
     line,
     secrets: [],
     inLine,
-    find: async () => ({ isrcs: [], links: [], details: {} }),
+    find: () => Promise.resolve({ isrcs: [], links: [], details: {} }),
   };
 }
 

@@ -87,7 +87,7 @@ interface AppCall {
 interface Endpoint {
   methods: readonly string[];
   /** Throws a Refusal to refuse. */
-  answer(request: Request, call: AppCall): Promise<Response>;
+  answer(request: Request, call: AppCall): Response | Promise<Response>;
 }
 
 /** The answers depend on the request's country, which no shared cache keys on. */
@@ -202,7 +202,7 @@ const ENDPOINTS: ReadonlyMap<string, Endpoint> = new Map<string, Endpoint>([
     "/api/v1/music-apps",
     {
       methods: READ,
-      answer: async (request) => Response.json(musicApps(readerCountry(request)), { headers: PRIVATE }),
+      answer: (request) => Response.json(musicApps(readerCountry(request)), { headers: PRIVATE }),
     },
   ],
   ["/api/v1/bops", { methods: ["POST"], answer: makeBop }],
