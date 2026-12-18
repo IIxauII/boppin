@@ -65,7 +65,7 @@ function liveData(page: string): Record<string, string> {
 }
 
 const musicAppIds = (part: string) =>
-  [...part.matchAll(/<a class="music-app [^>]*data-music-app="(\w+)"/g)].map((match) => match[1] ?? "");
+  [...part.matchAll(/<a class="music-app [^>]*data-music-app="(\w+)"/gu)].map((match) => match[1] ?? "");
 
 /** A bop page's music apps top to bottom: the buttons that show, and the ones behind "More apps". */
 function musicApps(page: string): { shown: string[]; more: string[] } {
@@ -86,8 +86,8 @@ async function musicAppsFor(init: Visit, bop: Bop = FULL_BOP): Promise<{ shown: 
 
 const stackedMarks = async (country: string) => {
   const page = await (await visit(ID, store(false, FULL_BOP).open, { query: "?show=1", country })).text();
-  const marks = matched(/<span class="stack">(.*?)<\/span>More apps/s, page);
-  return [...marks.matchAll(/<span class="music-app-(\w+)"><svg /g)].map((match) => match[1]);
+  const marks = matched(/<span class="stack">(.*?)<\/span>More apps/su, page);
+  return [...marks.matchAll(/<span class="music-app-(\w+)"><svg /gu)].map((match) => match[1]);
 };
 
 describe("bopPageRoute: the music apps of a bop page", () => {

@@ -187,7 +187,7 @@ export function matched(pattern: RegExp, text: string): string {
 
 /** The share ID of the bop page a paste was answered with. */
 export function madeId(answer: Response): string {
-  return matched(/^\/s\/([0-9A-Za-z]{8})\?made=1$/, answer.headers.get("Location")!);
+  return matched(/^\/s\/([0-9A-Za-z]{8})\?made=1$/u, answer.headers.get("Location")!);
 }
 
 /** A request's context whose `kept` holds what it was asked to keep running after its answer, for a test to await. */

@@ -63,14 +63,14 @@ const BLOCK_PREFIX: Record<string, string> = { h1: "# ", h2: "## ", h3: "### ", 
 
 const inline = (inner: string) =>
   inner
-    .replace(
-      /<a\b[^>]*?\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g,
+    .replaceAll(
+      /<a\b[^>]*?\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gu,
       (_, href: string, text: string) => `[${text}](${href})`,
     )
-    .replace(/<code>([\s\S]*?)<\/code>/g, "`$1`")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&(?:amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity] ?? entity)
-    .replace(/\s+/g, " ")
+    .replaceAll(/<code>([\s\S]*?)<\/code>/gu, "`$1`")
+    .replaceAll(/<[^>]+>/gu, "")
+    .replaceAll(/&(?:amp|lt|gt|quot|#39);/gu, (entity) => ENTITIES[entity] ?? entity)
+    .replaceAll(/\s+/gu, " ")
     .trim();
 
 /**

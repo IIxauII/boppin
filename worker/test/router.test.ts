@@ -345,7 +345,7 @@ describe("landing page", () => {
   it("invites a song link or a typed song, with a phone's normal keyboard and no autocorrect", async () => {
     const { request } = setup();
     const page = await (await request("/")).text();
-    const box = matched(/<input id="url"[^>]*>/, page);
+    const box = matched(/<input id="url"[^>]*>/u, page);
     expect(page).toContain('<label class="sr-only" for="url">Song link or name</label>');
     expect(box).toContain('placeholder="Paste a link or search"');
     expect(box).not.toContain("inputmode");
@@ -637,7 +637,7 @@ describe("GET /s/<id>", () => {
   it("starts every music app button with that music app's mark, hidden from screen readers and styled without inline style", async () => {
     const { id, request } = await seeded();
     const page = await (await request(`/s/${id}`)).text();
-    const marked = [...page.matchAll(/<a class="music-app music-app-([\w-]+)[^>]*>(.*?)<\/a>/g)];
+    const marked = [...page.matchAll(/<a class="music-app music-app-([\w-]+)[^>]*>(.*?)<\/a>/gu)];
     expect(marked).toHaveLength(11);
     for (const [, musicApp, inside] of marked) {
       expect(inside, musicApp).toMatch(
@@ -1123,7 +1123,7 @@ describe("GET /change", () => {
 
 /** The Settings page's "Open links in" list: each entry's name, its link, and whether it is ticked. */
 function openLinksIn(page: string): Array<{ name: string; href: string; ticked: boolean }> {
-  const list = matched(/<details class="open-links">([\s\S]*?)<\/details>/, page);
+  const list = matched(/<details class="open-links">([\s\S]*?)<\/details>/u, page);
   return [
     ...list.matchAll(
       /<a class="row[^"]*" href="([^"]+)" rel="nofollow"( aria-current="true")?>[\s\S]*?<span class="name">([^<]+)<\/span>([\s\S]*?)<\/a>/gu,
@@ -1161,7 +1161,7 @@ describe("GET /settings", () => {
     const { request } = setup();
     const page = await (await request("/settings")).text();
     const rows = [
-      ...page.matchAll(/<(?:summary|a) class="row"(?: href="([^"]+)")?><span class="name">([^<]+)<\/span>/g),
+      ...page.matchAll(/<(?:summary|a) class="row"(?: href="([^"]+)")?><span class="name">([^<]+)<\/span>/gu),
     ].map((match) => [match[2], match[1]]);
     expect(rows).toEqual([
       ["Open links in", undefined],
@@ -1224,7 +1224,7 @@ describe("GET /settings", () => {
   it("gives each music app its mark, and Ask each time none", async () => {
     const { request } = setup();
     const page = await (await request("/settings")).text();
-    const list = matched(/<details class="open-links">([\s\S]*?)<\/details>/, page);
+    const list = matched(/<details class="open-links">([\s\S]*?)<\/details>/u, page);
     expect(list).toContain(
       '<a class="row" href="/change" rel="nofollow" aria-current="true"><span class="name">Ask each time</span>',
     );
@@ -1518,7 +1518,7 @@ describe("GET /privacy", () => {
     const { request } = setup();
     for (const language of ["en", "de"]) {
       const page = await (await request("/privacy", { headers: { "Accept-Language": language } })).text();
-      const main = matched(/<main[\s\S]*<\/main>/, page);
+      const main = matched(/<main[\s\S]*<\/main>/u, page);
       for (const detail of [
         "ISRC",
         "album",
@@ -1554,7 +1554,7 @@ describe("GET /privacy", () => {
   it("gives boppin's address as the contact and the public issue list as a second route for bugs, before what boppin keeps", async () => {
     const { request } = setup();
     const page = await (await request("/privacy")).text();
-    const contact = matched(/<h2 id="contact">Contact<\/h2>([\s\S]*?)<h2 /, page);
+    const contact = matched(/<h2 id="contact">Contact<\/h2>([\s\S]*?)<h2 /u, page);
     expect(contact).toContain(
       'Write to <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>. Bugs can also go to <a href="https://github.com/IIxauII/boppin/issues">boppin&#39;s public issue list on GitHub</a>.',
     );
@@ -1566,7 +1566,7 @@ describe("GET /privacy", () => {
     const { request } = setup();
     for (const language of ["en", "de"]) {
       const page = await (await request("/privacy", { headers: { "Accept-Language": language } })).text();
-      const main = matched(/<main[\s\S]*<\/main>/, page);
+      const main = matched(/<main[\s\S]*<\/main>/u, page);
       expect(main).not.toMatch(
         /collects? nothing|nothing is collected|collects? no data|no data is collected|sammelt (nichts|keine Daten)|erhebt (nichts|keine Daten)|keine Daten (gesammelt|erhoben)/iu,
       );
@@ -1575,7 +1575,7 @@ describe("GET /privacy", () => {
   });
 });
 
-const sectionIds = (page: string) => [...page.matchAll(/<h[23] id="([^"]+)">/g)].map((match) => match[1]);
+const sectionIds = (page: string) => [...page.matchAll(/<h[23] id="([^"]+)">/gu)].map((match) => match[1]);
 
 describe("the privacy page's language", () => {
   const GERMAN = [
@@ -1645,7 +1645,7 @@ describe("the privacy page's language", () => {
     const english = await (await request("/privacy")).text();
     const german = await (await request("/privacy", { headers: { "Accept-Language": "de" } })).text();
     expect(sectionIds(german)).toEqual(sectionIds(english));
-    for (const page of [english, german]) expect(page).not.toMatch(/binding|prevail|maßgeblich|verbindlich|Vorrang/i);
+    for (const page of [english, german]) expect(page).not.toMatch(/binding|prevail|maßgeblich|verbindlich|Vorrang/iu);
   });
 
   it("keeps the markdown English for a reader who asks for German", async () => {
@@ -1838,7 +1838,7 @@ describe("the landing page's language", () => {
 });
 
 function bodyTag(page: string): string {
-  return matched(/<body[^>]*>/, page);
+  return matched(/<body[^>]*>/u, page);
 }
 
 describe("the Paste box's language", () => {
@@ -1915,10 +1915,10 @@ describe("the Paste box's language", () => {
     const { request } = setup();
     for (const language of ["de", null]) {
       const page = await (await request("/", asking(language))).text();
-      const script = matched(/<script[^>]*>([\s\S]*?)<\/script>/, page);
+      const script = matched(/<script[^>]*>([\s\S]*?)<\/script>/u, page);
       expect(script).not.toBe("");
       const texts = [...ENGLISH.scripts, ...GERMAN.scripts]
-        .map((text) => text.replace(/^[^"]*"|"$/g, "").replaceAll("&#39;", "'"))
+        .map((text) => text.replaceAll(/^[^"]*"|"$/gu, "").replaceAll("&#39;", "'"))
         .filter((text) => !["bopping", "Songs"].includes(text));
       for (const text of texts) expect(script).not.toContain(text);
       expect(script).not.toContain('aria-label="Songs"');
@@ -2175,7 +2175,7 @@ describe("markdown for agents", () => {
   it("builds Privacy policy and terms only of the elements its markdown is read from", async () => {
     const { request } = setup();
     const html = await (await request("/privacy")).text();
-    const main = matched(/<main class="doc-wrap">[\s\S]*<\/main>/, html);
+    const main = matched(/<main class="doc-wrap">[\s\S]*<\/main>/u, html);
     // The wordmark's link and logo carry no text; every other element is one docMarkdown knows.
     const tags = new Set([...main.matchAll(/<([a-z][a-z0-9]*)\b/gu)].map((match) => match[1]));
     expect(

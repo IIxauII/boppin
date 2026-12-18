@@ -53,7 +53,7 @@ const KEYWORDS = [...SWIFT.split(" "), ...KOTLIN.split(" ")];
 
 it("names nothing as Swift or Kotlin can't", () => {
   for (const name of [...Object.keys({ ...COLOURS, ...ROLES, ...CURVES }), ...VALUES.map(([valueName]) => valueName)]) {
-    expect(name).toMatch(/^[a-z][A-Za-z0-9]*$/);
+    expect(name).toMatch(/^[a-z][A-Za-z0-9]*$/u);
     expect(KEYWORDS).not.toContain(name);
   }
   expect(new Set(Object.keys({ ...COLOURS, ...ROLES })).size).toBe(

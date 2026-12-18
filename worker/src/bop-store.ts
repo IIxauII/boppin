@@ -198,7 +198,12 @@ export function bopStore(deps: BopStoreDeps): BopStore {
     checkedAtMost: number | null,
     followers: readonly QueuedFinder[],
   ): Promise<void> {
-    const settled = await object(id).queuedAnswered(finder, links, checkedAtMost, followers.map(queuedPlan));
+    const settled = await object(id).queuedAnswered(
+      finder,
+      links,
+      checkedAtMost,
+      followers.map((follower) => queuedPlan(follower)),
+    );
     if (settled === null) return;
     if (links.length > 0) await index.add(id, settled.bop.links, []);
     await enqueue(id, settled.bop.recording, settled.queued);
@@ -291,7 +296,8 @@ export function bopStore(deps: BopStoreDeps): BopStore {
         (finder) => finder.queued.follows === undefined && finder.canRun({ ...details, isrc }),
       );
       const now = deps.now();
-      const queue = first.length === 0 ? null : { until: now + QUEUED_WAIT_MS, finders: first.map(queuedPlan) };
+      const queue =
+        first.length === 0 ? null : { until: now + QUEUED_WAIT_MS, finders: first.map((finder) => queuedPlan(finder)) };
       const finished = await object(recording.id).finishLook(
         { ...details, isrc, checkedAt: checkedAt(look.failed, now) },
         links,

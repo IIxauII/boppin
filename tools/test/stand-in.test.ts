@@ -22,7 +22,7 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     standIn = await startStandIn({ answers: SAVED });
     const response = await fetch(`${standIn.url}/api/v1/music-apps`);
     expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toMatch(/^application\/json/);
+    expect(response.headers.get("content-type")).toMatch(/^application\/json/u);
     expect(await response.json()).toEqual(saved("catalog", "music-apps/DE.json").body);
   });
 
