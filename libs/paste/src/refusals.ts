@@ -27,6 +27,7 @@ const REFUSALS = {
   songNotFound: { status: 404, pasteInstead: null, tryAgain: false },
   musicAppNotAnswering: { status: 502, pasteInstead: null, tryAgain: true },
   lookFailed: { status: 502, pasteInstead: null, tryAgain: true },
+  pasteLimit: { status: 429, pasteInstead: null, tryAgain: true },
   noSuchEndpoint: { status: 404, pasteInstead: null, tryAgain: false },
   appTooOld: { status: 410, pasteInstead: null, tryAgain: false },
   songSearchShort: { status: 400, pasteInstead: null, tryAgain: false },

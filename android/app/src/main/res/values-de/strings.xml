@@ -23,6 +23,7 @@
     <string name="songNotFound">boppin hat diesen Song nicht gefunden.</string>
     <string name="musicAppNotAnswering">Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal.</string>
     <string name="lookFailed">Ein Musikdienst hat nicht geantwortet. Versuch es in einer Minute noch mal.</string>
+    <string name="pasteLimit">Nicht so schnell. Versuch es in einer Minute noch mal.</string>
     <string name="noSuchEndpoint">Darauf kann boppin nicht antworten. Ein Update von boppin hilft vielleicht.</string>
     <string name="appTooOld">Diese Version von boppin funktioniert nicht mehr. Aktualisiere boppin, um es weiter zu nutzen.</string>
     <string name="tryAgain">Noch mal versuchen</string>

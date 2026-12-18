@@ -95,6 +95,11 @@
     "refusal": true,
     "text": "Ein Musikdienst hat nicht geantwortet. Versuch es in einer Minute noch mal."
   },
+  "pasteLimit": {
+    "builds": ["worker", "ios", "android"],
+    "refusal": true,
+    "text": "Nicht so schnell. Versuch es in einer Minute noch mal."
+  },
   "noSuchEndpoint": {
     "builds": ["worker", "ios", "android"],
     "refusal": true,

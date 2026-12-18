@@ -192,7 +192,7 @@ private struct TypedOrPastedCase: Decodable {
         }
         if box.canTryAgain { offered.append(refusal.code) }
     }
-    #expect(offered.sorted() == ["aCodeNoAppKnows", "lookFailed", "musicAppNotAnswering"])
+    #expect(offered.sorted() == ["aCodeNoAppKnows", "lookFailed", "musicAppNotAnswering", "pasteLimit"])
 }
 
 @MainActor @Test func tryAgainWhereTheRefusalCantRetrySendsNothing() async throws {

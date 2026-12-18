@@ -1,7 +1,7 @@
 import { describe, logError } from "./lib/log";
 
 /**
- * Keyed on the IP address, though Cloudflare advises against it: a song search has no account or key to count by, and
+ * Keyed on the IP address, though Cloudflare advises against it: a visitor has no account or key to count by, and
  * people sharing an address are only slowed for a minute.
  */
 export async function visitorAllowed(binding: RateLimit, request: Request): Promise<boolean> {

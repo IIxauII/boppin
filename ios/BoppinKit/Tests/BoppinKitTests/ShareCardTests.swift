@@ -252,7 +252,7 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
         }
         if card.canTryAgain { offered.append(refusal.code) }
     }
-    #expect(offered.sorted() == ["aCodeNoAppKnows", "lookFailed", "musicAppNotAnswering"])
+    #expect(offered.sorted() == ["aCodeNoAppKnows", "lookFailed", "musicAppNotAnswering", "pasteLimit"])
 }
 
 @MainActor @Test func noAnswerShowsTryAgainAloneAndTellsAScreenReaderTryAgain() async {

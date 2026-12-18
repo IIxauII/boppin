@@ -161,6 +161,11 @@
       }
     },
     {
+      "scenario": "A visitor's 31st paste in a minute is refused and can be tried again",
+      "builds": ["worker"],
+      "tests": { "worker": "worker/test/paste-limit.test.ts#refuses a visitor's 31st paste in a minute" }
+    },
+    {
       "scenario": "The clear button shows once the box holds text",
       "builds": ["website", "ios", "android"],
       "tests": {

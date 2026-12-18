@@ -87,6 +87,11 @@
     "refusal": true,
     "text": "A music service didn't answer. Try again in a minute."
   },
+  "pasteLimit": {
+    "builds": ["worker", "ios", "android"],
+    "refusal": true,
+    "text": "Hold your horses. Try again in a minute."
+  },
   "noSuchEndpoint": {
     "builds": ["worker", "ios", "android"],
     "refusal": true,

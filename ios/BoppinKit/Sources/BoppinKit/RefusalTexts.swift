@@ -18,6 +18,7 @@ extension Texts {
         "songNotFound": [],
         "musicAppNotAnswering": [],
         "lookFailed": [],
+        "pasteLimit": [],
         "noSuchEndpoint": [],
         "appTooOld": [],
         "songSearchShort": ["letters"],

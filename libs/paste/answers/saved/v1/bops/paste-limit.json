@@ -1,0 +1,12 @@
+{
+  "request": "POST /api/v1/bops",
+  "status": 429,
+  "body": {
+    "refusal": {
+      "code": "pasteLimit",
+      "values": {},
+      "canRetry": true,
+      "pasteInstead": null
+    }
+  }
+}

@@ -17,7 +17,7 @@ switched-on source music apps for the Paste box's "paste a … song link instead
 
 `saved/v1/bops/` holds one answer for each Refusal a paste to `POST /api/v1/bops` can end in, named by
 its code (`not-a-source-music-app.json` is `notASourceMusicApp`). `canRetry` is true only for
-`musicAppNotAnswering` and `lookFailed`.
+`musicAppNotAnswering`, `lookFailed` and `pasteLimit`, the Visitor limit on pastes.
 
 `saved/v1/paste/` holds a refusal of `POST /api/v1/paste` that can't be tried again and one that can:
 `{ "error", "canRetry" }`, the message in the reader's language and whether the page draws Try again.

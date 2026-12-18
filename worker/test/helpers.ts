@@ -97,7 +97,7 @@ const noStore = (): never => {
 };
 
 export function storelessRouter(): ReturnType<typeof createRouter> {
-  return createRouter({ looksFor: noStore, suggestFor: noStore });
+  return createRouter({ looksFor: noStore, suggestFor: noStore, pasteAllowed: noStore });
 }
 
 interface TidalSearch {

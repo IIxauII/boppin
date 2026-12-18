@@ -228,6 +228,15 @@
     },
     {
       "builds": ["worker", "ios", "android"],
+      "code": "pasteLimit",
+      "values": {},
+      "pasteInstead": null,
+      "on": "the Paste box",
+      "en": "Hold your horses. Try again in a minute.",
+      "de": "Nicht so schnell. Versuch es in einer Minute noch mal."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
       "code": "noSuchEndpoint",
       "values": {},
       "pasteInstead": null,
