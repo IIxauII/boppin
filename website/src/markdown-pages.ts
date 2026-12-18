@@ -1,6 +1,3 @@
-// The landing and bop pages in markdown: what the page says, and the form it offers written out
-// as the request it posts, so an agent can make a bop the way the paste box does.
-
 import { musicAppName } from "@boppin/catalog";
 import { inReaderOrder } from "./music-app-order";
 import { bopPagePath, isRealMatch, LOOK_LOCK_MS, type Bop } from "@boppin/bop";
@@ -51,7 +48,6 @@ export function bopPageMarkdown(bop: Bop, context: BopPageContext): string {
     country: context.country,
     savedMusicApp: context.savedMusicAppView.savedMusicApp,
   });
-  // A search link says so: it opens the music app's search for the song, not the song.
   const links = [...shown, ...more].map(
     (link) => `- ${mdLink(musicAppName(link.musicApp), link.url)}${isRealMatch(link.match) ? "" : " (search)"}`,
   );

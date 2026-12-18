@@ -1,6 +1,3 @@
-// Every page boppin sends is built here, so the CSP nonce and the nonce on the inline <style> and
-// <script> are always the same, and every page has its markdown for a request that asks for it.
-
 import { ARTWORK_SOURCES } from "@boppin/catalog";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { prefersMarkdown } from "./accept";
@@ -38,25 +35,18 @@ export interface PageOptions {
   /** Our own code only: it is not escaped. */
   readonly script?: string;
   readonly data?: Readonly<Record<string, string>>;
-  /**
-   * A function, so a browser's request (nearly every one) spends none of its 10 ms of CPU on it.
-   * `origin` is for pages built without one: an agent follows absolute links only.
-   */
+  /** A function, so a browser's request spends none of its 10 ms of CPU on it. */
   readonly markdown: (origin: string) => string;
-  /** The markdown's frontmatter for a page in another language, since markdown stays English. */
   readonly markdownMeta?: { readonly title: string; readonly description: string };
   /**
-   * Opts the page into cross-document view transitions, without Reduce Motion only. `script` goes in
-   * the head, as a `pagereveal` listener must be there before the page's first frame; our own code
-   * only. `awaits` is the id of an element the first frame waits for, so a transition finds it.
+   * `script` goes in the head, as a `pagereveal` listener must be there before the page's first frame, and is our own
+   * code only: it is not escaped.
    */
   readonly viewTransition?: { readonly script: string; readonly awaits?: string };
-  /** Request headers the page's HTML depends on beyond `Accept` and `Accept-Language`, for its `Vary`. */
   readonly variesOn?: readonly string[];
 }
 
-// The pages' one rule that stops what moves with Reduce Motion doesn't reach a view
-// transition's pseudo-elements, so a page opts in only without it.
+// The styles' Reduce Motion rule doesn't reach a view transition's pseudo-elements.
 const VIEW_TRANSITION_OPT_IN = "@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}";
 
 const LOGO = trusted(
@@ -72,29 +62,21 @@ export function wordmark(language: Language): SafeHtml {
   return html`<a class="wordmark" href="/" aria-label="${TEXTS[language].homeLink}">${LOGO}</a>`;
 }
 
-// The short line is what shows the label turning.
 const MIDDLE = RECORD.labelUnits / 2;
 export const RECORD_LABEL = trusted(
   `<svg class="disc-label" viewBox="0 0 ${RECORD.labelUnits} ${RECORD.labelUnits}"><circle class="lbl-bg" cx="${MIDDLE}" cy="${MIDDLE}" r="${MIDDLE}"/>` +
     `<circle class="lbl-ring" cx="${MIDDLE}" cy="${MIDDLE}" r="${RECORD.labelRing}"/><path class="lbl-line" d="M${MIDDLE} ${MIDDLE - RECORD.labelLineFrom}v${RECORD.labelLineFrom - RECORD.labelLineTo}"/></svg>`,
 );
 
-// The sheen stays still over the turning platter so the dust the script draws glints as it passes,
-// which is what shows the black vinyl turning.
 export function record(label: SafeHtml): SafeHtml {
   return html`<div class="platter">${label}</div><div class="sheen"></div>`;
 }
 
-// `RECORD` in scripts.ts speeds it up under the pointer, while a paste converts, and on click
-// (which toggles `spinning`).
 export function deck(): SafeHtml {
   return html`<div class="deck" aria-hidden="true"><div class="disc" data-spin>${record(RECORD_LABEL)}</div></div>`;
 }
 
-/**
- * Routes go through `pageResponse`, which puts the same nonce in the CSP. Only warm-up (which may
- * not make random values) and tests call this with a fixed nonce.
- */
+/** Routes go through `pageResponse`: only warm-up, which may not make random values, and tests pass a fixed nonce. */
 export function renderPage(options: PageOptions, nonce: string): string {
   const og = options.og;
   const data = Object.entries(options.data ?? {}).map(
@@ -148,10 +130,8 @@ export function pageResponse(options: PageOptions, status = 200): Response {
       `style-src 'nonce-${nonce}'`,
       `script-src 'nonce-${nonce}'`,
       IMG_SRC,
-      // The landing script posts the paste box and asks for Suggestions with fetch; a bop page
-      // opens its Live links socket ('self' covers wss: on the same host) and fetches its links.
+      // 'self' covers the Live links socket too: wss: on the same host.
       "connect-src 'self'",
-      // Without JavaScript, the paste form itself posts the paste.
       "form-action 'self'",
       "base-uri 'none'",
       "frame-ancestors 'none'",
@@ -167,9 +147,7 @@ export function pageResponse(options: PageOptions, status = 200): Response {
   return response;
 }
 
-// Pages are built deep in their routes, most of them without the request. Remembering each page's
-// options here lets the Worker's router.ts pick the format once, for every page, instead of every route and page
-// builder taking the request only to pass it down.
+// Most pages are built without the request, so their options wait here for the router to pick the format.
 const PAGES = new WeakMap<Response, PageOptions>();
 
 export function inAskedFormat(request: Request, response: Response): Response {
@@ -180,10 +158,6 @@ export function inAskedFormat(request: Request, response: Response): Response {
 
 export type Message = (language: Language) => { readonly title: string; readonly text: string };
 
-/**
- * A page such as the 404 page, in the reader's language. Its markdown stays English, as every
- * page's does, so the message is asked for in each language it is written in.
- */
 export function messagePage(language: Language, message: Message, status: number): Response {
   const { title, text } = message(language);
   return pageResponse(
