@@ -16,12 +16,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The live test (#53): app → boppin.de → app, for real. The Android Live Test workflow builds the boppin app against
- * boppin.de and runs only this class, with the instrumentation argument `live`; every other run skips it, its app
- * talking to the stand-in. "Blade Runner Blues" by Vangelis, the song of the store listing, as the iOS live test
- * shares it, so boppin.de knows it and the test proves the way there and back, not the music apps' answers.
- */
 @RunWith(AndroidJUnit4::class)
 class LiveTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -29,7 +23,7 @@ class LiveTest {
     private val boppin = instrumentation.targetContext.packageName
     private val sheet = ShareSheet("LiveTest")
 
-    /** Deezer's page for the song: Deezer's public search answered 691099 for "Blade Runner Blues" by Vangelis. */
+    /** "Blade Runner Blues", which boppin.de knows, so the test doesn't prove the music apps' answers. */
     private val song = "https://www.deezer.com/track/691099"
 
     @get:Rule
@@ -50,11 +44,6 @@ class LiveTest {
         withdrawClaims(boppin)
     }
 
-    /**
-     * Share the song's link to the Share entry as a music app does, read the short link boppin.de made from the Second
-     * share sheet's preview, tap it in a chat as a Claimed link, and see the song's Bop page in the boppin app: with no
-     * Saved music app, nothing Auto-opens.
-     */
     @Test
     fun bladeRunnerBluesSharedToTheShareEntryOpensItsBopPageInTheApp() {
         sheet.share(song)
@@ -71,8 +60,7 @@ class LiveTest {
         tapInAChat(shortLink)
         val shown =
             device.wait(Until.hasObject(By.pkg(boppin).text("Blade Runner Blues")), LIVE_ANSWER_TIMEOUT_MILLIS) == true
-        // The Bop page fades in over the record's landing, which runs on real time even with animations off: a
-        // picture taken at once showed it unseen.
+        // The Bop page fades in on real time even with animations off: a picture taken at once showed it unseen.
         lookAtOnceStill("live-bop-page")
         assertTrue("$shortLink didn't open the song's Bop page in the boppin app", shown)
         assertNotNull("the Bop page doesn't name Vangelis", device.findObject(By.pkg(boppin).text("Vangelis")))
@@ -83,13 +71,12 @@ class LiveTest {
         const val LIVE_ANSWER_TIMEOUT_MILLIS = 2 * ANSWER_TIMEOUT_MILLIS
 
         /**
-         * A text holding a short link, `[https://]<host>/s/<share ID>`: the sheet's preview has shown the link whole,
-         * but a system may leave the scheme out, as iOS's sheet shows only the host. Any host, so a run pointed
+         * The scheme is optional, since a system's share sheet may leave it out, and any host matches, so a run pointed
          * elsewhere fails on the claim with the link it was given.
          */
         val SHORT_LINK_IN_TEXT: Pattern = Pattern.compile("""(?s).*?(https://)?([^\s/]+)/s/([0-9A-Za-z]{8})\b.*""")
 
-        /** With `https://` always: the chat's Linkify would make a link without it `http://`, which nothing claims. */
+        /** The chat's Linkify would make a link without `https://` an `http://` one, which nothing claims. */
         fun shortLink(text: String): String {
             val found = SHORT_LINK_IN_TEXT.matcher(text).also { check(it.matches()) { "no short link in \"$text\"" } }
             return "https://${found.group(2)}/s/${found.group(3)}"

@@ -29,17 +29,6 @@ import org.junit.Test
 import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 
-/**
- * The store listing's two screens of the boppin app, Song search and the Bop page for "Blade Runner Blues" by Vangelis,
- * in English and German, for `../tools/listing/` to lay out (spec #54), as iOS's `storeListingsScreens` takes them. The
- * stand-in serves the song from the saved answers, and every cover is boppin's missing-cover drawing
- * ([screensRunShowsNoCover]): the listing may show no album cover. Light, and with no status bar, as every picture
- * `capture` takes is of the boppin app's window alone. Taken and compared as `ScreensTest`'s are, whose head says what
- * a test must do; here, not there, since each test sets the boppin app's language before it starts the app.
- *
- * Only the light pass on the newest Android takes them: the listing's screens are light, and Android 8, which the
- * Android Devices workflow runs, has no language of the app's own (Android 13 brought it).
- */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class ListingScreensTest {
@@ -59,10 +48,6 @@ class ListingScreensTest {
     @Before
     fun reachTheStandIn() = letTheAppReachTheStandIn()
 
-    /**
-     * The language goes with the app's data too, which the orchestrator clears before each test (Android's
-     * `PackageConfigPersister.onPackageDataCleared`): a test that ended before this leaves no German to the next.
-     */
     @After
     fun backToTheSystemsLanguage() {
         scenario?.close()
@@ -86,11 +71,6 @@ class ListingScreensTest {
     @Test
     fun bopPageInGerman() = bopPage("de")
 
-    /**
-     * Five Suggestions for words a person would type, the stand-in's saved answer for them
-     * (`../libs/paste/answers/saved/v1/suggestions/vangelis-blade.json`), with the keyboard dragged away, as a person
-     * would to see them all: the Paste box back at its rest, the Suggestions above it.
-     */
     private fun songSearch(language: String) {
         start(language)
         val box = compose.onNodeWithTag("paste-box")
@@ -99,7 +79,7 @@ class ListingScreensTest {
         box.performTextInput("vangelis blade")
         compose.waitUntilAtLeastOneExists(hasText("Blade Runner Blues"), ANSWER_TIMEOUT_MILLIS)
         compose.onNode(hasText("Love Theme")).assertExists()
-        // Up, so the rows, which open on those next to the box, stay where they are while the drag puts the keyboard away.
+        // Up, since the rows open on those next to the box: a drag down would move them.
         val songs = compose.onNode(hasContentDescription(compose.activity.getString(R.string.songSearchListLabel)))
         var drags = 0
         while (keyboardUp() && drags++ < 3) {
@@ -111,10 +91,6 @@ class ListingScreensTest {
         compose.capture("listing-song-search-$language")
     }
 
-    /**
-     * The Maker's Bop page for the song (`../libs/bop/answers/saved/v1/bops/store-listing-song.json`): the sleeve, the
-     * title, Copy and Share, its five music apps and More apps, closed, scrolled up just far enough to show all of it.
-     */
     private fun bopPage(language: String) {
         start(language)
         compose.paste("bop/v1/bops/store-listing-song")
@@ -126,7 +102,6 @@ class ListingScreensTest {
         compose.capture("listing-bop-page-$language")
     }
 
-    /** Starts the boppin app past the first-open slides, in [language], drawing no cover. */
     private fun start(language: String) {
         assumeTrue("the store listing's screens are light", theme == "light")
         assumeTrue(
@@ -136,6 +111,7 @@ class ListingScreensTest {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         FirstOpen(app, SavedMusicApp(app)).slidesOpened()
         localeManager().applicationLocales = LocaleList.forLanguageTags(language)
+        // The store listing may show no album cover.
         screensRunShowsNoCover = true
         scenario = ActivityScenario.launch(MainActivity::class.java)
         val shown = compose.activity.resources.configuration.locales[0].language

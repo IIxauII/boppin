@@ -19,16 +19,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The known bop's short link: the stand-in answers its read with Deezer's real link stored. */
 private const val LINK = "https://boppin.de/s/Ab3dE9xZ"
 private const val DEEZERS_REAL_LINK = "https://www.deezer.com/track/14408104"
 
-/**
- * A Claimed link from end to end, as a Receiver meets it: boppin.de is approved for the boppin app by command
- * ([approveClaim]); the link is tapped in a chat, and the Saved music app's real link opens in Deezer. Both are the
- * test APK's stand-ins (`app/src/androidTest/AndroidManifest.xml`), each in a task of its own, so they are reached
- * through UiAutomator.
- */
 @RunWith(AndroidJUnit4::class)
 class ClaimedLinksTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -65,7 +58,6 @@ class ClaimedLinksTest {
         )
     }
 
-    /** boppin steps behind the chat as it Auto-opens, as iOS's way back to the chat leads there. */
     @Test
     fun backAfterAutoOpenShowsTheChatTheLinkWasTappedIn() {
         assumeFalse("a dark pass takes pictures alone", picturesOnly)
@@ -79,7 +71,6 @@ class ClaimedLinksTest {
         assertTrue("boppin shows after Back", device.wait(Until.gone(By.pkg(boppin)), 5_000) == true)
     }
 
-    /** Android's own resolution of the claim: the live links and the links page stay the browser's. */
     @Test
     fun onlyABopsShortLinkIsClaimed() {
         assumeFalse("a dark pass takes pictures alone", picturesOnly)
@@ -94,7 +85,7 @@ class ClaimedLinksTest {
         }
     }
 
-    /** Android 15 brought leaving a query out of a claim; before it the boppin app takes the address and shows the Bop page. */
+    /** Before Android 15 a claim can't leave out a query. */
     @Test
     fun fromAndroid15AnAddressWithItsBrowserMeaningIsLeftToTheBrowser() {
         assumeFalse("a dark pass takes pictures alone", picturesOnly)
@@ -114,7 +105,6 @@ class ClaimedLinksTest {
         ).any { it.activityInfo.packageName == boppin }
     }
 
-    /** The Saved music app is Deezer, set before the boppin app starts, as Settings keeps it. */
     private fun tapTheLinkInAChat() {
         SavedMusicApp(instrumentation.targetContext).save(MusicApp("deezer", "Deezer"))
         tapInAChat(LINK)

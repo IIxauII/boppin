@@ -26,25 +26,16 @@ import org.junit.runner.Description
 import org.junit.runner.RunWith
 import org.junit.runners.model.Statement
 
-/** The Android Recordings workflow's run, which passes the instrumentation argument `recording`. */
 val recording: Boolean
     get() = InstrumentationRegistry.getArguments().getString("recording") == "YES"
 
-/** A test class the Android Recordings workflow runs (`annotation` there): every other run skips it ([Filmed]). */
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.CLASS)
 annotation class Recording
 
 /**
- * The record's way in motion, for a PR to show (#318): each test is a scene a person would watch, filmed whole by
- * [Filmed]. The Android Recordings workflow builds the boppin app without the Screens run's stillness and runs them twice,
- * with animations on and off, on a phone and on a tablet; the tablet films only the scenes marked [WideWindow]. Other runs
- * skip them: they take no picture and check nothing a Screens test doesn't.
- *
- * No Compose test rule: it runs the boppin app's frames on its own clock, which moves only while the test waits for
- * Compose to idle, and a turning record never idles. The scenes go through the screen as a person would, with UiAutomator,
- * and the boppin app keeps time itself. The pauses are for whoever watches: a second of the screen before a step, and
- * the end held a while.
+ * No Compose test rule: its clock moves the app's frames only while the test waits for Compose to idle, and a turning
+ * record never idles.
  */
 @Recording
 @RunWith(AndroidJUnit4::class)
@@ -72,7 +63,6 @@ class RecordingsTest {
         Configurator.getInstance().waitForIdleTimeout = 0
     }
 
-    /** The rise, the wait and the landing: the bop comes after 3 s. In two columns it lands in the left column's sleeve. */
     @Test
     @WideWindow
     fun theRiseAndTheLanding() {
@@ -82,7 +72,6 @@ class RecordingsTest {
         Thread.sleep(3_000)
     }
 
-    /** A refusal after 3 s: the record goes back to its rest, and the note shows above the box with Try again. */
     @Test
     fun aRefusal() {
         Thread.sleep(1_000)
@@ -91,7 +80,6 @@ class RecordingsTest {
         Thread.sleep(3_000)
     }
 
-    /** Back during a wait: the record goes back to its rest from the middle, and no note shows. */
     @Test
     fun backDuringAWait() {
         Thread.sleep(1_000)
@@ -103,28 +91,20 @@ class RecordingsTest {
         Thread.sleep(3_000)
     }
 
-    /**
-     * Back from the Bop page, by a slow swipe in from the left edge: the predictive back gesture previews the first
-     * screen, at rest, before it lets go. Where the swipe is no back gesture, the system's Back takes its place.
-     */
     @Test
     fun backFromTheBopPage() {
         paste("bop/v1/bops/new-song")
         waitFor(BOP_PAGE)
         Thread.sleep(2_000)
         val y = device.displayHeight / 2
-        // The shell's swipe, which the system's edge gesture takes as a person's; the Paste box is no sign it's done,
-        // since the first screen stays under the Bop page.
+        // The system's edge gesture takes the shell's swipe as a person's.
         shell("input touchscreen swipe 2 $y ${device.displayWidth * 2 / 3} $y 1500")
+        // The Paste box is no sign that it's done: the first screen stays under the Bop page.
         if (!device.wait(Until.gone(BOP_PAGE), 3_000)) device.pressBack()
         assertTrue("the Bop page stayed after Back", device.wait(Until.gone(BOP_PAGE), 5_000))
         Thread.sleep(3_000)
     }
 
-    /**
-     * A Claimed link with no Saved music app: its screen comes over the first screen, the record rises over it and waits
-     * as long as `../libs/bop/answers/by-hand/v1/bops/read/held.json` holds the read, and the Receiver's Bop page grows around it as it lands.
-     */
     @Test
     @WideWindow
     fun aClaimedLinkWaitsAndLands() {
@@ -134,11 +114,6 @@ class RecordingsTest {
         Thread.sleep(3_000)
     }
 
-    /**
-     * A Claimed link with no answer at all, with a Saved music app: its screen goes by itself, the record flies back to
-     * its rest, and once it is out of the way the first screen's note fades in, saying there is no connection, with Try
-     * again.
-     */
     @Test
     @DeezerSaved
     fun aClaimedLinkRefused() {
@@ -148,7 +123,6 @@ class RecordingsTest {
         Thread.sleep(3_000)
     }
 
-    /** Back during a Claimed link's wait: its screen goes, the record flies back to its rest, and no note shows. */
     @Test
     fun backDuringAClaimedLinksWait() {
         Thread.sleep(1_000)
@@ -160,7 +134,6 @@ class RecordingsTest {
         Thread.sleep(3_000)
     }
 
-    /** As Android hands the boppin app a Claimed link once boppin.de is approved for it (Steps.kt's `openClaimedLink`). */
     private fun openClaimedLink(id: String) {
         app.scenario.onActivity {
             it.startActivity(
@@ -169,13 +142,9 @@ class RecordingsTest {
         }
     }
 
-    /**
-     * Taps the Paste box, so the keyboard comes up as for a person, then sets its text to a link that names the
-     * stand-in's answer (`../tools/stand-in/`) in one edit, which the box reads as a paste.
-     */
     private fun paste(answer: String) {
         waitFor(PASTE_BOX).click()
-        // Pasted while the keyboard is still starting, the link is taken back by its start (Steps.kt's waitForTheKeyboard).
+        // Pasted while the keyboard is still starting, the link is taken back by its start.
         val deadline = SystemClock.uptimeMillis() + 10_000
         while (!keyboardUp() && SystemClock.uptimeMillis() < deadline) Thread.sleep(100)
         Thread.sleep(300)
@@ -197,20 +166,12 @@ class RecordingsTest {
         }
 
     private companion object {
-        /** The only text field on the first screen. */
         val PASTE_BOX: BySelector = By.clazz("android.widget.EditText")
 
-        /** A Bop page, the Maker's or a Receiver's, by its Copy button. */
         val BOP_PAGE: BySelector = By.desc("Copy link")
     }
 }
 
-/**
- * Skips each test where the run makes no recordings, and on the tablet one not marked [WideWindow], before the boppin
- * app starts. Its [camera] films the rest with `screenrecord` into
- * `/sdcard/recordings/<test>[-wide]-animations-<on|off>.mp4`, for the workflow to pull: from the first screen, once
- * open, until the test ends, before the boppin app closes.
- */
 class Filmed : TestRule {
     override fun apply(base: Statement, description: Description): Statement = object : Statement() {
         override fun evaluate() {
@@ -241,7 +202,7 @@ class Filmed : TestRule {
                             if (off) "-animations-off" else "-animations-on"
                     shell("mkdir -p /sdcard/recordings")
                     // At the tablet's full 2560 x 1600 the emulator's encoder fell behind the motion and the clip
-                    // stopped after a second (run 48978407061): wider screens are filmed at half their size.
+                    // stopped after a second (run 48978407061).
                     val screen = instrumentation.targetContext.resources.displayMetrics
                     val size = if (screen.widthPixels >
                         1920
@@ -260,7 +221,7 @@ class Filmed : TestRule {
                         base.evaluate()
                     } finally {
                         shell("pkill -INT screenrecord")
-                        // Its output ends once it has written the file whole, and says why where it stopped early.
+                        // Its output ends only once it has written the file whole.
                         val said =
                             ParcelFileDescriptor.AutoCloseInputStream(film).use { it.readBytes().decodeToString() }
                         Log.i("Filmed", "screenrecord for $name: $said")
