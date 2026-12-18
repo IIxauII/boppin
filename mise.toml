@@ -59,6 +59,7 @@ run = "pnpm exec oxfmt --check"
 description = "The format, every Node folder's check and the workflows' lint: the local gate before a PR"
 depends = [
   "//:format-check",
+  "//:lint-comments",
   "//worker:check",
   "//website:check",
   "//libs/catalog:check",
@@ -69,6 +70,10 @@ depends = [
   "//tools:check",
   "//:lint-workflows",
 ]
+
+[tasks.lint-comments]
+description = "Fail on a comment over three lines"
+run = "node tools/check-comments.ts"
 
 [tasks.lint-workflows]
 description = "Run actionlint on the workflows and composite actions, and shellcheck on their scripts and the repo's shell files"
