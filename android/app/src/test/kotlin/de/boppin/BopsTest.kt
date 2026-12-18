@@ -89,14 +89,14 @@ class BopsTest {
     @Test
     fun everySavedRefusalIsReadByItsCodeAndOffersTryAgainOnlyWhereItCanHelp() {
         val files = Answers.files("paste/answers/saved/v1/bops")
-        assertEquals(15, files.size)
+        assertEquals(16, files.size)
         val retried = mutableListOf<String>()
         for (file in files) {
             val refusal = Answers.refusal(file)
             assertEquals(file, code(ofFile = file), refusal.code)
             if (refusal.canRetry) retried += refusal.code
         }
-        assertEquals(listOf("lookFailed", "musicAppNotAnswering"), retried.sorted())
+        assertEquals(listOf("lookFailed", "musicAppNotAnswering", "pasteLimit"), retried.sorted())
     }
 
     @Test

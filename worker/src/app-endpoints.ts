@@ -20,6 +20,7 @@ interface AppCall {
   readonly bops: PasteAndOpen;
   readonly parts: AppParts;
   readonly suggest: SongSuggest;
+  readonly pasteAllowed: () => Promise<boolean>;
 }
 
 interface Endpoint {
@@ -59,7 +60,8 @@ async function pastedText(request: Request): Promise<string> {
   return textIn(body);
 }
 
-async function makeBop(request: Request, { url, bops }: AppCall): Promise<Response> {
+async function makeBop(request: Request, { url, bops, pasteAllowed }: AppCall): Promise<Response> {
+  if (!(await pasteAllowed())) throw refused("pasteLimit");
   const pasted = await bops.paste(await pastedText(request), url.hostname, notALink());
   if (pasted instanceof Refusal) throw pasted;
   return Response.json(bopAnswer(pasted.bop, await pasted.looking(), url.origin, readerCountry(request)), {
@@ -141,11 +143,13 @@ export async function appEndpoint(
     ctx,
     parts,
     suggest,
+    pasteAllowed,
   }: {
     readonly endedVersions: ReadonlySet<string>;
     readonly ctx: ExecutionContext;
     readonly parts: AppParts;
     readonly suggest: SongSuggest;
+    readonly pasteAllowed: () => Promise<boolean>;
   },
 ): Promise<Response> {
   const { sourceMusicApps } = parts;
@@ -165,6 +169,7 @@ export async function appEndpoint(
       bops: pasteAndOpen(parts, ctx),
       parts,
       suggest,
+      pasteAllowed,
     });
   } catch (error) {
     if (error instanceof Refusal) return refusalAnswer(error, sourceMusicApps);

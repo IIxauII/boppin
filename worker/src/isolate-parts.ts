@@ -38,6 +38,7 @@ export function isolateParts(base: IsolateBase): IsolateParts {
           allowed: () => visitorAllowed(env.SUGGESTIONS, request),
           log,
         }),
+      pasteAllowed: (env, request) => visitorAllowed(env.PASTES, request),
     }),
   };
 }

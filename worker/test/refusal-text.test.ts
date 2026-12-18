@@ -49,10 +49,11 @@ describe(`the refusal sentences (libs/paste/cases/refusal-sentences.json): ${ref
 });
 
 describe("whether trying again can help", () => {
-  it("is so only when a music app or the Song search didn't answer, or the Visitor limit was reached", () => {
+  it("is so only when a music app or the Song search didn't answer, or a Visitor limit was reached", () => {
     expect(REFUSAL_CODES.filter((code: RefusalCode) => refusalOf(code).tryAgain)).toEqual([
       "musicAppNotAnswering",
       "lookFailed",
+      "pasteLimit",
       "songSearchLimit",
       "songSearchDown",
     ]);

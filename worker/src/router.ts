@@ -24,7 +24,7 @@ import { readSmall } from "./lib/http";
 import type { BopStore } from "./bop-store";
 import { describe, logError } from "./lib/log";
 import type { Looks } from "./looks";
-import { pasteAndOpen } from "./paste-and-open";
+import { pasteAndOpen, type PastedBop } from "./paste-and-open";
 import type { SongSuggest } from "./song-search";
 import { robotsTxt, sitemapXml } from "./robots-and-sitemap";
 import { linksRoute, liveRoute, bopPageRoute } from "./bop-page-route";
@@ -40,6 +40,7 @@ export interface RouterOptions {
     readonly sourceMusicApps: readonly SourceMusicApp[];
   };
   readonly suggestFor: (env: Env, request: Request) => SongSuggest;
+  readonly pasteAllowed: (env: Env, request: Request) => Promise<boolean>;
   readonly endedVersions?: ReadonlySet<string> | undefined;
 }
 
@@ -153,7 +154,8 @@ function languageOf(request: Request): Language {
   return readerLanguage(request.headers.get("Accept-Language"));
 }
 
-async function handlePaste({ request, env, ctx, url, options }: Call): Promise<Response> {
+async function handlePaste(call: Call): Promise<Response> {
+  const { request, env, url, options } = call;
   const field = await readField(request, "url");
   if (field === null) return plain('Post the paste box\'s form: a field named "url".', 400);
   // The box takes no more than the longest paste, so only a post made by hand loses its text here.
@@ -163,10 +165,7 @@ async function handlePaste({ request, env, ctx, url, options }: Call): Promise<R
   const { sourceMusicApps } = parts;
   // The page's script asks for JSON, as its fetch would follow the 303 and load the bop page a second time.
   const json = asksForJson(request.headers.get("Accept"));
-  const result =
-    field === TOO_LONG
-      ? refused("pasteTooLong")
-      : await pasteAndOpen(parts, ctx).paste(pasted, url.hostname, songSearchNeedsScript());
+  const result = await pasteField(call, parts, field);
   if (result instanceof Refusal) {
     const message = (language: Language) => refusalText(result, language, sourceMusicApps);
     if (json) return pasteAnswer({ error: message(languageOf(request)), canRetry: result.tryAgain }, result.status);
@@ -176,6 +175,16 @@ async function handlePaste({ request, env, ctx, url, options }: Call): Promise<R
   const to = arrivalUrl(result.bop.recording.id);
   if (json) return pasteAnswer({ to }, 200, result.headers);
   return redirect(to, 303, result.headers);
+}
+
+async function pasteField(
+  { request, env, ctx, url, options }: Call,
+  parts: ReturnType<RouterOptions["looksFor"]>,
+  field: string | typeof TOO_LONG,
+): Promise<PastedBop | Refusal> {
+  if (!(await options.pasteAllowed(env, request))) return refused("pasteLimit");
+  if (field === TOO_LONG) return refused("pasteTooLong");
+  return pasteAndOpen(parts, ctx).paste(field, url.hostname, songSearchNeedsScript());
 }
 
 // A GET would put the typed words in the address, which goes into the Worker's logs.
@@ -192,6 +201,7 @@ function handleBoppinApp({ request, env, ctx, url, options }: Call): Promise<Res
     ctx,
     parts: options.looksFor(env),
     suggest: options.suggestFor(env, request),
+    pasteAllowed: () => options.pasteAllowed(env, request),
   });
 }
 

@@ -40,7 +40,10 @@
     { "tag": "v5", "deleted_classes": ["BopObject"] }
   ],
   // A brake on scripts, not a quota: Cloudflare's counts are approximate and kept per location.
-  "ratelimits": [{ "name": "SUGGESTIONS", "namespace_id": "15302", "simple": { "limit": 60, "period": 60 } }],
+  "ratelimits": [
+    { "name": "SUGGESTIONS", "namespace_id": "15302", "simple": { "limit": 60, "period": 60 } },
+    { "name": "PASTES", "namespace_id": "15303", "simple": { "limit": 30, "period": 60 } }
+  ],
   "services": [{ "binding": "STEPS", "service": "boppin", "entrypoint": "LookSteps" }],
   "observability": {
     "enabled": true,
