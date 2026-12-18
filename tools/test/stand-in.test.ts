@@ -5,11 +5,14 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { field } from "../json.ts";
 import { type StandIn, startStandIn } from "../stand-in/stand-in.ts";
 
 const SAVED = [fileURLToPath(new URL("../../libs/catalog/answers/saved", import.meta.url))];
-const saved = (lib: string, path: string) =>
-  JSON.parse(readFileSync(new URL(`../../libs/${lib}/answers/saved/v1/${path}`, import.meta.url), "utf8"));
+/** The body of an answer in `libs/`. */
+const bodyIn = (path: string): unknown =>
+  field(JSON.parse(readFileSync(new URL(`../../libs/${path}`, import.meta.url), "utf8")), "body");
+const saved = (lib: string, path: string) => bodyIn(`${lib}/answers/saved/v1/${path}`);
 
 let standIn: StandIn | undefined;
 afterEach(async () => {
@@ -23,13 +26,13 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     const response = await fetch(`${standIn.url}/api/v1/music-apps`);
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toMatch(/^application\/json/u);
-    expect(await response.json()).toEqual(saved("catalog", "music-apps/DE.json").body);
+    expect(await response.json()).toEqual(saved("catalog", "music-apps/DE.json"));
   });
 
   it("answers as the Worker does for the country it is started for", async () => {
     standIn = await startStandIn({ answers: SAVED, country: "FR" });
     const response = await fetch(`${standIn.url}/api/v1/music-apps`);
-    expect(await response.json()).toEqual(saved("catalog", "music-apps/FR.json").body);
+    expect(await response.json()).toEqual(saved("catalog", "music-apps/FR.json"));
   });
 
   it("logs each request with the time it came, to read beside the boppin app's own log", async () => {
@@ -85,14 +88,14 @@ describe("saved answers that share a request", () => {
 
     const refused = await paste("https://stand-in.test/paste/v1/bops/music-app-not-answering");
     expect(refused.status).toBe(502);
-    expect(await refused.json()).toEqual(saved("paste", "bops/music-app-not-answering.json").body);
+    expect(await refused.json()).toEqual(saved("paste", "bops/music-app-not-answering.json"));
 
     const made = await paste("https://stand-in.test/bop/v1/bops/new-song");
     expect(made.status).toBe(200);
-    expect(await made.json()).toEqual(saved("bop", "bops/new-song.json").body);
+    expect(await made.json()).toEqual(saved("bop", "bops/new-song.json"));
 
     const unnamed = await paste("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC");
-    expect(await unnamed.json()).toEqual(saved("bop", "bops/known-song.json").body);
+    expect(await unnamed.json()).toEqual(saved("bop", "bops/known-song.json"));
   });
 });
 
@@ -104,12 +107,12 @@ describe("words typed for Suggestions", () => {
       fetch(`${standIn!.url}/api/v1/suggestions`, { method: "POST", body: JSON.stringify({ text }) });
 
     expect(await (await suggest("stand-in.test/paste/v1/suggestions/words")).json()).toEqual(
-      saved("paste", "suggestions/words.json").body,
+      saved("paste", "suggestions/words.json"),
     );
     expect(await (await suggest("  stand-in.test/paste/v1/suggestions/none-found  ")).json()).toEqual(
-      saved("paste", "suggestions/none-found.json").body,
+      saved("paste", "suggestions/none-found.json"),
     );
-    expect(await (await suggest("blinding lights")).json()).toEqual(saved("paste", "suggestions/isrc.json").body);
+    expect(await (await suggest("blinding lights")).json()).toEqual(saved("paste", "suggestions/isrc.json"));
   });
 
   it("answers words with the answer named for them, so a UI test's Paste box shows the words a person types", async () => {
@@ -118,13 +121,11 @@ describe("words typed for Suggestions", () => {
     const suggest = (text: string) =>
       fetch(`${standIn!.url}/api/v1/suggestions`, { method: "POST", body: JSON.stringify({ text }) });
 
-    expect(await (await suggest("vangelis blade")).json()).toEqual(
-      saved("paste", "suggestions/vangelis-blade.json").body,
-    );
+    expect(await (await suggest("vangelis blade")).json()).toEqual(saved("paste", "suggestions/vangelis-blade.json"));
     expect(await (await suggest(" Vangelis  Blade ")).json()).toEqual(
-      saved("paste", "suggestions/vangelis-blade.json").body,
+      saved("paste", "suggestions/vangelis-blade.json"),
     );
-    expect(await (await suggest("vangelis bla")).json()).toEqual(saved("paste", "suggestions/isrc.json").body);
+    expect(await (await suggest("vangelis bla")).json()).toEqual(saved("paste", "suggestions/isrc.json"));
   });
 });
 
@@ -137,20 +138,17 @@ describe("a hand-written answer", () => {
     });
     const paste = (text: string) =>
       fetch(`${standIn!.url}/api/v1/bops`, { method: "POST", body: JSON.stringify({ text }) });
-    const byHand = JSON.parse(
-      readFileSync(new URL("../../libs/bop/answers/by-hand/v1/bops/unknown-music-app.json", import.meta.url), "utf8"),
-    );
-
     const made = await paste("https://stand-in.test/bop/v1/bops/unknown-music-app");
     expect(made.status).toBe(200);
-    expect(await made.json()).toEqual(byHand.body);
+    expect(await made.json()).toEqual(bodyIn("bop/answers/by-hand/v1/bops/unknown-music-app.json"));
 
     for (const unnamed of [
       await paste("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"),
       await paste("unknown music app"),
     ]) {
-      const { bop } = (await unnamed.json()) as { bop: { musicApps: { id: string }[] } };
-      expect(bop.musicApps.map((link) => link.id)).not.toContain("napster");
+      const answered = await unnamed.text();
+      expect(answered).toContain('"musicApps":[{');
+      expect(answered).not.toContain('"napster"');
     }
   });
 
@@ -187,7 +185,7 @@ describe("a hand-written answer to a GET", () => {
       expect(await own.json()).toEqual({ own: true });
 
       const known = await fetch(`${standIn.url}/api/v1/bops/Ab3dE9xZ`);
-      expect(await known.json()).toEqual(saved("bop", "bops/read/known-bop.json").body);
+      expect(await known.json()).toEqual(saved("bop", "bops/read/known-bop.json"));
     } finally {
       rmSync(folder, { recursive: true });
     }

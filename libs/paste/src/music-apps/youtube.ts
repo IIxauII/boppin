@@ -6,7 +6,7 @@ const OTHER_PAGES = new Set(["playlist", "browse", "channel"]);
 export const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/u;
 
 function videoIdIn({ host, segments, url }: LinkUrl): string | null {
-  if (host === "youtu.be") return segments.length === 1 ? segments[0]! : null;
+  if (host === "youtu.be") return segments.length === 1 ? (segments[0] ?? null) : null;
   return WATCH_HOSTS.has(host) && segments.join("/") === "watch" ? url.searchParams.get("v") : null;
 }
 

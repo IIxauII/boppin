@@ -1,3 +1,5 @@
+import { field, text } from "./lib/json";
+
 /**
  * The one way a finder, a source music app or an ISRC source says it needs a key: the names of the Worker
  * secrets it reads. Its list goes through `switchedOn`, so an entry whose secrets aren't all set is
@@ -26,6 +28,5 @@ export function secretsFor(env: object, entry: NeedsSecrets): SecretValues {
 }
 
 function secret(env: object, name: string): string | null {
-  const value = (env as Record<string, unknown>)[name];
-  return typeof value === "string" && value.length > 0 ? value : null;
+  return text(field(env, name));
 }

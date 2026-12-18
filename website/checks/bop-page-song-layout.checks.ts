@@ -14,17 +14,18 @@ type Box = { left: number; right: number; top: number; bottom: number; width: nu
 // span the whole column and so never overlap the buttons.
 const songLayout = (page: Page) =>
   page.evaluate(
+    // Playwright hands a DOMRect over as its toJSON().
     ({ copySelector, shareSelector }) => {
       const [title, artist, album] = [".title", ".artist", ".album"].map((selector) => {
         const element = document.querySelector(`.meta ${selector}`);
         if (!element) return [];
         const range = document.createRange();
         range.selectNodeContents(element);
-        return [...range.getClientRects()].map((r) => r.toJSON() as Box);
+        return [...range.getClientRects()];
       });
       const [copy, share] = [copySelector, shareSelector].map((selector) => {
         const found = document.querySelector(selector);
-        return found && found.getClientRects().length > 0 ? (found.getBoundingClientRect().toJSON() as Box) : null;
+        return found && found.getClientRects().length > 0 ? found.getBoundingClientRect() : null;
       });
       return {
         title: title!,

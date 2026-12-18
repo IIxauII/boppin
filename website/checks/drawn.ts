@@ -32,6 +32,7 @@ export async function boxes<Name extends string>(page: Page, selectors: Record<N
       }),
     Object.entries<string>(selectors),
   );
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Each of `selectors`' names came back with its box.
   return Object.fromEntries(measured) as Record<Name, (typeof measured)[number][1]>;
 }
 /** The speed in rpm of each turning the script runs on a record's platter: one, once the script took the record over. */

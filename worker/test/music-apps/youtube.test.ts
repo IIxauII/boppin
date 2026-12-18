@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BudgetSpent, NotAnswered } from "../../src/lib/errors";
-import { Refusal, parseLink, type TrackRef } from "@boppin/paste";
+import { Refusal } from "@boppin/paste";
 import { canSearchYouTube, findYouTubeLink, youTubeLook } from "../../src/music-apps/youtube";
 import type { Fetcher, TrackMeta } from "../../src/types";
 import keyInvalidJson from "../fixtures/youtube-key-invalid.json?raw";
@@ -9,12 +9,13 @@ import oembedNotFoundText from "../fixtures/youtube-oembed-notfound.txt?raw";
 import oembedRickTopicJson from "../fixtures/youtube-oembed-rick-topic.json?raw";
 import quotaExceededJson from "../fixtures/youtube-quota-exceeded.json?raw";
 import searchNoneJson from "../fixtures/youtube-search-none.json?raw";
+import searchRick from "../fixtures/youtube-search-rick.json";
 import searchRickJson from "../fixtures/youtube-search-rick.json?raw";
 import videosBbcJson from "../fixtures/youtube-videos-bbc.json?raw";
 import videosNoneJson from "../fixtures/youtube-videos-none.json?raw";
 import videosRickJson from "../fixtures/youtube-videos-rick.json?raw";
 import videosRickTopicJson from "../fixtures/youtube-videos-rick-topic.json?raw";
-import { recordedFetcher, type Recorded } from "../helpers";
+import { pastedSong, recordedFetcher, type Recorded } from "../helpers";
 
 const SEARCH = "https://www.googleapis.com/youtube/v3/search";
 const VIDEOS = "https://www.googleapis.com/youtube/v3/videos";
@@ -84,7 +85,7 @@ describe("YouTube Music search finder", () => {
   });
 
   it("takes no music video or re-upload, only a Topic channel's", async () => {
-    const officialOnly = JSON.parse(searchRickJson) as { items: { snippet: { channelTitle: string } }[] };
+    const officialOnly = structuredClone(searchRick);
     officialOnly.items = officialOnly.items.filter((item) => !item.snippet.channelTitle.endsWith(" - Topic"));
     const fake = youtube({ body: JSON.stringify(officialOnly) });
     expect(await findYouTubeLink(fake.fetch, RICK, SECRETS, noLog)).toBeNull();
@@ -158,7 +159,7 @@ const OEMBED = "https://www.youtube.com/oembed";
 const TOPIC_LINK = "https://music.youtube.com/watch?v=-aIiQj79b6Q";
 
 function pasted(url: string) {
-  return parseLink(url) as TrackRef & { musicApp: "youtube" };
+  return pastedSong("youtube", url);
 }
 
 function pastedFrom(oembed: Recorded, videos = VIDEOS_RICK_TOPIC) {

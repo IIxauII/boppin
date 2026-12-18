@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { REFUSAL_CODES, type RefusalCode, type SourceMusicAppId } from "@boppin/paste";
+import { REFUSAL_CODES, type RefusalCode, SOURCE_MUSIC_APP_IDS } from "@boppin/paste";
 import refusalSentences from "@boppin/paste/cases/refusal-sentences.json";
 import { refusalText } from "../src/refusal-text";
-import { forWorker, refusalOf } from "./helpers";
+import { forWorker, oneOf, refusalOf } from "./helpers";
 
 interface SentenceCase {
   builds: string[];
   code: string;
-  values: Partial<Record<string, string>>;
+  values: Readonly<Record<string, string>>;
   pasteInstead: { kind: string; musicApps: { id: string; name: string }[] } | null;
   en: string;
   de: string;
@@ -22,7 +22,7 @@ const said = ({ code, pasteInstead }: SentenceCase) =>
 
 const pasteInsteadOf = (pasteInstead: SentenceCase["pasteInstead"]) => ({
   kind: pasteInstead?.kind ?? null,
-  sourceMusicApps: (pasteInstead?.musicApps ?? []).map(({ id }) => ({ id: id as SourceMusicAppId })),
+  sourceMusicApps: (pasteInstead?.musicApps ?? []).map(({ id }) => ({ id: oneOf(SOURCE_MUSIC_APP_IDS, id) })),
 });
 
 describe(`the refusal sentences (libs/paste/cases/refusal-sentences.json): ${refusalSentences.rule}`, () => {

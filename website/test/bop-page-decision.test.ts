@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { bopPageDecision, type BopPageView } from "../src/saved-music-app";
-import { DEEZER_TRACK } from "./bops";
+import { bopPageDecision } from "../src/saved-music-app";
+import { DEEZER_TRACK, shownPage } from "./bops";
 import { ID, SAVE_COOKIE, BOP, request, outcome, show, go, type Who, type Row } from "./reader";
 
 const NOTHING_SAVED: Row[] = [
@@ -193,7 +193,7 @@ const AUTO_OPENS: [says: string, cookie: string | null, who: Who, query: string,
 
 const shownView = (cookie: string | null, who: Who) => {
   const { request: req, url } = request(`/s/${ID}?show=1`, cookie, who);
-  return bopPageDecision(req, url, BOP) as BopPageView;
+  return shownPage(bopPageDecision(req, url, BOP));
 };
 
 describe("bopPageDecision: /s/:id", () => {
@@ -207,7 +207,7 @@ describe("bopPageDecision: /s/:id", () => {
 
   it("gives the Undo link with the confirmation", () => {
     const { request: req, url } = request(`/s/${ID}?show=1&saved=deezer`, "saved-music-app=deezer", "person");
-    expect((bopPageDecision(req, url, BOP) as BopPageView).notice).toEqual({
+    expect(shownPage(bopPageDecision(req, url, BOP)).notice).toEqual({
       kind: "saved",
       musicApp: "deezer",
       undoUrl: `/change?id=${ID}`,
@@ -222,13 +222,13 @@ describe("bopPageDecision: /s/:id", () => {
 
   it("gives each music app's save link for the bar", () => {
     const { request: req, url } = request(`/s/${ID}`, null, "person");
-    const view = bopPageDecision(req, url, BOP) as BopPageView;
+    const view = shownPage(bopPageDecision(req, url, BOP));
     expect(view.saveUrl("deezer")).toBe(`/s/${ID}?music-app=deezer`);
     expect(view.saveUrl("youtube")).toBe(`/s/${ID}?music-app=youtube`);
   });
 
   it.each(AUTO_OPENS)("Auto-open on the page, %s", (_name, cookie, who, query, autoOpen) => {
     const { request: req, url } = request(`/s/${ID}${query}`, cookie, who);
-    expect((bopPageDecision(req, url, BOP) as BopPageView).autoOpen).toBe(autoOpen);
+    expect(shownPage(bopPageDecision(req, url, BOP)).autoOpen).toBe(autoOpen);
   });
 });

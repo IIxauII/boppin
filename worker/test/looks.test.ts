@@ -27,14 +27,17 @@ import deezerIsrcGotyeJson from "./fixtures/deezer-isrc-gotye.json?raw";
 import deezerIsrcGotyeGbJson from "./fixtures/deezer-isrc-gotye-gb.json?raw";
 import deezerIsrcKreeshaJson from "./fixtures/deezer-isrc-kreesha.json?raw";
 import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
+import musicBrainzSearchGotye from "./fixtures/musicbrainz-search-gotye.json";
 import musicBrainzSearchGotyeJson from "./fixtures/musicbrainz-search-gotye.json?raw";
 import embedTwoArtistsHtml from "./fixtures/spotify-embed-two-artists.html?raw";
 import deezerSearchLastLastJson from "./fixtures/deezer-search-last-last.json?raw";
 import deezerBlindingLightsJson from "./fixtures/deezer-search-blinding-lights.json?raw";
 import qqMusicDetailJson from "./fixtures/qqmusic-detail.json?raw";
 import qqMusicNotFoundJson from "./fixtures/qqmusic-detail-notfound.json?raw";
+import qqMusicDetailRick from "./fixtures/qqmusic-detail-rick.json";
 import qqMusicDetailRickJson from "./fixtures/qqmusic-detail-rick.json?raw";
 import qqMusicSearchRickJson from "./fixtures/qqmusic-search-rick.json?raw";
+import itunesSearch from "./fixtures/itunes-search.json";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import embedHtml from "./fixtures/spotify-embed.html?raw";
 import spotifyHtml from "./fixtures/spotify-track.html?raw";
@@ -61,7 +64,9 @@ import { qqMusicAnswers, qqMusicCalls } from "./qqmusic";
 import tidalTokenJson from "./fixtures/tidal-token.json?raw";
 import tidalTracksJson from "./fixtures/tidal-tracks-isrc.json?raw";
 import tidalTracksNoneJson from "./fixtures/tidal-tracks-none.json?raw";
+import tidalTrack from "./fixtures/tidal-track.json";
 import tidalTrackJson from "./fixtures/tidal-track.json?raw";
+import tidalSearchGotye from "./fixtures/tidal-search-gotye.json";
 import tidalSearchGotyeJson from "./fixtures/tidal-search-gotye.json?raw";
 import deezerSearchBbcJson from "./fixtures/deezer-search-bbc.json?raw";
 import youTubeOembedBbcJson from "./fixtures/youtube-oembed-bbc.json?raw";
@@ -80,7 +85,7 @@ const NO_APPLE_MATCH = JSON.stringify({ resultCount: 0, results: [] });
 
 type LogEntry = Record<string, unknown>;
 
-const OUTCOMES = new Set(["made", "joined", "looked", "look_failed", "rechecked", "recheck_failed"]);
+const OUTCOMES = new Set<unknown>(["made", "joined", "looked", "look_failed", "rechecked", "recheck_failed"]);
 
 function setup(
   routes: Record<string, Recorded | (() => Recorded)> = HEALTHY,
@@ -117,7 +122,7 @@ async function afterLook(store: BopStore, result: { bop: Bop; look: Promise<void
 }
 
 function outcomes(logged: LogEntry[]): LogEntry[] {
-  return logged.filter((entry) => OUTCOMES.has(entry.event as string));
+  return logged.filter((entry) => OUTCOMES.has(entry.event));
 }
 
 function matches(bop: Bop): Record<string, string> {
@@ -352,7 +357,7 @@ describe("pasting a new song", () => {
   });
 
   it("refuses a track link that points somewhere other than the music app", async () => {
-    const poisoned = JSON.parse(itunesSearchJson) as { results: Array<{ trackViewUrl: string }> };
+    const poisoned = structuredClone(itunesSearch);
     for (const result of poisoned.results) result.trackViewUrl = "https://evil.example/phish?i=1";
     const { store, paste } = setup({
       ...HEALTHY,
@@ -521,7 +526,7 @@ describe("finding a QQ Music link for a song pasted from another music app (reco
   });
 
   it("refuses a hit whose detail length differs, and keeps the QQ Music search link", async () => {
-    const detail = JSON.parse(qqMusicDetailRickJson);
+    const detail = structuredClone(qqMusicDetailRick);
     detail.songinfo.data.track_info.interval = 230;
     qqMusicAnswers({ search: { body: qqMusicSearchRickJson }, detail: { body: JSON.stringify(detail) } });
     const { store, paste } = setup();
@@ -746,7 +751,7 @@ describe("finding a Bandcamp link for a song pasted from another music app (reco
 
 /** The recorded search, with the picked recording's ISRCs replaced. */
 const searchListing = (isrcs: string[]): Recorded => {
-  const body = JSON.parse(musicBrainzSearchGotyeJson) as { recordings: { id: string; isrcs?: string[] }[] };
+  const body: { recordings: { id: string; isrcs?: string[] }[] } = structuredClone(musicBrainzSearchGotye);
   for (const recording of body.recordings) if (recording.id.startsWith("5b6ad1ba")) recording.isrcs = isrcs;
   return { body: JSON.stringify(body) };
 };
@@ -879,7 +884,7 @@ describe("a Spotify paste Deezer's search misses, with TIDAL's secrets set", () 
   it("asks MusicBrainz when TIDAL's hits fail the fuzzy rule: another artist's, and a remix named only in `version`", async () => {
     musicBrainzSearchAnswers(() => ({ body: musicBrainzSearchGotyeJson }));
     const { paste } = setup(
-      { ...ROUTES, [TIDAL_SEARCH]: tidalSearchKeeping(tidalSearchGotyeJson, "900000001", "900000002") },
+      { ...ROUTES, [TIDAL_SEARCH]: tidalSearchKeeping(tidalSearchGotye, "900000001", "900000002") },
       { secrets: TIDAL_SET },
     );
     expect((await paste(GOTYE_LINK)).bop.recording.isrc).toBe("GBUM71111004");
@@ -1617,7 +1622,7 @@ describe("pasting a TIDAL song", () => {
   });
 
   it("joins the bop that already holds its ISRC, keeping that bop's details and its Tidal link", async () => {
-    const compilation = JSON.parse(tidalTrackJson) as { data: { id: string; attributes: { duration: string } } };
+    const compilation = structuredClone(tidalTrack);
     compilation.data.id = "51130851";
     compilation.data.attributes.duration = "PT3M34S";
     const { logged, store, paste } = setup(

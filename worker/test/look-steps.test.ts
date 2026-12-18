@@ -2,7 +2,7 @@ import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
 import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRouter } from "../src/router";
-import type { PasteLook, LookResult } from "../src/bop-store";
+import type { MusicAppLink } from "@boppin/bop";
 import type { TrackRef } from "@boppin/paste";
 import { bindingSteps, type Steps } from "../src/look-steps";
 import { songSuggest } from "../src/song-search";
@@ -84,9 +84,16 @@ describe("binding adapter: a lookup whose call is refused or cut off", () => {
 
   it("passes a failing record step on, so it fails the paste", async () => {
     const { steps } = overCutOffBinding();
-    await expect(steps.recordPaste({} as PasteLook)).rejects.toThrow("Worker exceeded CPU time limit.");
+    const look = { links: [], details: {}, failed: false };
+    const link: MusicAppLink = { musicApp: "spotify", trackId: TRACK.id, url: TRACK.canonical, match: "source" };
+    const recording = { id: "Ab3dE9xZ", ...META, createdAt: 0, checkedAt: 0 };
+    await expect(steps.recordPaste({ ...look, source: { meta: META, link }, pastedLinks: [] })).rejects.toThrow(
+      "Worker exceeded CPU time limit.",
+    );
     await expect(steps.recordFound("Ab3dE9xZ", [])).rejects.toThrow("Worker exceeded CPU time limit.");
-    await expect(steps.recordLook({} as LookResult)).rejects.toThrow("Worker exceeded CPU time limit.");
+    await expect(steps.recordLook({ ...look, bop: { recording, links: [link] }, source: META })).rejects.toThrow(
+      "Worker exceeded CPU time limit.",
+    );
   });
 });
 
@@ -109,7 +116,7 @@ async function bopPage(fetch: Fetch, location: string): Promise<Record<string, s
   const page = await (await fetch(new Request(`https://boppin.test${location}`))).text();
   return Object.fromEntries(
     [...page.matchAll(/<a class="music-app music-app-([\w-]+)( is-search)?"/gu)].map((match) => [
-      match[1],
+      match[1]!,
       match[2] === undefined ? "real" : "search",
     ]),
   );

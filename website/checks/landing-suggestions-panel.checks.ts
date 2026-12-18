@@ -86,7 +86,7 @@ test("a Suggestion's cover is tried as often as its rule says: one that fails ea
       [...document.querySelectorAll(".suggest [role=option] .song-cover")].map((cover) => {
         if (cover.classList.contains("drawn"))
           return getComputedStyle(cover).backgroundImage.startsWith("radial-gradient") ? "drawn" : "drawn, unseen";
-        return (cover as HTMLImageElement).naturalWidth > 0 ? "the cover" : "loading";
+        return cover instanceof HTMLImageElement && cover.naturalWidth > 0 ? "the cover" : "loading";
       }),
     );
   await expect.poll(covers).toEqual(["drawn", "the cover", "drawn", "drawn", "drawn"]);

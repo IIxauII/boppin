@@ -38,8 +38,8 @@ const watchReveals = (context: BrowserContext) =>
                   document
                     .getAnimations()
                     .flatMap(
-                      (animation) =>
-                        (animation.effect as KeyframeEffect).pseudoElement?.match(
+                      ({ effect }) =>
+                        (effect instanceof KeyframeEffect ? effect.pseudoElement : null)?.match(
                           /^::view-transition-[a-z-]+\((.+)\)$/u,
                         )?.[1] ?? [],
                     ),
@@ -67,7 +67,9 @@ const sleeveRecord = (page: Page) =>
     const [spin] = disc.querySelector(".platter")!.getAnimations();
     return {
       angle: Math.round(((Number(spin!.currentTime) % 60_000) / 60_000) * 360),
-      moves: disc.getAnimations().map((animation) => (animation as CSSAnimation).animationName),
+      moves: disc
+        .getAnimations()
+        .map((animation) => (animation instanceof CSSAnimation ? animation.animationName : null)),
     };
   });
 

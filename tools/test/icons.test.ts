@@ -178,7 +178,8 @@ describe("Play's feature graphic", () => {
     const rgbAt = pixels(await readFile(join(play, "en-US", "images", "featureGraphic.png")));
     const bands = darkBands(rgbAt, 1024, 500);
     expect(bands).toHaveLength(2);
-    const [wordmark, record] = bands as [Band, Band];
+    const wordmark = bands[0]!;
+    const record = bands[1]!;
     // The wordmark is three times as wide as it is high; the record is round.
     expect((wordmark.right - wordmark.left) / (wordmark.bottom - wordmark.top)).toBeGreaterThan(2.5);
     expect(Math.abs(record.right - record.left - (record.bottom - record.top))).toBeLessThanOrEqual(1);

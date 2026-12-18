@@ -92,9 +92,9 @@ test("a refusal's note fades in, with Reduce Motion too, and never shows with th
       shown.getBoundingClientRect();
       shown.style.animation = "";
       const [animation] = shown.getAnimations();
-      if (!animation) return null;
+      if (!(animation?.effect instanceof KeyframeEffect)) return null;
       const everyKeyframes = ["offset", "computedOffset", "easing", "composite"];
-      const changes = (animation.effect as KeyframeEffect)
+      const changes = animation.effect
         .getKeyframes()
         .flatMap((keyframe) => Object.keys(keyframe))
         .filter((name) => !everyKeyframes.includes(name));

@@ -1,41 +1,19 @@
 import { expect } from "vitest";
 import theWait from "@boppin/paste/cases/the-wait.json";
 import { TURNTABLE } from "../../src/turntable";
-import { WAIT_RULES, type Told, type Wait } from "../../src/wait-rules";
-import { eachCase, REASON, type Rule } from "./rule-case";
+import { WAIT_RULES } from "../../src/wait-rules";
+import { eachCase, REASON } from "./rule-case";
 
-type Comes =
-  | "the bop"
-  | "a refusal"
-  | "a refusal that can be tried again"
-  | "no answer"
-  | "Back"
-  | "Try again"
-  | "a change to the box"
-  | "a newer paste"
-  | "a tap on the record";
-type WaitCase = {
-  starts: "paste" | "pick" | "share" | "Claimed link" | "Claimed link, Saved music app" | null;
-  then: { atS: number; comes: Comes; to?: number }[];
-  atS: number;
-  is: Wait["is"];
-  box: string | null;
-  ink: "grey" | "full" | null;
-  clearButton: boolean | null;
-  pickedLabel: boolean | null;
-  asksFor: string | null;
-  note: "the reason" | "musicAppNotAnswering" | null;
-  tryAgain: boolean;
-  told: (Told | "boppinTakingAWhile" | "openingIn")[];
-  turnsPerMinute: number | null;
-};
+/** `to` names the wait an answer is for, where that is an older one. */
+type WaitStep = { atS: number; comes: string; to?: number };
+const waitStep = ({ atS, comes, to }: WaitStep): string =>
+  `, ${comes}${to === undefined ? "" : ` to wait ${to}`} at ${atS} s`;
 
 // The cases name what the box holds and what a wait asks for, and those words are the texts here.
 eachCase(
   "the wait (the-wait.json)",
-  theWait as Rule<WaitCase>,
-  ({ starts, then, atS }) =>
-    `${starts ?? "no wait"}${then.map(({ atS: at, comes, to }) => `, ${comes}${to === undefined ? "" : ` to wait ${to}`} at ${at} s`).join("")}, at ${atS} s`,
+  theWait,
+  ({ starts, then, atS }) => `${starts ?? "no wait"}${then.map((step) => waitStep(step)).join("")}, at ${atS} s`,
   ({ starts, then, atS, ...holds }) => {
     let wait = WAIT_RULES.atRest("");
     if (starts === "paste") wait = WAIT_RULES.start(wait, 0, "the paste", "the paste", null);
@@ -48,7 +26,8 @@ eachCase(
         "the pick's cover",
       );
     let tapped = false;
-    for (const { atS: at, comes, to } of then) {
+    const steps: readonly WaitStep[] = then;
+    for (const { atS: at, comes, to } of steps) {
       const now = at * 1000;
       wait = WAIT_RULES.clock(wait, now);
       const answeringWait = to ?? wait.wait;

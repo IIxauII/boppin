@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { Refusal, parseLink, type TrackRef } from "@boppin/paste";
+import { Refusal } from "@boppin/paste";
 import { deezerLook } from "../../src/music-apps/deezer";
 import isrcJson from "../fixtures/deezer-isrc.json?raw";
 import unreadableJson from "../fixtures/deezer-isrc-unreadable.json?raw";
 import type { TrackMeta } from "../../src/types";
 import notFoundJson from "../fixtures/deezer-notfound.json?raw";
 import quotaJson from "../fixtures/deezer-quota.json?raw";
+import search from "../fixtures/deezer-search.json";
 import searchJson from "../fixtures/deezer-search.json?raw";
 import trackJson from "../fixtures/deezer-track.json?raw";
-import { recordedFetcher, trackedBody, type Recorded } from "../helpers";
+import { pastedSong, recordedFetcher, trackedBody, type Recorded } from "../helpers";
+import { textLike } from "../matchers";
 
 function deezer(routes: Record<string, Recorded | (() => Recorded)>) {
   const fake = recordedFetcher(routes);
@@ -18,7 +20,7 @@ function deezer(routes: Record<string, Recorded | (() => Recorded)>) {
 const edited = (recording: string, changes: Record<string, unknown>) =>
   JSON.stringify({ ...JSON.parse(recording), ...changes });
 
-const pasted = (url: string) => parseLink(url) as TrackRef & { musicApp: "deezer" };
+const pasted = (url: string) => pastedSong("deezer", url);
 
 describe("Deezer look: the pasted track (recorded responses)", () => {
   it("reads the pasted track with its ISRC, and links to it", async () => {
@@ -136,8 +138,7 @@ describe("Deezer look: a pasted ISRC (recorded responses)", () => {
 
 const withoutGermany = (recording: string) => edited(recording, { readable: true, available_countries: ["FR", "CA"] });
 
-const searchHit = (id: number) =>
-  (JSON.parse(searchJson) as { data: Array<{ id: number }> }).data.find((track) => track.id === id);
+const searchHit = (id: number) => search.data.find((track) => track.id === id);
 
 const searchOf = (...hits: unknown[]) => JSON.stringify({ data: hits });
 
@@ -169,10 +170,18 @@ describe("Deezer look: the real link (recorded responses)", () => {
         artist: "Rick Astley",
         album: "Reeling In The Decades",
         durationMs: 211_000,
-        artworkUrl: expect.stringMatching(/^https:\/\/cdn-images\.dzcdn\.net\//u),
+        artworkUrl: textLike(/^https:\/\/cdn-images\.dzcdn\.net\//u),
       },
     });
     expect(fake.calls).toEqual([ORIGINAL_ISRC_LOOK]);
+  });
+
+  it("takes an ISRC hit without a title: a missing one is a gap, not a failed look", async () => {
+    const { look } = deezer({ [ORIGINAL_ISRC_LOOK]: { body: edited(isrcJson, { title: undefined }) } });
+    expect(await look.findRealLink({ ...FROM_SPOTIFY, isrc: "GBARL0600786" })).toMatchObject({
+      link: { match: "isrc" },
+      details: { title: "" },
+    });
   });
 
   it("takes an ISRC hit Deezer calls unreadable when its country list has Germany, without searching", async () => {

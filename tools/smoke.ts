@@ -1,5 +1,6 @@
 // What boppin.de must answer right after a deploy, read with GETs alone: a paste would start a look,
-// which asks music apps and stores a bop. The Site checks (live-checks.py, live-browser.mjs) paste.
+// which asks music apps and stores a bop. The Site checks (live-checks.py, live-browser/live-browser.ts) paste.
+import { field } from "./json.ts";
 
 export interface Answer {
   status: number;
@@ -76,12 +77,12 @@ function musicApps(expected: readonly string[]): (answer: Answer) => Outcome {
   return (answer) => {
     let named: unknown;
     try {
-      named = (JSON.parse(answer.body) as { musicApps?: unknown }).musicApps;
+      named = field(JSON.parse(answer.body), "musicApps");
     } catch {
       return { passed: false, detail: "not JSON" };
     }
     if (!Array.isArray(named)) return { passed: false, detail: "with no musicApps list" };
-    const ids = named.map((musicApp: { id?: unknown } | null) => String(musicApp?.id));
+    const ids = named.map((musicApp: unknown) => String(field(musicApp, "id")));
     const missing = expected.filter((id) => !ids.includes(id)).toSorted();
     const unknown = ids.filter((id) => !expected.includes(id)).toSorted();
     if (missing.length === 0 && unknown.length === 0)

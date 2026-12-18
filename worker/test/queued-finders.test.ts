@@ -158,6 +158,7 @@ describe("a queued finder's answer", () => {
 
 describe("a line that can't be reached at the look's end", () => {
   it("ends the look as failed, so the bop is due again ten minutes later", async () => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A line is only ever reached by its name, to put a bop in it.
     const unreachable = {
       getByName: () => ({ enqueue: () => Promise.reject(new Error("the line is down")) }),
     } as unknown as Env["LINES"];

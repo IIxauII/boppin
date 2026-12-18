@@ -11,6 +11,9 @@ import type { Language } from "@boppin/texts/listing";
 import type { Browser } from "playwright";
 import { IMAGES, posterPage, type App, type Ingredients, type Size } from "./poster.ts";
 
+const STORE_NAMES = ["app-store", "google-play"] as const;
+export type Store = (typeof STORE_NAMES)[number];
+
 /**
  * Each store's sizes, largest first. Apple takes the 6.9" and the 6.3" iPhone (1320 x 2868 and 1206 x 2622), Play
  * one phone size at 9:16.
@@ -21,15 +24,17 @@ export const STORES = {
     { width: 1206, height: 2622 },
   ],
   "google-play": [{ width: 1080, height: 1920 }],
-} as const satisfies Record<string, readonly Size[]>;
-export type Store = keyof typeof STORES;
+} as const satisfies Record<Store, readonly Size[]>;
 
 /** The boppin app whose Screens pictures each store's images show. */
 export const STORE_APPS = { "app-store": "ios", "google-play": "android" } as const satisfies Record<Store, App>;
 
-/** The listing's locales as fastlane and the screenshots branch name them, and the texts' language for each. */
-export const LOCALES = { "en-US": "en", "de-DE": "de" } as const satisfies Record<string, Language>;
-export type Locale = keyof typeof LOCALES;
+/** The listing's locales as fastlane and the screenshots branch name them. */
+const LOCALE_NAMES = ["en-US", "de-DE"] as const;
+export type Locale = (typeof LOCALE_NAMES)[number];
+
+/** The texts' language for each locale. */
+export const LOCALES = { "en-US": "en", "de-DE": "de" } as const satisfies Record<Locale, Language>;
 
 /** A page laid out at a third of the size and taken at three times: whole CSS pixels for each of the sizes. */
 export const SCALE = 3;
@@ -45,12 +50,12 @@ export interface Shot {
 
 /** In the order a store shows them, so each file's number is its place. */
 export function plan(): Shot[] {
-  return Object.entries(STORES).flatMap(([store, sizes]) =>
-    Object.keys(LOCALES).flatMap((locale) =>
-      sizes.flatMap((size) =>
+  return STORE_NAMES.flatMap((store) =>
+    LOCALE_NAMES.flatMap((locale) =>
+      STORES[store].flatMap((size) =>
         IMAGES.map((image, index) => ({
-          store: store as Store,
-          locale: locale as Locale,
+          store,
+          locale,
           image,
           size,
           path: `${store}/${locale}/${index + 1}-${size.width}x${size.height}.png`,
@@ -125,22 +130,16 @@ async function ingredientsByStore(): Promise<Record<Store, Record<Language, Ingr
     font: dataUrl("font/woff2", font),
   };
   const picture = (path: string) => dataUrl("image/png", git("show", `origin/screenshots:${path}`));
-  const ingredients = {} as Record<Store, Record<Language, Ingredients>>;
-  for (const store of Object.keys(STORES) as Store[]) {
+  const ofStore = async (store: Store): Promise<Record<Language, Ingredients>> => {
     const app = STORE_APPS[store];
     const references = (await readFile(join(ROOT, app, "references.txt"), "utf8")).trim();
-    ingredients[store] = {} as Record<Language, Ingredients>;
-    for (const language of Object.values(LOCALES)) {
+    const inLanguage = (language: Language): Ingredients => {
       const paths = screensPaths(store, references, language);
-      ingredients[store][language] = {
-        ...shared,
-        app,
-        bopPage: picture(paths.bopPage),
-        songSearch: picture(paths.songSearch),
-      };
-    }
-  }
-  return ingredients;
+      return { ...shared, app, bopPage: picture(paths.bopPage), songSearch: picture(paths.songSearch) };
+    };
+    return { en: inLanguage("en"), de: inLanguage("de") };
+  };
+  return { "app-store": await ofStore("app-store"), "google-play": await ofStore("google-play") };
 }
 
 async function take(browser: Browser, shot: Shot, ingredients: Ingredients): Promise<Buffer> {

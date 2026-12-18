@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { parseLink, type TrackRef } from "@boppin/paste";
+import type { TrackRef } from "@boppin/paste";
 import { ISRC_SOURCES } from "../src/isrc-sources";
 import { localLookups } from "../src/lookups";
 import { appleAccess, itunesGate, parseSongPage, type ApplePages } from "../src/music-apps/apple";
@@ -10,7 +10,7 @@ import { switchedOn } from "../src/secrets";
 import { SOURCE_MUSIC_APPS } from "../src/source-music-apps";
 import songPageHtml from "./fixtures/apple-song.html?raw";
 import spotifyHtml from "./fixtures/spotify-track.html?raw";
-import { recordedFetcher, type Recorded } from "./helpers";
+import { pastedSong, recordedFetcher, type Recorded } from "./helpers";
 
 function lookups(routes: Record<string, Recorded>, applePages?: ApplePages) {
   const fake = recordedFetcher(routes);
@@ -38,7 +38,7 @@ function lookups(routes: Record<string, Recorded>, applePages?: ApplePages) {
 describe("lookups: every method returns data, never throws", () => {
   it("reports a source that doesn't exist with the message for the user", async () => {
     const { lookups: l } = lookups({ "https://open.spotify.com/": { status: 404 } });
-    const track = parseLink("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC") as TrackRef;
+    const track = pastedSong("spotify", "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC");
     expect(await l.source(track)).toEqual({
       ok: false,
       refused: { code: "musicAppHasNoSong", values: { musicApp: "Spotify" } },
@@ -48,7 +48,7 @@ describe("lookups: every method returns data, never throws", () => {
 
   it("reports an unexpected failure without a user message, and logs it", async () => {
     const { lookups: l, logged } = lookups({});
-    const track = parseLink("https://www.deezer.com/track/14408104") as TrackRef;
+    const track = pastedSong("deezer", "https://www.deezer.com/track/14408104");
     const result = await l.source(track);
     expect(result).toMatchObject({ ok: false, refused: null, calls: 1 });
     expect(logged[0]).toMatchObject({ event: "lookup_failed" });
@@ -56,7 +56,7 @@ describe("lookups: every method returns data, never throws", () => {
 
   it("returns the source with its link and the number of requests it took", async () => {
     const { lookups: l } = lookups({ "https://open.spotify.com/track/": { body: spotifyHtml } });
-    const track = parseLink("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=x") as TrackRef;
+    const track = pastedSong("spotify", "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=x");
     expect(await l.source(track)).toMatchObject({
       ok: true,
       calls: 1,
@@ -78,7 +78,7 @@ describe("lookups: every method returns data, never throws", () => {
       { "https://itunes.apple.com/": { status: 429, headers: { "Retry-After": "30" } } },
       applePages,
     );
-    const track = parseLink("https://music.apple.com/de/song/never-gonna-give-you-up/1559523359") as TrackRef;
+    const track = pastedSong("apple", "https://music.apple.com/de/song/never-gonna-give-you-up/1559523359");
     // The refused Lookup, and the song page read elsewhere.
     expect(await l.source(track)).toMatchObject({
       ok: true,

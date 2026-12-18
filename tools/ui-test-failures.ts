@@ -119,7 +119,10 @@ export function triedLine(tried: Tried, attempt: number): string {
 /** A test the second try gives no result for counts as failed twice. */
 export function secondTry(failed: Tried[], again: Tried[]): { passedAgain: string[]; failedTwice: string[] } {
   const passed = new Set(again.filter((tried) => tried.ended === "passed").map((tried) => tried.test));
-  const shown = (tried: Tried) => named(...(tried.test.split("#") as [string, string]));
+  const shown = (tried: Tried) => {
+    const [className, method] = tried.test.split("#");
+    return named(className, method);
+  };
   return {
     passedAgain: failed.filter((tried) => passed.has(tried.test)).map((tried) => shown(tried)),
     failedTwice: failed.filter((tried) => !passed.has(tried.test)).map((tried) => shown(tried)),

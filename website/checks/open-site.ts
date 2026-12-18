@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
 import type { BrowserContext, Page } from "@playwright/test";
 import type { StoreListing } from "../src/contact";
 import { PHONE, type Viewport } from "./screens";
@@ -77,7 +76,9 @@ export async function openSite(
 ): Promise<SitePages> {
   const { savedMusicApp = null, script = true, viewport = PHONE, at = "/settings", colorScheme = "light" } = options;
   const { userAgent, locale } = options;
-  const origin = `http://localhost:${(server.address() as AddressInfo).port}`;
+  const address = server.address();
+  if (address === null || typeof address === "string") throw new Error("the server listens on no port");
+  const origin = `http://localhost:${address.port}`;
   const context = await newContext({
     javaScriptEnabled: script,
     viewport,

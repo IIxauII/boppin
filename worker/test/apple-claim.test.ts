@@ -15,13 +15,7 @@ interface Component {
   exclude?: boolean;
 }
 
-interface Case {
-  builds: string[];
-  address: string;
-  is: "claimed" | "opened without Auto-open" | "left to the browser";
-}
-
-const { cases } = boppinLinkAddresses as { cases: Case[] };
+const { cases } = boppinLinkAddresses;
 
 interface ClaimFile {
   applinks: { details: Array<{ appIDs: string[]; components: Component[] }> };
@@ -67,7 +61,7 @@ function readClaimFile(): Promise<ClaimFile> {
   return fetchClaimFile().then((response) => response.json<ClaimFile>());
 }
 
-const said = ({ address, is }: Case) => [`${address} → ${is}`, address] as const;
+const said = ({ address, is }: (typeof cases)[number]) => [`${address} → ${is}`, address] as const;
 
 describe("Apple's claim file", () => {
   it("is answered 200 as JSON, with no redirect", async () => {

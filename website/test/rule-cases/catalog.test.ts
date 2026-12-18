@@ -2,6 +2,7 @@ import { expect } from "vitest";
 import nextTime from "@boppin/catalog/cases/next-time.json";
 import savedMusicAppFirst from "@boppin/catalog/cases/saved-music-app-first.json";
 import savedMusicAppListed from "@boppin/catalog/cases/saved-music-app-listed.json";
+import { isMusicAppId } from "@boppin/catalog";
 import type { Bop } from "@boppin/bop";
 import { musicAppsToShow } from "../../src/music-app-order";
 import {
@@ -13,20 +14,14 @@ import {
   type BopPageView,
 } from "../../src/saved-music-app";
 import { SAVE_OFFER_RULES } from "../../src/save-offer-rules";
-import { RECORDING, BOP_WITH_DEEZERS_REAL_LINK } from "../bops";
-import { eachCase, type Rule } from "./rule-case";
+import { RECORDING, BOP_WITH_DEEZERS_REAL_LINK, shownPage } from "../bops";
+import { eachCase } from "./rule-case";
 
 const list = (ids: readonly string[]): string => `[${ids.join(", ")}]`;
 
 eachCase(
   "the Saved music app first (saved-music-app-first.json)",
-  savedMusicAppFirst as Rule<{
-    savedMusicApp: string | null;
-    workerOrder: string[];
-    shown: number;
-    shows: string[];
-    moreApps: string[];
-  }>,
+  savedMusicAppFirst,
   ({ savedMusicApp, workerOrder, shown, shows, moreApps }) =>
     `Saved music app ${savedMusicApp ?? "none"}, Worker order ${list(workerOrder)}, shown ${shown} → shows ${list(shows)}, More apps ${list(moreApps)}`,
   ({ savedMusicApp, workerOrder, shown, shows, moreApps }) => {
@@ -46,12 +41,7 @@ const BOP_WITH_NO_LINK: Bop = { recording: RECORDING, links: [] };
 
 eachCase(
   "a Saved music app on the list (saved-music-app-listed.json)",
-  savedMusicAppListed as Rule<{
-    savedMusicApp: string | null;
-    remembered: string[] | null;
-    list: string[] | null;
-    counts: string | null;
-  }>,
+  savedMusicAppListed,
   ({ savedMusicApp, remembered, list: read, counts }) =>
     `Saved music app ${savedMusicApp ?? "none"}, ${remembered === null ? "no list" : list(remembered)} remembered, ${read === null ? "no list" : list(read)} read → ${counts ?? "Ask each time"}`,
   ({ savedMusicApp, remembered, list: read, counts }) => {
@@ -62,8 +52,7 @@ eachCase(
     expect(catalog).toEqual(expect.arrayContaining(read ?? []));
     expect(read?.includes(savedMusicApp ?? "")).toBe(savedMusicApp !== null && catalog.includes(savedMusicApp));
     const { request, url } = visit(`/s/${RECORDING.id}`, savedMusicApp);
-    const page = bopPageDecision(request, url, BOP_WITH_NO_LINK);
-    if (page instanceof Response) throw new TypeError("not the bop page");
+    const page = shownPage(bopPageDecision(request, url, BOP_WITH_NO_LINK));
     expect({
       inSettings: settings.savedMusicApp,
       ticked: settings.choices.filter(({ saved }) => saved).map(({ musicApp }) => musicApp),
@@ -80,22 +69,12 @@ eachCase(
   },
 );
 
-type NextTimeStep =
-  | { comes: "opened"; musicApp: string }
-  | { comes: "back" | "Yes" | "Not now" | "leaving the Bop page" | "another Bop page" };
-
 // Run through the Saved music app's cookie as a browser keeps it: each page reads it, and the question writes it.
 eachCase(
   "the save offer (next-time.json)",
-  nextTime as Rule<{
-    savedMusicApp: string | null;
-    asked: boolean;
-    then: NextTimeStep[];
-    asking: boolean;
-    savedAfter: string | null;
-  }>,
+  nextTime,
   ({ savedMusicApp, asked, then, asking, savedAfter }) =>
-    `Saved music app ${savedMusicApp ?? "none"}${asked ? ", asked" : ""}${then.map((step) => `, ${step.comes}${"musicApp" in step ? ` ${step.musicApp}` : ""}`).join("")} → ${asking ? "asking" : "not asking"}, saved ${savedAfter ?? "none"}`,
+    `Saved music app ${savedMusicApp ?? "none"}${asked ? ", asked" : ""}${then.map((step) => `, ${step.comes}${step.musicApp === undefined ? "" : ` ${step.musicApp}`}`).join("")} → ${asking ? "asking" : "not asking"}, saved ${savedAfter ?? "none"}`,
   ({ savedMusicApp, asked, then, ...holds }) => {
     let cookie = savedMusicApp ?? (asked ? "asked" : null);
     const keep = (response: Response): void => {
@@ -104,15 +83,13 @@ eachCase(
     };
     const open = (): BopPageView => {
       const { request, url } = visit(`/s/${BOP_WITH_DEEZERS_REAL_LINK.recording.id}?show=1`, cookie);
-      const decision = bopPageDecision(request, url, BOP_WITH_DEEZERS_REAL_LINK);
-      if (decision instanceof Response) throw new TypeError("not the bop page");
-      return decision;
+      return shownPage(bopPageDecision(request, url, BOP_WITH_DEEZERS_REAL_LINK));
     };
     // The page holds its question only where bopPageDecision says it asks, and Yes's link loads the page again.
     let page = open();
     let offer = SAVE_OFFER_RULES.start();
     for (const step of then) {
-      if (step.comes === "opened") {
+      if (step.musicApp !== undefined) {
         if (!page.asks) continue;
         const opened = SAVE_OFFER_RULES.opened(offer, step.musicApp);
         offer = opened.offer;
@@ -121,8 +98,8 @@ eachCase(
           keep(changeDecision(request, url));
         }
       } else if (step.comes === "Yes") {
-        if (offer.offers === null) continue;
-        const { request, url } = visit(page.saveUrl(offer.offers as Parameters<BopPageView["saveUrl"]>[0]), cookie);
+        if (offer.offers === null || !isMusicAppId(offer.offers)) continue;
+        const { request, url } = visit(page.saveUrl(offer.offers), cookie);
         const decision = bopPageDecision(request, url, BOP_WITH_DEEZERS_REAL_LINK);
         if (decision instanceof Response) keep(decision);
         page = open();

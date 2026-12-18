@@ -7,11 +7,12 @@ import type { LinksAnswer, LiveMessage } from "@boppin/bop";
 import type { Fetcher } from "../src/types";
 import { listenTo, resetBops, seedBop, storedTables, testStart } from "./bops";
 import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
-import deezerTrackJson from "./fixtures/deezer-track.json?raw";
+import deezerTrack from "./fixtures/deezer-track.json";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
-import { appleHeld, HEALTHY, madeId, matched, recordedFetcher, storelessRouter, testRouter } from "./helpers";
+import { appleHeld, bodyData, HEALTHY, madeId, matched, recordedFetcher, storelessRouter, testRouter } from "./helpers";
 import { linesDrained } from "./lines";
+import { anyList } from "./matchers";
 import { expectSavedAnswer } from "./saved-answers";
 import { musicBrainzCalls, musicBrainzHeld, musicBrainzSearches, relation } from "./musicbrainz";
 
@@ -86,15 +87,10 @@ async function paste(request: Requester, url: string): Promise<string> {
 /** Each music app button's music app, whether it is a search link, and its href, in page order. */
 function buttons(page: string): Array<{ musicApp: string; search: boolean; href: string }> {
   return [...page.matchAll(/<a class="music-app music-app-([\w-]+)( is-search)?" href="([^"]+)"/gu)].map((match) => ({
-    musicApp: match[1] as string,
+    musicApp: match[1]!,
     search: match[2] !== undefined,
-    href: match[3] as string,
+    href: match[3]!,
   }));
-}
-
-function bodyData(page: string): Record<string, string> {
-  const body = /<body ([^>]*)>/u.exec(page)?.[1] ?? "";
-  return Object.fromEntries([...body.matchAll(/data-([\w-]+)="([^"]*)"/gu)].map((match) => [match[1], match[2]]));
 }
 
 /** A bop page's socket: every message it got, and whether it was closed. */
@@ -232,7 +228,7 @@ describe("POST /api/paste", () => {
 
   it("joins the bop that holds a pasted Deezer track's ISRC under another track ID, with one upstream call and no look after the answer", async () => {
     const otherId = {
-      ...(JSON.parse(deezerTrackJson) as Record<string, unknown>),
+      ...deezerTrack,
       id: 999,
       link: "https://www.deezer.com/track/999",
     };
@@ -871,8 +867,9 @@ describe("a bop page while a look runs", () => {
     musicBrainz.release();
     await linesDrained();
     await live.closed;
-    expect(live.messages).toEqual<LiveMessage[]>([
-      { type: "snapshot", links: expect.any(Array) },
+    const [snapshot, ...later] = live.messages;
+    expect(snapshot).toEqual({ type: "snapshot", links: anyList() });
+    expect(later).toEqual<LiveMessage[]>([
       {
         type: "link",
         links: [
@@ -1129,9 +1126,9 @@ function openLinksIn(page: string): Array<{ name: string; href: string; ticked: 
       /<a class="row[^"]*" href="([^"]+)" rel="nofollow"( aria-current="true")?>[\s\S]*?<span class="name">([^<]+)<\/span>([\s\S]*?)<\/a>/gu,
     ),
   ].map((match) => ({
-    name: match[3] as string,
-    href: match[1] as string,
-    ticked: match[2] !== undefined && (match[4] as string).includes('class="tick"'),
+    name: match[3]!,
+    href: match[1]!,
+    ticked: match[2] !== undefined && match[4]!.includes('class="tick"'),
   }));
 }
 
@@ -2177,11 +2174,9 @@ describe("markdown for agents", () => {
     const html = await (await request("/privacy")).text();
     const main = matched(/<main class="doc-wrap">[\s\S]*<\/main>/u, html);
     // The wordmark's link and logo carry no text; every other element is one docMarkdown knows.
-    const tags = new Set([...main.matchAll(/<([a-z][a-z0-9]*)\b/gu)].map((match) => match[1]));
+    const tags = new Set([...main.matchAll(/<([a-z][a-z0-9]*)\b/gu)].map((match) => match[1]!));
     expect(
-      [...tags].filter(
-        (tag) => !["main", "a", "svg", "path", "h1", "h2", "h3", "p", "ul", "li", "code"].includes(tag as string),
-      ),
+      [...tags].filter((tag) => !["main", "a", "svg", "path", "h1", "h2", "h3", "p", "ul", "li", "code"].includes(tag)),
     ).toEqual([]);
     expect(main).not.toMatch(/&(?!amp;|lt;|gt;|quot;|#39;)[a-z#0-9]+;/u);
   });

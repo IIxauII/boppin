@@ -60,6 +60,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
         outfile: bundle,
         logLevel: "warning",
       });
+      // oxlint-disable-next-line typescript/no-unsafe-assignment -- The bundle is ./render.ts, built just above.
       const site: Site = await import(pathToFileURL(bundle).href);
       rmSync(bundleDir, { recursive: true });
       await use(site);

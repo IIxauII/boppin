@@ -1,4 +1,5 @@
 import type { MusicAppId } from "@boppin/catalog";
+import { keysOf } from "./keys-of";
 import type { LinkUrl } from "./link-url";
 import { appleLinks } from "./music-apps/apple";
 import { audiomackLinks } from "./music-apps/audiomack";
@@ -85,4 +86,4 @@ export type SourceMusicAppId = keyof typeof LINKS;
 export const SOURCE_MUSIC_APP_LINKS: { readonly [P in SourceMusicAppId]: SourceMusicAppLinks } = LINKS;
 
 /** Every source music app, in the table's order. */
-export const SOURCE_MUSIC_APP_IDS: readonly SourceMusicAppId[] = Object.keys(LINKS) as SourceMusicAppId[];
+export const SOURCE_MUSIC_APP_IDS: readonly SourceMusicAppId[] = keysOf(LINKS);

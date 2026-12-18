@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { parseLink, type TrackRef } from "@boppin/paste";
 import { bandcampLook, findBandcampLink } from "../../src/music-apps/bandcamp";
 import type { Fetcher, TrackMeta } from "../../src/types";
 import challengeHtml from "../fixtures/bandcamp-challenge.html?raw";
@@ -8,10 +7,10 @@ import searchNoneJson from "../fixtures/bandcamp-search-none.json?raw";
 import searchSwedenJson from "../fixtures/bandcamp-search-sweden.json?raw";
 import noIsrcHtml from "../fixtures/bandcamp-track-no-isrc.html?raw";
 import trackHtml from "../fixtures/bandcamp-track.html?raw";
-import { networkDown, recordedFetcher, trackedBody, type Recorded } from "../helpers";
+import { networkDown, pastedSong, recordedFetcher, trackedBody, type Recorded } from "../helpers";
 
 const PAGE = "https://michellezauner.bandcamp.com/track/be-sweet";
-const PASTED = parseLink(`${PAGE}?from=embed`) as TrackRef & { musicApp: "bandcamp" };
+const PASTED = pastedSong("bandcamp", `${PAGE}?from=embed`);
 const SWEDEN = "https://c418.bandcamp.com/track/sweden";
 
 const jsonLd = (json: string): string =>
@@ -48,7 +47,7 @@ describe("Bandcamp look: the pasted track", () => {
 
   it("gives no ISRC when the artist entered none", async () => {
     const { look } = bandcamp({ [SWEDEN]: { body: noIsrcHtml } });
-    const track = parseLink(SWEDEN) as TrackRef & { musicApp: "bandcamp" };
+    const track = pastedSong("bandcamp", SWEDEN);
     expect((await look.source(track)).meta).toMatchObject({
       title: "Sweden",
       artist: "C418",

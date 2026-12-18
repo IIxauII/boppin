@@ -2,6 +2,7 @@
 import { ThrottledError, noSongAt } from "../lib/errors";
 import { anyCase, type TrackOf } from "@boppin/paste";
 import { ask, isoDurationMs, metaContent } from "../lib/http";
+import { field, list, text } from "../lib/json";
 import { describe } from "../lib/log";
 import { ThrottleGate } from "../lib/throttle-gate";
 import {
@@ -16,7 +17,7 @@ import {
 } from "../lib/normalize";
 import type { Finder } from "../real-links";
 import type { MusicAppLink } from "@boppin/bop";
-import type { Candidate, Fetcher, TrackMeta } from "../types";
+import type { Candidate, Fetcher, SharedCache, TrackMeta } from "../types";
 import { asLink } from "./music-app-links";
 
 /** Storefront for lookups that don't come with one: the German catalogue. */
@@ -29,7 +30,7 @@ const SEARCH_PAGE_LIMIT_BYTES = 2 * 1024 * 1024;
 const MAX_PAGE_CHECKS = 3;
 
 /** One per isolate (see ThrottleGate): a broken cache never fails a look. */
-export function itunesGate(sharedCache: () => Cache | null): ItunesGate {
+export function itunesGate(sharedCache: () => SharedCache | null): ItunesGate {
   return { [GATE]: new ThrottleGate(GATE_KEY, sharedCache) };
 }
 
@@ -161,45 +162,30 @@ export function applePagesOverBinding(binding: ApplePageCalls): ApplePages {
 const BACKOFF_SECONDS = 600;
 const GATE_KEY = "https://gate.boppin.invalid/itunes";
 
-interface ItunesSong {
-  wrapperType?: string;
-  kind?: string;
-  trackId?: number;
-  trackName?: string;
-  artistName?: string;
-  collectionName?: string;
-  trackTimeMillis?: number;
-  trackViewUrl?: string;
-  artworkUrl100?: string;
-}
-
 const ARTWORK_SIZE = anyCase(/\/[^/]*\.(?:jpe?g|png|webp)$/u);
 
 /** Any Apple artwork URL ends in a size segment (`100x100bb.jpg`, `1200x630wp-60.jpg`) that sets the size served. */
-export function artwork600(url: string | null | undefined): string | null {
+export function artwork600(url: unknown): string | null {
   if (typeof url !== "string" || url.length === 0) return null;
   return url.replace(ARTWORK_SIZE, "/600x600bb.jpg");
 }
 
-function fromItunes(song: ItunesSong): Candidate | null {
-  if (
-    song.kind !== "song" ||
-    song.trackId === undefined ||
-    song.trackName === undefined ||
-    song.trackViewUrl === undefined
-  ) {
-    return null;
-  }
-  const url = new URL(song.trackViewUrl);
+function fromItunes(song: unknown): Candidate | null {
+  const id = field(song, "trackId");
+  const title = text(field(song, "trackName"));
+  const viewUrl = text(field(song, "trackViewUrl"));
+  if (field(song, "kind") !== "song" || typeof id !== "number" || title === null || viewUrl === null) return null;
+  const url = new URL(viewUrl);
   url.searchParams.delete("uo");
+  const length = field(song, "trackTimeMillis");
   return {
-    trackId: String(song.trackId),
+    trackId: String(id),
     url: url.toString(),
-    title: song.trackName,
-    artist: song.artistName ?? "",
-    album: song.collectionName ?? null,
-    durationMs: typeof song.trackTimeMillis === "number" ? song.trackTimeMillis : null,
-    artworkUrl: artwork600(song.artworkUrl100),
+    title,
+    artist: text(field(song, "artistName")) ?? "",
+    album: text(field(song, "collectionName")),
+    durationMs: typeof length === "number" ? length : null,
+    artworkUrl: artwork600(field(song, "artworkUrl100")),
     isrc: null,
   };
 }
@@ -209,9 +195,9 @@ async function itunes(fetcher: Fetcher, path: string): Promise<Candidate[]> {
   const answer = await ask(fetcher, `${ITUNES}${path}`, { label: "iTunes", read: "json", refuses: [403, 429] });
   if (answer.kind === "refused") throw new ThrottledError("iTunes", answer.status, answer.retryAfterSeconds);
   if (answer.kind !== "answered") throw answer.error;
-  const body = answer.body as { results?: ItunesSong[] };
-  const results = Array.isArray(body.results) ? body.results : [];
-  return results.map((song) => fromItunes(song)).filter((candidate): candidate is Candidate => candidate !== null);
+  return list(field(answer.body, "results"))
+    .map((song) => fromItunes(song))
+    .filter((candidate) => candidate !== null);
 }
 
 function itunesLookup(fetcher: Fetcher, id: string, storefront: string): Promise<Candidate[]> {
@@ -222,43 +208,38 @@ function itunesSearch(fetcher: Fetcher, term: string, storefront: string): Promi
   return itunes(fetcher, `/search?term=${encodeURIComponent(term)}&entity=song&country=${storefront}&limit=15`);
 }
 
-interface SongJsonLd {
-  name?: string;
-  url?: string;
-  image?: string;
-  timeRequired?: string;
-  audio?: {
-    duration?: string;
-    byArtist?: Array<{ name?: string }>;
-    inAlbum?: { name?: string };
-  };
-}
-
 const JSON_LD = anyCase(/<script[^>]*type="?application\/ld\+json"?[^>]*>([\s\S]*?)<\/script>/u);
 
 export function parseSongPage(html: string, id: string, storefront: string): Candidate | null {
   const block = JSON_LD.exec(html)?.[1];
   if (block === undefined) return null;
-  let data: SongJsonLd;
+  let data: unknown;
   try {
-    data = JSON.parse(block) as SongJsonLd;
+    data = JSON.parse(block);
   } catch {
     return null;
   }
-  if (typeof data.name !== "string" || data.name.length === 0) return null;
-  const artists = (data.audio?.byArtist ?? [])
-    .map((artist) => artist.name)
-    .filter((name): name is string => typeof name === "string");
+  const title = text(field(data, "name"));
+  if (title === null) return null;
   return {
     trackId: id,
-    url: metaContent(html, "og:url") ?? data.url ?? `${WEB}/${storefront}/song/${id}`,
-    title: data.name,
-    artist: artists.join(", "),
-    album: data.audio?.inAlbum?.name ?? null,
-    durationMs: isoDurationMs(data.audio?.duration ?? data.timeRequired ?? metaContent(html, "music:song:duration")),
-    artworkUrl: artwork600(data.image ?? metaContent(html, "og:image")),
+    url: metaContent(html, "og:url") ?? text(field(data, "url")) ?? `${WEB}/${storefront}/song/${id}`,
+    title,
+    artist: artistNames(field(data, "audio", "byArtist"), "name"),
+    album: text(field(data, "audio", "inAlbum", "name")),
+    durationMs: isoDurationMs(
+      field(data, "audio", "duration") ?? field(data, "timeRequired") ?? metaContent(html, "music:song:duration"),
+    ),
+    artworkUrl: artwork600(field(data, "image") ?? metaContent(html, "og:image")),
     isrc: null,
   };
+}
+
+function artistNames(artists: unknown, nameKey: string): string {
+  return list(artists)
+    .map((artist) => text(field(artist, nameKey)))
+    .filter((name) => name !== null)
+    .join(", ");
 }
 
 /** Only the `<head>` is read: the song's JSON-LD block is there. */
@@ -272,24 +253,13 @@ export async function fetchSongPage(fetcher: Fetcher, id: string, storefront: st
   return parseSongPage(answer.body, id, storefront);
 }
 
-interface SearchLockup {
-  title?: string;
-  subtitleLinks?: Array<{ title?: string }> | null;
-  contentDescriptor?: { kind?: string; url?: string; identifiers?: { storeAdamID?: string } };
-}
-
-interface SearchSection {
-  id?: string;
-  items?: SearchLockup[];
-}
-
 const OTHER_SECTION = /\{"id":"(?!track-section)[a-z-]+-section - [a-z_]+"/gu;
 
 /**
  * The whole blob is about 400 kB of JSON, the song section a quarter of that, so the section is cut
  * out and parsed on its own; if the cut isn't valid JSON (the page changed shape), the whole blob is parsed.
  */
-function songSection(html: string, start: number, end: number): SearchSection | null {
+function songSection(html: string, start: number, end: number): unknown {
   const sectionStart = html.indexOf('{"id":"track-section', start);
   if (sectionStart !== -1 && sectionStart < end) {
     OTHER_SECTION.lastIndex = sectionStart + 1;
@@ -297,18 +267,17 @@ function songSection(html: string, start: number, end: number): SearchSection | 
     if (next !== null && next.index < end) {
       try {
         // The sections are siblings in an array: this one ends at the comma before the next.
-        return JSON.parse(html.slice(sectionStart, next.index - 1)) as SearchSection;
+        return JSON.parse(html.slice(sectionStart, next.index - 1));
       } catch {
         // Fall through to the whole blob.
       }
     }
   }
   try {
-    const data = JSON.parse(html.slice(start, end)) as { data?: Array<{ data?: { sections?: SearchSection[] } }> };
-    const sections = data.data?.[0]?.data?.sections ?? [];
-    return sections.find((section) => typeof section.id === "string" && section.id.startsWith("track-section")) ?? null;
+    const sections = list(field(JSON.parse(html.slice(start, end)), "data", "0", "data", "sections"));
+    return sections.find((section) => text(field(section, "id"))?.startsWith("track-section") === true);
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -321,19 +290,17 @@ export function parseSearchPage(html: string): Candidate[] {
   if (end === -1) return [];
   const songs = songSection(html, start, end);
   const candidates: Candidate[] = [];
-  for (const item of songs?.items ?? []) {
-    const descriptor = item.contentDescriptor;
-    const id = descriptor?.identifiers?.storeAdamID;
-    if (descriptor?.kind !== "song" || id === undefined || descriptor.url === undefined || item.title === undefined)
-      continue;
+  for (const item of list(field(songs, "items"))) {
+    const descriptor = field(item, "contentDescriptor");
+    const id = text(field(descriptor, "identifiers", "storeAdamID"));
+    const url = text(field(descriptor, "url"));
+    const title = text(field(item, "title"));
+    if (field(descriptor, "kind") !== "song" || id === null || url === null || title === null) continue;
     candidates.push({
       trackId: id,
-      url: descriptor.url,
-      title: item.title,
-      artist: (item.subtitleLinks ?? [])
-        .map((link) => link.title ?? "")
-        .filter((name) => name.length > 0)
-        .join(", "),
+      url,
+      title,
+      artist: artistNames(field(item, "subtitleLinks"), "title"),
       album: null,
       durationMs: null,
       artworkUrl: null,

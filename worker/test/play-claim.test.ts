@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { textLike } from "./matchers";
 
 const ORIGIN = "https://boppin.test";
 const CLAIM_FILE = "/.well-known/assetlinks.json";
@@ -38,7 +39,7 @@ describe("Play's claim file", () => {
   // Play signs a new app with three: a classical key for Android 16 and older, and a classical and a
   // post-quantum key whose hybrid signature Android 17 and newer check. Play's help asks for all three here.
   it("names the boppin app under the handle_all_urls relation, with Play's three keys", async () => {
-    const fingerprint = expect.stringMatching(FINGERPRINT_FORMAT);
+    const fingerprint = textLike(FINGERPRINT_FORMAT);
     expect(await readStatements()).toEqual([
       {
         relation: [HANDLE_ALL_URLS],

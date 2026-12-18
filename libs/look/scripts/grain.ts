@@ -18,16 +18,22 @@ function random(seed: number): number {
   return result <= 0 ? result + RAND_M : result;
 }
 
+function at<T>(all: readonly T[], index: number): T {
+  const one = all[index];
+  if (one === undefined) throw new RangeError(`nothing at ${index} of ${all.length}`);
+  return one;
+}
+
 interface Lattice {
   selector: number[];
   gradient: [number, number][];
 }
 
-// Channel 0, red, alone: the grain's colour matrix reads no other. The seed is feTurbulence's
-// default, 0, which the reference code starts from as 1.
+// Channel 0, red, alone: the grain's colour matrix reads no other, though the others take their turn of the seed.
+// The seed is feTurbulence's default, 0, which the reference code starts from as 1.
 function lattice(): Lattice {
   let seed = 1;
-  const gradients: [number, number][][] = [[], [], [], []];
+  const gradient: [number, number][] = [];
   const selector: number[] = [];
   for (let k = 0; k < 4; k++) {
     for (let i = 0; i < B_SIZE; i++) {
@@ -39,20 +45,19 @@ function lattice(): Lattice {
       }
       const [x = 0, y = 0] = pair;
       const s = Math.sqrt(x * x + y * y);
-      (gradients[k] as [number, number][])[i] = [x / s, y / s];
+      if (k === 0) gradient.push([x / s, y / s]);
     }
   }
   for (let i = B_SIZE - 1; i > 0; i--) {
-    const k = selector[i] as number;
+    const k = at(selector, i);
     seed = random(seed);
     const j = seed % B_SIZE;
-    selector[i] = selector[j] as number;
+    selector[i] = at(selector, j);
     selector[j] = k;
   }
-  const gradient = gradients[0] as [number, number][];
   for (let i = 0; i < B_SIZE + 2; i++) {
-    selector[B_SIZE + i] = selector[i] as number;
-    gradient[B_SIZE + i] = gradient[i] as [number, number];
+    selector[B_SIZE + i] = at(selector, i);
+    gradient[B_SIZE + i] = at(gradient, i);
   }
   return { selector, gradient };
 }
@@ -86,9 +91,9 @@ function noise2({ selector, gradient }: Lattice, x: number, y: number, stitch: S
   bx1 &= BM;
   by0 &= BM;
   by1 &= BM;
-  const i = selector[bx0] as number;
-  const j = selector[bx1] as number;
-  const q = (index: number) => gradient[selector[index] as number] as [number, number];
+  const i = at(selector, bx0);
+  const j = at(selector, bx1);
+  const q = (index: number) => at(gradient, at(selector, index));
   const sx = sCurve(rx0);
   const sy = sCurve(ry0);
   let g = q(i + by0);

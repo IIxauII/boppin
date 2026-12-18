@@ -58,7 +58,7 @@ export function bopPageRules(inputs: RuleInputs): BopPageRules {
     stopsListeningAt(doneAtMs) {
       return doneAtMs === null ? inputs.listenMs : Math.min(doneAtMs, inputs.listenMs);
     },
-    linksIn(message) {
+    linksIn(message): unknown[] {
       if (typeof message !== "object" || message === null) return [];
       const { type, links } = message as { type?: unknown; links?: unknown };
       return (type === "link" || type === "snapshot") && Array.isArray(links) ? links : [];

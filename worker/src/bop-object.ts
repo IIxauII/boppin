@@ -120,7 +120,7 @@ export class BopsObject extends DurableObject<Env> {
     });
     // A join can add a link while another look's pages are listening.
     if (joined) this.send({ type: "link", links: madeReal });
-    const bop = this.rows()!;
+    const bop = this.keptBop();
     const real = new Set(bop.links.filter((link) => isRealMatch(link.match)).map((link) => link.musicApp));
     const wanted =
       look !== null &&
@@ -175,7 +175,7 @@ export class BopsObject extends DurableObject<Env> {
       await this.ctx.storage.setAlarm(wait.until);
       await this.ctx.storage.put(QUEUED_WAIT, wait);
     }
-    return { bop: this.rows()!, queued };
+    return { bop: this.keptBop(), queued };
   }
 
   /**
@@ -216,7 +216,7 @@ export class BopsObject extends DurableObject<Env> {
         }
       }
     });
-    return { bop: this.rows()!, queued };
+    return { bop: this.keptBop(), queued };
   }
 
   /** A bop page's socket. A page that connects when no look runs gets the snapshot and `done` at once. */
@@ -225,7 +225,7 @@ export class BopsObject extends DurableObject<Env> {
     if (bop === null) return new Response("No such bop", { status: 404 });
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
       return new Response("Expected a WebSocket", { status: 426 });
-    const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
+    const { 0: client, 1: server } = new WebSocketPair();
     const listener = listenerOf(request);
     this.ctx.acceptWebSocket(server, socketTags(listener));
     server.send(liveMessageText({ type: "snapshot", links: liveLinks(bop.links) }, listener));
@@ -301,6 +301,13 @@ export class BopsObject extends DurableObject<Env> {
         match: link.match,
       })),
     };
+  }
+
+  /** The bop where it is sure to be kept: just written, or already read in the same call. */
+  private keptBop(): StoredBop {
+    const bop = this.rows();
+    if (bop === null) throw new Error("The bop's object holds no bop");
+    return bop;
   }
 
   private hasTables(): boolean {

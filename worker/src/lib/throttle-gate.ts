@@ -1,3 +1,5 @@
+import type { SharedCache } from "../types";
+
 /**
  * A music app's throttle, kept per isolate, not per request: it is upstream health. Mirrored in the data
  * centre's cache so a fresh isolate doesn't rediscover the throttle with a wasted call; a broken
@@ -9,7 +11,7 @@ export class ThrottleGate {
   /** `key` is the cache key the closing time is kept under, one per music app. */
   constructor(
     private readonly key: string,
-    private readonly sharedCache: () => Cache | null,
+    private readonly sharedCache: () => SharedCache | null,
   ) {}
 
   async isOpen(now: number): Promise<boolean> {

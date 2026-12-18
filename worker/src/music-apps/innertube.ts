@@ -5,7 +5,7 @@
  */
 import { NotAnswered } from "../lib/errors";
 import { ask } from "../lib/http";
-import { field } from "../lib/json";
+import { field, list } from "../lib/json";
 import { pickBestMatch, titleForSearch } from "../lib/normalize";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Candidate, Fetcher, TrackMeta } from "../types";
@@ -76,7 +76,7 @@ function readSongs(text: string): SongsRead {
   } catch {
     return unusable("not JSON");
   }
-  const sections = path(
+  const sections = field(
     body,
     "contents",
     "tabbedSearchResultsRenderer",
@@ -88,10 +88,7 @@ function readSongs(text: string): SongsRead {
     "contents",
   );
   if (!Array.isArray(sections)) return unusable("no section list");
-  const items = sections.flatMap((section) => {
-    const contents = path(section, "musicShelfRenderer", "contents");
-    return Array.isArray(contents) ? contents : [];
-  });
+  const items = sections.flatMap((section) => list(field(section, "musicShelfRenderer", "contents")));
   if (items.length === 0)
     return sections.some((section) => isNoResults(section)) ? { kind: "songs", songs: [] } : unusable("no song shelf");
   const read = items.map((item) => readItem(field(item, "musicResponsiveListItemRenderer")));
@@ -102,21 +99,22 @@ function readSongs(text: string): SongsRead {
 
 /** A search with no hits answers a "No results for ..." message in place of the shelf. */
 function isNoResults(section: unknown): boolean {
-  const contents = path(section, "itemSectionRenderer", "contents");
-  return Array.isArray(contents) && contents.some((item) => field(item, "messageRenderer") !== undefined);
+  return list(field(section, "itemSectionRenderer", "contents")).some(
+    (item) => field(item, "messageRenderer") !== undefined,
+  );
 }
 
 function readItem(item: unknown): ItemRead {
-  const id = path(item, "playlistItemData", "videoId");
+  const id = field(item, "playlistItemData", "videoId");
   const columns = field(item, "flexColumns");
   const title = Array.isArray(columns) ? columnText(columns[0]) : null;
   const byline = Array.isArray(columns) ? columnText(columns[1]) : null;
   if (typeof id !== "string" || !VIDEO_ID.test(id) || title === null || byline === null) return { kind: "unreadable" };
   // Artist • album • length; a song without an album has two parts.
-  const parts = byline.split(" • ");
-  const length = LENGTH.exec(parts.at(-1)!);
-  if (parts.length < 2 || length === null) return { kind: "unreadable" };
-  const type = path(
+  const [artist, ...rest] = byline.split(" • ");
+  const length = LENGTH.exec(rest.at(-1) ?? "");
+  if (artist === undefined || length === null) return { kind: "unreadable" };
+  const type = field(
     item,
     "overlay",
     "musicItemThumbnailOverlayRenderer",
@@ -137,8 +135,8 @@ function readItem(item: unknown): ItemRead {
       trackId: id,
       url: `https://music.youtube.com/watch?v=${id}`,
       title,
-      artist: parts[0]!,
-      album: parts.length > 2 ? parts.slice(1, -1).join(" • ") : null,
+      artist,
+      album: rest.length > 1 ? rest.slice(0, -1).join(" • ") : null,
       durationMs: ((Number(hours) * 60 + Number(minutes)) * 60 + Number(seconds)) * 1000,
       artworkUrl: null,
       isrc: null,
@@ -146,14 +144,10 @@ function readItem(item: unknown): ItemRead {
   };
 }
 
-function path(value: unknown, ...keys: string[]): unknown {
-  return keys.reduce((inside, key) => field(inside, key), value);
-}
-
 /** A column's text comes in runs, split where a part of it links somewhere. */
 function columnText(column: unknown): string | null {
-  const list = path(column, "musicResponsiveListItemFlexColumnRenderer", "text", "runs");
-  if (!Array.isArray(list)) return null;
-  const texts = list.map((run) => field(run, "text"));
+  const runs = field(column, "musicResponsiveListItemFlexColumnRenderer", "text", "runs");
+  if (!Array.isArray(runs)) return null;
+  const texts = runs.map((run) => field(run, "text"));
   return texts.every((text) => typeof text === "string") && texts.length > 0 ? texts.join("") : null;
 }

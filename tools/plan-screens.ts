@@ -4,17 +4,19 @@
 // With its arguments it always exits 0: a plan that can't be made is a full run.
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
+import { field } from "./json.ts";
 import { type App, type Artifact, type Job, type Lookups, planScreens, type Run } from "./screens-plan.ts";
 import { stderrOf } from "./stderr.ts";
 
 const DEVICE: Record<App, string> = { ios: "simulator", android: "emulator" };
 
-const [head, named] = process.argv.slice(2);
-if (head === undefined || named === undefined || !Object.hasOwn(DEVICE, named)) {
+const isApp = (name: string): name is App => Object.hasOwn(DEVICE, name);
+
+const [head, app] = process.argv.slice(2);
+if (head === undefined || app === undefined || !isApp(app)) {
   console.error(`usage: node tools/plan-screens.ts <head sha> ${Object.keys(DEVICE).join("|")}`);
   process.exit(2);
 }
-const app = named as App;
 const workflow = `${app}-screens.yml`;
 const device = DEVICE[app];
 
@@ -33,6 +35,28 @@ function github(path: string, jq: string): unknown {
   return JSON.parse(said("gh", ["api", `repos/{owner}/{repo}/actions/${path}`, "--jq", jq]));
 }
 
+const isName = (value: unknown): value is string => typeof value === "string";
+const isJob = (value: unknown): value is Job => {
+  const conclusion = field(value, "conclusion");
+  const failedSteps = field(value, "failedSteps");
+  return (
+    isName(field(value, "name")) &&
+    (conclusion === null || isName(conclusion)) &&
+    Array.isArray(failedSteps) &&
+    failedSteps.every((step) => isName(step))
+  );
+};
+const isArtifact = (value: unknown): value is Artifact =>
+  isName(field(value, "name")) && typeof field(value, "expired") === "boolean";
+
+/** A list of GitHub's as `jq` shapes it, each entry checked: one of another shape throws, and the plan is a full run. */
+function listed<T>(path: string, jq: string, fits: (entry: unknown) => entry is T): T[] {
+  const answer = github(path, jq);
+  if (!Array.isArray(answer) || !answer.every((one) => fits(one)))
+    throw new Error(`GitHub's answer to ${path} has another shape`);
+  return answer;
+}
+
 const look: Lookups = {
   changed(from, to) {
     // The checkout holds the PR branch's commit alone. GitHub serves any commit of the repo by its sha, also
@@ -44,17 +68,19 @@ const look: Lookups = {
   },
   runsOn(commit) {
     // Any other label on the PR starts a run that skips every job: it has nothing to read.
-    const ids = github(
+    const ids = listed(
       `workflows/${workflow}/runs?head_sha=${commit}&per_page=100`,
       '[.workflow_runs | sort_by(.created_at) | reverse | .[] | select(.conclusion != "skipped") | .id]',
-    ) as number[];
+      (id): id is number => typeof id === "number",
+    );
     return ids.map((id): Run => ({
       id,
-      jobs: github(
+      jobs: listed(
         `runs/${id}/jobs?per_page=100`,
         '[.jobs[] | {name, conclusion, failedSteps: [.steps[]? | select(.conclusion == "failure") | .name]}]',
-      ) as Job[],
-      artifacts: github(`runs/${id}/artifacts?per_page=100`, "[.artifacts[] | {name, expired}]") as Artifact[],
+        isJob,
+      ),
+      artifacts: listed(`runs/${id}/artifacts?per_page=100`, "[.artifacts[] | {name, expired}]", isArtifact),
     }));
   },
 };

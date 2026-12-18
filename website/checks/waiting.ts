@@ -5,7 +5,7 @@ import { keys } from "./paste-box";
 /** What the first screen holds: the box's text and ink, the status line, the note and its Try again, and where the focus is. */
 export const holds = (page: Page) =>
   page.locator("form.convert").evaluate((form: HTMLFormElement) => {
-    const input = form.elements.namedItem("url") as HTMLInputElement;
+    const input = form.querySelector<HTMLInputElement>("#url")!;
     const probe = document.createElement("span");
     probe.style.color = "var(--muted)";
     form.append(probe);

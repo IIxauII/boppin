@@ -169,9 +169,6 @@ importers:
       '@vitest/coverage-istanbul':
         specifier: ^4.1.12
         version: 4.1.12(supports-color@10.2.2)(vitest@4.1.12)
-      esbuild:
-        specifier: ^0.28.1
-        version: 0.28.2
       oxlint:
         specifier: ^1.96.0
         version: 1.96.0(oxlint-tsgolint@7.0.2009)

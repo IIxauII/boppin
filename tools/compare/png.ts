@@ -74,6 +74,8 @@ function chunk(type: string, body: Uint8Array): Uint8Array {
   return out;
 }
 
+const byteAt = (bytes: Uint8Array, at: number): number => bytes[at] ?? 0;
+
 function unfilter(raw: Uint8Array, width: number, height: number, channels: number): Uint8Array {
   const stride = width * channels;
   const out = new Uint8Array(stride * height);
@@ -82,10 +84,10 @@ function unfilter(raw: Uint8Array, width: number, height: number, channels: numb
     const row = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
     const at = y * stride;
     for (let i = 0; i < stride; i++) {
-      const a = i >= channels ? out[at + i - channels]! : 0;
-      const b = y > 0 ? out[at - stride + i]! : 0;
-      const c = i >= channels && y > 0 ? out[at - stride + i - channels]! : 0;
-      out[at + i] = (row[i]! + predict(filter, a, b, c)) & 0xff;
+      const a = i >= channels ? byteAt(out, at + i - channels) : 0;
+      const b = y > 0 ? byteAt(out, at - stride + i) : 0;
+      const c = i >= channels && y > 0 ? byteAt(out, at - stride + i - channels) : 0;
+      out[at + i] = (byteAt(row, i) + predict(filter, a, b, c)) & 0xff;
     }
   }
   return out;
@@ -121,9 +123,9 @@ function toRgba(pixels: Uint8Array, channels: number): Uint8Array {
   if (channels === 4) return pixels;
   const rgba = new Uint8Array((pixels.length / 3) * 4);
   for (let i = 0, j = 0; i < pixels.length; i += 3, j += 4) {
-    rgba[j] = pixels[i]!;
-    rgba[j + 1] = pixels[i + 1]!;
-    rgba[j + 2] = pixels[i + 2]!;
+    rgba[j] = byteAt(pixels, i);
+    rgba[j + 1] = byteAt(pixels, i + 1);
+    rgba[j + 2] = byteAt(pixels, i + 2);
     rgba[j + 3] = 255;
   }
   return rgba;

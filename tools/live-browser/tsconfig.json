@@ -1,0 +1,8 @@
+// Parts of the script run in the page. A tsconfig of their own, so the DOM's types stay out of the other tools.
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"]
+  },
+  "include": ["."]
+}

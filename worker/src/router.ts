@@ -183,12 +183,11 @@ export function createRouter(options: RouterOptions): {
         if (pathname === "/support") return supportPage(readerLanguage(request.headers.get("Accept-Language")));
         if (pathname === "/robots.txt") return robotsTxt(url.origin);
         if (pathname === "/sitemap.xml") return sitemapXml(url.origin);
-        const bopRoute = BOP_PAGE_ROUTE.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname);
-        if (bopRoute !== null) {
-          const id = bopRoute[1] as string;
-          if (bopRoute[2] === "live")
+        const [, id, endpoint] = BOP_PAGE_ROUTE.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname) ?? [];
+        if (id !== undefined) {
+          if (endpoint === "live")
             return await liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade, "website"));
-          if (bopRoute[2] === "links") return await linksRoute(id, find);
+          if (endpoint === "links") return await linksRoute(id, find);
           const opened = await pasteAndOpen(parts, ctx).open(request, id);
           return bopPageRoute(request, url, opened instanceof Refusal ? null : opened);
         }

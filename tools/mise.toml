@@ -37,7 +37,7 @@ run = "node smoke-check.ts"
 [tasks.browser-checks]
 description = "Paste a link in a real browser against a site, check it, and take the screenshots"
 dir = "{{cwd}}"
-run = "node {{config_root}}/live-browser.mjs"
+run = "node {{config_root}}/live-browser/live-browser.ts"
 
 # usage: mise run //tools:listing <out-dir>
 # Needs Chromium (`mise run //:browsers`) and fetches the screenshots branch. Runs where it is called from,

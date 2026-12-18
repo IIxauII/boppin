@@ -86,7 +86,9 @@ function shapes(body: string): Shape[] {
   return [...body.matchAll(ELEMENT)].map(([, element = "", text = ""]) => {
     const attrs = attributes(element, text);
     if (element === "path") return { fill: attrs.get("fill"), d: attrs.get("d") ?? "" };
-    const [cx, cy, r] = ["cx", "cy", "r"].map((name) => Number(attrs.get(name))) as [number, number, number];
+    const cx = Number(attrs.get("cx"));
+    const cy = Number(attrs.get("cy"));
+    const r = Number(attrs.get("r"));
     return { fill: attrs.get("fill"), d: `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z` };
   });
 }

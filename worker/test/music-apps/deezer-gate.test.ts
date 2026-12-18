@@ -1,20 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { deezerGate, watchDeezer, type DeezerGate } from "../../src/music-apps/deezer";
+import type { SharedCache } from "../../src/types";
 import notFoundJson from "../fixtures/deezer-notfound.json?raw";
 import quotaJson from "../fixtures/deezer-quota.json?raw";
 import trackJson from "../fixtures/deezer-track.json?raw";
-import { inTurn, recordedFetcher, sharedCache, type Recorded } from "../helpers";
+import { BROKEN_CACHE, inTurn, recordedFetcher, sharedCache, type Recorded } from "../helpers";
 
 const TRACK = "https://api.deezer.com/track/14408104";
 const REFUSED: Recorded = { status: 429, body: '{"error":"too many requests"}' };
 
-const brokenCache = {
-  match: () => Promise.reject(new Error("cache down")),
-  put: () => Promise.reject(new Error("cache down")),
-} as unknown as Cache;
-
 /** One isolate's Worker-wide fetcher, watched; `clock` is the time in seconds. */
-function isolate(routes: Record<string, Recorded | (() => Recorded)>, options: { cache?: Cache | null } = {}) {
+function isolate(routes: Record<string, Recorded | (() => Recorded)>, options: { cache?: SharedCache | null } = {}) {
   const clock = { seconds: 1000 };
   const now = () => clock.seconds * 1000;
   const gate = deezerGate(() => options.cache ?? null);
@@ -124,7 +120,7 @@ describe("the Deezer throttle gate", () => {
   });
 
   it("never fails a call or a check because the shared cache is broken", async () => {
-    const { gate, now, fetch } = isolate({ [TRACK]: REFUSED }, { cache: brokenCache });
+    const { gate, now, fetch } = isolate({ [TRACK]: REFUSED }, { cache: BROKEN_CACHE });
     expect(await throttled(gate, now)).toBe(false);
     expect((await fetch(TRACK)).status).toBe(429);
     // The isolate's own memory still closed it.

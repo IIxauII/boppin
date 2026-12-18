@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { Refusal, parseLink, type TrackRef } from "@boppin/paste";
+import { Refusal } from "@boppin/paste";
 import { audiomackLook } from "../../src/music-apps/audiomack";
 import oembedJson from "../fixtures/audiomack-oembed.json?raw";
 import notFoundHtml from "../fixtures/audiomack-oembed-notfound.html?raw";
-import { recordedFetcher, type Recorded } from "../helpers";
+import { pastedSong, recordedFetcher, type Recorded } from "../helpers";
 
 const OEMBED = "https://creators.audiomack.com/oembed";
 
@@ -12,7 +12,7 @@ function audiomack(answer: Recorded) {
   return { fake, look: audiomackLook(fake.fetch) };
 }
 
-const pasted = (url: string) => parseLink(url) as TrackRef & { musicApp: "audiomack" };
+const pasted = (url: string) => pastedSong("audiomack", url);
 
 const edited = (changes: Record<string, unknown>) => JSON.stringify({ ...JSON.parse(oembedJson), ...changes });
 

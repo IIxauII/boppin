@@ -1,16 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import boppinLinkAddresses from "../cases/boppin-link-addresses.json";
 import { addressFiles, ANDROID_MANIFEST } from "../scripts/boppin-link-addresses.ts";
 
-interface Case {
-  builds: string[];
-  address: string;
-  is: "claimed" | "opened without Auto-open" | "left to the browser";
-}
-
-const { cases } = JSON.parse(readFileSync(new URL("../cases/boppin-link-addresses.json", import.meta.url), "utf8")) as {
-  cases: Case[];
-};
+const { cases } = boppinLinkAddresses;
 const manifest = readFileSync(ANDROID_MANIFEST, "utf8");
 
 // This is what makes `mise run check` fail on addresses the script hasn't written yet.

@@ -1,24 +1,16 @@
 import { expect } from "vitest";
 import suggestions from "@boppin/paste/cases/suggestions.json";
 import { PASTE_BOX_RULES, type Arrived } from "../../src/paste-box-rules";
-import { SUGGESTION_RULES, type Holds } from "../../src/suggestion-rules";
+import { SUGGESTION_RULES } from "../../src/suggestion-rules";
 import { WAIT_RULES } from "../../src/wait-rules";
-import { quoted, eachCase, REASON, type Rule } from "./rule-case";
-
-type SuggestionsStep = { comes: "typed" | "pasted"; text: string } | { comes: Exclude<string, "typed" | "pasted"> };
+import { quoted, eachCase, REASON } from "./rule-case";
 
 // A wait runs beside the Suggestions: a case's refusal and its note are the wait's, which a pick or a paste starts.
 eachCase(
   "the Suggestions (suggestions.json)",
-  suggestions as Rule<{
-    then: SuggestionsStep[];
-    shows: Holds;
-    note: "the reason" | null;
-    box: string;
-    asked: string[];
-  }>,
+  suggestions,
   ({ then, shows, note }) =>
-    `${then.map((step) => ("text" in step ? `${step.comes} ${quoted(step.text)}` : step.comes)).join(", ")} → shows ${shows}${note === null ? "" : ", the note"}`,
+    `${then.map((step) => (step.text === undefined ? step.comes : `${step.comes} ${quoted(step.text)}`)).join(", ")} → shows ${shows}${note === null ? "" : ", the note"}`,
   ({ then, ...holds }) => {
     let shown = SUGGESTION_RULES.closed("");
     let wait = WAIT_RULES.atRest("");
@@ -30,7 +22,7 @@ eachCase(
       wait = WAIT_RULES.start(wait, 0, shown.box, picked, null);
     };
     for (const step of then) {
-      if ("text" in step) {
+      if (step.text !== undefined) {
         const arrived: Arrived = step.comes === "pasted" ? "pasted" : "typed";
         wait = WAIT_RULES.changed(wait, step.text);
         shown = SUGGESTION_RULES.arrived(shown, step.text, arrived);

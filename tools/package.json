@@ -9,7 +9,7 @@
     "test": "vitest run",
     "coverage": "vitest run --coverage",
     "lint": "oxlint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p live-browser"
   },
   "devDependencies": {
     "@boppin/look": "workspace:*",
@@ -19,7 +19,6 @@
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.11",
     "@vitest/coverage-istanbul": "^4.1.12",
-    "esbuild": "^0.28.1",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
     "playwright": "^1.65.1",

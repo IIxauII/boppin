@@ -2,6 +2,12 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { RULES } from "../src/look";
 import { expect, serveCover, test } from "./pages";
 
+declare global {
+  interface Window {
+    coverShown: boolean[];
+  }
+}
+
 // The sleeve's cover is tried as ../libs/bop/cases/covers.json says, the drawn record showing meanwhile and after.
 const COVER = "https://e-cdns-images.dzcdn.net/images/cover/never/1000x1000-000000-80-0-0.jpg";
 
@@ -19,7 +25,7 @@ const sleeve = (page: Page) =>
 const watchTheCover = (context: BrowserContext) =>
   context.addInitScript(() => {
     const shown: boolean[] = [];
-    (window as unknown as { coverShown: boolean[] }).coverShown = shown;
+    window.coverShown = shown;
     document.addEventListener("DOMContentLoaded", () => {
       const cover = document.querySelector("#sleeve .art img");
       if (cover === null) return;
@@ -50,7 +56,7 @@ test(`a sleeve's cover that fails is tried once more ${APART / 1000} s later, an
   await expect.poll(() => sleeve(page)).toEqual({ cover: true, drawn: true });
   const apart = served.at[1]! - served.at[0]!;
   expect({
-    shown: await page.evaluate(() => (window as unknown as { coverShown: boolean[] }).coverShown),
+    shown: await page.evaluate(() => window.coverShown),
     apart: apart >= APART - 100 && apart < APART + 1500,
     problems: problems.filter((problem) => !problem.includes("503")),
   }).toEqual({ shown: [false, true], apart: true, problems: [] });

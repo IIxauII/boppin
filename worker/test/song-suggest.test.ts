@@ -2,10 +2,11 @@ import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { looksEnded, resetBops } from "./bops";
+import blindingLig from "./fixtures/deezer-suggest-blinding-lig.json";
 import blindingLigJson from "./fixtures/deezer-suggest-blinding-lig.json?raw";
 import deezerBlindingLightsJson from "./fixtures/deezer-track-blinding-lights.json?raw";
-import hallelujahJeffBuckleyJson from "./fixtures/deezer-songs-hallelujah-jeff-buckley.json?raw";
-import neverGonnaJson from "./fixtures/deezer-songs-never-gonna-give-you-up.json?raw";
+import hallelujahJeffBuckley from "./fixtures/deezer-songs-hallelujah-jeff-buckley.json";
+import neverGonna from "./fixtures/deezer-songs-never-gonna-give-you-up.json";
 import { HEALTHY, recordedFetcher, testRouter, type Recorded } from "./helpers";
 
 const ORIGIN = "https://boppin.test";
@@ -67,9 +68,9 @@ function rows(fragment: string): Row[] {
       /<li class="song" role="option" id="suggest-\d+" aria-selected="false" data-link="([^"]+)">([\s\S]*?)<\/li>/gu,
     ),
   ].map((match) => {
-    const inner = match[2] as string;
+    const inner = match[2]!;
     return {
-      link: match[1] as string,
+      link: match[1]!,
       title: /<span class="song-title">([^<]*)<\/span>/u.exec(inner)?.[1] ?? "",
       artist: /<span class="song-artist">([^<]*)<\/span>/u.exec(inner)?.[1] ?? "",
       album: /<span class="song-album">([^<]*)<\/span>/u.exec(inner)?.[1] ?? null,
@@ -168,7 +169,7 @@ describe("suggestions as you type", () => {
   });
 
   it("leaves out a hit without an ISRC and a second hit with the same ISRC", async () => {
-    const body = JSON.parse(blindingLigJson) as { data: Array<{ isrc?: string }> };
+    const body: { data: Array<{ isrc?: string }> } = structuredClone(blindingLig);
     delete body.data[1]!.isrc;
     body.data[3]!.isrc = body.data[2]!.isrc!;
     const { suggest } = setup({ [BLINDING_LIG]: { body: JSON.stringify(body) } });
@@ -273,8 +274,7 @@ describe("suggestions as you type", () => {
 
   it("shows the album on two rows with the same title and artist, and on no other row", async () => {
     // Five of the recorded hits for these words: Deezer's 1st, 2nd, 6th, 16th and 18th.
-    const recorded = JSON.parse(hallelujahJeffBuckleyJson) as { data: unknown[] };
-    const body = { ...recorded, data: [0, 1, 5, 15, 17].map((i) => recorded.data[i]) };
+    const body = { ...hallelujahJeffBuckley, data: [0, 1, 5, 15, 17].map((i) => hallelujahJeffBuckley.data[i]) };
     const { suggest } = setup({ [HALLELUJAH_JEFF_BUCKLEY]: { body: JSON.stringify(body) } });
 
     const shown = rows(await (await suggest("hallelujah jeff buckley")).text());
@@ -307,10 +307,9 @@ describe("a picked Suggestion", () => {
   });
 
   it("leads to the same bop as the song's pasted link", async () => {
-    const recorded = JSON.parse(neverGonnaJson) as { data: unknown[] };
     const { suggest, submit, settled } = setup({
       ...HEALTHY,
-      [NEVER_GONNA]: { body: JSON.stringify({ ...recorded, data: recorded.data.slice(0, 5) }) },
+      [NEVER_GONNA]: { body: JSON.stringify({ ...neverGonna, data: neverGonna.data.slice(0, 5) }) },
     });
     const fromSpotify = await submit("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC");
     const [rick] = rows(await (await suggest("never gonna give you up")).text());
