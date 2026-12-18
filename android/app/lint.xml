@@ -9,8 +9,14 @@
     <issue id="OldTargetApi" severity="ignore" />
 
     <!-- A bitmap in drawable/ is read as 160 dpi, which the grain's tile is drawn for: one pixel is one dp
-         (../../libs/look/scripts/files.ts). In drawable-mdpi/ lint would ask for denser copies. -->
+         (../libs/look/scripts/files.ts). In drawable-mdpi/ lint would ask for denser copies. -->
     <issue id="IconLocation">
         <ignore path="**/paper_grain.png" />
+    </issue>
+
+    <!-- Lint wants no vector over 200 dp, so it draws fast. The wordmark is on screen at 220 dp whatever size its file
+         gives. -->
+    <issue id="VectorRaster">
+        <ignore path="**/wordmark.xml" />
     </issue>
 </lint>

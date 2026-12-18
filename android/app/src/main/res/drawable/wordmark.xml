@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- boppin.de's wordmark, LOGO in ../website/src/layout.ts: a change there is copied here. Black, to be tinted.
-     PasteScreen.kt gives it its width; here it has the largest lint takes, 200 dp.
      Each letter starts with an absolute M where the website's starts with a relative m after z: Android 8 reads
      that m from the last point drawn, not from where the closed subpath began, and draws "bop p r". -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="200dp"
-    android:height="65.21dp"
+    android:width="220dp"
+    android:height="71.74dp"
     android:viewportWidth="3030"
     android:viewportHeight="988">
     <!-- The website's viewBox starts at y = -838; a viewport starts at 0. -->

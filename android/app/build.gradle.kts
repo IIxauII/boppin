@@ -38,7 +38,6 @@ android {
     }
 
     lint {
-        // The rules switched off, each with its reason, are in lint.xml.
         warningsAsErrors = true
     }
 
