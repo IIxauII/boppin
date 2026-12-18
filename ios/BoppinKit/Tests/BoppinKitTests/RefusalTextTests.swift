@@ -10,9 +10,8 @@ private let german = Locale(identifier: "de_DE")
     #expect(cases.count > 20)
     let link = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
     for rule in cases {
-        var refusal = rule
-        refusal["canRetry"] = false
-        let api = Answers.api(status: 422, body: try JSONSerialization.data(withJSONObject: ["refusal": refusal]))
+        let api = Answers.api(status: 422, body: try JSONSerialization.data(withJSONObject: ["refusal": rule]))
+        let canRetry = try #require(rule["canRetry"] as? Bool)
         let place = try #require(rule["on"] as? String)
         let name = "\(rule["code"] ?? "no code") on \(place)"
         for (language, locale) in [("en", english), ("de", german)] {
@@ -23,12 +22,14 @@ private let german = Locale(identifier: "de_DE")
                 await box.pick(link)
                 let shown = try #require(box.state.refusal, "\(name)")
                 #expect(Texts.says(shown, locale: locale) == sentence, "\(name)")
+                #expect(box.canTryAgain == canRetry, "\(name)")
                 let told = try #require(box.told.last, "\(name)")
                 #expect(Texts.spoken(told, locale: locale) == sentence, "\(name), told")
             case "the Share card":
                 let card = ShareCard(api: api)
                 await card.bop(link)
                 #expect(card.words(locale: locale) == sentence, "\(name)")
+                #expect(card.canTryAgain == canRetry, "\(name)")
                 let told = try #require(card.told.last, "\(name)")
                 #expect(Texts.spoken(told, locale: locale) == sentence, "\(name), told")
             default:

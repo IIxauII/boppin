@@ -38,6 +38,16 @@
       }
     },
     {
+      "scenario": "With no look running the Bop page doesn't listen, and coming back asks nothing",
+      "builds": ["website", "ios", "android"],
+      "cases": ["live-links.json"],
+      "tests": {
+        "website": "website/checks/bop-page-links.checks.ts#with no look running the page opens no socket",
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/LiveLinksTests.swift#theBoppinAppListensOnlyWhileALookRuns",
+        "android": "android/app/src/test/kotlin/de/boppin/LiveLinksTest.kt#liveLinksFillTheBopPageAsTheRuleCasesSay"
+      }
+    },
+    {
       "scenario": "A sleeve's cover is tried twice, a Suggestion's once, the drawn record meanwhile and after",
       "builds": ["website", "ios", "android"],
       "cases": ["covers.json"],

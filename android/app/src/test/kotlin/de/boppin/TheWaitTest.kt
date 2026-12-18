@@ -250,6 +250,7 @@ class TheWaitTest {
                 "Try again" -> box.tryAgain()
                 "a change to the box" -> box.changed("the changed text")
                 "a newer paste" -> box.changed(NEWER_LINK)
+                "Enter" -> box.submit()
                 "a tap on the record" -> tapped = !tapped
                 else -> error("no event $comes")
             }

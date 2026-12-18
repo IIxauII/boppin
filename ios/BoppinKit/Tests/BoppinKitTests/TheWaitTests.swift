@@ -6,51 +6,7 @@ import Testing
 private let english = Locale(identifier: "en_US")
 private let german = Locale(identifier: "de_DE")
 
-private final class Requests: Sendable {
-    private struct Held {
-        var texts: [String] = []
-        var waiting: [Int: CheckedContinuation<PasteOutcome, Never>] = [:]
-        var answers: [Int: PasteOutcome] = [:]
-    }
-
-    private let held = Mutex(Held())
-
-    func makeBop(_ text: String) async -> PasteOutcome {
-        let number = held.withLock { held in
-            held.texts.append(text)
-            return held.texts.count
-        }
-        return await withCheckedContinuation { waiting in
-            let answer = held.withLock { held -> PasteOutcome? in
-                if let answer = held.answers.removeValue(forKey: number) { return answer }
-                held.waiting[number] = waiting
-                return nil
-            }
-            if let answer { waiting.resume(returning: answer) }
-        }
-    }
-
-    func answer(_ number: Int, with outcome: PasteOutcome) {
-        let waiting = held.withLock { held -> CheckedContinuation<PasteOutcome, Never>? in
-            if let waiting = held.waiting.removeValue(forKey: number) { return waiting }
-            held.answers[number] = outcome
-            return nil
-        }
-        waiting?.resume(returning: outcome)
-    }
-
-    func answerAll(with outcome: PasteOutcome) {
-        let waiting = held.withLock { held in
-            defer { held.waiting = [:] }
-            return Array(held.waiting.values)
-        }
-        for one in waiting { one.resume(returning: outcome) }
-    }
-
-    var texts: [String] {
-        held.withLock { $0.texts }
-    }
-}
+private typealias Requests = HeldCalls<PasteOutcome>
 
 private final class Reads: Sendable {
     typealias Answer = Result<(Data, URLResponse), any Error>
@@ -135,7 +91,7 @@ private func at(_ seconds: Double) -> Duration {
 }
 
 @MainActor private func pasteBox(_ requests: Requests, _ moments: Moments) -> PasteBox {
-    PasteBox(makeBop: requests.makeBop, pause: .zero, sleep: moments.sleep)
+    PasteBox(makeBop: requests.call, pause: .zero, sleep: moments.sleep)
 }
 
 @MainActor private func started(_ number: Int, at start: Duration, _ requests: Requests, _ moments: Moments) async
@@ -346,17 +302,23 @@ private func waitCases() throws -> [WaitCase] {
                         await started(sent() + 1, at: now, sent: sent, moments),
                         "\(rule.says): Try again started no wait")
                 }
-            case "a change to the box":
+            case "Enter":
+                Task { await box.submit() }
+                try await Task.sleep(for: .milliseconds(20))
+            case "a change to the box", "a newer paste":
                 let old = box.text
-                box.text = Words.changedText
-                await box.changed(from: old, to: Words.changedText)
-            case "a newer paste":
-                let old = box.text
-                box.text = Words.newerPaste
-                Task { await box.changed(from: old, to: Words.newerPaste) }
-                #expect(
-                    await started(requests.texts.count + 1, at: now, requests, moments),
-                    "\(rule.says): the newer paste started no wait")
+                let new = event.comes == "a newer paste" ? Words.newerPaste : Words.changedText
+                let waiting = box.state == .bopping
+                // The text field takes no focus during a wait, so its text stays.
+                if !waiting { box.text = new }
+                Task { await box.changed(from: old, to: new) }
+                if event.comes == "a newer paste", !waiting {
+                    #expect(
+                        await started(requests.texts.count + 1, at: now, requests, moments),
+                        "\(rule.says): the newer paste started no wait")
+                } else {
+                    try await Task.sleep(for: .milliseconds(20))
+                }
             case "Back":
                 if let opened {
                     box.closedClaimedLink(opened)

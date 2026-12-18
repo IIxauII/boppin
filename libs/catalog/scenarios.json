@@ -11,11 +11,31 @@
       }
     },
     {
+      "scenario": "More apps shows the marks of the first 4 music apps behind it, never TIDAL's",
+      "builds": ["website", "ios", "android"],
+      "cases": ["saved-music-app-first.json"],
+      "tests": {
+        "website": "website/test/rule-cases/catalog.test.ts#the Saved music app first (saved-music-app-first.json)",
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/MusicAppOrderTests.swift#theSavedMusicAppGoesFirstThenTheMusicAppsAreCutAtShownAsTheOrderRuleCasesSay",
+        "android": "android/app/src/test/kotlin/de/boppin/MusicAppOrderTest.kt#theSavedMusicAppGoesFirstThenTheMusicAppsAreCutAtShownAsTheOrderRuleCasesSay"
+      }
+    },
+    {
       "scenario": "Each build asks once whether to open boppin links in a music app, and the question goes with its Bop page",
       "builds": ["website", "ios", "android"],
       "cases": ["next-time.json"],
       "tests": {
         "website": "website/test/rule-cases/catalog.test.ts#the save offer (next-time.json)",
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/FirstOpenTests.swift#nextTimeIsAskedAsTheRuleCasesSay",
+        "android": "android/app/src/test/kotlin/de/boppin/FirstOpenTest.kt#nextTimeIsAskedAsTheRuleCasesSay"
+      }
+    },
+    {
+      "scenario": "The question whether to save a music app stays with the first one opened when a second is opened before it is answered",
+      "builds": ["website", "ios", "android"],
+      "cases": ["next-time.json"],
+      "tests": {
+        "website": "website/checks/bop-page-save-offer.checks.ts#leaves the offer with the first",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/FirstOpenTests.swift#nextTimeIsAskedAsTheRuleCasesSay",
         "android": "android/app/src/test/kotlin/de/boppin/FirstOpenTest.kt#nextTimeIsAskedAsTheRuleCasesSay"
       }
