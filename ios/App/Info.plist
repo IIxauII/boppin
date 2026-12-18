@@ -8,9 +8,8 @@
 	<string>$(BOPPIN_SCREENS_RUN)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
-	<!-- The texts are in the BoppinKit bundle, which doesn't count as the app's languages: this list, with
-	     the app bundle's own en.lproj and de.lproj (#163), lets the system pick German and offer a
-	     language setting. -->
+	<!-- The BoppinKit bundle's texts don't count as the app's languages: this list, with the app bundle's own
+	     en.lproj and de.lproj (#163), lets the system pick German and offer a language setting. -->
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>
@@ -28,7 +27,6 @@
 	<string>boppin</string>
 	<key>CFBundlePackageType</key>
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
-	<!-- Open in boppin's address, `boppin://paste?text=…`: `PasteAddress` in BoppinKit. -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
