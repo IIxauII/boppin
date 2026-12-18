@@ -550,7 +550,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
         failed = null,
         viewport: asked = PHONE,
         suggest = () => ({ rows: site.SUGGESTED_ROWS, delay: 0 }),
-        held: holding = null,
+        held: release = null,
         answer = "bop",
         cookie = null,
         socket = null,
@@ -602,7 +602,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
           submits.push(url);
           posts.push({ by, url });
           const answering = typeof answer === "function" ? answer(posts.length - 1) : answer;
-          await holding;
+          await release;
           if (answering === "fail-fetch" && by === "script") return route.abort();
           if (answering === "error page")
             return route.fulfill({ status: 502, contentType: "text/html", body: "<title>502 Bad Gateway</title>" });

@@ -139,7 +139,7 @@ function sourceMusicAppsWithSpotify(entry: (spotify: SourceMusicApp) => SourceMu
 }
 
 /** The steps, but a look's end can't be recorded while `fails` says so. */
-function recordingLooks(inProcess: Steps, fails: () => boolean): Steps {
+function failingToRecord(inProcess: Steps, fails: () => boolean): Steps {
   return {
     ...inProcess,
     recordLook: (look) => (fails() ? Promise.reject(new Error("D1 is down")) : inProcess.recordLook(look)),
@@ -1252,7 +1252,7 @@ describe("re-checking a known song", () => {
       { ...HEALTHY, "https://itunes.apple.com/search": () => ({ body: itunes }) },
       {
         now: () => clock,
-        steps: (inProcess) => recordingLooks(inProcess, () => recordFails),
+        steps: (inProcess) => failingToRecord(inProcess, () => recordFails),
       },
     );
     const first = await paste(SPOTIFY_LINK);

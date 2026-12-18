@@ -152,7 +152,7 @@ describe("findTrackUrl", () => {
   });
 });
 
-const readAnswered = (url: string) => readTrackLink(linkUrl(new URL(url)));
+const readUrl = (url: string) => readTrackLink(linkUrl(new URL(url)));
 
 describe("readTrackLink", () => {
   it("reads an Audiomack song in capitals as the same song in lower case, as a paste of it is read", () => {
@@ -163,13 +163,13 @@ describe("readTrackLink", () => {
       storefront: null,
       canonical: "https://audiomack.com/oasis/song/songbird-6907985",
     };
-    expect(readAnswered("https://audiomack.com/Oasis/song/Songbird-6907985")).toEqual(track);
-    expect(readAnswered("https://audiomack.com/oasis/song/songbird-6907985")).toEqual(track);
+    expect(readUrl("https://audiomack.com/Oasis/song/Songbird-6907985")).toEqual(track);
+    expect(readUrl("https://audiomack.com/oasis/song/songbird-6907985")).toEqual(track);
     expect(parseLink("https://audiomack.com/Oasis/song/Songbird-6907985")).toEqual(track);
   });
 
   it("keeps an Apple Music song's storefront", () => {
-    expect(readAnswered("https://music.apple.com/gb/song/1624945512")).toMatchObject({
+    expect(readUrl("https://music.apple.com/gb/song/1624945512")).toMatchObject({
       musicApp: "apple",
       id: "1624945512",
       storefront: "gb",
@@ -185,6 +185,6 @@ describe("readTrackLink", () => {
     "https://example.com/track/1",
     "https://boppin.de/s/Ab3dE9xZ",
   ])("reads %s as no song, refusing nothing", (url) => {
-    expect(readAnswered(url)).toBeNull();
+    expect(readUrl(url)).toBeNull();
   });
 });

@@ -8,7 +8,7 @@ import type { TrackMeta } from "../src/types";
 import { foundLink, listenTo, resetBops, storedMatches, testBopStore, testStart } from "./bops";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
 import { addQueuedFinder, linesDrained } from "./lines";
-import { musicBrainzAnswers, musicBrainzCalls, musicBrainzHeld } from "./musicbrainz";
+import { musicBrainzAnswers, musicBrainzCalls, musicBrainzHeld, relation } from "./musicbrainz";
 
 let T0 = testStart();
 const DAY = 24 * 60 * 60 * 1000;
@@ -43,7 +43,7 @@ const TIDAL_ONLY = {
     recordings: [
       {
         length: RICK.durationMs,
-        relations: [{ "target-type": "url", url: { resource: "https://tidal.com/browse/track/490851477" } }],
+        relations: [relation("https://tidal.com/browse/track/490851477")],
       },
     ],
   }),

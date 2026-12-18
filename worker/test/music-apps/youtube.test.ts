@@ -36,7 +36,7 @@ function youtube(search: Recorded, videos = VIDEOS_RICK) {
   return recordedFetcher({ [SEARCH]: search, [VIDEOS]: videos });
 }
 
-/** The API key in each request's header, null for a request without one. */
+/** `fetcher`, with each request's API key noted in `keys`: null for a request without one. */
 function notingKeys(fetcher: Fetcher): { fetch: Fetcher; keys: (string | null)[] } {
   const keys: (string | null)[] = [];
   return {

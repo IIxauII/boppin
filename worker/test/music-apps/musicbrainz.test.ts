@@ -9,6 +9,7 @@ import {
 import type { MusicAppLink } from "@boppin/bop";
 import isrcJson from "../fixtures/musicbrainz-isrc.json?raw";
 import { recordedFetcher, type Recorded } from "../helpers";
+import { relation } from "../musicbrainz";
 
 const ISRC = "GBARL0600786";
 const LOOKUP = `https://musicbrainz.org/ws/2/isrc/${ISRC}?inc=url-rels&fmt=json`;
@@ -29,7 +30,7 @@ function recording(lengthMs: number | null, urls: string[]): unknown {
     id: "x",
     title: "Song",
     length: lengthMs,
-    relations: urls.map((resource) => ({ type: "free streaming", "target-type": "url", url: { resource } })),
+    relations: urls.map((url) => relation(url)),
   };
 }
 

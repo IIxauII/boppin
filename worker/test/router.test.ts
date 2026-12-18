@@ -9,7 +9,7 @@ import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
 import deezerTrackJson from "./fixtures/deezer-track.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
-import { appleHeld, HEALTHY, matched, recordedFetcher, storelessRouter, testRouter } from "./helpers";
+import { appleHeld, HEALTHY, madeId, matched, recordedFetcher, storelessRouter, testRouter } from "./helpers";
 import { linesDrained } from "./lines";
 import { expectSavedAnswer } from "./saved-answers";
 import { musicBrainzCalls, musicBrainzHeld, musicBrainzSearches, relation } from "./musicbrainz";
@@ -79,7 +79,7 @@ function postAsScript(request: Requester, url: string): Promise<Response> {
 async function paste(request: Requester, url: string): Promise<string> {
   const response = await postForm(request, url);
   expect(response.status).toBe(303);
-  return /^\/s\/([0-9A-Za-z]{8})\?made=1$/.exec(response.headers.get("Location") ?? "")?.[1] ?? "";
+  return madeId(response);
 }
 
 /** Each music app button's music app, whether it is a search link, and its href, in page order. */
@@ -2121,7 +2121,7 @@ describe("markdown for agents", () => {
     });
     expect(posted.status).toBe(303);
     const location = posted.headers.get("Location")!;
-    const id = /^\/s\/([0-9A-Za-z]{8})\?made=1$/.exec(location)?.[1];
+    const id = madeId(posted);
     const text = await markdownOf(await request(location, { headers: MARKDOWN }));
     expect(text).toContain(`# Never Gonna Give You Up\n\n- Artist: Rick Astley\n`);
     expect(text).toContain(`- Short link: ${ORIGIN}/s/${id}\n`);

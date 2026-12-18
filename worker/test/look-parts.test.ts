@@ -12,7 +12,7 @@ import searchRickJson from "./fixtures/youtube-search-rick.json?raw";
 import videosRickJson from "./fixtures/youtube-videos-rick.json?raw";
 import { recordedFetcher } from "./helpers";
 import { linesBase, linesDrained } from "./lines";
-import { musicBrainzAnswers, musicBrainzSearches } from "./musicbrainz";
+import { musicBrainzAnswers, musicBrainzSearches, relation } from "./musicbrainz";
 import { switchOnYouTube, youTubeAnswers, youTubeCalls } from "./youtube";
 
 let T0 = testStart();
@@ -110,7 +110,7 @@ describe("a store and the line it queues into", () => {
       recordings: [
         {
           length: RICK.durationMs,
-          relations: [{ "target-type": "url", url: { resource: "https://tidal.com/browse/track/490851477" } }],
+          relations: [relation("https://tidal.com/browse/track/490851477")],
         },
       ],
     }),

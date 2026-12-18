@@ -99,13 +99,7 @@ describe("QQ Music look: the pasted song (recorded detail answers)", () => {
 
   it.each([
     ["a 503", (): Recorded => ({ status: 503 }), "QQ Music answered 503"],
-    [
-      "a network error",
-      (): Recorded => {
-        throw new TypeError("network down");
-      },
-      "network down",
-    ],
+    ["a network error", networkDown, "network down"],
   ])("fails the read on %s, and logs it", async (_, route, reason) => {
     const { look, logged } = qqMusic(route);
     await expect(look.source(PASTED)).rejects.toMatchObject({ code: "musicAppNotAnswering", values: {} });

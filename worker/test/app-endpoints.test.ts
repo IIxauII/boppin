@@ -1,6 +1,6 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
-import { HEALTHY, matched, recordedFetcher, testRouter } from "./helpers";
+import { HEALTHY, madeId, recordedFetcher, testRouter } from "./helpers";
 import { expectSavedAnswer, expectSavedMessage } from "./saved-answers";
 import { refused } from "@boppin/paste";
 import { refusalAnswer, type MusicAppsAnswer } from "../src/app-endpoints";
@@ -184,7 +184,7 @@ async function paste(link: string): Promise<string> {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ url: link }).toString(),
   });
-  return matched(/^\/s\/([0-9A-Za-z]{8})\?made=1$/, response.headers.get("Location")!);
+  return madeId(response);
 }
 
 async function listen(path: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {

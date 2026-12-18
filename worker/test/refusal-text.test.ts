@@ -20,7 +20,7 @@ const said = ({ code, pasteInstead }: SentenceCase) =>
     ? code
     : `${code}, ${pasteInstead.kind} naming ${pasteInstead.musicApps.map(({ name }) => name).join(", ")}`;
 
-const named = (pasteInstead: SentenceCase["pasteInstead"]) => ({
+const pasteInsteadOf = (pasteInstead: SentenceCase["pasteInstead"]) => ({
   kind: pasteInstead?.kind ?? null,
   sourceMusicApps: (pasteInstead?.musicApps ?? []).map(({ id }) => ({ id: id as SourceMusicAppId })),
 });
@@ -32,7 +32,7 @@ describe(`the refusal sentences (libs/paste/cases/refusal-sentences.json): ${ref
 
   it.each(cases.map((one) => [said(one), one] as const))("%s", (_, { code, values, pasteInstead, en, de }) => {
     const refused = refusalOf(code, values);
-    const { kind, sourceMusicApps } = named(pasteInstead);
+    const { kind, sourceMusicApps } = pasteInsteadOf(pasteInstead);
     expect({
       pasteInstead: refused.pasteInstead,
       en: refusalText(refused, "en", sourceMusicApps),
