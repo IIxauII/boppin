@@ -1,26 +1,21 @@
 import Foundation
 
-/// The one address the boppin app takes on a scheme of its own, `boppin://paste?text=<what was shared>`: Open in boppin
-/// writes it, and the boppin app reads it and takes `text` as pasted. Anything else on the scheme is no address, and
-/// the boppin app opens as it would by itself. What it lets another app or a web page do is one paste. `text` is
-/// never logged.
+/// Any app or web page can open this address, so all it can do is one paste, and `text` is never logged.
 public struct PasteAddress: Equatable, Sendable {
     public static let scheme = "boppin"
     private static let host = "paste"
     private static let item = "text"
-    /// Every other character is percent-encoded, so a link's own `?`, `&`, `=` and `#` arrive whole.
+    /// Anything else is percent-encoded, so a link's own `?`, `&`, `=` and `#` arrive whole.
     private static let keptAsIs = CharacterSet(
         charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
 
     public let text: String
 
-    /// Nil for a text no entry takes as a share (`ShareCard.takes`): the boppin app discards an address that carries one.
     public init?(text: String) {
         guard ShareCard.takes(text) else { return nil }
         self.text = text
     }
 
-    /// Nil for any other scheme, host, path, query or fragment.
     public init?(_ url: URL) {
         guard url.scheme?.lowercased() == Self.scheme,
             let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
