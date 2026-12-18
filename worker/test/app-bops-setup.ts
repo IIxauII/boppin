@@ -2,7 +2,7 @@ import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
 import { env } from "cloudflare:workers";
 import { afterAll } from "vitest";
 import type { Fetcher } from "../src/types";
-import type { BopAnswer } from "../src/app-endpoints";
+import type { BopAnswer } from "../src/app-answers";
 import { looksEnded } from "./bops";
 import { HEALTHY, recordedFetcher, testRouter } from "./helpers";
 import { expectSavedAnswer } from "./saved-answers";

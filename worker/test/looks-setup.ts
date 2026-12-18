@@ -3,7 +3,7 @@ import { afterAll } from "vitest";
 import type { BopStore } from "../src/bop-store";
 import type { LogEntry } from "../src/lib/log";
 import { SOURCE_MUSIC_APPS, type SourceMusicApp } from "../src/source-music-apps";
-import { itunesGate } from "../src/music-apps/apple";
+import { itunesGate } from "../src/music-apps/itunes";
 import type { Opened, Pasted } from "../src/looks";
 import type { Steps } from "../src/look-steps";
 import type { Bop } from "@boppin/bop";

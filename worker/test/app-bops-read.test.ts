@@ -1,7 +1,7 @@
 import { createExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { BopAnswer } from "../src/app-endpoints";
+import type { BopAnswer } from "../src/app-answers";
 import { resetBops, storedTables, testStart } from "./bops";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import { HEALTHY, holding, recordedFetcher, storelessRouter, testRouter } from "./helpers";
