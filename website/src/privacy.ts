@@ -16,25 +16,16 @@ const LAST_UPDATED = new Date("2026-12-15T00:00:00Z");
 // en-GB for "2 December 2026": plain "en" writes the American "December 2, 2026".
 const DATE_LOCALES: Record<Language, string> = { en: "en-GB", de: "de-DE" };
 
-function body(language: Language): SafeHtml {
-  const t = TEXTS[language];
-  const email = link(`mailto:${CONTACT}`, CONTACT);
-  const date = new Intl.DateTimeFormat(DATE_LOCALES[language], {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(LAST_UPDATED);
-  return html`<main class="doc-wrap">
-  ${wordmark(language)}
-  <h1>${t.privacyTitle}</h1>
-  <p class="updated">${t.privacyUpdated({ date })}</p>
-  <p>${t.privacyIntro}</p>
+type Texts = (typeof TEXTS)[Language];
 
-  <h2 id="contact">${t.privacyContactHeading}</h2>
-  <p>${withMarkup(t.privacyContactWhat, { email, tracker: link(TRACKER, t.privacyTrackerLink) })}</p>
+const EMAIL = link(`mailto:${CONTACT}`, CONTACT);
 
-  <h2 id="what">${t.privacyKeptHeading}</h2>
+const contactSection = (t: Texts): SafeHtml =>
+  html`<h2 id="contact">${t.privacyContactHeading}</h2>
+  <p>${withMarkup(t.privacyContactWhat, { email: EMAIL, tracker: link(TRACKER, t.privacyTrackerLink) })}</p>`;
+
+const keptSection = (t: Texts): SafeHtml =>
+  html`<h2 id="what">${t.privacyKeptHeading}</h2>
   <p>${t.privacyKeptWhat}</p>
 
   <h3 id="logs">${t.privacyLogsHeading}</h3>
@@ -52,23 +43,50 @@ function body(language: Language): SafeHtml {
   <p>${t.privacyPastedWhat}</p>
 
   <h3 id="cover-art">${t.privacyCoverArtHeading}</h3>
-  <p>${t.privacyCoverArtWhat}</p>
+  <p>${t.privacyCoverArtWhat}</p>`;
 
-  <h2 id="recipients">${t.privacyRecipientsHeading}</h2>
+const recipientsSection = (t: Texts): SafeHtml =>
+  html`<h2 id="recipients">${t.privacyRecipientsHeading}</h2>
   <ul>
     <li>${t.privacyRecipientsCloudflare}</li>
     <li>${t.privacyRecipientsMusicApps}</li>
     <li>${withMarkup(t.privacyRecipientsYoutube, { googlePrivacyPolicy: link("https://www.google.com/policies/privacy", t.privacyGooglePolicyLink) })}</li>
     <li>${t.privacyRecipientsLeaving}</li>
-  </ul>
+  </ul>`;
 
-  <h2 id="rights">${t.privacyRightsHeading}</h2>
+const rightsSection = (t: Texts): SafeHtml =>
+  html`<h2 id="rights">${t.privacyRightsHeading}</h2>
   <p>${t.privacyRightsWhat}</p>
-  <p>${withMarkup(t.privacyRightsHow, { email })}</p>
-  <p>${t.privacyRightsComplain}</p>
+  <p>${withMarkup(t.privacyRightsHow, { email: EMAIL })}</p>
+  <p>${t.privacyRightsComplain}</p>`;
 
-  <h2 id="terms">${t.privacyTermsHeading}</h2>
-  <p>${withMarkup(t.privacyTermsWhat, { youtubeTerms: link("https://www.youtube.com/t/terms", t.privacyYoutubeTermsLink) })}</p>
+const termsSection = (t: Texts): SafeHtml =>
+  html`<h2 id="terms">${t.privacyTermsHeading}</h2>
+  <p>${withMarkup(t.privacyTermsWhat, { youtubeTerms: link("https://www.youtube.com/t/terms", t.privacyYoutubeTermsLink) })}</p>`;
+
+function body(language: Language): SafeHtml {
+  const t = TEXTS[language];
+  const date = new Intl.DateTimeFormat(DATE_LOCALES[language], {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(LAST_UPDATED);
+  return html`<main class="doc-wrap">
+  ${wordmark(language)}
+  <h1>${t.privacyTitle}</h1>
+  <p class="updated">${t.privacyUpdated({ date })}</p>
+  <p>${t.privacyIntro}</p>
+
+  ${contactSection(t)}
+
+  ${keptSection(t)}
+
+  ${recipientsSection(t)}
+
+  ${rightsSection(t)}
+
+  ${termsSection(t)}
 </main>
 <footer class="foot">
   ${wordmark(language)}
