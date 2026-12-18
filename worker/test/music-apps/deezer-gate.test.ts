@@ -7,6 +7,7 @@ import trackJson from "../fixtures/deezer-track.json?raw";
 import { BROKEN_CACHE, inTurn, recordedFetcher, sharedCache, type Recorded, type Routes } from "../helpers";
 
 const TRACK = "https://api.deezer.com/track/14408104";
+
 const REFUSED: Recorded = { status: 429, body: '{"error":"too many requests"}' };
 
 /** One isolate's Worker-wide fetcher, watched; `clock` is the time in seconds. */
@@ -28,7 +29,7 @@ function isolate(routes: Routes, options: { readonly cache?: SharedCache | null 
 
 const throttled = (gate: DeezerGate, now: () => number) => gate.throttled(now());
 
-describe("the Deezer throttle gate", () => {
+describe("the Deezer throttle gate: how long it stays closed", () => {
   it("is open until Deezer refuses a call", async () => {
     const { gate, now, fetch } = isolate({ [TRACK]: { body: trackJson } });
     expect(await throttled(gate, now)).toBe(false);
@@ -65,7 +66,9 @@ describe("the Deezer throttle gate", () => {
     clock.seconds += 1;
     expect(await throttled(gate, now)).toBe(false);
   });
+});
 
+describe("the Deezer throttle gate: the answers it watches", () => {
   it("still lets every call through to Deezer while closed, and hands back Deezer's answer unchanged", async () => {
     const { gate, now, calls, fetch } = isolate({
       [TRACK]: inTurn(
@@ -108,7 +111,9 @@ describe("the Deezer throttle gate", () => {
     await fetch("https://itunes.apple.com/search?term=x");
     expect(await throttled(gate, now)).toBe(false);
   });
+});
 
+describe("the Deezer throttle gate: shared with other isolates", () => {
   it("shares the wait with other isolates in the data centre through the cache", async () => {
     const { cache } = sharedCache();
     const first = isolate({ [TRACK]: REFUSED }, { cache });

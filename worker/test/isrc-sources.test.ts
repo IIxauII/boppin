@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { IsrcAnswer, IsrcSource } from "../src/isrc-sources";
-import { itunesGate } from "../src/music-apps/apple";
+import { itunesGate } from "../src/music-apps/itunes";
 import type { SecretValues } from "../src/secrets";
 import type { TrackMeta } from "../src/types";
 import { resetBops } from "./bops";

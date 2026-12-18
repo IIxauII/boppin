@@ -28,8 +28,9 @@ ISRC.
 
 KV is gone. The bops that existed before were deleted, not moved: there were no real users yet.
 
-The bop rules stay in the bop store (`worker/src/bop-store.ts`). The object only keeps the rows, and runs
-each write in one transaction.
+The bop rules stay in the bop store (`worker/src/bop-store.ts`), those that need nothing but the bop in
+`worker/src/bop-rules.ts`. The object only keeps the rows (`worker/src/bop-rows.ts`), and runs each write in one
+transaction.
 
 One number sits outside it: the look lock's length (`LOOK_LOCK_MS`), exported from `libs/bop/src/live-links.ts` with
 its value from `liveLinksFor` in `libs/look/src/rules.ts`, because the bop page listens for exactly that long and

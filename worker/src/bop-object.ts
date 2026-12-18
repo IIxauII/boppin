@@ -1,21 +1,8 @@
 import { DurableObject } from "cloudflare:workers";
 import type { MusicAppId } from "@boppin/catalog";
+import { isRealMatch, liveLinks, type LiveMessage, type MusicAppLink, type Recording } from "@boppin/bop";
+import { BopRows, type LookedDetails, type QueuedPlan, type StoredBop } from "./bop-rows";
 import { listenerOf, listenerTagged, liveMessageText, socketTags } from "./live-messages";
-import {
-  isRealMatch,
-  liveLinks,
-  type LiveLink,
-  type LiveMessage,
-  type MatchKind,
-  type MusicAppLink,
-  type Recording,
-} from "@boppin/bop";
-
-/** Without the search links, which the store builds on read. */
-export interface StoredBop {
-  readonly recording: Recording;
-  readonly links: readonly MusicAppLink[];
-}
 
 export interface ReadBop extends StoredBop {
   /** When the running look's lock frees itself; null when no look holds it. */
@@ -36,14 +23,6 @@ export interface LookLock {
 export interface PasteLookLock extends LookLock {
   readonly forMusicApps: readonly MusicAppId[];
   readonly dueIfCheckedBy: number;
-}
-
-export type LookedDetails = Omit<Recording, "id" | "createdAt">;
-
-/** A queued finder the bop is to wait for, wanted only while one of `musicApps` has no real link. */
-export interface QueuedPlan {
-  readonly finder: string;
-  readonly musicApps: readonly MusicAppId[];
 }
 
 /** The bop once a write is stored, and the queued finders among the offered ones it now wants asked. */
@@ -67,9 +46,8 @@ export function lookRunning(lookUntil: number | null, now: number): boolean {
 
 /**
  * The one home of one bop, named by its share ID. The bop rules live in the bop store
- * (`src/bop-store.ts`); this object only keeps the rows, each write in one transaction.
- *
- * The tables are made by the first write, so a visit to a made-up short link leaves no object behind.
+ * (`src/bop-store.ts`) and `src/bop-rules.ts`; this object only keeps the rows (`src/bop-rows.ts`),
+ * each write in one transaction.
  *
  * A look's lock is the object's alarm, set to when the lock frees itself. Each storage call holds
  * the object's input gate, so two pastes of one song make one bop, in either order, and twenty
@@ -81,8 +59,10 @@ export function lookRunning(lookUntil: number | null, now: number): boolean {
  * sends `done` and closes them.
  */
 export class BopsObject extends DurableObject<Env> {
+  private readonly rows = new BopRows(this.ctx);
+
   async read(): Promise<ReadBop | null> {
-    const bop = this.rows();
+    const bop = this.rows.read();
     return bop === null ? null : { ...bop, lookUntil: await this.ctx.storage.getAlarm() };
   }
 
@@ -97,30 +77,10 @@ export class BopsObject extends DurableObject<Env> {
     links: readonly MusicAppLink[],
     look: PasteLookLock | null,
   ): Promise<{ bop: StoredBop; joined: boolean; started: boolean }> {
-    const { joined, madeReal } = this.ctx.storage.transactionSync(() => {
-      this.makeTables();
-      const sql = this.ctx.storage.sql;
-      const made = sql.exec(
-        `INSERT INTO bop (id, isrc, title, artist, album, duration_ms, artwork_url, created_at, checked_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
-        recording.id,
-        recording.isrc,
-        recording.title,
-        recording.artist,
-        recording.album,
-        recording.durationMs,
-        recording.artworkUrl,
-        recording.createdAt,
-        recording.checkedAt,
-      ).rowsWritten;
-      // A joining paste's ISRC leads here in the index, so a bop without one takes it: an earlier
-      // re-check may have claimed it there and then failed to store it.
-      if (made === 0 && recording.isrc !== null) sql.exec("UPDATE bop SET isrc = ? WHERE isrc IS NULL", recording.isrc);
-      return { joined: made === 0, madeReal: this.addLinks(links) };
-    });
+    const { joined, madeReal } = this.rows.record(recording, links);
     // A join can add a link while another look's pages are listening.
     if (joined) this.send({ type: "link", links: madeReal });
-    const bop = this.keptBop();
+    const bop = this.rows.kept();
     const real = new Set(bop.links.filter((link) => isRealMatch(link.match)).map((link) => link.musicApp));
     const wanted =
       look !== null &&
@@ -131,13 +91,13 @@ export class BopsObject extends DurableObject<Env> {
 
   /** False when another look holds the lock, or there is no bop. */
   async startLook(now: number, until: number): Promise<boolean> {
-    return this.rows() !== null && (await this.lock({ now, until }));
+    return this.rows.read() !== null && (await this.lock({ now, until }));
   }
 
   found(links: readonly MusicAppLink[]): StoredBop | null {
-    if (this.rows() === null) return null;
-    this.send({ type: "link", links: this.ctx.storage.transactionSync(() => this.addLinks(links)) });
-    return this.rows();
+    if (this.rows.read() === null) return null;
+    this.send({ type: "link", links: this.rows.add(links) });
+    return this.rows.read();
   }
 
   /**
@@ -151,22 +111,9 @@ export class BopsObject extends DurableObject<Env> {
     links: readonly MusicAppLink[],
     queue: { readonly until: number; readonly finders: readonly QueuedPlan[] } | null = null,
   ): Promise<Settled | null> {
-    if (this.rows() === null) return null;
-    const madeReal = this.ctx.storage.transactionSync(() => {
-      this.ctx.storage.sql.exec(
-        `UPDATE bop SET title = ?, artist = ?, album = ?, duration_ms = ?, artwork_url = ?, checked_at = ?, isrc = COALESCE(isrc, ?)`,
-        details.title,
-        details.artist,
-        details.album,
-        details.durationMs,
-        details.artworkUrl,
-        details.checkedAt,
-        details.isrc,
-      );
-      return this.addLinks(links);
-    });
-    this.send({ type: "link", links: madeReal });
-    const queued = queue === null ? [] : this.wanted(queue.finders);
+    if (this.rows.read() === null) return null;
+    this.send({ type: "link", links: this.rows.finish(details, links) });
+    const queued = queue === null ? [] : this.rows.wanted(queue.finders);
     if (queue === null || queued.length === 0) {
       await this.ctx.storage.deleteAlarm();
       this.sendDone();
@@ -175,7 +122,7 @@ export class BopsObject extends DurableObject<Env> {
       await this.ctx.storage.setAlarm(wait.until);
       await this.ctx.storage.put(QUEUED_WAIT, wait);
     }
-    return { bop: this.keptBop(), queued };
+    return { bop: this.rows.kept(), queued };
   }
 
   /**
@@ -189,14 +136,9 @@ export class BopsObject extends DurableObject<Env> {
     checkedAtMost: number | null,
     followers: readonly QueuedPlan[],
   ): Promise<Settled | null> {
-    if (this.rows() === null) return null;
-    const madeReal = this.ctx.storage.transactionSync(() => {
-      if (checkedAtMost !== null)
-        this.ctx.storage.sql.exec("UPDATE bop SET checked_at = MIN(checked_at, ?)", checkedAtMost);
-      return this.addLinks(links);
-    });
-    this.send({ type: "link", links: madeReal });
-    const queued = this.wanted(followers);
+    if (this.rows.read() === null) return null;
+    this.send({ type: "link", links: this.rows.addQueued(links, checkedAtMost) });
+    const queued = this.rows.wanted(followers);
     // Two lines can answer at the same moment, and the awaits between reading the wait and writing
     // it back would let one answer's write undo the other's: the look would then end only when its
     // wait runs out.
@@ -216,12 +158,12 @@ export class BopsObject extends DurableObject<Env> {
         }
       }
     });
-    return { bop: this.keptBop(), queued };
+    return { bop: this.rows.kept(), queued };
   }
 
   /** A bop page's socket. A page that connects when no look runs gets the snapshot and `done` at once. */
   override async fetch(request: Request): Promise<Response> {
-    const bop = this.rows();
+    const bop = this.rows.read();
     if (bop === null) return new Response("No such bop", { status: 404 });
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
       return new Response("Expected a WebSocket", { status: 426 });
@@ -266,96 +208,6 @@ export class BopsObject extends DurableObject<Env> {
     this.send({ type: "done" });
     for (const socket of this.ctx.getWebSockets()) closeQuietly(socket, 1000, "done");
   }
-
-  private wanted(plans: readonly QueuedPlan[]): string[] {
-    const real = new Set(
-      this.ctx.storage.sql
-        .exec<{ readonly music_app: MusicAppId }>("SELECT music_app FROM link WHERE match != 'search'")
-        .toArray()
-        .map((row) => row.music_app),
-    );
-    return plans.filter((plan) => plan.musicApps.some((musicApp) => !real.has(musicApp))).map((plan) => plan.finder);
-  }
-
-  private rows(): StoredBop | null {
-    if (!this.hasTables()) return null;
-    const [row] = this.ctx.storage.sql.exec<BopRow>("SELECT * FROM bop").toArray();
-    if (row === undefined) return null;
-    const links = this.ctx.storage.sql.exec<LinkRow>("SELECT music_app, track_id, url, match FROM link").toArray();
-    return {
-      recording: {
-        id: row.id,
-        isrc: row.isrc,
-        title: row.title,
-        artist: row.artist,
-        album: row.album,
-        durationMs: row.duration_ms,
-        artworkUrl: row.artwork_url,
-        createdAt: row.created_at,
-        checkedAt: row.checked_at,
-      },
-      links: links.map((link) => ({
-        musicApp: link.music_app,
-        trackId: link.track_id,
-        url: link.url,
-        match: link.match,
-      })),
-    };
-  }
-
-  /** The bop where it is sure to be kept: just written, or already read in the same call. */
-  private keptBop(): StoredBop {
-    const bop = this.rows();
-    if (bop === null) throw new Error("The bop's object holds no bop");
-    return bop;
-  }
-
-  private hasTables(): boolean {
-    return (
-      this.ctx.storage.sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bop'").toArray().length >
-      0
-    );
-  }
-
-  /** Both tables are WITHOUT ROWID: each then takes one page fewer, and a bop is mostly its tables. */
-  private makeTables(): void {
-    this.ctx.storage.sql.exec(`
-      CREATE TABLE IF NOT EXISTS bop (
-        id          TEXT PRIMARY KEY,
-        isrc        TEXT,
-        title       TEXT NOT NULL,
-        artist      TEXT NOT NULL,
-        album       TEXT,
-        duration_ms INTEGER,
-        artwork_url TEXT,
-        created_at  INTEGER NOT NULL,
-        checked_at  INTEGER NOT NULL
-      ) WITHOUT ROWID;
-      CREATE TABLE IF NOT EXISTS link (
-        music_app   TEXT PRIMARY KEY,
-        track_id    TEXT,
-        url         TEXT NOT NULL,
-        match       TEXT NOT NULL CHECK (match IN ('source', 'isrc', 'fuzzy', 'search'))
-      ) WITHOUT ROWID;`);
-  }
-
-  /** A real link is never replaced; a stored search link is replaced by a real one. Returns the real links that are new. */
-  private addLinks(links: readonly MusicAppLink[]): LiveLink[] {
-    const madeReal: MusicAppLink[] = [];
-    for (const link of links) {
-      const written = this.ctx.storage.sql.exec(
-        `INSERT INTO link (music_app, track_id, url, match) VALUES (?, ?, ?, ?)
-         ON CONFLICT (music_app) DO UPDATE SET track_id = excluded.track_id, url = excluded.url, match = excluded.match
-           WHERE link.match = 'search'`,
-        link.musicApp,
-        link.trackId,
-        link.url,
-        link.match,
-      ).rowsWritten;
-      if (written > 0) madeReal.push(link);
-    }
-    return liveLinks(madeReal);
-  }
 }
 
 function closeQuietly(socket: WebSocket, code: number, reason?: string): void {
@@ -365,22 +217,3 @@ function closeQuietly(socket: WebSocket, code: number, reason?: string): void {
     // Already closed.
   }
 }
-
-type BopRow = {
-  readonly id: string;
-  readonly isrc: string | null;
-  readonly title: string;
-  readonly artist: string;
-  readonly album: string | null;
-  readonly duration_ms: number | null;
-  readonly artwork_url: string | null;
-  readonly created_at: number;
-  readonly checked_at: number;
-};
-
-type LinkRow = {
-  readonly music_app: MusicAppId;
-  readonly track_id: string | null;
-  readonly url: string;
-  readonly match: MatchKind;
-};

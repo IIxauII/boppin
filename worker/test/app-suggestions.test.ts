@@ -5,7 +5,7 @@ import blindingLigJson from "./fixtures/deezer-suggest-blinding-lig.json?raw";
 import vangelisBladeJson from "./fixtures/deezer-suggest-vangelis-blade.json?raw";
 import { inTurn, recordedFetcher, testRouter, type Routes } from "./helpers";
 import { expectSavedAnswer } from "./saved-answers";
-import type { SuggestionsAnswer } from "../src/app-endpoints";
+import type { SuggestionsAnswer } from "../src/app-answers";
 
 const ORIGIN = "https://boppin.test";
 const BLINDING_LIG = "https://api.deezer.com/search?q=blinding%20lig&limit=5";

@@ -4,11 +4,10 @@ import { AnsweredError, BudgetSpent, NotAnswered } from "./lib/errors";
 import { TIMEOUT_MS } from "./lib/http";
 import { describe, type Log } from "./lib/log";
 import { lookParts, type LookBase, type LookParts } from "./look-parts";
+import { LineRows, type Waiting } from "./line-rows";
 import { queuedFinders, type QueuedFinder } from "./real-links";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "./types";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** `unasked`: no call was made, and none will be for this turn in the line. */
 export type QueuedAnswer =
@@ -65,6 +64,7 @@ export function lineOf(namespace: DurableObjectNamespace<Line>, finder: string):
  * are held in memory, not in a table: each has its caller waiting, so none outlives the object.
  */
 export class Line extends DurableObject<Env> {
+  private readonly rows: LineRows;
   private waitedTurns: Promise<unknown> = Promise.resolve();
   private waited = 0;
 
@@ -79,29 +79,18 @@ export class Line extends DurableObject<Env> {
     private readonly base: () => LineBase,
   ) {
     super(ctx, env);
-    // Each row names its finder: the object learns its own name only from the calls it gets.
-    ctx.storage.sql.exec(`
-      CREATE TABLE IF NOT EXISTS waiting (bop_id TEXT PRIMARY KEY, finder TEXT NOT NULL, tries INTEGER NOT NULL, seq INTEGER NOT NULL) WITHOUT ROWID;
-      CREATE TABLE IF NOT EXISTS answered (bop_id TEXT PRIMARY KEY, at INTEGER NOT NULL) WITHOUT ROWID;
-      CREATE TABLE IF NOT EXISTS spent (day INTEGER PRIMARY KEY, calls INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS clock (one INTEGER PRIMARY KEY CHECK (one = 1), next_call_at INTEGER NOT NULL);`);
+    this.rows = new LineRows(ctx);
   }
 
   /** False when the bop was answered a moment ago: no answer will come for this call. */
   async enqueue(finder: string, bopId: string): Promise<boolean> {
-    const sql = this.ctx.storage.sql;
-    const now = Date.now();
     const askAgainAfterMs = queuedFinder(this.turn().parts, finder)?.queued.askAgainAfterMs;
     if (askAgainAfterMs !== undefined) {
-      const answered = sql.exec<{ at: number }>("SELECT at FROM answered WHERE bop_id = ?", bopId).toArray()[0];
-      if (answered !== undefined && now - answered.at < askAgainAfterMs) return false;
+      const answeredAt = this.rows.answeredAt(bopId);
+      if (answeredAt !== null && Date.now() - answeredAt < askAgainAfterMs) return false;
     }
-    sql.exec(
-      "INSERT INTO waiting (bop_id, finder, tries, seq) VALUES (?, ?, 0, (SELECT COALESCE(MAX(seq), 0) + 1 FROM waiting)) ON CONFLICT DO NOTHING",
-      bopId,
-      finder,
-    );
-    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Math.max(now, this.nextCallAt()));
+    this.rows.add(finder, bopId);
+    if ((await this.ctx.storage.getAlarm()) === null) await this.wakeForNextCall();
     return true;
   }
 
@@ -120,9 +109,7 @@ export class Line extends DurableObject<Env> {
       return { kind: "failed", error: describe(error), calls: 0 };
     } finally {
       this.waited--;
-      if (this.waited === 0 && this.ctx.storage.sql.exec("SELECT 1 FROM waiting LIMIT 1").toArray().length > 0) {
-        await this.ctx.storage.setAlarm(Math.max(Date.now(), this.nextCallAt()));
-      }
+      if (this.waited === 0 && this.rows.anyWaiting()) await this.wakeForNextCall();
     }
   }
 
@@ -135,17 +122,17 @@ export class Line extends DurableObject<Env> {
     const { gapMs } = route.queued;
     for (let calls = 0; ;) {
       for (
-        let wait = this.nextCallAt() - Date.now();
+        let wait = this.rows.nextCallAt() - Date.now();
         wait > 0 && Date.now() < until;
-        wait = this.nextCallAt() - Date.now()
+        wait = this.rows.nextCallAt() - Date.now()
       ) {
         await scheduler.wait(Math.min(wait, TURN_CHECK_MS));
       }
       const calledAt = Date.now();
       if (calledAt >= until) return { kind: "failed", error: "the paste stopped waiting", calls };
-      if (!this.spend(route, calledAt))
+      if (!this.rows.spend(route, calledAt))
         return { kind: "failed", error: `the day's budget of the ${route.name} line is spent`, calls };
-      this.setNextCallAt(calledAt + TIMEOUT_MS + gapMs);
+      this.rows.setNextCallAt(calledAt + TIMEOUT_MS + gapMs);
       calls++;
       const stamped = this.stampedFetcher(gapMs, fetcher);
       try {
@@ -154,79 +141,82 @@ export class Line extends DurableObject<Env> {
         if (calls < WAITED_TRIES && error instanceof AnsweredError && error.status === BUSY) continue;
         return { kind: "failed", error: describe(error), calls };
       } finally {
-        this.setNextCallAt(stamped.countFrom(calledAt) + gapMs);
+        this.rows.setNextCallAt(stamped.countFrom(calledAt) + gapMs);
       }
     }
   }
 
   override async alarm(): Promise<void> {
-    const sql = this.ctx.storage.sql;
-    const head = sql
-      .exec<{ bop_id: string; finder: string; tries: number }>(
-        "SELECT bop_id, finder, tries FROM waiting ORDER BY seq LIMIT 1",
-      )
-      .toArray()[0];
-    if (head === undefined) return;
+    const head = this.rows.first();
+    if (head === null) return;
     // The last waited call sets the alarm again when it is done; this one is in case it never is.
     if (this.waited > 0) {
       await this.ctx.storage.setAlarm(Date.now() + TIMEOUT_MS);
       return;
     }
-    const now = Date.now();
     // An enqueue can set the alarm while a call is out, so an alarm can run during another's call.
-    if (now < this.nextCallAt()) {
-      await this.ctx.storage.setAlarm(this.nextCallAt());
+    if (Date.now() < this.rows.nextCallAt()) {
+      await this.ctx.storage.setAlarm(this.rows.nextCallAt());
       return;
     }
     const turn = this.turn();
-    const { parts, log } = turn;
-    const finder = queuedFinder(parts, head.finder);
-    if (finder === undefined) {
-      // Its finder left the list since: the bop's wait runs out on its own.
-      sql.exec("DELETE FROM waiting WHERE bop_id = ?", head.bop_id);
-    } else {
-      const { gapMs, askAgainAfterMs } = finder.queued;
-      this.setNextCallAt(now + TIMEOUT_MS + gapMs);
-      const tries = head.tries + 1;
-      const { answer, countFrom } = await this.ask(finder, head.bop_id, turn);
-      // A try that failed before its call still waits the gap: only a turn without a try is free.
-      this.setNextCallAt(answer.kind === "unasked" && countFrom === null ? now : (countFrom ?? now) + gapMs);
+    const finder = queuedFinder(turn.parts, head.finder);
+    // Its finder left the list since: the bop's wait runs out on its own.
+    if (finder === undefined) this.rows.remove(head.bopId);
+    else await this.takeTurn(finder, head, turn);
+    // An enqueue during the call may have set the alarm to the call's own hold.
+    if (this.rows.anyWaiting()) await this.wakeForNextCall();
+    else await this.ctx.storage.deleteAlarm();
+  }
 
-      if (answer.kind === "failed" && tries < finder.queued.tries) {
-        log({ event: "line_retry", finder: finder.name, id: head.bop_id, tries, error: answer.error });
-        sql.exec(
-          "UPDATE waiting SET tries = ?, seq = (SELECT MAX(seq) + 1 FROM waiting) WHERE bop_id = ?",
-          tries,
-          head.bop_id,
-        );
-      } else {
-        if (answer.kind === "failed")
-          log({ event: "line_failed", finder: finder.name, id: head.bop_id, tries, error: answer.error });
-        let stored = true;
-        try {
-          await parts.store().recordQueued(head.bop_id, finder.name, answer);
-        } catch (error) {
-          stored = false;
-          log({ event: "line_write_failed", finder: finder.name, id: head.bop_id, error: describe(error) });
-        }
-        this.ctx.storage.transactionSync(() => {
-          sql.exec("DELETE FROM waiting WHERE bop_id = ?", head.bop_id);
-          if (askAgainAfterMs === undefined) return;
-          // An answer that wasn't stored is asked for again on the bop's next look.
-          if (answer.kind === "answered" && stored)
-            sql.exec(
-              "INSERT INTO answered (bop_id, at) VALUES (?, ?) ON CONFLICT DO UPDATE SET at = excluded.at",
-              head.bop_id,
-              now,
-            );
-          sql.exec("DELETE FROM answered WHERE at < ?", now - askAgainAfterMs);
-        });
+  private async wakeForNextCall(): Promise<void> {
+    await this.ctx.storage.setAlarm(Math.max(Date.now(), this.rows.nextCallAt()));
+  }
+
+  private async takeTurn(finder: QueuedFinder, head: Waiting, turn: Turn): Promise<void> {
+    const { gapMs } = finder.queued;
+    const now = Date.now();
+    this.rows.setNextCallAt(now + TIMEOUT_MS + gapMs);
+    const tries = head.tries + 1;
+    const { answer, countFrom } = await this.ask(finder, head.bopId, turn);
+    // A try that failed before its call still waits the gap: only a turn without a try is free.
+    this.rows.setNextCallAt(answer.kind === "unasked" && countFrom === null ? now : (countFrom ?? now) + gapMs);
+
+    if (answer.kind === "failed") {
+      const last = tries >= finder.queued.tries;
+      turn.log({
+        event: last ? "line_failed" : "line_retry",
+        finder: finder.name,
+        id: head.bopId,
+        tries,
+        error: answer.error,
+      });
+      if (!last) {
+        this.rows.backToTheEnd(head.bopId, tries);
+        return;
       }
     }
-    // An enqueue during the call may have set the alarm to the call's own hold.
-    if (sql.exec("SELECT 1 FROM waiting LIMIT 1").toArray().length > 0)
-      await this.ctx.storage.setAlarm(Math.max(Date.now(), this.nextCallAt()));
-    else await this.ctx.storage.deleteAlarm();
+    await this.handOver(finder, head.bopId, answer, { turn, now });
+  }
+
+  /** Hands the answer to the bop store and takes the bop out of the line, stored or not. */
+  private async handOver(
+    finder: QueuedFinder,
+    bopId: string,
+    answer: QueuedAnswer,
+    { turn, now }: { readonly turn: Turn; readonly now: number },
+  ): Promise<void> {
+    let stored = true;
+    try {
+      await turn.parts.store().recordQueued(bopId, finder.name, answer);
+    } catch (error) {
+      stored = false;
+      turn.log({ event: "line_write_failed", finder: finder.name, id: bopId, error: describe(error) });
+    }
+    const { askAgainAfterMs } = finder.queued;
+    if (askAgainAfterMs === undefined) this.rows.remove(bopId);
+    // An answer that wasn't stored is asked for again on the bop's next look.
+    else this.rows.removeAnswered(bopId, answer.kind === "answered" && stored, now, askAgainAfterMs);
   }
 
   /**
@@ -247,7 +237,7 @@ export class Line extends DurableObject<Env> {
       if (details === null) return { answer: { kind: "unasked" }, countFrom: null };
       const secrets = parts.secretsFor(finder);
       const now = Date.now();
-      if (this.spend(finder, now)) spentAt = now;
+      if (this.rows.spend(finder, now)) spentAt = now;
       if (spentAt !== null) {
         calledAt = Date.now();
         try {
@@ -257,7 +247,7 @@ export class Line extends DurableObject<Env> {
           };
         } catch (error) {
           if (!(error instanceof BudgetSpent)) throw error;
-          this.giveBack(finder, spentAt);
+          this.rows.giveBack(finder, spentAt);
           spentAt = null;
         }
       }
@@ -271,7 +261,7 @@ export class Line extends DurableObject<Env> {
     } catch (error) {
       if (!(error instanceof NotAnswered))
         return { answer: { kind: "failed", error: describe(error) }, countFrom: stamped.countFrom(calledAt) };
-      if (spentAt !== null) this.giveBack(finder, spentAt);
+      if (spentAt !== null) this.rows.giveBack(finder, spentAt);
       return { answer: { kind: "unasked" }, countFrom: stamped.countFrom(calledAt) };
     }
   }
@@ -293,7 +283,7 @@ export class Line extends DurableObject<Env> {
       fetcher: (url, init) => {
         const response = fetcher(url, init);
         lastAt = Date.now();
-        this.setNextCallAt(lastAt + TIMEOUT_MS + gapMs);
+        this.rows.setNextCallAt(lastAt + TIMEOUT_MS + gapMs);
         return response;
       },
       countFrom: <T extends number | null>(calledAt: T) =>
@@ -301,47 +291,9 @@ export class Line extends DurableObject<Env> {
     };
   }
 
-  /**
-   * Spent before the call, so a call that fails counts too; one refused as `NotAnswered` is given
-   * back. False when the day's budget is used up.
-   */
-  private spend(finder: QueuedFinder, now: number): boolean {
-    const { perDay } = finder.queued;
-    if (perDay === undefined) return true;
-    const sql = this.ctx.storage.sql;
-    const day = Math.floor(now / DAY_MS);
-    const calls = sql.exec<{ calls: number }>("SELECT calls FROM spent WHERE day = ?", day).toArray()[0]?.calls ?? 0;
-    if (calls >= perDay) return false;
-    sql.exec("INSERT INTO spent (day, calls) VALUES (?, 1) ON CONFLICT DO UPDATE SET calls = calls + 1", day);
-    sql.exec("DELETE FROM spent WHERE day < ?", day);
-    return true;
-  }
-
-  private giveBack(finder: QueuedFinder, spentAt: number): void {
-    if (finder.queued.perDay === undefined) return;
-    this.ctx.storage.sql.exec(
-      "UPDATE spent SET calls = calls - 1 WHERE day = ? AND calls > 0",
-      Math.floor(spentAt / DAY_MS),
-    );
-  }
-
   /** Built anew each turn: the object outlives a test, and the tests add finders and set secrets between turns. */
   private turn(): Turn {
     const { fetcher, ...base } = this.base();
     return { parts: lookParts(this.env, { ...base, now: Date.now }), fetcher, log: base.log };
-  }
-
-  private nextCallAt(): number {
-    return (
-      this.ctx.storage.sql.exec<{ next_call_at: number }>("SELECT next_call_at FROM clock").toArray()[0]
-        ?.next_call_at ?? 0
-    );
-  }
-
-  private setNextCallAt(at: number): void {
-    this.ctx.storage.sql.exec(
-      "INSERT INTO clock (one, next_call_at) VALUES (1, ?) ON CONFLICT DO UPDATE SET next_call_at = excluded.next_call_at",
-      at,
-    );
   }
 }

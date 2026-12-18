@@ -5,7 +5,7 @@ import { HEALTHY, madeId, recordedFetcher, testRouter } from "./helpers";
 import { listWith } from "./matchers";
 import { expectSavedAnswer, expectSavedMessage } from "./saved-answers";
 import { refused } from "@boppin/paste";
-import { refusalAnswer, type MusicAppsAnswer } from "../src/app-endpoints";
+import { refusalAnswer, type MusicAppsAnswer } from "../src/app-answers";
 import { listenTo, resetBops, storedTables } from "./bops";
 import { linesDrained } from "./lines";
 import { musicBrainzHeld } from "./musicbrainz";

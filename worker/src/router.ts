@@ -29,7 +29,8 @@ import type { SongSuggest } from "./song-search";
 import { robotsTxt, sitemapXml } from "./robots-and-sitemap";
 import { linksRoute, liveRoute, bopPageRoute } from "./bop-page-route";
 import type { SourceMusicApp } from "./source-music-apps";
-import { appEndpoint, ENDED_VERSIONS, refusalAnswer } from "./app-endpoints";
+import { refusalAnswer } from "./app-answers";
+import { appEndpoint, ENDED_VERSIONS } from "./app-endpoints";
 import { refusalText } from "./refusal-text";
 
 export interface RouterOptions {
@@ -96,115 +97,21 @@ async function readField(request: Request, name: string): Promise<string | typeo
   return text === null ? TOO_LONG : (new URLSearchParams(text).get(name) ?? "");
 }
 
+interface Call {
+  readonly request: Request;
+  readonly env: Env;
+  readonly ctx: ExecutionContext;
+  readonly url: URL;
+  readonly options: RouterOptions;
+}
+
 /** One instance lives for the life of the isolate, so it keeps no request state. */
 export function createRouter(options: RouterOptions): {
   readonly fetch: (request: Request, env: Env, ctx: ExecutionContext) => Promise<Response>;
 } {
-  async function handlePaste(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
-    const field = await readField(request, "url");
-    if (field === null) return plain('Post the paste box\'s form: a field named "url".', 400);
-    // Only a post made by hand gets here too long: the box itself takes no more than the longest paste.
-    const pasted = field === TOO_LONG ? "" : field;
-
-    const parts = options.looksFor(env);
-    const { sourceMusicApps } = parts;
-    // The page's script asks for JSON, so that it opens the bop page once, by a plain navigation.
-    const json = asksForJson(request.headers.get("Accept"));
-    const result =
-      field === TOO_LONG
-        ? refused("pasteTooLong")
-        : await pasteAndOpen(parts, ctx).paste(pasted, url.hostname, songSearchNeedsScript());
-    if (result instanceof Refusal) {
-      const message = (language: Language) => refusalText(result, language, sourceMusicApps);
-      if (json)
-        return pasteAnswer(
-          { error: message(readerLanguage(request.headers.get("Accept-Language"))), canRetry: result.tryAgain },
-          result.status,
-        );
-      return pasteFailedPage(request, url, { pasted, message, status: result.status, sourceMusicApps });
-    }
-
-    const to = arrivalUrl(result.bop.recording.id);
-    if (json) return pasteAnswer({ to }, 200, result.headers);
-    return redirect(to, 303, result.headers);
-  }
-
-  // A post, not a GET with the words in its address, as the address goes into the Worker's logs.
-  async function handleSuggest(request: Request, env: Env, url: URL): Promise<Response> {
-    const typed = await readField(request, "q");
-    if (typed === null || typed === TOO_LONG) return plain('Post a field named "q".', 400);
-    const words = songSearchWords(typed, url.hostname);
-    return suggestAnswer(words === null ? "paste" : await options.suggestFor(env, request)(words));
-  }
-
-  const routes: { readonly fetch: (request: Request, env: Env, ctx: ExecutionContext) => Promise<Response> } = {
-    async fetch(request, env, ctx): Promise<Response> {
-      const url = new URL(request.url);
-      // One address for everything: www.boppin.de/… goes to boppin.de/… (308 keeps the method).
-      if (url.hostname.startsWith("www.")) {
-        url.hostname = url.hostname.slice(4);
-        return new Response(null, {
-          status: 308,
-          headers: { Location: url.toString(), "Cache-Control": "public, max-age=86400" },
-        });
-      }
-      const { pathname } = url;
-      const read = request.method === "GET" || request.method === "HEAD";
-      const forBoppinApp =
-        pathname.startsWith("/api/") &&
-        !PASTE_ADDRESSES.has(pathname) &&
-        !SUGGESTION_ROWS_ADDRESSES.has(pathname) &&
-        !BOP_PAGE_ENDPOINTS.test(pathname);
-      try {
-        if (PASTE_ADDRESSES.has(pathname)) {
-          if (request.method !== "POST") return plain("Method not allowed", 405, { Allow: "POST" });
-          return await handlePaste(request, env, ctx, url);
-        }
-        if (SUGGESTION_ROWS_ADDRESSES.has(pathname)) {
-          if (request.method !== "POST") return plain("Method not allowed", 405, { Allow: "POST" });
-          return await handleSuggest(request, env, url);
-        }
-        if (forBoppinApp) {
-          return await appEndpoint(request, pathname, {
-            endedVersions: options.endedVersions ?? ENDED_VERSIONS,
-            ctx,
-            parts: options.looksFor(env),
-            suggest: options.suggestFor(env, request),
-          });
-        }
-        if (!read) return plain("Method not allowed", 405, { Allow: "GET, HEAD" });
-        const parts = options.looksFor(env);
-        const { store, sourceMusicApps } = parts;
-        const find = (id: string) => store.find({ id });
-        if (pathname === "/") return landingRoute(request, url, sourceMusicApps);
-        if (pathname === "/change") return changeDecision(request, url);
-        if (pathname === "/settings") return settingsPage(request);
-        if (pathname === "/privacy") return privacyPage(readerLanguage(request.headers.get("Accept-Language")));
-        if (pathname === "/support") return supportPage(readerLanguage(request.headers.get("Accept-Language")));
-        if (pathname === "/robots.txt") return robotsTxt(url.origin);
-        if (pathname === "/sitemap.xml") return sitemapXml(url.origin);
-        const [, id, endpoint] = BOP_PAGE_ROUTE.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname) ?? [];
-        if (id !== undefined) {
-          if (endpoint === "live")
-            return await liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade, "website"));
-          if (endpoint === "links") return await linksRoute(id, find);
-          const opened = await pasteAndOpen(parts, ctx).open(request, id);
-          return bopPageRoute(request, url, opened instanceof Refusal ? null : opened);
-        }
-
-        return messagePage(readerLanguage(request.headers.get("Accept-Language")), PAGE_MISSING, 404);
-      } catch (error) {
-        logError({ event: "unhandled", path: pathname, error: describe(error) });
-        // A boppin app reads only a refusal: no switched-on source music apps to name, as lookFailed names none.
-        if (forBoppinApp) return refusalAnswer(refused("lookFailed"), []);
-        return messagePage(readerLanguage(request.headers.get("Accept-Language")), FAILED, 500);
-      }
-    },
-  };
-
   return {
     async fetch(request, env, ctx): Promise<Response> {
-      const response = await routes.fetch(request, env, ctx);
+      const response = await route({ request, env, ctx, url: new URL(request.url), options });
       try {
         return inAskedFormat(request, response);
       } catch (error) {
@@ -214,4 +121,125 @@ export function createRouter(options: RouterOptions): {
       }
     },
   };
+}
+
+async function route(call: Call): Promise<Response> {
+  const { request, url } = call;
+  if (url.hostname.startsWith("www.")) return withoutWww(url);
+  const { pathname } = url;
+  try {
+    if (PASTE_ADDRESSES.has(pathname)) {
+      if (request.method !== "POST") return plain("Method not allowed", 405, { Allow: "POST" });
+      return await handlePaste(call);
+    }
+    if (SUGGESTION_ROWS_ADDRESSES.has(pathname)) {
+      if (request.method !== "POST") return plain("Method not allowed", 405, { Allow: "POST" });
+      return await handleSuggest(call);
+    }
+    if (forBoppinApp(pathname)) return await handleBoppinApp(call);
+    if (request.method !== "GET" && request.method !== "HEAD")
+      return plain("Method not allowed", 405, { Allow: "GET, HEAD" });
+    return await readPage(call);
+  } catch (error) {
+    logError({ event: "unhandled", path: pathname, error: describe(error) });
+    // A boppin app reads only a refusal: no switched-on source music apps to name, as lookFailed names none.
+    if (forBoppinApp(pathname)) return refusalAnswer(refused("lookFailed"), []);
+    return messagePage(languageOf(request), FAILED, 500);
+  }
+}
+
+/** One address for everything: www.boppin.de/… goes to boppin.de/… (308 keeps the method). */
+function withoutWww(url: URL): Response {
+  const bare = new URL(url);
+  bare.hostname = url.hostname.slice(4);
+  return new Response(null, {
+    status: 308,
+    headers: { Location: bare.toString(), "Cache-Control": "public, max-age=86400" },
+  });
+}
+
+function forBoppinApp(pathname: string): boolean {
+  return (
+    pathname.startsWith("/api/") &&
+    !PASTE_ADDRESSES.has(pathname) &&
+    !SUGGESTION_ROWS_ADDRESSES.has(pathname) &&
+    !BOP_PAGE_ENDPOINTS.test(pathname)
+  );
+}
+
+function languageOf(request: Request): Language {
+  return readerLanguage(request.headers.get("Accept-Language"));
+}
+
+async function handlePaste({ request, env, ctx, url, options }: Call): Promise<Response> {
+  const field = await readField(request, "url");
+  if (field === null) return plain('Post the paste box\'s form: a field named "url".', 400);
+  // Only a post made by hand gets here too long: the box itself takes no more than the longest paste.
+  const pasted = field === TOO_LONG ? "" : field;
+
+  const parts = options.looksFor(env);
+  const { sourceMusicApps } = parts;
+  // The page's script asks for JSON, so that it opens the bop page once, by a plain navigation.
+  const json = asksForJson(request.headers.get("Accept"));
+  const result =
+    field === TOO_LONG
+      ? refused("pasteTooLong")
+      : await pasteAndOpen(parts, ctx).paste(pasted, url.hostname, songSearchNeedsScript());
+  if (result instanceof Refusal) {
+    const message = (language: Language) => refusalText(result, language, sourceMusicApps);
+    if (json) return pasteAnswer({ error: message(languageOf(request)), canRetry: result.tryAgain }, result.status);
+    return pasteFailedPage(request, url, { pasted, message, status: result.status, sourceMusicApps });
+  }
+
+  const to = arrivalUrl(result.bop.recording.id);
+  if (json) return pasteAnswer({ to }, 200, result.headers);
+  return redirect(to, 303, result.headers);
+}
+
+// A post, not a GET with the words in its address, as the address goes into the Worker's logs.
+async function handleSuggest({ request, env, url, options }: Call): Promise<Response> {
+  const typed = await readField(request, "q");
+  if (typed === null || typed === TOO_LONG) return plain('Post a field named "q".', 400);
+  const words = songSearchWords(typed, url.hostname);
+  return suggestAnswer(words === null ? "paste" : await options.suggestFor(env, request)(words));
+}
+
+function handleBoppinApp({ request, env, ctx, url, options }: Call): Promise<Response> {
+  return appEndpoint(request, url.pathname, {
+    endedVersions: options.endedVersions ?? ENDED_VERSIONS,
+    ctx,
+    parts: options.looksFor(env),
+    suggest: options.suggestFor(env, request),
+  });
+}
+
+function readPage(call: Call): Response | Promise<Response> {
+  const { request, env, url, options } = call;
+  const { pathname } = url;
+  const parts = options.looksFor(env);
+  const { sourceMusicApps } = parts;
+  if (pathname === "/") return landingRoute(request, url, sourceMusicApps);
+  if (pathname === "/change") return changeDecision(request, url);
+  if (pathname === "/settings") return settingsPage(request);
+  if (pathname === "/privacy") return privacyPage(languageOf(request));
+  if (pathname === "/support") return supportPage(languageOf(request));
+  if (pathname === "/robots.txt") return robotsTxt(url.origin);
+  if (pathname === "/sitemap.xml") return sitemapXml(url.origin);
+  const [, id, endpoint] = BOP_PAGE_ROUTE.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname) ?? [];
+  if (id !== undefined) return readBopPage(call, parts, id, endpoint);
+  return messagePage(languageOf(request), PAGE_MISSING, 404);
+}
+
+/** The bop page, or what its script asks one of the page's endpoints for. */
+async function readBopPage(
+  { request, ctx, url }: Call,
+  parts: ReturnType<RouterOptions["looksFor"]>,
+  id: string,
+  endpoint: string | undefined,
+): Promise<Response> {
+  const { store } = parts;
+  if (endpoint === "live") return liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade, "website"));
+  if (endpoint === "links") return linksRoute(id, (bopId) => store.find({ id: bopId }));
+  const opened = await pasteAndOpen(parts, ctx).open(request, id);
+  return bopPageRoute(request, url, opened instanceof Refusal ? null : opened);
 }

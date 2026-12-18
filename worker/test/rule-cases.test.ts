@@ -6,7 +6,7 @@ import longestPaste from "@boppin/paste/cases/longest-paste.json";
 import songSearchLetters from "@boppin/paste/cases/song-search-letters.json";
 import theWait from "@boppin/paste/cases/the-wait.json";
 import { TEXTS } from "@boppin/texts/worker";
-import type { BopAnswer, RefusalAnswer } from "../src/app-endpoints";
+import type { BopAnswer, RefusalAnswer } from "../src/app-answers";
 import { resetBops } from "./bops";
 import { forWorker, HEALTHY, held, keptContext, recordedFetcher, refusalOf, testRouter, type Routes } from "./helpers";
 

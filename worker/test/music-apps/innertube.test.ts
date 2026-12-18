@@ -7,6 +7,7 @@ import searchRickJson from "../fixtures/innertube-search-rick.json?raw";
 import { recordedFetcher, type Recorded } from "../helpers";
 
 const SEARCH = "https://music.youtube.com/youtubei/v1/search";
+
 const RICK: TrackMeta = {
   title: "Never Gonna Give You Up",
   artist: "Rick Astley",
@@ -15,6 +16,7 @@ const RICK: TrackMeta = {
   artworkUrl: null,
   isrc: "GBARL0600786",
 };
+
 const noLog = () => {};
 
 function innerTube(search: Recorded) {
@@ -54,7 +56,9 @@ describe("YouTube Music's InnerTube search", () => {
       },
     ]);
   });
+});
 
+describe("YouTube Music's InnerTube search: the hit it takes", () => {
   it("takes only an art track, as the official search takes only a Topic channel's upload", async () => {
     const noArtTrack = searchRickJson.replaceAll('"MUSIC_VIDEO_TYPE_ATV"', '"MUSIC_VIDEO_TYPE_OMV"');
     const events: Record<string, unknown>[] = [];
@@ -87,7 +91,9 @@ describe("YouTube Music's InnerTube search", () => {
       ),
     ).toMatchObject({ trackId: "lYBUbBu4W08" });
   });
+});
 
+describe("YouTube Music's InnerTube search: an answer it can't use", () => {
   it.each([
     ["isn't JSON", "<html>Something went wrong</html>", "not JSON"],
     ["has no search tab", JSON.stringify({ contents: { singleColumnBrowseResultsRenderer: {} } }), "no section list"],

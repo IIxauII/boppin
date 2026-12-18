@@ -18,8 +18,11 @@ import videosRickTopicJson from "../fixtures/youtube-videos-rick-topic.json?raw"
 import { pastedSong, recordedFetcher, type Recorded } from "../helpers";
 
 const SEARCH = "https://www.googleapis.com/youtube/v3/search";
+
 const VIDEOS = "https://www.googleapis.com/youtube/v3/videos";
+
 const SECRETS = { YOUTUBE_API_KEY: "test-key" };
+
 const RICK: TrackMeta = {
   title: "Never Gonna Give You Up",
   artist: "Rick Astley",
@@ -28,9 +31,11 @@ const RICK: TrackMeta = {
   artworkUrl: null,
   isrc: "GBARL0600786",
 };
+
 const noLog = () => {};
 
 const VIDEOS_RICK: Recorded = { body: videosRickJson };
+
 const VIDEOS_RICK_TOPIC: Recorded = { body: videosRickTopicJson };
 
 function youtube(search: Recorded, videos = VIDEOS_RICK) {
@@ -49,7 +54,22 @@ function notingKeys(fetcher: Fetcher): { fetch: Fetcher; keys: (string | null)[]
   };
 }
 
-describe("YouTube Music search finder", () => {
+const OEMBED = "https://www.youtube.com/oembed";
+
+const TOPIC_LINK = "https://music.youtube.com/watch?v=-aIiQj79b6Q";
+
+function pasted(url: string) {
+  return pastedSong("youtube", url);
+}
+
+function pastedFrom(oembed: Recorded, videos = VIDEOS_RICK_TOPIC) {
+  const fake = recordedFetcher({ [OEMBED]: oembed, [VIDEOS]: videos });
+  const events: Record<string, unknown>[] = [];
+  const look = youTubeLook(fake.fetch, SECRETS, (entry) => void events.push(entry));
+  return { fake, events, source: (url = TOPIC_LINK) => look.source(pasted(url)) };
+}
+
+describe("YouTube Music search finder: the hit it takes", () => {
   it("finds the artist's Topic upload, matched on title, artist and length, as a YouTube Music link", async () => {
     const fake = youtube({ body: searchRickJson });
     expect(await findYouTubeLink(fake.fetch, RICK, SECRETS, noLog)).toEqual({
@@ -60,6 +80,28 @@ describe("YouTube Music search finder", () => {
     });
   });
 
+  it("takes no music video or re-upload, only a Topic channel's", async () => {
+    const items: ReadonlyArray<{ readonly snippet: { readonly channelTitle: string } }> = searchRick.items;
+    const officialOnly = items.filter((item) => !item.snippet.channelTitle.endsWith(" - Topic"));
+    const fake = youtube({ body: JSON.stringify({ ...searchRick, items: officialOnly }) });
+    expect(await findYouTubeLink(fake.fetch, RICK, SECRETS, noLog)).toBeNull();
+    expect(fake.calls).toHaveLength(1);
+  });
+
+  it("finds nothing when the Topic upload's length is off by more than the fuzzy rule allows", async () => {
+    const fake = youtube({ body: searchRickJson });
+    expect(await findYouTubeLink(fake.fetch, { ...RICK, durationMs: 240_000 }, SECRETS, noLog)).toBeNull();
+  });
+
+  it("matches a song credited to several artists on the Topic channel of the first", async () => {
+    const fake = youtube({ body: searchRickJson });
+    expect(
+      await findYouTubeLink(fake.fetch, { ...RICK, artist: "Rick Astley, Rickroll Choir" }, SECRETS, noLog),
+    ).toMatchObject({ trackId: "rickTopic01" });
+  });
+});
+
+describe("YouTube Music search finder: what it asks YouTube", () => {
   it("searches videos in Germany for the artist and title, then reads only the Topic hits", async () => {
     const fake = youtube({ body: searchRickJson });
     await findYouTubeLink(fake.fetch, { ...RICK, title: "Never Gonna Give You Up (2022 Remaster)" }, SECRETS, noLog);
@@ -84,32 +126,20 @@ describe("YouTube Music search finder", () => {
     expect(keys).toEqual(["test-key", "test-key"]);
   });
 
-  it("takes no music video or re-upload, only a Topic channel's", async () => {
-    const items: ReadonlyArray<{ readonly snippet: { readonly channelTitle: string } }> = searchRick.items;
-    const officialOnly = items.filter((item) => !item.snippet.channelTitle.endsWith(" - Topic"));
-    const fake = youtube({ body: JSON.stringify({ ...searchRick, items: officialOnly }) });
-    expect(await findYouTubeLink(fake.fetch, RICK, SECRETS, noLog)).toBeNull();
-    expect(fake.calls).toHaveLength(1);
-  });
-
-  it("finds nothing when the Topic upload's length is off by more than the fuzzy rule allows", async () => {
-    const fake = youtube({ body: searchRickJson });
-    expect(await findYouTubeLink(fake.fetch, { ...RICK, durationMs: 240_000 }, SECRETS, noLog)).toBeNull();
-  });
-
   it("finds nothing, with one call, when the search has no hits", async () => {
     const fake = youtube({ body: searchNoneJson });
     expect(await findYouTubeLink(fake.fetch, RICK, SECRETS, noLog)).toBeNull();
     expect(fake.calls).toHaveLength(1);
   });
 
-  it("matches a song credited to several artists on the Topic channel of the first", async () => {
-    const fake = youtube({ body: searchRickJson });
-    expect(
-      await findYouTubeLink(fake.fetch, { ...RICK, artist: "Rick Astley, Rickroll Choir" }, SECRETS, noLog),
-    ).toMatchObject({ trackId: "rickTopic01" });
+  it("runs only on a song with an artist and a length", () => {
+    expect(canSearchYouTube(RICK)).toBe(true);
+    expect(canSearchYouTube({ ...RICK, durationMs: null, noLength: true })).toBe(false);
+    expect(canSearchYouTube({ ...RICK, artist: "" })).toBe(false);
   });
+});
 
+describe("YouTube Music search finder: a call YouTube refuses, or doesn't answer", () => {
   it.each([
     ["the key is rejected", { status: 400, body: keyInvalidJson }, "key_rejected"],
     ["the day's quota is spent", { status: 403, body: quotaExceededJson }, "youtube_refused"],
@@ -147,27 +177,7 @@ describe("YouTube Music search finder", () => {
     const fake = youtube({ status: 503 });
     await expect(findYouTubeLink(fake.fetch, RICK, SECRETS, noLog)).rejects.toThrow("YouTube search answered 503");
   });
-
-  it("runs only on a song with an artist and a length", () => {
-    expect(canSearchYouTube(RICK)).toBe(true);
-    expect(canSearchYouTube({ ...RICK, durationMs: null, noLength: true })).toBe(false);
-    expect(canSearchYouTube({ ...RICK, artist: "" })).toBe(false);
-  });
 });
-
-const OEMBED = "https://www.youtube.com/oembed";
-const TOPIC_LINK = "https://music.youtube.com/watch?v=-aIiQj79b6Q";
-
-function pasted(url: string) {
-  return pastedSong("youtube", url);
-}
-
-function pastedFrom(oembed: Recorded, videos = VIDEOS_RICK_TOPIC) {
-  const fake = recordedFetcher({ [OEMBED]: oembed, [VIDEOS]: videos });
-  const events: Record<string, unknown>[] = [];
-  const look = youTubeLook(fake.fetch, SECRETS, (entry) => void events.push(entry));
-  return { fake, events, source: (url = TOPIC_LINK) => look.source(pasted(url)) };
-}
 
 describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
   it("reads the title and the Topic channel's artist from oEmbed, the length from the video's details, and keeps the paste as the YouTube Music link", async () => {
@@ -204,7 +214,9 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
     await youTubeLook(fetch, SECRETS, noLog).source(pasted(TOPIC_LINK));
     expect(keys).toEqual([null, "test-key"]);
   });
+});
 
+describe("YouTube Music look: no song at the link", () => {
   it.each([
     ["no video has the ID", { status: 404, body: oembedNotFoundText }],
     ["the ID is malformed", { status: 400, body: "Bad Request" }],
@@ -224,7 +236,9 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
     const { source } = pastedFrom({ body: oembedRickTopicJson }, { body: videosNoneJson });
     await expect(source()).rejects.toMatchObject({ code: "musicAppHasNoSong", values: { musicApp: "YouTube Music" } });
   });
+});
 
+describe("YouTube Music look: a call that fails", () => {
   it.each([
     ["the key is rejected", { status: 400, body: keyInvalidJson }, "key_rejected"],
     ["the day's quota is spent", { status: 403, body: quotaExceededJson }, "youtube_refused"],

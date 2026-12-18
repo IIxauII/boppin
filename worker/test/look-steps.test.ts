@@ -11,7 +11,7 @@ import type { TrackMeta } from "../src/types";
 import { looksEnded, resetBops } from "./bops";
 import searchPageHtml from "./fixtures/apple-search.html?raw";
 import songPageHtml from "./fixtures/apple-song.html?raw";
-import { itunesGate as newItunesGate } from "../src/music-apps/apple";
+import { itunesGate as newItunesGate } from "../src/music-apps/itunes";
 import { HEALTHY, recordedFetcher, testLooksFor, type Routes } from "./helpers";
 
 const META: TrackMeta = {

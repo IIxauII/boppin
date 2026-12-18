@@ -4,7 +4,8 @@ import { ask } from "../src/lib/http";
 import type { Log } from "../src/lib/log";
 import { ISRC_SOURCES } from "../src/isrc-sources";
 import { localLookups } from "../src/lookups";
-import { appleAccess, itunesGate } from "../src/music-apps/apple";
+import { appleAccess } from "../src/music-apps/apple";
+import { itunesGate } from "../src/music-apps/itunes";
 import { tidalAccess } from "../src/music-apps/tidal";
 import {
   FINDERS,

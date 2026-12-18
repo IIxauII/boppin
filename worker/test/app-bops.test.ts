@@ -2,7 +2,7 @@ import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Fetcher } from "../src/types";
-import type { BopAnswer } from "../src/app-endpoints";
+import type { BopAnswer } from "../src/app-answers";
 import { resetBops, storedTables, testStart } from "./bops";
 import deezerNotFoundJson from "./fixtures/deezer-notfound.json?raw";
 import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";

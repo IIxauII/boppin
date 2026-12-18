@@ -1,6 +1,6 @@
 import type { RouterOptions } from "./router";
 import type { Log } from "./lib/log";
-import { itunesGate, type ItunesGate } from "./music-apps/apple";
+import { itunesGate, type ItunesGate } from "./music-apps/itunes";
 import { deezerGate, watchDeezer } from "./music-apps/deezer";
 import { tidalAccess, type TidalAccess } from "./music-apps/tidal";
 import { songSuggest } from "./song-search";
