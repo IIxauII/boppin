@@ -18,30 +18,22 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
-/** A real link a look found, as the Live links socket sends it: the music app by `id`, as a bop names it. */
 data class LiveLink(
     val id: String,
-    /** As it came: the rule, not the reading, turns away one that doesn't open an https address. */
     val url: String
 )
 
-/**
- * A message on `GET /api/v1/bops/<id>/live` (`../libs/bop/answers/README.md`): the real links so far when the socket
- * opens (`snapshot`), each new one as a look finds it (`link`), then the look's end (`done`).
- */
 sealed interface LiveMessage {
     data class Links(val links: List<LiveLink>) : LiveMessage
 
     data object Done : LiveMessage
 
     companion object {
-        /** Null for a message the boppin app doesn't know, such as a type a newer Worker sends: it is passed by. */
         fun read(text: String): LiveMessage? {
             val json = jsonObject(text) ?: return null
             return when (json.text("type")) {
                 "snapshot", "link" -> {
                     val links = json["links"] as? JsonArray ?: return null
-                    // One link that doesn't read is dropped rather than the message, as boppin.de passes it by.
                     Links(links.mapNotNull { (it as? JsonObject)?.let(::liveLink) })
                 }
 
@@ -56,10 +48,6 @@ sealed interface LiveMessage {
     }
 }
 
-/**
- * The Live links rule boppin.de's bop page follows (`../libs/bop/cases/live-links.json`, `bopPageRules` in
- * `../website/src/bop-page-rules.ts`). Times are since the bop was asked for: a Claimed link's read, or a paste.
- */
 class LiveLinks(bop: Bop) {
     var bop: Bop = bop
         private set
@@ -72,7 +60,6 @@ class LiveLinks(bop: Bop) {
 
     fun listening(at: Duration): Boolean = at < stopsListeningAt
 
-    /** Returns the real links that replaced a search link. */
     fun receive(message: LiveMessage, at: Duration): List<MusicAppLink> {
         if (!listening(at)) return emptyList()
         return when (message) {
@@ -85,7 +72,6 @@ class LiveLinks(bop: Bop) {
         }
     }
 
-    /** A music app showing a real link, or with no row on the page, keeps what it shows. */
     private fun replaceSearchLink(link: LiveLink): MusicAppLink? {
         if (!link.url.startsWith("https://")) return null
         val index = bop.musicApps.indexOfFirst { it.id == link.id }
@@ -100,13 +86,6 @@ class LiveLinks(bop: Bop) {
     }
 }
 
-/**
- * A Bop page's bop, each time a Live link replaces a search link on it, until the look's done or [LiveLinks.LISTEN_FOR]
- * after the bop was asked for (`startedAt`), however long a Claimed link's read took. `messages` opens the socket: one
- * that can't open or drops changes nothing, as the links are stored. While boppin is out of sight (`inSight`) no socket
- * is open; coming back while the page still listens opens one again, and its snapshot is the one ask for the links found
- * meanwhile. Collection ending, as when the person leaves the Bop page, closes the socket.
- */
 fun liveBop(
     bop: Bop,
     messages: () -> Flow<String>,
@@ -123,6 +102,7 @@ fun liveBop(
                 val socket =
                     launch {
                         messages()
+                            // A socket that can't open or drops loses nothing, as the links are stored.
                             .catch {}
                             .mapNotNull(LiveMessage::read)
                             .takeWhile { message ->
@@ -141,7 +121,7 @@ fun liveBop(
                 socket.invokeOnCompletion { leaving.cancel() }
             }
             if (!links.listening(startedAt.elapsedNow())) break
-            // A socket that dropped is not opened again until boppin is left and come back to.
+            // Without this wait, a socket that dropped would be opened again at once, over and over.
             if (!left) inSight.first { !it }
         }
     }
