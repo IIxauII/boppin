@@ -31,7 +31,7 @@ app reads can break it without any test noticing, because the Worker's tests don
   since #70). The ended versions are listed in `ENDED_VERSIONS` (`worker/src/app-endpoints.ts`).
 - **The Worker's tests save each answer** under `libs/<subject>/answers/saved/v<N>/` and fail when
   one differs, so a changed answer shows up as a diff in the PR. Within a version, a saved answer
-  may only gain fields. The root `CLAUDE.md` says how to rewrite them on purpose.
+  may only gain fields. `libs/CLAUDE.md` says how to rewrite them on purpose.
 
 ## Rejected
 

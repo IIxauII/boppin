@@ -1,8 +1,7 @@
 import BoppinKit
 import Foundation
 
-/// The Worker's saved and hand-written answers in `../libs/<subject>/answers/`, read as the Worker answered them
-/// (root `CLAUDE.md`, "Saved answers").
+/// The Worker's saved and hand-written answers in `../libs/<subject>/answers/`, read as the Worker answered them.
 enum Answers {
     // Up from BoppinKit/Tests/BoppinKitTests/ to the repo: the package has no resource for files outside it.
     static let libs = URL(fileURLWithPath: #filePath)
@@ -32,7 +31,7 @@ enum Answers {
             .map { "\(folder)/\($0)" }
     }
 
-    /// The rule cases at `path` that name the iOS boppin app among their `builds` (root `CLAUDE.md`, "Rule cases"), as the
+    /// The rule cases at `path` that name the iOS boppin app among their `builds`, as the
     /// file has them.
     static func ruleCaseObjects(_ path: String) throws -> [[String: Any]] {
         guard let cases = try object(at: path)["cases"] as? [[String: Any]] else { throw Unreadable(path: path) }
