@@ -287,7 +287,7 @@ export class Line extends DurableObject<Env> {
   private stampedFetcher(
     gapMs: number,
     fetcher: Fetcher,
-  ): { fetcher: Fetcher; readonly countFrom: <T extends number | null>(calledAt: T) => number | T } {
+  ): { readonly fetcher: Fetcher; readonly countFrom: <T extends number | null>(calledAt: T) => number | T } {
     let lastAt: number | null = null;
     return {
       fetcher: (url, init) => {

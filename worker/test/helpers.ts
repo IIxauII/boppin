@@ -11,6 +11,7 @@ import type { Looks } from "../src/looks";
 import type { Steps } from "../src/look-steps";
 import type { IsrcSource } from "../src/isrc-sources";
 import type { AnyFinder } from "../src/real-links";
+import type { SecretValues } from "../src/secrets";
 import type { SourceMusicApp } from "../src/source-music-apps";
 import type { Fetcher, SharedCache } from "../src/types";
 import deezerSearchJson from "./fixtures/deezer-search.json?raw";
@@ -46,7 +47,7 @@ export interface TestLooksOptions {
   /** Every source music app there is, before `secrets` switches any off. Today's by default. */
   readonly sourceMusicApps?: readonly SourceMusicApp[] | undefined;
   /** The secrets set in this Worker's `env`: the tests' lines' by default (`linesBase`). */
-  readonly secrets?: Readonly<Record<string, string>> | undefined;
+  readonly secrets?: SecretValues | undefined;
   /** How long a paste waits for its ISRC sources. boppin.de's 3 s by default. */
   readonly isrcWaitMs?: number | undefined;
 }

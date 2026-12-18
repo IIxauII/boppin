@@ -14,7 +14,7 @@ import {
   type FinderPlan,
   type LinksFound,
 } from "../src/real-links";
-import { switchedOn } from "../src/secrets";
+import { switchedOn, type SecretValues } from "../src/secrets";
 import { SOURCE_MUSIC_APPS } from "../src/source-music-apps";
 import type { MusicAppId } from "@boppin/catalog";
 import type { MusicAppLink } from "@boppin/bop";
@@ -205,11 +205,7 @@ describe("the real-link scheduler", () => {
   });
 });
 
-function realFinders(
-  routes: Routes,
-  all: readonly AnyFinder[] = FINDERS,
-  secrets: Readonly<Record<string, string>> = {},
-) {
+function realFinders(routes: Routes, all: readonly AnyFinder[] = FINDERS, secrets: SecretValues = {}) {
   const fake = recordedFetcher(routes);
   const logged: Array<Record<string, unknown>> = [];
   const log: Log = (entry) => void logged.push(entry);

@@ -107,7 +107,7 @@ type PastedBop = Pick<Pasted, "bop" | "cached"> & { readonly nextLook: LookOutco
 
 type LookOutcome = "looked" | "rechecked";
 
-function counting(steps: Steps): { steps: Steps; readonly calls: () => number } {
+function counting(steps: Steps): { readonly steps: Steps; readonly calls: () => number } {
   let total = 0;
   const add = async <T extends { calls: number }>(pending: Promise<T>): Promise<T> => {
     const result = await pending;

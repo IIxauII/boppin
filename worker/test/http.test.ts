@@ -9,6 +9,7 @@ import {
   readUntil,
   retryAfterSeconds,
   USER_AGENT,
+  type Answer,
 } from "../src/lib/http";
 import type { Fetcher } from "../src/types";
 import { trackedBody } from "./helpers";
@@ -40,7 +41,7 @@ function rejecting(value: unknown): Fetcher {
 
 const refusing = (text: string) => answering(() => new Response(text, { status: 403 })).fetch;
 
-function errorOf(answer: { readonly kind: string; readonly error?: unknown }): unknown {
+function errorOf(answer: { readonly kind: Answer<unknown>["kind"]; readonly error?: unknown }): unknown {
   if (answer.kind !== "failed") throw new Error(`answered as ${answer.kind}, not as failed`);
   return answer.error;
 }

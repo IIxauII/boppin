@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { IsrcAnswer, IsrcSource } from "../src/isrc-sources";
 import { itunesGate } from "../src/music-apps/apple";
+import type { SecretValues } from "../src/secrets";
 import type { TrackMeta } from "../src/types";
 import { resetBops } from "./bops";
 import { HEALTHY, recordedFetcher, testLooksFor } from "./helpers";
@@ -44,11 +45,7 @@ function fakeSources() {
 
 const found = (...isrcs: readonly string[]): IsrcAnswer => ({ isrcs, links: [], details: {} });
 
-function setup(
-  isrcSources: readonly IsrcSource[],
-  secrets: Readonly<Record<string, string>> = {},
-  isrcWaitMs?: number,
-) {
+function setup(isrcSources: readonly IsrcSource[], secrets: SecretValues = {}, isrcWaitMs?: number) {
   const fake = recordedFetcher({ ...HEALTHY, "https://api.deezer.com/search": { body: NO_DEEZER_MATCH } });
   const { looks, store } = testLooksFor(env, fake.fetch, {
     now: () => Date.now(),
