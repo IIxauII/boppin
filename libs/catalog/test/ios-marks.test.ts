@@ -20,9 +20,9 @@ it("the iOS boppin app holds the marks as the Catalog has them (mise run //libs/
   expect(written).toEqual(iosMarkFiles());
 });
 
-describe("the music apps' marks for the iOS boppin app", () => {
-  const files = iosMarkFiles();
+const files = iosMarkFiles();
 
+describe("the music apps' marks for the iOS boppin app", () => {
   it("are one image set per music app in the Catalog, in one folder", () => {
     const imageSets = new Set(
       [...files.keys()].filter((path) => path !== "MusicApps/Contents.json").map((path) => path.split("/")[1]),
@@ -61,7 +61,9 @@ describe("the music apps' marks for the iOS boppin app", () => {
 }
 `);
   });
+});
 
+describe("the iOS marks that change with the appearance", () => {
   it("give a mark with shades an SVG for light and one for dark", () => {
     expect(files.get("MusicApps/amazon.imageset/amazon.svg")).toContain('fill="#0aa5b0"');
     expect(files.get("MusicApps/amazon.imageset/amazon-dark.svg")).toContain('fill="#25d1da"');

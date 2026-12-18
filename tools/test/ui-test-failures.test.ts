@@ -42,6 +42,12 @@ describe("a job's log", () => {
     ]);
   });
 
+  it("reads nothing from a log with no test", () => {
+    expect(testRuns(stamped(SCRIPT))).toEqual([]);
+  });
+});
+
+describe("a test that ran more than once in a job's log", () => {
   it("tells a test that failed, then passed when run once more, from one that failed twice", () => {
     const log = stamped([
       started("ScreensTests.testAClaimedLinkWithNoConnection", 1),
@@ -78,7 +84,9 @@ describe("a job's log", () => {
     ]);
     expect(testRuns(log).map((run) => run.outcome)).toEqual(["failed", "passed"]);
   });
+});
 
+describe("a failure in a job's log", () => {
   it("counts a test that never ended as failed", () => {
     const log = stamped([
       started("ScreensTests.testThePasteBoxEmpty", 1),
@@ -104,10 +112,6 @@ describe("a job's log", () => {
       )[0]?.reasons ?? [];
     expect(first).toHaveLength(100);
     expect(second).toBe(first);
-  });
-
-  it("reads nothing from a log with no test", () => {
-    expect(testRuns(stamped(SCRIPT))).toEqual([]);
   });
 });
 
@@ -169,38 +173,37 @@ java.lang.AssertionError: android-bop-page fails 1 accessibility check(s): &lt;T
   });
 });
 
+const failing = stamped([
+  started("ScreensTests.testTheMakersBopPage", 1),
+  said("ScreensTests.testTheMakersBopPage", "XCTAssertTrue failed - the cover didn't load"),
+  ended("ScreensTests.testTheMakersBopPage", "failed"),
+  started("ScreensTests.testTheMakersBopPage", 2),
+  said("ScreensTests.testTheMakersBopPage", "Failed to launch boppin: Timed out attempting to launch app."),
+  ended("ScreensTests.testTheMakersBopPage", "failed"),
+  started("ScreensTests.testThePasteBoxEmpty", 1),
+  said("ScreensTests.testThePasteBoxEmpty", "XCTAssertTrue failed - no wordmark on the launch screen"),
+  ended("ScreensTests.testThePasteBoxEmpty", "failed"),
+  started("ScreensTests.testThePasteBoxEmpty", 2),
+  ended("ScreensTests.testThePasteBoxEmpty", "passed"),
+  started("ScreensTests.testAClaimedLinkToAMissingBop", 1),
+  ended("ScreensTests.testAClaimedLinkToAMissingBop", "skipped"),
+]);
+const passing = stamped([
+  started("ScreensTests.testTheMakersBopPage", 1),
+  said("ScreensTests.testTheMakersBopPage", "XCTAssertTrue failed - the cover didn't load"),
+  ended("ScreensTests.testTheMakersBopPage", "failed"),
+  started("ScreensTests.testTheMakersBopPage", 2),
+  ended("ScreensTests.testTheMakersBopPage", "passed"),
+  started("ScreensTests.testThePasteBoxEmpty", 1),
+  ended("ScreensTests.testThePasteBoxEmpty", "passed"),
+]);
+function counted(...logs: string[]): JobCount {
+  const count: JobCount = { jobs: 0, tests: new Map() };
+  for (const log of logs) countJob(count, log);
+  return count;
+}
+
 describe("the count of a job over many runs", () => {
-  const failing = stamped([
-    started("ScreensTests.testTheMakersBopPage", 1),
-    said("ScreensTests.testTheMakersBopPage", "XCTAssertTrue failed - the cover didn't load"),
-    ended("ScreensTests.testTheMakersBopPage", "failed"),
-    started("ScreensTests.testTheMakersBopPage", 2),
-    said("ScreensTests.testTheMakersBopPage", "Failed to launch boppin: Timed out attempting to launch app."),
-    ended("ScreensTests.testTheMakersBopPage", "failed"),
-    started("ScreensTests.testThePasteBoxEmpty", 1),
-    said("ScreensTests.testThePasteBoxEmpty", "XCTAssertTrue failed - no wordmark on the launch screen"),
-    ended("ScreensTests.testThePasteBoxEmpty", "failed"),
-    started("ScreensTests.testThePasteBoxEmpty", 2),
-    ended("ScreensTests.testThePasteBoxEmpty", "passed"),
-    started("ScreensTests.testAClaimedLinkToAMissingBop", 1),
-    ended("ScreensTests.testAClaimedLinkToAMissingBop", "skipped"),
-  ]);
-  const passing = stamped([
-    started("ScreensTests.testTheMakersBopPage", 1),
-    said("ScreensTests.testTheMakersBopPage", "XCTAssertTrue failed - the cover didn't load"),
-    ended("ScreensTests.testTheMakersBopPage", "failed"),
-    started("ScreensTests.testTheMakersBopPage", 2),
-    ended("ScreensTests.testTheMakersBopPage", "passed"),
-    started("ScreensTests.testThePasteBoxEmpty", 1),
-    ended("ScreensTests.testThePasteBoxEmpty", "passed"),
-  ]);
-
-  function counted(...logs: string[]): JobCount {
-    const count: JobCount = { jobs: 0, tests: new Map() };
-    for (const log of logs) countJob(count, log);
-    return count;
-  }
-
   it("adds up, per test, how often it ran, failed, and failed then passed, leaving out a skipped one", () => {
     const count = counted(failing, passing, passing);
     expect(count.jobs).toBe(3);

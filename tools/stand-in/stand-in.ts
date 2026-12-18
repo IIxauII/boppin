@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { basename, join, resolve, sep } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 
 /** A saved or hand-written answer: `libs/<subject>/answers/<saved or by-hand>/v<N>/…` (root CLAUDE.md, "Saved answers"). */
 type SavedAnswer = Answered | DropsConnection;
@@ -64,48 +65,16 @@ export interface StandIn {
  * A hand-written answer with `holdSeconds` is held that long; one with `dropsConnection` is never answered.
  */
 export async function startStandIn(options: StandInOptions): Promise<StandIn> {
-  const country = options.country ?? "DE";
-  const answers = (await Promise.all(options.answers.map(answersIn))).flat();
-  const namedOnly = (await Promise.all((options.namedOnly ?? []).map(answersIn))).flat();
-  const log = (line: string) => options.log?.(`${new Date().toISOString().slice(11, 23)} ${line}`);
-  const answer = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
-    const asked = `${request.method} ${request.url}`;
-    const text = textIn(await bodyOf(request));
-    const named = namedIn(text);
-    const words = wordsIn(text);
-    const fits = ({ answer }: NamedAnswer) =>
-      answer.request === asked && (answer.country === undefined || answer.country === country);
-    const matching = answers.filter(fits);
-    const ownAddress =
-      request.method === "GET" && !answers.some(({ answer }) => answer.request === asked)
-        ? namedOnly.find(fits)
-        : undefined;
-    // Words reach saved answers alone: a hand-written one is given only to a paste that names it.
-    const found = (
-      [...matching, ...namedOnly.filter(fits)].find(({ name }) => name === named) ??
-      matching.find(({ name }) => words !== null && name.endsWith(`/${words}`)) ??
-      matching[0] ??
-      ownAddress
-    )?.answer;
-    if (found?.dropsConnection) {
-      log(`dropped ${asked}`);
-      request.socket.destroy();
-      return;
-    }
-    const status = found?.status ?? 404;
-    const body = found ? found.body : { standIn: `No saved answer for ${asked} in ${country}` };
-    log(`${status} ${asked}`);
-    const hold = found?.holdSeconds ?? 0;
-    if (hold > 0) await new Promise((resolve) => setTimeout(resolve, hold * 1000));
-    // The boppin app may have given up and closed the request meanwhile.
-    if (response.destroyed) return;
-    response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
-    response.end(JSON.stringify(body));
+  const shelf: Shelf = {
+    saved: (await Promise.all(options.answers.map(answersIn))).flat(),
+    namedOnly: (await Promise.all((options.namedOnly ?? []).map(answersIn))).flat(),
+    country: options.country ?? "DE",
   };
+  const log = (line: string) => options.log?.(`${new Date().toISOString().slice(11, 23)} ${line}`);
   // A request the boppin app breaks off while its body is read, as a call it cancels can be, fails that
   // request alone: uncaught, it would end the server under every UI test still to run.
   const answerOrFail = (request: IncomingMessage, response: ServerResponse) => {
-    answer(request, response).catch((error: unknown) => {
+    respond(shelf, log, request, response).catch((error: unknown) => {
       log(`failed ${request.method} ${request.url}: ${error instanceof Error ? error.message : String(error)}`);
       response.destroy();
     });
@@ -127,21 +96,80 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   return {
     url: `http://127.0.0.1:${port}`,
     close: async () => {
-      await Promise.all(
-        servers.map(
-          (each) => new Promise<void>((resolve, reject) => each.close((error) => (error ? reject(error) : resolve()))),
-        ),
-      );
+      await Promise.all(servers.map(closed));
     },
   };
 }
 
+/** What a stand-in answers from, and the country it answers as. */
+interface Shelf {
+  saved: NamedAnswer[];
+  namedOnly: NamedAnswer[];
+  country: string;
+}
+
+/** The answer to a request whose body holds `text`, picked as `startStandIn` says. */
+function answerTo(
+  { saved, namedOnly, country }: Shelf,
+  request: IncomingMessage,
+  text: string | null,
+): SavedAnswer | undefined {
+  const asked = `${request.method} ${request.url}`;
+  const fits = (each: NamedAnswer) =>
+    each.answer.request === asked && (each.answer.country === undefined || each.answer.country === country);
+  const named = namedIn(text);
+  const words = wordsIn(text);
+  const matching = saved.filter(fits);
+  const ownAddress =
+    request.method === "GET" && !saved.some((each) => each.answer.request === asked) ? namedOnly.find(fits) : undefined;
+  // Words reach saved answers alone: a hand-written one is given only to a paste that names it.
+  return (
+    [...matching, ...namedOnly.filter(fits)].find(({ name }) => name === named) ??
+    matching.find(({ name }) => words !== null && name.endsWith(`/${words}`)) ??
+    matching[0] ??
+    ownAddress
+  )?.answer;
+}
+
+async function respond(
+  shelf: Shelf,
+  log: (line: string) => void,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  const asked = `${request.method} ${request.url}`;
+  const found = answerTo(shelf, request, textIn(await bodyOf(request)));
+  if (found?.dropsConnection) {
+    log(`dropped ${asked}`);
+    request.socket.destroy();
+    return;
+  }
+  const status = found?.status ?? 404;
+  const body = found ? found.body : { standIn: `No saved answer for ${asked} in ${shelf.country}` };
+  log(`${status} ${asked}`);
+  const hold = found?.holdSeconds ?? 0;
+  if (hold > 0) await sleep(hold * 1000);
+  // The boppin app may have given up and closed the request meanwhile.
+  if (response.destroyed) return;
+  response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+  response.end(JSON.stringify(body));
+}
+
 function listen(server: Server, port: number, host: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    server.once("error", reject);
+  return new Promise((listening, failed) => {
+    server.once("error", failed);
     server.listen(port, host, () => {
-      server.off("error", reject);
-      resolve();
+      server.off("error", failed);
+      listening();
+    });
+  });
+}
+
+function closed(server: Server): Promise<void> {
+  return new Promise((done, failed) => {
+    server.close((error) => {
+      if (error) failed(error);
+      else done();
     });
   });
 }

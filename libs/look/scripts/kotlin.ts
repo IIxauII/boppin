@@ -55,20 +55,8 @@ function palette(mode: "light" | "dark"): string[] {
   ];
 }
 
-export function kotlinLook(): string {
-  const lines = [
-    header("//"),
-    "package de.boppin",
-    "",
-    "import androidx.compose.animation.core.CubicBezierEasing",
-    "import androidx.compose.foundation.isSystemInDarkTheme",
-    "import androidx.compose.runtime.Composable",
-    "import androidx.compose.ui.graphics.Color",
-    "import androidx.compose.ui.unit.dp",
-    "import androidx.compose.ui.unit.sp",
-    "",
-    "/** boppin's look, the same as boppin.de's and the iOS boppin app's. */",
-    "object Look {",
+function colours(): string[] {
+  return [
     "    /** The colours in light or in dark: [current] picks by the system's theme. */",
     "    class Colours private constructor(",
     ...Object.entries(COLOURS).flatMap(([name, each]) => [
@@ -96,6 +84,11 @@ export function kotlinLook(): string {
     "        }",
     "    }",
     "",
+  ];
+}
+
+function numbers(): string[] {
+  return [
     "    /** Sizes in dp, text sizes in sp, shares as fractions. */",
     "    object Measures {",
     ...constants(MEASURES),
@@ -106,6 +99,11 @@ export function kotlinLook(): string {
     ...constants(TIMES),
     "    }",
     "",
+  ];
+}
+
+function curves(): string[] {
+  return [
     ...doc(`${ABOUT.curves}.`, "    ", "/**"),
     "    object Curves {",
     ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]) => [
@@ -114,11 +112,15 @@ export function kotlinLook(): string {
     ]),
     "    }",
     "",
-    ...doc(ABOUT.rules("milliseconds"), "    ", "/**"),
-    "    object Rules {",
-    ...constants(RULES),
-    "    }",
-    "",
+  ];
+}
+
+function rules(): string[] {
+  return [...doc(ABOUT.rules("milliseconds"), "    ", "/**"), "    object Rules {", ...constants(RULES), "    }", ""];
+}
+
+function record(): string[] {
+  return [
     ...doc(ABOUT.record, "    ", "/**"),
     "    object Record {",
     "        /**",
@@ -150,6 +152,11 @@ export function kotlinLook(): string {
     ...constants(RECORD.values),
     "    }",
     "",
+  ];
+}
+
+function sleeveAndGrain(): string[] {
+  return [
     ...doc(`${ABOUT.emptySleeve}.`, "    ", "/**"),
     "    object EmptySleeve {",
     ...constants(EMPTY_SLEEVE),
@@ -160,6 +167,29 @@ export function kotlinLook(): string {
     `        val drawable = R.drawable.${GRAIN_DRAWABLE}`,
     ...constants(GRAIN.values),
     "    }",
+  ];
+}
+
+export function kotlinLook(): string {
+  const lines = [
+    header("//"),
+    "package de.boppin",
+    "",
+    "import androidx.compose.animation.core.CubicBezierEasing",
+    "import androidx.compose.foundation.isSystemInDarkTheme",
+    "import androidx.compose.runtime.Composable",
+    "import androidx.compose.ui.graphics.Color",
+    "import androidx.compose.ui.unit.dp",
+    "import androidx.compose.ui.unit.sp",
+    "",
+    "/** boppin's look, the same as boppin.de's and the iOS boppin app's. */",
+    "object Look {",
+    ...colours(),
+    ...numbers(),
+    ...curves(),
+    ...rules(),
+    ...record(),
+    ...sleeveAndGrain(),
     "}",
   ];
   return `${lines.join("\n")}\n`;

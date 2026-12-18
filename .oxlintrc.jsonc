@@ -48,9 +48,6 @@
     "typescript/no-confusing-void-expression": "off",
     "typescript/require-await": "off",
     "typescript/strict-void-return": "off",
-    // #442
-    "eslint/max-lines": "off",
-    "eslint/max-lines-per-function": "off",
     // #443
     "eslint/no-shadow": "off",
     "unicorn/consistent-function-scoping": "off",
@@ -67,6 +64,12 @@
     "typescript/prefer-readonly-parameter-types": "off"
   },
   "overrides": [
+    {
+      // Still to do, like the list above: the folders whose long functions and files are still to be split.
+      // website/ is #463's, worker/src/ and worker/test/music-apps/ #464's, the rest of worker/ #465's, libs/texts/ #466's.
+      "files": ["website/**", "worker/**", "libs/texts/**"],
+      "rules": { "eslint/max-lines": "off", "eslint/max-lines-per-function": "off" }
+    },
     {
       // No tsconfig covers the plain scripts, so their types are guesses without `strict`.
       "files": ["**/*.mjs"],

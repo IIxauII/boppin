@@ -11,9 +11,9 @@ it("the Android boppin app holds the marks as the Catalog has them (mise run //l
   expect(written).toEqual(androidMarkFiles());
 });
 
-describe("the music apps' marks for the Android boppin app", () => {
-  const files = androidMarkFiles();
+const files = androidMarkFiles();
 
+describe("the music apps' marks for the Android boppin app", () => {
   it("are one vector drawable per music app in the Catalog, with a night one for a mark with shades", () => {
     expect([...files.keys()].filter((path) => path.startsWith("drawable/")).sort()).toEqual(
       CATALOG.map((musicApp) => `drawable/music_app_${musicApp.id}.xml`).sort(),
@@ -48,7 +48,9 @@ describe("the music apps' marks for the Android boppin app", () => {
     expect(files.get("drawable/music_app_tidal.xml")).toContain('android:fillColor="@color/ink"');
     expect(files.has("drawable-night/music_app_tidal.xml")).toBe(false);
   });
+});
 
+describe("the paths of the Android marks", () => {
   it("draw a circle as a path, in its own colour, under the rest", () => {
     const spotify = files.get("drawable/music_app_spotify.xml") ?? "";
     expect(spotify).toContain(`    <path

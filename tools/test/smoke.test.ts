@@ -24,10 +24,9 @@ const live: Record<string, Answer> = {
 };
 
 async function checked(changed: Record<string, Partial<Answer> | Error> = {}) {
-  const checks = await smokeChecks(async (path) => {
+  const checks = await smokeChecks((path) => {
     const change = changed[path];
-    if (change instanceof Error) throw change;
-    return { ...live[path]!, ...change };
+    return change instanceof Error ? Promise.reject(change) : Promise.resolve({ ...live[path]!, ...change });
   }, expected);
   return Object.fromEntries(checks.map((check) => [check.name, check]));
 }
@@ -61,7 +60,9 @@ describe("the smoke check", () => {
       detail: "GET /api/v1/music-apps got no answer: The operation was aborted due to timeout",
     });
   });
+});
 
+describe("the smoke check of the landing page", () => {
   it.each([
     ["no form", "<h1>boppin</h1>"],
     ["a form that posts elsewhere", LANDING.replace("/api/v1/paste", "/search")],
@@ -78,7 +79,9 @@ describe("the smoke check", () => {
       (await checked({ "/": { body: LANDING.replace("/api/v1/paste", "/api/v2/paste") } }))["landing page"]!.passed,
     ).toBe(true);
   });
+});
 
+describe("the smoke check of the music apps", () => {
   it("fails music apps that are not the Catalog's, and names them", async () => {
     const checks = await checked({ "/api/v1/music-apps": { body: musicApps("spotify", "apple", "napster") } });
     expect(checks["music apps"]).toMatchObject({
@@ -97,7 +100,9 @@ describe("the smoke check", () => {
       detail: `GET /api/v1/music-apps -> 200, ${detail}`,
     });
   });
+});
 
+describe("the smoke check of a static file", () => {
   it("fails a static file served without its _headers line", async () => {
     const checks = await checked({ "/.well-known/apple-app-site-association": { contentType: null } });
     expect(checks["static file"]!.passed).toBe(false);

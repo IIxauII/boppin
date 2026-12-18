@@ -52,7 +52,7 @@ function look(found: { changed?: string[]; onReferences?: Run[]; onHead?: Run[] 
   };
 }
 
-describe("a Screens run's plan", () => {
+describe("a Screens run's plan to reuse pictures", () => {
   it("reuses the pictures of the references' commit when only ios/references.txt differs from it", () => {
     const plan = planScreens("ios", HEAD, REFERENCES, look({ onReferences: [run(7)] }));
     expect(plan).toMatchObject({ path: "reuse", run: 7, commit: REFERENCES });
@@ -71,7 +71,9 @@ describe("a Screens run's plan", () => {
       run: 7,
     });
   });
+});
 
+describe("a Screens run's plan, between the two boppin apps", () => {
   it("reuses the Android boppin app's pictures when only android/references.txt differs", () => {
     const plan = planScreens(
       "android",
@@ -93,7 +95,9 @@ describe("a Screens run's plan", () => {
     expect(plan).toMatchObject({ path: "full" });
     expect(plan.why).toContain("android-screens-pictures-light");
   });
+});
 
+describe("a Screens run's plan after a run that reused pictures", () => {
   it("reuses again after a run that reused and passed", () => {
     const found = look({ onReferences: [run(7)], onHead: [reusing(8, "success")] });
     expect(planScreens("ios", HEAD, REFERENCES, found)).toMatchObject({ path: "reuse", run: 7 });
@@ -106,83 +110,88 @@ describe("a Screens run's plan", () => {
     });
     expect(planScreens("ios", HEAD, REFERENCES, found)).toMatchObject({ path: "reuse", run: 7 });
   });
+});
 
-  it.each([
-    ["ios/references.txt names none", "", look({ onReferences: [run(7)] }), "names no references yet"],
-    [
-      "ios/references.txt names no full sha",
-      "--upload-pack=x",
-      look({ onReferences: [run(7)] }),
-      "no commit by its full sha",
-    ],
-    [
-      "another file differs too",
-      REFERENCES,
-      look({ changed: ["ios/references.txt", "ios/App/BopPage.swift"], onReferences: [run(7)] }),
-      "ios/App/BopPage.swift",
-    ],
-    ["no run took pictures of the references' commit", REFERENCES, look({}), "no Screens run took pictures"],
-    [
-      "a pass failed",
-      REFERENCES,
-      look({ onReferences: [run(7, { jobs: { dark: "failure" } })] }),
-      "run 7's dark ended in failure",
-    ],
-    [
-      "a pass still runs",
-      REFERENCES,
-      look({ onReferences: [run(7, { jobs: { light: null } })] }),
-      "run 7's light hasn't ended",
-    ],
-    [
-      "the pictures have expired",
-      REFERENCES,
-      look({ onReferences: [run(7, { expired: ["dark"] })] }),
-      "ios-screens-pictures-dark",
-    ],
-    [
-      "the run found the app unaffected and skipped its passes",
-      REFERENCES,
-      look({
-        onReferences: [
-          run(7, { jobs: { light: "skipped", dark: "skipped", compare: "skipped" }, unsaved: ["light", "dark"] }),
-        ],
-      }),
-      "run 7's light ended in skipped",
-    ],
-    [
-      "a pass saved no pictures",
-      REFERENCES,
-      look({ onReferences: [run(7, { unsaved: ["light"] })] }),
-      "ios-screens-pictures-light",
-    ],
-    [
-      "the only run took its screens in one job with its comparison",
-      REFERENCES,
-      look({
-        onReferences: [
-          {
-            id: 7,
-            jobs: [{ name: "screens", conclusion: "failure", failedSteps: [] }],
-            artifacts: [{ name: "ios-screens", expired: false }],
-          },
-        ],
-      }),
-      "run 7's screens ended in failure",
-    ],
-    [
-      "the only run reused pictures itself",
-      REFERENCES,
-      look({ onReferences: [reusing(7, "success")] }),
-      "run 7's matrix.name ended in skipped",
-    ],
-    [
-      "an earlier run on this commit reused pictures and failed",
-      REFERENCES,
-      look({ onReferences: [run(7)], onHead: [reusing(8, "failure")] }),
-      "run 8 compared this commit with another run's pictures and failed",
-    ],
-  ])("takes the screens in full when %s, and says so", (_, references, found, why) => {
+/** When the screens are taken in full: the case, the references' commit as the file names it, what is found, and words of the why. */
+const IN_FULL: [when: string, references: string, found: Lookups, why: string][] = [
+  ["ios/references.txt names none", "", look({ onReferences: [run(7)] }), "names no references yet"],
+  [
+    "ios/references.txt names no full sha",
+    "--upload-pack=x",
+    look({ onReferences: [run(7)] }),
+    "no commit by its full sha",
+  ],
+  [
+    "another file differs too",
+    REFERENCES,
+    look({ changed: ["ios/references.txt", "ios/App/BopPage.swift"], onReferences: [run(7)] }),
+    "ios/App/BopPage.swift",
+  ],
+  ["no run took pictures of the references' commit", REFERENCES, look({}), "no Screens run took pictures"],
+  [
+    "a pass failed",
+    REFERENCES,
+    look({ onReferences: [run(7, { jobs: { dark: "failure" } })] }),
+    "run 7's dark ended in failure",
+  ],
+  [
+    "a pass still runs",
+    REFERENCES,
+    look({ onReferences: [run(7, { jobs: { light: null } })] }),
+    "run 7's light hasn't ended",
+  ],
+  [
+    "the pictures have expired",
+    REFERENCES,
+    look({ onReferences: [run(7, { expired: ["dark"] })] }),
+    "ios-screens-pictures-dark",
+  ],
+  [
+    "the run found the app unaffected and skipped its passes",
+    REFERENCES,
+    look({
+      onReferences: [
+        run(7, { jobs: { light: "skipped", dark: "skipped", compare: "skipped" }, unsaved: ["light", "dark"] }),
+      ],
+    }),
+    "run 7's light ended in skipped",
+  ],
+  [
+    "a pass saved no pictures",
+    REFERENCES,
+    look({ onReferences: [run(7, { unsaved: ["light"] })] }),
+    "ios-screens-pictures-light",
+  ],
+  [
+    "the only run took its screens in one job with its comparison",
+    REFERENCES,
+    look({
+      onReferences: [
+        {
+          id: 7,
+          jobs: [{ name: "screens", conclusion: "failure", failedSteps: [] }],
+          artifacts: [{ name: "ios-screens", expired: false }],
+        },
+      ],
+    }),
+    "run 7's screens ended in failure",
+  ],
+  [
+    "the only run reused pictures itself",
+    REFERENCES,
+    look({ onReferences: [reusing(7, "success")] }),
+    "run 7's matrix.name ended in skipped",
+  ],
+  [
+    "an earlier run on this commit reused pictures and failed",
+    REFERENCES,
+    look({ onReferences: [run(7)], onHead: [reusing(8, "failure")] }),
+    "run 8 compared this commit with another run's pictures and failed",
+  ],
+];
+
+describe("a Screens run's plan to take the screens in full", () => {
+  it.each(IN_FULL)("takes the screens in full when %s, and says so", (_, references, found, why) => {
     const plan = planScreens("ios", HEAD, references, found);
     expect(plan.path).toBe("full");
     expect(plan.why).toContain(why);
@@ -195,6 +204,18 @@ describe("a Screens run's plan", () => {
     );
   });
 
+  it("asks GitHub nothing when another file differs", () => {
+    const found: Lookups = {
+      changed: () => ["README.md"],
+      runsOn: () => {
+        throw new Error("asked");
+      },
+    };
+    expect(planScreens("ios", HEAD, REFERENCES, found).why).toContain("README.md");
+  });
+});
+
+describe("a Screens run's plan with git or GitHub out of reach", () => {
   it("takes the screens in full, never fails, when git or GitHub can't be asked", () => {
     const unreachable: Lookups = {
       changed: () => {
@@ -215,15 +236,5 @@ describe("a Screens run's plan", () => {
       },
     };
     expect(planScreens("ios", HEAD, REFERENCES, noAnswer).path).toBe("full");
-  });
-
-  it("asks GitHub nothing when another file differs", () => {
-    const found: Lookups = {
-      changed: () => ["README.md"],
-      runsOn: () => {
-        throw new Error("asked");
-      },
-    };
-    expect(planScreens("ios", HEAD, REFERENCES, found).why).toContain("README.md");
   });
 });

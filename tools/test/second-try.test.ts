@@ -25,7 +25,9 @@ let android: string;
 beforeEach(() => {
   android = mkdtempSync(join(tmpdir(), "second-try-"));
 });
-afterEach(() => rmSync(android, { recursive: true, force: true }));
+afterEach(() => {
+  rmSync(android, { recursive: true, force: true });
+});
 
 function write(file: string, text: string): void {
   mkdirSync(dirname(join(android, file)), { recursive: true });
@@ -50,8 +52,12 @@ function tried(...tries: Try[]) {
       write(`${REPORT}/index.html`, `try ${asked.length}`);
       return now.status;
     },
-    (line) => said.push(line),
-    (seconds) => waited.push({ seconds, beforeTry: asked.length + 1 }),
+    (line) => {
+      said.push(line);
+    },
+    (seconds) => {
+      waited.push({ seconds, beforeTry: asked.length + 1 });
+    },
   );
   const read = (file: string) =>
     existsSync(join(android, file)) ? readFileSync(join(android, file), "utf8") : undefined;
@@ -92,7 +98,9 @@ describe("the Android UI tests with a second try", () => {
     expect(read(`${REPORT}/index.html`)).toBe("try 2");
     expect(read("app/build/reports/androidTests/connected/first-try/debug/index.html")).toBe("try 1");
   });
+});
 
+describe("an Android UI test that doesn't pass its second try", () => {
   it("fails on a test that fails twice, and still names one that passed then", () => {
     const { status, said } = tried(
       { status: 1, cases: [failed("thePasteBoxEmpty"), failed("theBopPage")], pictures: {} },
@@ -113,7 +121,9 @@ describe("the Android UI tests with a second try", () => {
     expect(status).toBe(1);
     expect(said.at(-1)).toBe("::error title=Screens::Failed twice: ScreensTest.theBopPage");
   });
+});
 
+describe("Gradle failing with no failed test", () => {
   it("runs nothing again when Gradle failed after its tests with no failed test in its results", () => {
     const { status, asked, said } = tried({ status: 1, cases: [passed("thePasteBoxEmpty")], pictures: {} });
     expect(status).toBe(1);

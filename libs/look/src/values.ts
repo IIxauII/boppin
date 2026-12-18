@@ -1,4 +1,4 @@
-// The shapes of the look's values, and the helpers src/look.ts writes them with.
+// The shapes of the look's values, and the helpers src/look/ writes them with.
 
 export type Build = "website" | "ios" | "android";
 
@@ -85,6 +85,19 @@ export interface Value {
   about: string;
   value: number | Differs;
 }
+
+// Each keeps its value's own type, so the scripts read a value that is the same in every build as a number.
+type Accepted<Of extends Kind> = Of extends "number" | "count" | "angle" ? number : Value["value"];
+const ofKind =
+  <Of extends Kind>(kind: Of) =>
+  <Own extends Accepted<Of>>(about: string, value: Own) => ({ kind, about, value });
+export const length = ofKind("length");
+export const text = ofKind("text");
+export const share = ofKind("share");
+export const time = ofKind("time");
+export const number = ofKind("number");
+export const count = ofKind("count");
+export const angle = ofKind("angle");
 
 export function differs(
   values: { website: number | string; apps: number } | Omit<Differs, "why">,

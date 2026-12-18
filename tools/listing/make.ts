@@ -8,6 +8,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Language } from "@boppin/texts/listing";
+import type { Browser } from "playwright";
 import { IMAGES, posterPage, type App, type Ingredients, type Size } from "./poster.ts";
 
 /**
@@ -92,34 +93,42 @@ function dataUrl(type: string, bytes: Buffer): string {
   return `data:${type};base64,${bytes.toString("base64")}`;
 }
 
-async function make(out: string): Promise<void> {
-  const root = fileURLToPath(new URL("../..", import.meta.url));
-  const git = (...args: string[]) => execFileSync("git", args, { cwd: root, maxBuffer: 64 * 1024 * 1024 });
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+
+function git(...args: string[]): Buffer {
+  return execFileSync("git", args, { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 });
+}
+
+/** The set's folder in listing/: the commit's sha, or `uncommitted` for a tree with changes. */
+function setFolder(out: string): string {
   const commit = git("rev-parse", "HEAD").toString().trim();
   // Under a commit's name, a set from uncommitted work would show what that commit never held, and the
   // screenshots branch keeps a folder for good. The out-dir's own files are left out: it is no part of
   // the commit, and the docs put it in the tree.
-  const inTree = relative(root, out);
+  const inTree = relative(ROOT, out);
   const exclude = inTree === "" || inTree.startsWith("..") || isAbsolute(inTree) ? [] : [`:(exclude)${inTree}`];
-  const uncommitted = git("status", "--porcelain", "--", ".", ...exclude).length > 0;
-  if (uncommitted)
-    console.warn(
-      "The working tree has changes: the set goes in listing/uncommitted/, to look at, not to push. Commit, then make it again.",
-    );
-  const folder = uncommitted ? "uncommitted" : commit;
+  if (git("status", "--porcelain", "--", ".", ...exclude).length === 0) return commit;
+  console.warn(
+    "The working tree has changes: the set goes in listing/uncommitted/, to look at, not to push. Commit, then make it again.",
+  );
+  return "uncommitted";
+}
+
+/** What the pages are laid out from, the Screens pictures taken from the screenshots branch as it is now. */
+async function ingredientsByStore(): Promise<Record<Store, Record<Language, Ingredients>>> {
   git("fetch", "--no-recurse-submodules", "origin", "screenshots:refs/remotes/origin/screenshots");
   const font = await readFile(
     fileURLToPath(import.meta.resolve("@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2")),
   );
   const shared = {
-    favicon: await readFile(join(root, "website/public/favicon.svg"), "utf8"),
+    favicon: await readFile(join(ROOT, "website/public/favicon.svg"), "utf8"),
     font: dataUrl("font/woff2", font),
   };
   const picture = (path: string) => dataUrl("image/png", git("show", `origin/screenshots:${path}`));
   const ingredients = {} as Record<Store, Record<Language, Ingredients>>;
   for (const store of Object.keys(STORES) as Store[]) {
     const app = STORE_APPS[store];
-    const references = (await readFile(join(root, app, "references.txt"), "utf8")).trim();
+    const references = (await readFile(join(ROOT, app, "references.txt"), "utf8")).trim();
     ingredients[store] = {} as Record<Language, Ingredients>;
     for (const language of Object.values(LOCALES)) {
       const paths = screensPaths(store, references, language);
@@ -131,35 +140,38 @@ async function make(out: string): Promise<void> {
       };
     }
   }
+  return ingredients;
+}
 
+async function take(browser: Browser, shot: Shot, ingredients: Ingredients): Promise<Buffer> {
+  const page = await browser.newPage({
+    viewport: { width: shot.size.width / SCALE, height: shot.size.height / SCALE },
+    deviceScaleFactor: SCALE,
+  });
+  await page.setContent(
+    posterPage({ image: shot.image, size: shot.size, scale: SCALE, language: LOCALES[shot.locale], ingredients }),
+  );
+  // A string, not a function: the folder's types are Node's, with no DOM.
+  await page.evaluate("document.fonts.ready.then(() => true)");
+  const png = await page.screenshot({ type: "png" });
+  await page.close();
+  try {
+    checkPng(png, shot.size);
+  } catch (error) {
+    throw new Error(`${shot.path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+  return png;
+}
+
+async function make(out: string): Promise<void> {
+  const folder = setFolder(out);
+  const ingredients = await ingredientsByStore();
   // Loaded here, not at the top, so the tests import this file without a browser.
   const { chromium } = await import("playwright");
   const browser = await chromium.launch();
   try {
     for (const shot of plan()) {
-      const language = LOCALES[shot.locale];
-      const page = await browser.newPage({
-        viewport: { width: shot.size.width / SCALE, height: shot.size.height / SCALE },
-        deviceScaleFactor: SCALE,
-      });
-      await page.setContent(
-        posterPage({
-          image: shot.image,
-          size: shot.size,
-          scale: SCALE,
-          language,
-          ingredients: ingredients[shot.store][language],
-        }),
-      );
-      // A string, not a function: the folder's types are Node's, with no DOM.
-      await page.evaluate("document.fonts.ready.then(() => true)");
-      const png = await page.screenshot({ type: "png" });
-      await page.close();
-      try {
-        checkPng(png, shot.size);
-      } catch (error) {
-        throw new Error(`${shot.path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
-      }
+      const png = await take(browser, shot, ingredients[shot.store][LOCALES[shot.locale]]);
       const file = join(out, "listing", folder, shot.path);
       await mkdir(join(file, ".."), { recursive: true });
       await writeFile(file, png);
