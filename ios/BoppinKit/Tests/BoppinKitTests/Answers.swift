@@ -1,9 +1,8 @@
 import BoppinKit
 import Foundation
 
-/// The Worker's saved and hand-written answers in `../libs/<subject>/answers/`, read as the Worker answered them.
 enum Answers {
-    // Up from BoppinKit/Tests/BoppinKitTests/ to the repo: the package has no resource for files outside it.
+    // A package can't have files outside it as resources.
     static let libs = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()
         .deletingLastPathComponent()
@@ -31,8 +30,6 @@ enum Answers {
             .map { "\(folder)/\($0)" }
     }
 
-    /// The rule cases at `path` that name the iOS boppin app among their `builds`, as the
-    /// file has them.
     static func ruleCaseObjects(_ path: String) throws -> [[String: Any]] {
         guard let cases = try object(at: path)["cases"] as? [[String: Any]] else { throw Unreadable(path: path) }
         return cases.filter { ($0["builds"] as? [String])?.contains("ios") == true }
@@ -42,13 +39,11 @@ enum Answers {
         try JSONDecoder().decode([Rule].self, from: JSONSerialization.data(withJSONObject: ruleCaseObjects(path)))
     }
 
-    /// A message on the Live links socket, saved as `{ request, message }`.
     static func liveMessage(_ path: String) throws -> LiveMessage {
         guard let read = LiveMessage(json: try liveMessageText(path)) else { throw Unreadable(path: path) }
         return read
     }
 
-    /// The message as the socket sends it.
     static func liveMessageText(_ path: String) throws -> Data {
         guard let message = try object(at: path)["message"] else { throw Unreadable(path: path) }
         return try JSONSerialization.data(withJSONObject: message)

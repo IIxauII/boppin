@@ -2,8 +2,6 @@
 import SwiftUI
 import UIKit
 
-/// Whether the Share card is up, with the dimming behind it: it slides in and fades in when the Share entry appears,
-/// and away before the Second share sheet rises or the Share entry ends.
 @MainActor @Observable
 public final class ShareCardStage {
     public var up: Bool
@@ -12,12 +10,10 @@ public final class ShareCardStage {
         self.up = up
     }
 
-    /// How long the card takes to slide away and the dimming to go: what is presented or ended after it waits this
-    /// long, so the card never vanishes in one frame.
+    /// Just over the card's 0.25 s animation, so it never vanishes in one frame.
     public nonisolated static let leaving = Duration.milliseconds(300)
 }
 
-/// Here, not in the Share entry, so the boppin app can show it in a Screens run, with no share sheet.
 public struct ShareCardView: View {
     let shows: Shows
     let stage: ShareCardStage
@@ -27,14 +23,12 @@ public struct ShareCardView: View {
 
     private static let dragToLeave: CGFloat = 60
 
-    /// The Share entry's and Share boppin link's card, while the bop is made or to say why it can't be.
     public init(card: ShareCard, stage: ShareCardStage, tryAgain: @escaping () -> Void, leave: @escaping () -> Void) {
         shows = .sharing(card, tryAgain: tryAgain)
         self.stage = stage
         self.leave = leave
     }
 
-    /// Open in boppin's card, shown only when iOS didn't open the boppin app: "Something went wrong" with Close alone.
     public init(didNotOpen stage: ShareCardStage, leave: @escaping () -> Void) {
         shows = .didNotOpen
         self.stage = stage
@@ -52,8 +46,7 @@ public struct ShareCardView: View {
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture(perform: leave)
-                // Clear while the card is down, as Open in boppin's is while iOS is asked: a tap on what looks like
-                // the share sheet would end the entry without a word.
+                // While the card is down, a tap on what looks like the share sheet would end the entry without a word.
                 .allowsHitTesting(stage.up)
                 .accessibilityHidden(true)
             if stage.up {
@@ -80,10 +73,8 @@ public struct ShareCardView: View {
         card?.told ?? []
     }
 
-    /// The wait's words, which the card never shows, told as they come, once the card is up: before, they would be
-    /// read over the share sheet it opens from. Once the wait has ended only how it ended is told, its refusal's reason
-    /// or Try again: "bopping" would talk over it.
     private func announce() {
+        // Before the card is up, the words would be read over the share sheet it opens from.
         guard stage.up else { return }
         let new = told.dropFirst(announced)
         announced = told.count
@@ -92,12 +83,12 @@ public struct ShareCardView: View {
                 AccessibilityNotification.Announcement(Texts.spoken(told)).post()
             }
         } else if let ended = new.last {
+            // Only how it ended: "bopping" would talk over it.
             AccessibilityNotification.Announcement(Texts.spoken(ended)).post()
         }
     }
 
-    /// Only the card that fits is dragged down to leave: on the one that scrolls, at the largest text sizes, a finger
-    /// moving down scrolls back up, and would close it.
+    /// The card that scrolls can't be dragged to leave: a finger moving down to scroll back up would close it.
     private var fitted: some View {
         ViewThatFits(in: .vertical) {
             Card(shows: shows, close: leave)
@@ -122,7 +113,6 @@ public struct ShareCardView: View {
     }
 }
 
-/// The small card itself, as the throwaway build for #242 drew it, picked from #236's mockups.
 private struct Card: View {
     let shows: ShareCardView.Shows
     let close: () -> Void
@@ -146,8 +136,8 @@ private struct Card: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        // The shadow on the shape alone: on the whole card SwiftUI casts it behind every word and button too,
-        // and that haze fails the audit's contrast check.
+        // On the whole card SwiftUI casts the shadow behind every word and button too, and that haze fails the
+        // accessibility audit's contrast check.
         .background {
             RoundedRectangle(cornerRadius: Self.corner)
                 .fill(Look.Colours.shareCardGround)
@@ -188,14 +178,11 @@ private struct Waiting: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(Texts.close))
-        // What tells a UI test the card is waiting: its label, Close, is also the refused card's Close and the share
-        // sheet's own ✕.
+        // For UI tests: the label Close is also the refused card's and the share sheet's own ✕.
         .accessibilityIdentifier("share-card-waiting-close")
     }
 }
 
-/// A refusal's reason, if it has one: no answer shows Try again alone. A screen reader is told how the wait ended by
-/// `ShareCard.told`, or the reason as it shows for Open in boppin's card.
 private struct RefusedOnTheCard: View {
     let said: String?
     let canTryAgain: Bool

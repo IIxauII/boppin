@@ -3,26 +3,19 @@ import LinkPresentation
 import SwiftUI
 import UIKit
 
-/// Ending the Share entry or Share boppin link, whether from the card or the Second share sheet, leaves the person in
-/// their music app with its share sheet closed too. Open for an extension's principal class to subclass, and in
-/// BoppinKit, so every entry that shows the Share card does the same.
 @MainActor
 open class ShareCardController: UIViewController {
     private lazy var card = ShareCard(api: BoppinAPI(base: BuildSettings.main.apiBase))
     private let stage = ShareCardStage()
     private var appeared = false
-    /// What was shared has been read, and is taken: until then the card stays down, so a share it doesn't take ends
-    /// with no card at all.
     private var taken = false
     private var handingOver = false
     private var leaving = false
 
     open override func viewDidLoad() {
         super.viewDidLoad()
-        // Clear, so the music app's share sheet shows under the dimming where iOS presents the entry full screen
-        // (the Share entry's `NSExtensionShareWantsFullScreenPresentation`, Share boppin link's
-        // `NSExtensionActionWantsFullScreenPresentation`). No superview's background is touched: where iOS ignores the
-        // key, the card sits at the foot of the system's own sheet.
+        // Only this view is cleared, no superview: where iOS ignores `NSExtension…WantsFullScreenPresentation`, the
+        // card sits at the foot of the system's own sheet.
         view.backgroundColor = .clear
         let screen = UIHostingController(
             rootView: ShareCardView(
@@ -52,8 +45,6 @@ open class ShareCardController: UIViewController {
         handOverOnceMade()
     }
 
-    /// A share with no text, or more than the Paste box takes, ends at once with no card and no message
-    /// (`../libs/paste/cases/longest-paste.json`).
     private func take(_ shared: String) async {
         guard ShareCard.takes(shared) else {
             leaving = true
@@ -84,9 +75,8 @@ open class ShareCardController: UIViewController {
         let wasUp = stage.up
         stage.up = false
         let card = card
-        // Downloaded while the card slides out. A Screens run downloads none: covers come from the music apps'
-        // servers, not the stand-in.
         let cover = Task { () -> Data? in
+            // Covers come from the music apps' servers, not from a Screens run's stand-in.
             if BuildSettings.main.screensRun { return nil }
             return await card.cover(of: handOver)
         }
@@ -101,7 +91,7 @@ open class ShareCardController: UIViewController {
     private func secondShareSheet(for handOver: ShareCard.HandOver, cover: UIImage?) -> UIActivityViewController {
         let sheet = UIActivityViewController(
             activityItems: [SecondShareSheetItem(handOver, cover: cover)], applicationActivities: nil)
-        // On an iPad the sheet is a popover, which needs somewhere to point: where the card was.
+        // On an iPad the sheet is a popover, which needs somewhere to point.
         sheet.popoverPresentationController?.sourceView = view
         sheet.popoverPresentationController?.sourceRect = CGRect(
             x: view.bounds.midX, y: view.bounds.maxY - view.safeAreaInsets.bottom, width: 0, height: 0)
@@ -111,7 +101,6 @@ open class ShareCardController: UIViewController {
         return sheet
     }
 
-    /// A bop being made goes on being made by the Worker, as a paste left does.
     private func leave() {
         guard !leaving, !handingOver else { return }
         leaving = true
@@ -127,9 +116,6 @@ open class ShareCardController: UIViewController {
     }
 }
 
-/// The short link alone for the Second share sheet, with the link metadata its header shows: `PassOn.header` over
-/// the link's host, which the system adds, and `ShareSheetRecord` as the icon. The cover is its image: Messages sends
-/// this metadata as it is, never boppin.de's preview, so a chat shows the cover only if it is in here.
 private final class SecondShareSheetItem: NSObject, UIActivityItemSource {
     let link: URL
     let header: String
@@ -161,6 +147,7 @@ private final class SecondShareSheetItem: NSObject, UIActivityItemSource {
         if let record {
             metadata.iconProvider = NSItemProvider(object: record)
         }
+        // Messages sends this metadata as it is and never reads boppin.de's preview, so a chat shows no other cover.
         if let cover {
             metadata.imageProvider = NSItemProvider(object: cover)
         }

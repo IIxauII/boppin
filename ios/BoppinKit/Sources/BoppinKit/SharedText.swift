@@ -2,19 +2,16 @@ import Foundation
 import Synchronization
 import UniformTypeIdentifiers
 
-/// What a share sheet hands boppin's Share entry, as the one text `POST /api/v1/bops` takes.
 public enum SharedText {
-    /// Most music apps share a text with one link in it, some the link alone, some a text and the link side by
-    /// side (#53). A text with a link goes as it came; else the link; else the text, for the Worker to answer.
+    /// Most music apps share a text with a link in it, some the link alone, some a text and a link side by side (#53).
     public static func pick(texts: [String], links: [URL]) -> String {
         if let text = texts.first(where: { PasteBoxRules.onArrival($0, arrived: .pasted) == .bop }) { return text }
         if let link = links.first { return link.absoluteString }
         return texts.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? ""
     }
 
-    /// Reads the share sheet's items and calls `done` once with `pick`'s text, on any queue.
-    // A callback, not async: NSItemProvider calls back on a queue of its own, and a closure made on the main actor
-    // would be taken for the main actor's and stop the extension there under Swift 6's checks.
+    // A callback, not async: NSItemProvider calls back on a queue of its own, where Swift 6's checks stop the extension
+    // if the closure was made on the main actor.
     public static func read(_ items: [NSExtensionItem], done: @escaping @Sendable (String) -> Void) {
         let found = Found()
         let group = DispatchGroup()
@@ -59,7 +56,6 @@ public enum SharedText {
             case let string as String: URL(string: string)
             default: nil
             }
-        // A file is no song link.
         return link.flatMap { $0.isFileURL ? nil : $0 }
     }
 

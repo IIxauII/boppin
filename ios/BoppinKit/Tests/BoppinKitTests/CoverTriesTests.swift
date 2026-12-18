@@ -17,7 +17,6 @@ private struct CoverCase: Decodable {
     let tries: Int
 }
 
-/// Each try of a cover, held until the test answers it, and what the tries came to once they ended.
 private final class Tries: Sendable {
     private struct Held {
         var count = 0
@@ -36,7 +35,6 @@ private final class Tries: Sendable {
         }
     }
 
-    /// Answers the oldest try still held with the cover, or fails it.
     func answer(withCover: Bool) {
         let waiting = held.withLock { $0.waiting.isEmpty ? nil : $0.waiting.removeFirst() }
         if withCover {
@@ -46,7 +44,6 @@ private final class Tries: Sendable {
         }
     }
 
-    /// Fails every try still held, so none is left hanging when the test ends.
     func failAll() {
         let waiting = held.withLock { held in
             defer { held.waiting = [] }
@@ -68,7 +65,6 @@ private func at(_ seconds: Double) -> Duration {
     .milliseconds(Int((seconds * 1000).rounded()))
 }
 
-/// The rule cases boppin.de's covers are tested against, each try answered at the cases' moments on the test's own clock.
 @MainActor @Test(.timeLimit(.minutes(1))) func coversAreTriedAsTheCoversRuleCasesSay() async throws {
     let cases: [CoverCase] = try Answers.ruleCases("bop/cases/covers.json")
     #expect(cases.count >= 15)
@@ -113,8 +109,6 @@ private func at(_ seconds: Double) -> Duration {
     }
 }
 
-/// A Suggestion picked while its cover still loads, or once it failed: its bop's sleeve gets all its tries of the cover
-/// all the same.
 @MainActor @Test(.timeLimit(.minutes(1)), arguments: [false, true])
 func aSleeveAskedForWhileOrAfterItsSuggestionsCoverFailsGetsAllItsTries(afterItFailed: Bool) async throws {
     let url = URL(string: "https://cdn-images.dzcdn.net/images/cover/x/250x250.jpg")!
@@ -142,7 +136,6 @@ func aSleeveAskedForWhileOrAfterItsSuggestionsCoverFailsGetsAllItsTries(afterItF
     #expect(tries.count == Look.Rules.sleeveCoverTries + (afterItFailed ? Look.Rules.suggestionCoverTries : 0))
 }
 
-/// A cover that failed is tried again by the next Suggestions or Bop page that shows it, not by the one it failed for.
 @MainActor @Test(.timeLimit(.minutes(1))) func aCoverThatFailedIsTriedAgainOnlyForANewShowing() async throws {
     let url = URL(string: "https://cdn-images.dzcdn.net/images/cover/x/250x250.jpg")!
     let tries = Tries()

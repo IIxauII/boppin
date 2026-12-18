@@ -9,7 +9,6 @@ private actor Pasted {
     func add(_ text: String) { texts.append(text) }
 }
 
-/// A Paste box whose pastes all end in the saved answer at `path`, counting what it sends.
 @MainActor private func pasteBox(answering path: String, pasted: Pasted = Pasted()) throws -> PasteBox {
     let api = try Answers.api(answering: path)
     return PasteBox(
@@ -63,8 +62,6 @@ private struct LinkRowCase: Decodable {
     let then: String
 }
 
-/// The rule cases boppin.de's Paste box is tested against: a pasted link or ISRC bops, a typed one gets its row,
-/// anything else gets none.
 @Test func whatArrivingTextDoesFollowsTheLinkRowRuleCases() throws {
     let cases: [LinkRowCase] = try Answers.ruleCases("paste/cases/link-row.json")
     #expect(cases.count > 10)
@@ -83,7 +80,6 @@ private struct SongSearchLetterCase: Decodable {
     let asks: String?
 }
 
-/// The rule cases for when boppin.de's Paste box asks for Suggestions: from 3 letters, never for a link.
 @Test func suggestionsAreAskedForAsTheSongSearchLetterRuleCasesSay() throws {
     let cases: [SongSearchLetterCase] = try Answers.ruleCases("paste/cases/song-search-letters.json")
     #expect(cases.count > 5)
@@ -98,7 +94,6 @@ private struct TypedOrPastedCase: Decodable {
     let arrived: String
 }
 
-/// A paste is an edit that puts in more than one character, as the rule cases the Android boppin app follows too say.
 @Test func howTextArrivedFollowsTheTypedOrPastedRuleCases() throws {
     let cases: [TypedOrPastedCase] = try Answers.ruleCases("paste/cases/typed-or-pasted.json")
     #expect(cases.count > 5)
@@ -109,7 +104,6 @@ private struct TypedOrPastedCase: Decodable {
     }
 }
 
-/// Text longer than the longest paste stays in the box and nothing happens: no wait, no Suggestions, no note.
 @MainActor @Test func pastedAndTypedTextFollowsTheLongestPastesRuleCases() async throws {
     let cases = try longestPasteCases(via: "paste") + longestPasteCases(via: "typing")
     #expect(cases.count >= 5)
@@ -148,7 +142,7 @@ private struct TypedOrPastedCase: Decodable {
     let longest = String(repeating: "x", count: PasteBoxRules.longestPaste)
     #expect(PasteAddress(text: longest) != nil)
     #expect(PasteAddress(text: longest + "x") == nil)
-    // Counted in UTF-16 code units: an emoji is two.
+    // Counted in UTF-16, where an emoji is two.
     #expect(!PasteBoxRules.fits(String(repeating: "x", count: PasteBoxRules.longestPaste - 1) + "🎵"))
 }
 
@@ -278,9 +272,6 @@ private struct TypedOrPastedCase: Decodable {
     #expect(box.state == .ready)
 }
 
-// MARK: Arriving from outside the box, as Open in boppin's address
-
-/// Holds a paste's answer until released, so a test can act while it is in flight.
 private actor Held {
     private var held: CheckedContinuation<Void, Never>?
     private var waiting: CheckedContinuation<Void, Never>?
@@ -369,7 +360,6 @@ private actor Held {
     let pasted = Pasted()
     let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json", pasted: pasted)
     await box.arrived(link)
-    // The text field hears the box's text change and passes it on.
     await box.changed(from: "", to: link)
     #expect(await pasted.texts == [link])
     #expect(box.state.made != nil)

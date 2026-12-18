@@ -37,7 +37,6 @@ private let rickAstley = URL(string: "https://open.spotify.com/track/4uLU6hMCjMI
             Issue.record("\(file) refused: \(paste)")
             continue
         }
-        // The store listing's song is the one other song among them.
         let song = file.hasSuffix("/store-listing-song.json") ? "Blade Runner Blues" : "Never Gonna Give You Up"
         #expect(bop.title == song, "\(file)")
     }
@@ -71,7 +70,6 @@ private let rickAstley = URL(string: "https://open.spotify.com/track/4uLU6hMCjMI
     #expect(bop.musicApps.map(\.id) == ["spotify", "deezer"])
 }
 
-/// `not-a-source-music-app.json` is `notASourceMusicApp` (`../libs/paste/answers/README.md`).
 private func code(ofFile file: String) -> String {
     let name = URL(fileURLWithPath: file).deletingPathExtension().lastPathComponent
     var code = ""
@@ -184,7 +182,6 @@ struct SongLineCase: Decodable {
     let line: String
 }
 
-/// The Bop page's share sheet and the Second share sheet both write it with `PassOn.header`.
 @Test func theSongInOneLineIsAsTheRuleCasesSay() throws {
     let cases: [SongLineCase] = try Answers.ruleCases("bop/cases/song-line.json")
     #expect(cases.count >= 5)
@@ -193,7 +190,6 @@ struct SongLineCase: Decodable {
     }
 }
 
-/// Each case is the saved new song with its `musicApps` and `cover` replaced, read as a paste's answer.
 @Test func oneUnreadableLinkOrCoverCostsThatAloneAsTheRuleCasesSay() async throws {
     let cases = try Answers.ruleCaseObjects("bop/cases/reading-a-bop.json")
     #expect(cases.count >= 15)
