@@ -29,12 +29,6 @@ import org.junit.Test
 import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 
-/**
- * The Share card's screens, reached without a share sheet: each test starts the Share entry with the text a music app
- * would send, a link naming the stand-in's saved answer (`../tools/stand-in/`), and takes its screens as `ScreensTest`
- * does, whose head says what a test must do. Here, not there: its rule starts the boppin app's first screen, and
- * the Share entry starts with the text each test shares.
- */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class ShareEntryScreensTest {
@@ -54,7 +48,6 @@ class ShareEntryScreensTest {
     @Before
     fun reachTheStandIn() = letTheAppReachTheStandIn()
 
-    /** As `ScreensTest`'s: without the largest text set on the emulator, the pass would check the default size and pass. */
     @Before
     fun theEmulatorIsAtTheLargestText() {
         if (!largestText) return
@@ -67,11 +60,6 @@ class ShareEntryScreensTest {
         scenario?.close()
     }
 
-    /**
-     * The record turning and Close, and no words: the record tells a screen reader the wait. The stand-in holds the
-     * answer 20 s, so the picture is taken well before the give-up ([Wait.GIVE_UP]). Close then ends the Share entry,
-     * and the music app is back, here the screen the test started from: nothing of boppin's stays open.
-     */
     @Test
     @LargestText
     fun theShareEntryWaiting() {
@@ -94,7 +82,6 @@ class ShareEntryScreensTest {
         assertTheShareEntryEnded()
     }
 
-    /** A Tidal link: its reason without the Paste box's "Paste a … song link", and Close alone, which ends the Share entry. */
     @Test
     @LargestText
     fun aRefusedShare() {
@@ -109,7 +96,6 @@ class ShareEntryScreensTest {
         assertTheShareEntryEnded()
     }
 
-    /** A refusal trying again can help with: Try again beside Close. */
     @Test
     @LargestText
     fun aRefusedShareWithTryAgain() {
@@ -118,15 +104,11 @@ class ShareEntryScreensTest {
         compose.capture("share-entry-refusal-try-again")
     }
 
-    /**
-     * The record telling the wait, either line: the wait starts as the activity does, and the emulator has shown the
-     * window only 2 s later, when the record had moved on to the second.
-     */
+    /** The emulator can show the window 2 s after the wait began, when the record has moved on to its second line. */
     private val waiting =
         hasTestTag("record") and
             (hasContentDescription("bopping") or hasContentDescription("A music app is taking a while."))
 
-    /** Starts the Share entry as a music app's share sheet does, with what the music app shares. */
     private fun share(answer: String) {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         val send =
@@ -137,7 +119,6 @@ class ShareEntryScreensTest {
         scenario = ActivityScenario.launch(send)
     }
 
-    /** The Share entry is gone, and no screen of boppin's took its place: not the first screen, not a Second share sheet. */
     private fun assertTheShareEntryEnded() {
         val ended = checkNotNull(scenario)
         val deadline = System.currentTimeMillis() + 5_000
