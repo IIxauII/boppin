@@ -342,6 +342,7 @@ jobs:
           }
           # Lets codesign use the key without a dialog nobody is there to answer.
           security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain" > /dev/null
+          # shellcheck disable=SC2046 # Split on purpose: each keychain is an argument of its own.
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
           # Read whole, not piped to grep -q: under pipefail, a write after grep has quit fails the pipe.
           identities="$(security find-identity -v -p codesigning "$keychain")"
