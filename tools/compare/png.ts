@@ -1,6 +1,5 @@
 import { crc32, deflateSync, inflateSync } from "node:zlib";
 
-/** A picture as rows of RGBA pixels, 4 bytes each, top row first. */
 export interface Picture {
   readonly width: number;
   readonly height: number;
@@ -10,10 +9,6 @@ export interface Picture {
 const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const CHANNELS: Record<number, number> = { 2: 3, 6: 4 };
 
-/**
- * Reads the PNGs a simulator's screenshots are: 8 bits per channel, RGB or RGBA, not interlaced.
- * Anything else is refused by name rather than read wrong.
- */
 export function readPng(bytes: Uint8Array): Picture {
   if (!SIGNATURE.every((byte, i) => bytes[i] === byte)) throw new Error("not a PNG");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -46,7 +41,6 @@ export function readPng(bytes: Uint8Array): Picture {
   return { width, height, rgba: toRgba(unfilter(inflateSync(Buffer.concat(data)), width, height, channels), channels) };
 }
 
-/** Writes an RGBA PNG, every row unfiltered: plain to write, and the diff pictures it writes are few. */
 export function writePng(picture: Picture): Uint8Array {
   const stride = picture.width * 4;
   const raw = new Uint8Array((stride + 1) * picture.height);

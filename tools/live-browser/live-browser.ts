@@ -1,5 +1,3 @@
-// Drives a real browser against the live site and takes the screenshots for the screenshots branch.
-// usage: node tools/live-browser/live-browser.ts <base> <song-link> <out-dir>
 import { mkdirSync } from "node:fs";
 import { chromium, type Cookie } from "playwright";
 import { CATALOG_IDS } from "../catalog-ids.ts";
@@ -12,9 +10,6 @@ interface Button {
 
 type Problem = readonly [what: string, musicApps: readonly string[]];
 
-/**
- * What keeps the buttons from being each Catalog music app once, each with an https link; empty when nothing does.
- */
 function catalogMismatch(buttons: readonly Button[]): string {
   const names = buttons.map((button) => button.musicApp);
   const problems = {
@@ -101,7 +96,6 @@ check(
       : ", one per Catalog music app"),
 );
 
-// Save a music app the way a person does: open the song in it, then press the save offer's Yes link.
 const real = (bopPage.buttons.find((button) => !button.search && button.musicApp !== "spotify") ?? bopPage.buttons[0])
   ?.musicApp;
 const opened = desktop.waitForEvent("page");
@@ -123,11 +117,10 @@ check(
   cookie !== undefined && cookie.value === real && cookie.httpOnly && cookie.secure && cookie.sameSite === "Lax",
   JSON.stringify(cookie),
 );
-// The page asks, not Playwright's own client (`desktop.request`): that one asks from Node, which the bot
-// challenge answers with 403 whatever its user agent. With `fetch`, told not to follow: the music app's
-// own site, where the redirect leads, is never loaded. The page's script sees nothing of such an answer,
-// so it is read off the network.
+// Asked in the page: Playwright's own client (`desktop.request`) asks from Node, which the bot challenge answers with
+// 403 whatever its user agent.
 const [second] = await Promise.all([
+  // The page's script sees nothing of a redirect it didn't follow, so the answer is read off the network.
   page.waitForResponse((response) => response.url() === `${base}/s/${id}`, { timeout: 30000 }).catch(() => null),
   page.evaluate(
     (url) =>

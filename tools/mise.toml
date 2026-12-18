@@ -1,5 +1,3 @@
-# Node and pnpm come from the root mise.toml.
-
 [tasks.typecheck]
 description = "Run tsc"
 run = "pnpm run typecheck"
@@ -16,39 +14,28 @@ run = "pnpm run lint"
 description = "Draw the boppin apps' icons and Play's icon and feature graphic from the favicon's record and the wordmark"
 run = "node icons.ts"
 
-# Writes the icons too, so a failed check leaves them current: commit what it changed.
 [tasks.check]
 description = "Draw the icons and Play's images and fail if that changed any, then typecheck, lint and test"
 run = ["node icons.ts --check", "pnpm run typecheck", "pnpm run lint", "pnpm test"]
 
-# Not part of check.
 [tasks.coverage]
 description = "Run the tests and print how much of each file they ran; line by line in coverage/"
 run = "pnpm run coverage"
 
-# usage: mise run //tools:smoke-check [<base>]
-# GETs only, through curl, and nothing installed: Node runs it as it is.
 [tasks.smoke-check]
 description = "Ask a site, boppin.de unless told otherwise, what it must answer right after a deploy"
 run = "node smoke-check.ts"
 
-# usage: mise run //tools:browser-checks <base> <song-link> <out-dir>
-# Runs where it is called from, so <out-dir> is relative to there.
 [tasks.browser-checks]
 description = "Paste a link in a real browser against a site, check it, and take the screenshots"
 dir = "{{cwd}}"
 run = "node {{config_root}}/live-browser/live-browser.ts"
 
-# usage: mise run //tools:listing <out-dir>
-# Needs Chromium (`mise run //:browsers`) and fetches the screenshots branch. Runs where it is called from,
-# so <out-dir> is relative to there.
 [tasks.listing]
 description = "Make the store listing's images for the App Store and Play from the iOS and Android Screens pictures and the drawn screens"
 dir = "{{cwd}}"
 run = "node {{config_root}}/listing/make.ts"
 
-# usage: mise run //tools:ui-test-failures [days]
-# Needs gh signed in. Reads a log per job, some hundred in a busy month, and takes a minute or two.
 [tasks.ui-test-failures]
 description = "Count how often each UI test failed in both boppin apps' Screens and Devices workflows' runs"
 run = "node count-ui-test-failures.ts"
