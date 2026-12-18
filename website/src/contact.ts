@@ -4,8 +4,19 @@ export const CONTACT = "boppin@boppin.de";
 export const TRACKER = "https://github.com/IIxauII/boppin/issues";
 export const SOURCE_CODE = "https://github.com/IIxauII/boppin";
 
-/** `name` and `phone` are trademarks, so they stay as they are in every language. */
-export type StoreListing = { name: string; phone: "iPhone" | "Android"; url: Record<Language, string>; public: boolean };
+/**
+ * `name` and `phone` are trademarks, so they stay as they are in every language. A listing not yet public shows
+ * its `test` instead, when it has one: Play's closed test, which the developer account must run before Play lets
+ * the app reach production, takes its testers from a Google Group, and Play's opt-in page, where a tester gets the
+ * app, turns away anyone not in it, so the group comes first.
+ */
+export type StoreListing = {
+  name: string;
+  phone: "iPhone" | "Android";
+  url: Record<Language, string>;
+  public: boolean;
+  test?: { group: string; optIn: string };
+};
 
 /**
  * The App Store first, as Apple asks of its badge beside another store's. A listing shows only once it is public.
@@ -24,5 +35,6 @@ export const STORE_LISTINGS: readonly StoreListing[] = [
     phone: "Android",
     url: { en: "https://play.google.com/store/apps/details?id=de.boppin", de: "https://play.google.com/store/apps/details?id=de.boppin" },
     public: false,
+    test: { group: "https://groups.google.com/g/bopping-test", optIn: "https://play.google.com/apps/testing/de.boppin" },
   },
 ];
