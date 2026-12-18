@@ -5,6 +5,9 @@
   "description": "boppin.de's pages, their scripts and static files: served by the Worker, in its deploy.",
   "license": "AGPL-3.0-only",
   "type": "module",
+  "sideEffects": [
+    "./src/browser/*"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./wordmark": "./src/wordmark.ts"
@@ -19,7 +22,8 @@
     "@boppin/bop": "workspace:*",
     "@boppin/catalog": "workspace:*",
     "@boppin/paste": "workspace:*",
-    "@boppin/texts": "workspace:*"
+    "@boppin/texts": "workspace:*",
+    "hono": "5.0.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

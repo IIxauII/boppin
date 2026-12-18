@@ -45,6 +45,10 @@ export async function startSite(site: Site, storeListings?: readonly StoreListin
     );
     const answer = await pages[pathname]?.(url, headers);
     if (answer !== undefined) response.writeHead(answer.status, answer.headers).end(answer.body);
+    else if (pathname.startsWith("/built/"))
+      response
+        .writeHead(200, { "Content-Type": "text/javascript" })
+        .end(readFileSync(new URL(`../public${pathname}`, import.meta.url)));
     else if (pathname in PUBLIC_FILES)
       response
         .writeHead(200, { "Content-Type": PUBLIC_FILES[pathname]! })

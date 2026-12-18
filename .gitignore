@@ -12,3 +12,6 @@ __pycache__/
 worker-configuration.d.ts
 mise.local.toml
 mise.local.lock
+website/public/built/
+website/src/built.ts
+website/src/rows-as.ts

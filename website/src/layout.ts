@@ -3,6 +3,7 @@ import { TEXTS, type Language } from "@boppin/texts/website";
 import { prefersMarkdown } from "./accept";
 import { html, trusted, type SafeHtml } from "./html";
 import { markdownResponse, mdLink, mdText } from "./markdown";
+import { SENT, type BuiltScript } from "./built";
 import { COLOURS, RECORD } from "./look";
 import { STYLES } from "./styles";
 import { WORDMARK_SHAPES, WORDMARK_VIEW_BOX } from "./wordmark";
@@ -33,7 +34,7 @@ export interface PageOptions {
   readonly og?: OpenGraph;
   readonly noindex?: boolean;
   /** Our own code only: it is not escaped. */
-  readonly script?: string;
+  readonly script?: BuiltScript;
   readonly data?: Readonly<Record<string, string>>;
   /** A function, so a browser's request spends none of its 10 ms of CPU on it. */
   readonly markdown: (origin: string) => string;
@@ -111,10 +112,11 @@ ${
 <style nonce="${nonce}">${trusted(STYLES)}${options.viewTransition === undefined ? "" : trusted(VIEW_TRANSITION_OPT_IN)}</style>
 ${options.viewTransition === undefined ? "" : html`<script nonce="${nonce}">${trusted(options.viewTransition.script)}</script>`}
 ${options.viewTransition?.awaits === undefined ? "" : html`<link rel="expect" href="#${options.viewTransition.awaits}" blocking="render">`}
+${options.script === undefined || SENT === "inside" ? "" : html`<script src="${options.script.file}" defer nonce="${nonce}"></script>`}
 </head>
 <body class="${options.bodyClass}"${data}>
 ${options.body}
-${options.script === undefined ? "" : html`<script nonce="${nonce}">${trusted(options.script)}</script>`}
+${options.script === undefined || SENT === "files" ? "" : html`<script nonce="${nonce}">${trusted(options.script.source)}</script>`}
 </body>
 </html>`.value;
 }

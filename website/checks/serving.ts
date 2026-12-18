@@ -4,11 +4,17 @@ import type * as render from "./render";
 
 export type Site = Readonly<typeof render>;
 
-export const noOutsideAddress = (context: BrowserContext) =>
-  context.route(
+const builtFile = (address: string) => readFileSync(new URL(`../public${new URL(address).pathname}`, import.meta.url));
+
+export const noOutsideAddress = async (context: BrowserContext) => {
+  await context.route("https://boppin.test/built/*", (route) =>
+    route.fulfill({ status: 200, contentType: "text/javascript", body: builtFile(route.request().url()) }),
+  );
+  return context.route(
     (url) => url.hostname !== "boppin.test",
     (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>A music app</title>" }),
   );
+};
 
 export async function serveCover(
   page: Pick<Page, "route">,

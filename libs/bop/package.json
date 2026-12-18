@@ -5,6 +5,7 @@
   "description": "A bop and its links, the Live links a bop page is sent, share IDs, the boppin link addresses and their writer, and the bop page's rule cases.",
   "license": "AGPL-3.0-only",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./cases/*": "./cases/*"

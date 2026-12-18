@@ -34,7 +34,3 @@ const TURNS: Turns = {
 };
 
 export const TURNTABLE = turntable(TURNS);
-
-export function turntableScript(name: string): string {
-  return `var ${name} = (${turntable.toString()})(${JSON.stringify(TURNS)});`;
-}

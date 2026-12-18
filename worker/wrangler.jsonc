@@ -10,6 +10,7 @@
   // search engines would index a second copy of the site.
   "workers_dev": false,
   "preview_urls": false,
+  "build": { "command": "node ../website/build/browser.ts" },
   "assets": { "directory": "../website/public" },
   "routes": [
     { "pattern": "boppin.de", "custom_domain": true },

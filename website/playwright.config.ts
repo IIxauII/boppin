@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "checks",
+  globalSetup: "./build/before-tests.ts",
   // Not *.test.ts or *.spec.ts: vitest takes those for its own.
   testMatch: "*.checks.ts",
   outputDir: "checks/results",

@@ -1,4 +1,3 @@
-import { partsSource } from "./inlined-rules";
 import { RULES } from "./look";
 
 interface WaitInputs {
@@ -172,8 +171,3 @@ function waitRules(inputs: WaitInputs, parts: typeof PARTS): WaitRules {
 const INPUTS: WaitInputs = { takingAWhileMs: RULES.takingAWhile, giveUpMs: RULES.giveUp };
 
 export const WAIT_RULES = waitRules(INPUTS, PARTS);
-
-export function waitRulesScript(name: string): string {
-  const inputs = Object.entries(INPUTS).map(([key, value]: readonly [string, number]) => `${key}: ${String(value)}`);
-  return `var ${name} = (${waitRules.toString()})({ ${inputs.join(", ")} }, ${partsSource(PARTS)});`;
-}

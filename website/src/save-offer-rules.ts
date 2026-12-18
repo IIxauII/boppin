@@ -26,7 +26,3 @@ export function saveOfferRules(): SaveOfferRules {
 }
 
 export const SAVE_OFFER_RULES = saveOfferRules();
-
-export function saveOfferRulesScript(name: string): string {
-  return `var ${name} = (${saveOfferRules.toString()})();`;
-}

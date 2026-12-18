@@ -50,11 +50,3 @@ const INPUTS: RuleInputs = {
 };
 
 export const PASTE_BOX_RULES = pasteBoxRules(INPUTS);
-
-/** `String` writes a number and a RegExp as a literal, where JSON has no RegExp. */
-export function pasteBoxRulesScript(name: string): string {
-  const inputs = Object.entries(INPUTS).map(
-    ([key, value]: readonly [string, number | RegExp]) => `${key}: ${String(value)}`,
-  );
-  return `var ${name} = (${pasteBoxRules.toString()})({ ${inputs.join(", ")} });`;
-}

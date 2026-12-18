@@ -1,4 +1,3 @@
-import { partsSource } from "./inlined-rules";
 import { PASTE_BOX_RULES, type Arrived, type PasteBoxRules } from "./paste-box-rules";
 
 export type Holds =
@@ -160,7 +159,3 @@ function suggestionRules(pasteBox: PasteBoxRules, parts: typeof PARTS): Suggesti
 }
 
 export const SUGGESTION_RULES = suggestionRules(PASTE_BOX_RULES, PARTS);
-
-export function suggestionRulesScript(name: string, pasteBoxRules: string): string {
-  return `var ${name} = (${suggestionRules.toString()})(${pasteBoxRules}, ${partsSource(PARTS)});`;
-}

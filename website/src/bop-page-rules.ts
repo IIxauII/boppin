@@ -86,11 +86,3 @@ const INPUTS: RuleInputs = {
 };
 
 export const BOP_PAGE_RULES = bopPageRules(INPUTS);
-
-export function bopPageRulesScript(name: string): string {
-  // Not JSON.stringify, which would turn the RegExp into {}.
-  const inputs = Object.entries(INPUTS).map(
-    ([key, value]: readonly [string, number | RegExp]) => `${key}: ${String(value)}`,
-  );
-  return `var ${name} = (${bopPageRules.toString()})({ ${inputs.join(", ")} });`;
-}
