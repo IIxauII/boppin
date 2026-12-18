@@ -19,6 +19,9 @@ import itunesLookupJson from "./fixtures/itunes-lookup.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import spotifyHtml from "./fixtures/spotify-track.html?raw";
 import { linesBase } from "./lines";
+import { recordedResponse, type Recorded } from "./recorded";
+
+export type { Recorded } from "./recorded";
 
 export const HEALTHY: Record<string, Recorded> = {
   "https://open.spotify.com/track/": { body: spotifyHtml },
@@ -35,17 +38,17 @@ export interface TestLooksOptions {
   itunesGate: ItunesGate;
   /** Keep one across pastes to keep its token. One of its own for each `Looks` by default. */
   tidal?: TidalAccess;
-  steps?: (inProcess: Steps) => Steps;
+  steps?: ((inProcess: Steps) => Steps) | undefined;
   /** Every finder there is, before `secrets` switches any off. Today's by default. */
-  finders?: readonly AnyFinder[];
+  finders?: readonly AnyFinder[] | undefined;
   /** Every ISRC source there is, before `secrets` switches any off. Today's by default. */
   isrcSources?: readonly IsrcSource[];
   /** Every source music app there is, before `secrets` switches any off. Today's by default. */
-  sourceMusicApps?: readonly SourceMusicApp[];
+  sourceMusicApps?: readonly SourceMusicApp[] | undefined;
   /** The secrets set in this Worker's `env`: the tests' lines' by default (`linesBase`). */
-  secrets?: Record<string, string>;
+  secrets?: Record<string, string> | undefined;
   /** How long a paste waits for its ISRC sources. boppin.de's 3 s by default. */
-  isrcWaitMs?: number;
+  isrcWaitMs?: number | undefined;
 }
 
 export function testLooksFor(
@@ -75,7 +78,7 @@ export function testLooksFor(
 /** One isolate: its parts are built as src/index.ts builds the Worker's, and kept across requests. The `Looks` is the tests' own (`testLooksFor`), with its steps run in-process. */
 export function testRouter(
   fetcher: Fetcher,
-  options: { now?: () => number; log?: (entry: Record<string, unknown>) => void } & Pick<
+  options: { now?: (() => number) | undefined; log?: (entry: Record<string, unknown>) => void } & Pick<
     TestLooksOptions,
     "secrets" | "sourceMusicApps"
   > &
@@ -101,12 +104,6 @@ export function tidalSearchKeeping(json: string, ...ids: string[]): Recorded {
   const tracks = body.data[0]!.relationships.tracks;
   tracks.data = tracks.data.filter((hit) => ids.includes(hit.id));
   return { body: JSON.stringify(body) };
-}
-
-export interface Recorded {
-  status?: number;
-  body?: string;
-  headers?: Record<string, string>;
 }
 
 export interface FakeFetcher {
@@ -153,8 +150,7 @@ export function recordedFetcher(routes: Record<string, Recorded | (() => Recorde
       const prefix = prefixes.find((candidate) => url.startsWith(candidate));
       if (prefix === undefined) throw new Error(`unexpected request in test: ${url}`);
       const route = routes[prefix] as Recorded | (() => Recorded);
-      const recorded = typeof route === "function" ? route() : route;
-      return new Response(recorded.body ?? "", { status: recorded.status ?? 200, headers: recorded.headers });
+      return recordedResponse(typeof route === "function" ? route() : route);
     },
   };
 }

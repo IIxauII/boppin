@@ -57,7 +57,7 @@ export interface LooksOptions {
   /** The ones switched on: a paste from any other is refused before anything is asked. */
   sourceMusicApps: readonly Pick<SourceMusicApp, "id">[];
   /** How long a paste waits for its ISRC sources. `ISRC_WAIT_MS` unless given. */
-  isrcWaitMs?: number;
+  isrcWaitMs?: number | undefined;
   log(entry: Record<string, unknown>): void;
 }
 

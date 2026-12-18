@@ -45,7 +45,7 @@ export interface RouterOptions {
   /** Per request: the visitor's limit is counted from the request. */
   suggestFor(env: Env, request: Request): SongSuggest;
   /** `ENDED_VERSIONS` unless a test ends one for itself. */
-  endedVersions?: ReadonlySet<string>;
+  endedVersions?: ReadonlySet<string> | undefined;
 }
 
 // A form writes each UTF-16 code unit as at most three bytes of UTF-8, and each byte as %XX.
