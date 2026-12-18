@@ -6,73 +6,54 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
-/** A bop as `POST /api/v1/bops` answers it: everything its Bop page shows (`../libs/bop/answers/README.md`). */
 data class Bop(
     val id: String,
-    /** The Receiver's address, never with the website's `?made=1`: what Copy and Share pass on. */
     val shortLink: String,
     val title: String,
     val artist: String,
     val album: String?,
     val cover: String?,
-    /** How many of `musicApps` come before More apps. */
     val shown: Int,
-    /** In the Worker's order for the request's country. */
     val musicApps: List<MusicAppLink>
 )
 
-/** A music app's link on a bop. `id` is text, not a closed list, so a music app a newer Worker adds still shows. */
+/** `id` is text, not a closed list, so a music app a newer Worker adds still shows. */
 data class MusicAppLink(
     val id: String,
     val name: String,
     val url: String,
-    /** A Real link, not a Search link. */
     val real: Boolean
 )
 
-/**
- * Why a paste ended in no bop: a code the boppin app picks its text by, the values that text needs, and whether
- * trying again can help. Unknown codes are kept as they come (`Texts.says`).
- */
 data class Refusal(
     val code: String,
     val values: Map<String, String> = emptyMap(),
     val canRetry: Boolean,
-    /** What the Paste box says to paste instead, after the refusal's own text; null when that says enough. */
     val pasteInstead: PasteInstead? = null
 ) {
     data class PasteInstead(
-        /** `songLink` or `songLinkOrSong`. */
         val kind: String,
-        /** In the Worker's order. */
         val musicApps: List<SourceMusicApp>
     )
 
     data class SourceMusicApp(val id: String, val name: String)
 
     companion object {
-        /** The Worker didn't answer at all: no connection, or the request timed out. */
         val noConnection = Refusal(code = "noConnection", canRetry = true)
 
-        /** The wait gave up on the answer (`Wait.GIVE_UP`). */
         val musicAppNotAnswering = Refusal(code = "musicAppNotAnswering", canRetry = true)
 
-        /** An answer that isn't boppin's JSON, such as a bot challenge's page, counts as a music app not answering (#53). */
         val notBoppinsAnswer = musicAppNotAnswering
     }
 }
 
 sealed interface PasteOutcome {
-    /** `looking` is true while a look for the bop runs. */
     data class Made(val bop: Bop, val looking: Boolean) : PasteOutcome
 
     data class Refused(val refusal: Refusal) : PasteOutcome
 }
 
-/**
- * What `POST /api/v1/bops`, or a Claimed link's read at `GET /api/v1/bops/<id>`, answered, by the body alone, not the
- * status: a proxy's 200 can be a challenge page, and every Refusal says what it is. Fields the boppin app doesn't know are passed by.
- */
+/** Read by the body alone, not the status: a proxy's 200 can be a challenge page. */
 internal fun pasteOutcome(body: String): PasteOutcome {
     val answer = jsonObject(body) ?: return PasteOutcome.Refused(Refusal.notBoppinsAnswer)
     val bop = (answer["bop"] as? JsonObject)?.let(::bop)
@@ -81,10 +62,7 @@ internal fun pasteOutcome(body: String): PasteOutcome {
     return PasteOutcome.Refused(refusalIn(answer) ?: Refusal.notBoppinsAnswer)
 }
 
-/**
- * One link or cover that doesn't read costs that link or cover alone (`../libs/bop/cases/reading-a-bop.json`): a newer
- * Worker's change to one music app shouldn't hide the song.
- */
+/** Only a link or cover that doesn't read is left out, or one music app's change would hide the song. */
 private fun bop(json: JsonObject): Bop? {
     val musicApps =
         (json["musicApps"] as? JsonArray)?.mapNotNull { (it as? JsonObject)?.let(::musicAppLink) } ?: return null
@@ -107,7 +85,6 @@ private fun musicAppLink(json: JsonObject): MusicAppLink? = MusicAppLink(
     real = json.boolean("real") ?: return null
 )
 
-/** `{ "refusal": { "code", "values", "canRetry", "pasteInstead" } }` (`../libs/paste/answers/README.md`). */
 internal fun refusalIn(answer: JsonObject): Refusal? {
     val json = answer["refusal"] as? JsonObject ?: return null
     val values = json["values"] as? JsonObject ?: return null
@@ -118,8 +95,7 @@ internal fun refusalIn(answer: JsonObject): Refusal? {
     }
     return Refusal(
         code = json.text("code") ?: return null,
-        // A value that isn't text, which a newer Worker might send, is dropped rather than failing the refusal: a
-        // known code's text then misses it and says the generic text.
+        // A newer Worker might send a value that isn't text: without it the refusal still says the generic text.
         values = values.keys.mapNotNull { name -> values.text(name)?.let { name to it } }.toMap(),
         canRetry = json.boolean("canRetry") ?: return null,
         pasteInstead = pasteInstead

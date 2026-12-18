@@ -4,8 +4,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Android's own backup may keep the Saved music app, the list it counts by and what the first open asked, and
-         carry them to a new phone. tools:targetApi tells lint that older Android may ignore what is newer. -->
+    <!-- Android's own backup stays on, so the Saved music app and what the first open asked move to a new phone. -->
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="boppin"
@@ -13,12 +12,9 @@
         android:theme="@style/Theme.Boppin"
         tools:targetApi="33">
 
-        <!-- adjustResize hands Compose the keyboard's height on every Android version, for the Suggestions to stop
-             above it, and 0 once it goes: under adjustPan, Android 8 sends no new insets when the keyboard goes, and
-             the Bop page keeps its height as padding. Drawn edge to edge, the window itself keeps its size, so the
-             record never moves. The predictive back gesture from the Bop page shows the first screen under it from
-             Android 14; from Android 16 it does so without the attribute. singleTask keeps the boppin app in its own
-             task when a Claimed link opens it from a chat (MainActivity.kt). -->
+        <!-- adjustResize, as under adjustPan Android 8 sends no new insets when the keyboard goes, and the Bop page
+             keeps its height as padding. -->
+        <!-- singleTask keeps the boppin app in its own task when a Claimed link opens it from a chat. -->
         <activity
             android:name=".MainActivity"
             android:enableOnBackInvokedCallback="true"
@@ -31,11 +27,8 @@
             </intent-filter>
         </activity>
 
-        <!-- Claimed links (ClaimedLinks.kt, ../libs/bop/cases/boppin-link-addresses.json): a bop's short link, verified
-             against boppin.de's /.well-known/assetlinks.json, opens MainActivity. From Android 15 an address whose query
-             gives it its meaning in the browser is left to the browser, as in Apple's claim file; older Android ignores
-             the groups and would then claim all of boppin.de, so each claim is on for its Androids alone
-             (res/values*/claim.xml). The person turns the claim off with Android's own Open by default. -->
+        <!-- Android 14 and lower ignore the uri-relative-filter-groups and would claim all of boppin.de, so each claim
+             is on for its Androids alone (res/values*/claim.xml). -->
         <!-- Written by `mise run //libs/bop:addresses` from libs/bop/src/boppin-link-addresses.ts: a change goes there. -->
         <activity-alias
             android:name=".ClaimedLinkLeavingAQueryOut"
@@ -83,8 +76,7 @@
         </activity-alias>
         <!-- End of what mise run //libs/bop:addresses writes. -->
 
-        <!-- The Share entry, "boppin" with the app's icon in a music app's share sheet. Most music apps share text with
-             one https link in it. No affinity of its own: started in a new task, it would bring the full app's task to
+        <!-- The taskAffinity is empty, or the Share entry, started in a new task, would bring the full app's task to
              the front. -->
         <activity
             android:name=".ShareEntryActivity"
@@ -99,9 +91,8 @@
             </intent-filter>
         </activity>
 
-        <!-- Open in boppin (../GLOSSARY.md, MainActivity.kt), beside the Share entry in a share sheet, named by its title: what was shared
-             goes to MainActivity, in the boppin app's own task, as a paste. From Android 17 the sheet folds the two
-             under one "boppin" that asks which, until one is used (#388). -->
+        <!-- From Android 17 the share sheet folds this and the Share entry under one "boppin" that asks which, until
+             one is used (#388). -->
         <activity-alias
             android:name=".OpenInBoppin"
             android:exported="true"
@@ -114,7 +105,6 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- The song's cover for a share sheet's header (SharedCover.kt), read only by the sheet it is granted to. -->
         <provider
             android:name=".CoverProvider"
             android:authorities="${applicationId}.covers"

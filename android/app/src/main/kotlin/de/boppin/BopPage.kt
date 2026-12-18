@@ -102,13 +102,6 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * A bop's page, as boppin.de's: the cover with the record behind it, the title across, the artist and the album beside
- * Copy and Share, then the music apps with the Saved music app first, cut at `shown`, the rest behind More apps, and
- * the footer. `saved` is the Saved music app's id, null for Ask each time. From [TWO_COLUMNS_FROM] wide the cover and
- * the rest stand side by side. A record that flew in from the first screen is handed over (`handover`); without one the
- * page's own record slides out of the sleeve. What `bottom` holds knows the page by [LocalBopPage].
- */
 @Composable
 fun BopPage(
     bop: Bop,
@@ -127,7 +120,6 @@ fun BopPage(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         BoxWithConstraints(Modifier.weight(1f)) {
-            // The width inside the system bars and the cutout, as a browser's viewport is boppin.de's.
             val twoColumns = maxWidth >= TWO_COLUMNS_FROM
             BopPageLayout(
                 twoColumns,
@@ -143,24 +135,14 @@ fun BopPage(
     }
 }
 
-/** The id of the bop whose Bop page holds what is drawn, for what belongs to one Bop page ([NextTimeCard]). */
 val LocalBopPage = compositionLocalOf<String?> { null }
 
-/**
- * The first screen's record, flying into this page's sleeve, handed to the page's own: until `shown` the page draws none
- * and tells `sleeveAt` where its sleeve is, for the flying one to land half out of it and stay behind it. Then the page's
- * record shows where the flying one ended, on the same `turntable`, so it goes on at the same angle.
- */
+/** The page's own record takes over the flying one's `turntable`, so it goes on at the same angle. */
 class RecordHandover(val turntable: Turntable, val shown: Boolean, val sleeveAt: (LayoutCoordinates) -> Unit)
 
-/**
- * boppin.de's `.cover` on the Bop page: the sleeve, and the record half out of it. [BopPage] draws them by these sizes,
- * and the record waits and lands by them ([RecordFlight]).
- */
 object SleeveSizes {
     data class Place(val left: Dp, val top: Dp, val side: Dp)
 
-    /** In one column a share of the page's column, up to a most; in two columns the whole column. */
     fun side(column: Dp, twoColumns: Boolean): Dp = if (twoColumns) {
         minOf(column, Look.Measures.twoColumnsColumn)
     } else {
@@ -172,20 +154,16 @@ object SleeveSizes {
 
     fun record(side: Dp): Dp = side * Look.Measures.recordInSleeve
 
-    /** From the sleeve's top and left edges to the record when it is all the way in. */
     fun inset(side: Dp): Dp = side * Look.Measures.recordInSleeveInset
 
-    /** In one column the sleeve is moved left of the middle by a share of its width, so the record has room. */
     val LEFT_OF_MIDDLE = Look.Measures.sleeveLeftOfMiddle
 
-    /** How far the record is out from behind the sleeve, in record widths: at rest, and turning fast after a tap. */
+    /** In record widths. */
     val OUT = Look.Measures.recordOut
     val OUT_SPINNING = Look.Measures.recordOutTapped
 
-    /** The page's column, in from each side. */
     fun oneColumn(width: Dp): Dp = minOf(width, Look.Measures.bopPage) - Look.Measures.bopPagePaddingHorizontal * 2
 
-    /** Each of the two columns, apart by [TWO_COLUMNS_GAP], in from each side of the widest two columns. */
     fun twoColumns(width: Dp): Dp = minOf(
         Look.Measures.twoColumnsColumn,
         (minOf(width, Look.Measures.twoColumns) - Look.Measures.twoColumnsPaddingHorizontal * 2 - TWO_COLUMNS_GAP) /
@@ -197,17 +175,15 @@ object SleeveSizes {
     val TWO_COLUMNS_TOP = Look.Measures.twoColumnsPaddingTop
     val TWO_COLUMNS_BOTTOM = Look.Measures.twoColumnsPaddingBottom
 
-    /** The footer at the default text size: its links, and the space under them. */
+    /** Right at the default text size only. */
     val FOOTER = Look.Measures.footerLink + Look.Measures.footerBottom
 }
 
-/** The width from which the Bop page is in two columns, as boppin.de's. */
 val TWO_COLUMNS_FROM = Look.Measures.twoColumnsFrom
 
 /**
- * boppin.de's `.bop-page-wrap`, with the cover, the rest and the footer in this order: in one column, from the top; or in
- * two columns, centred above the footer. One layout for both, not a composable each, so what the page remembers, such as
- * More apps open, stays when a turn of the window switches them.
+ * One layout for both, not a composable each, so what the page remembers, such as More apps open, stays when a turn of
+ * the window switches them.
  */
 @Composable
 private fun BopPageLayout(twoColumns: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
@@ -249,7 +225,6 @@ private fun BopPageLayout(twoColumns: Boolean, modifier: Modifier, content: @Com
     }
 }
 
-/** The title, the artist and the album beside Copy and Share, and the music apps. */
 @Composable
 private fun BopPageInfo(
     bop: Bop,
@@ -291,10 +266,6 @@ private fun BopPageInfo(
     }
 }
 
-/**
- * boppin.de's `.cover`: the sleeve, with the record half out behind it and the cover as its label. A tap copies the link
- * and slides the record further out, turning fast, or back. Its sizes are [SleeveSizes]'s.
- */
 @Composable
 private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handover: RecordHandover?) {
     val context = LocalContext.current
@@ -303,8 +274,6 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handov
     var spinning by remember { mutableStateOf(false) }
     var copies by remember { mutableIntStateOf(0) }
     val ownTurntable = remember { Turntable() }
-    // Slides out from behind the sleeve as on boppin.de, except in a Screens run or where the record flew in. The
-    // system's animator scale shortens it, to nothing when animations are off.
     val out = remember { Animatable(if (BuildConfig.SCREENS_RUN || handover != null) SleeveSizes.OUT else 0f) }
     LaunchedEffect(Unit) {
         out.animateTo(
@@ -348,7 +317,6 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handov
                 Modifier
                     .size(side)
                     .then(if (handover != null) Modifier.onGloballyPositioned(handover.sleeveAt) else Modifier)
-                    // With no cover the drawn record says nothing to a screen reader, as on boppin.de.
                     .then(
                         if (bop.cover == null) {
                             Modifier.clearAndSetSemantics {}
@@ -381,13 +349,11 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handov
     }
 }
 
-/** What a cover's place shows while it is tried (`../libs/bop/cases/covers.json`). */
 enum class CoverShows { EmptySleeve, DrawnRecord, Cover }
 
 /**
- * The tries of one cover (`../libs/bop/cases/covers.json`): after a failed try the next starts
- * [Look.Rules.sleeveCoverApart] later, up to its place's tries. A load that fails, as when the server breaks off the TLS
- * handshake, is asked again rather than leave the cover missing until the page opens again.
+ * A load that fails, as when the server breaks off the TLS handshake, is asked again, or the cover would be missing
+ * until the page opens again.
  */
 class CoverTries(private val place: Place, private val address: Boolean) {
     enum class Place(val tries: Int, val whileLoading: CoverShows) {
@@ -398,14 +364,12 @@ class CoverTries(private val place: Place, private val address: Boolean) {
     var tries by mutableIntStateOf(if (address) 1 else 0)
         private set
 
-    /** True once loaded, false once the latest try failed, null while it runs. */
     private var outcome by mutableStateOf<Boolean?>(null)
 
     fun loaded() {
         outcome = true
     }
 
-    /** Waits, and starts the next try, if there is one. */
     suspend fun failed() {
         outcome = false
         if (tries >= place.tries) return
@@ -421,7 +385,6 @@ class CoverTries(private val place: Place, private val address: Boolean) {
     }
 }
 
-/** What a cover's place draws as it is tried: the empty sleeve, the cover, or the drawn record. */
 sealed interface CoverLoad {
     data object Loading : CoverLoad
 
@@ -430,14 +393,10 @@ sealed interface CoverLoad {
     data object Missing : CoverLoad
 }
 
-/**
- * The cover from the music app's server, tried as [CoverTries] says for its `place`. Covers come from the music apps'
- * servers, not the stand-in: a Screens run shows a drawn cover of its own in place of each, so its pictures compare, or
- * none at all for the store listing's screens ([screensRunShowsNoCover]).
- */
 @Composable
 internal fun coverLoad(url: String?, place: CoverTries.Place, pixels: Int = COVER_PIXELS): CoverLoad {
     if (url == null) return CoverLoad.Missing
+    // Covers come from the music apps' servers, not the stand-in: a Screens run draws its own, so its pictures compare.
     if (BuildConfig.SCREENS_RUN) {
         return if (screensRunShowsNoCover) {
             CoverLoad.Missing
@@ -472,30 +431,21 @@ internal fun coverLoad(url: String?, place: CoverTries.Place, pixels: Int = COVE
     }
 }
 
-/** The sleeve's cover, null until it lands: the sleeve shows the drawn record meanwhile and after every try failed. */
 @Composable
 internal fun loadedCover(url: String?, place: CoverTries.Place = CoverTries.Place.Sleeve): Painter? =
     (coverLoad(url, place) as? CoverLoad.Loaded)?.painter
 
-/**
- * Set only by the store listing's screens' tests (`ListingScreensTest`), before the boppin app starts: their Screens
- * run draws boppin's missing-cover drawing wherever a cover would load, since the listing may show no album cover, not
- * even a made-up one (#54). The other screens keep [loadedCover]'s drawn cover, so they still show a cover as the
- * record's label.
- */
+/** For the store listing's screens, which may show no album cover, not even a made-up one (#54). */
 internal var screensRunShowsNoCover = false
 
-// The widest sleeve boppin.de draws, 400 px in its two columns (#210), at a phone's densest screens: a music app's
-// 3000-pixel cover is cut down to it.
+// The widest sleeve, 400 px in two columns, at a phone's densest screens: a music app's cover can have 3000 pixels.
 private const val COVER_PIXELS = 1200
 
-/** boppin.de's `.art`, or `.noart`'s drawn record when the bop has no cover or it hasn't loaded. */
 @Composable
 internal fun Sleeve(cover: Painter?, modifier: Modifier) {
     Sleeve(if (cover != null) CoverLoad.Loaded(cover) else CoverLoad.Missing, modifier)
 }
 
-/** boppin.de's `.art`, the empty sleeve while the cover loads, or `.noart`'s drawn record without one. */
 @Composable
 internal fun Sleeve(load: CoverLoad, modifier: Modifier) {
     val shape = RoundedCornerShape(Look.Measures.sleeveRadius)
@@ -522,10 +472,6 @@ internal fun Sleeve(load: CoverLoad, modifier: Modifier) {
     }
 }
 
-/**
- * A music app's row, on the Bop page and on slide 2: its mark and name, and what stands at its `end`. `said` is what a
- * screen reader reads in place of the name.
- */
 @Composable
 internal fun MusicAppRow(
     musicApp: MusicApp,
@@ -567,7 +513,6 @@ internal fun MusicAppRow(
     }
 }
 
-/** With an arrow for a real link or a magnifier for a search link. A tap opens the link. */
 @Composable
 private fun MusicAppLinkRow(link: MusicAppLink, opened: (MusicApp) -> Unit) {
     val context = LocalContext.current
@@ -580,8 +525,7 @@ private fun MusicAppLinkRow(link: MusicAppLink, opened: (MusicApp) -> Unit) {
         },
         said = stringResource(if (link.real) R.string.openIn else R.string.searchIn, link.name)
     ) {
-        // Both marks in one box, as boppin.de's `.end`, so a real link found while the page is open swaps in without
-        // anything moving.
+        // Both marks in one box, so a real link found while the page is open swaps in without anything moving.
         Box(Modifier.size(Look.Measures.endMark)) {
             EndMark(R.drawable.ic_open, shown = link.real)
             EndMark(R.drawable.ic_search, shown = !link.real)
@@ -607,11 +551,7 @@ private fun EndMark(icon: Int, shown: Boolean) {
     )
 }
 
-/**
- * The music app's mark that `mise run //libs/catalog:marks` writes, or for a music app this build has none for, such as
- * one a newer Worker added, a neutral round mark with its initial, in boppin.de's grey: the music app shows with no app
- * release.
- */
+/** A music app a newer Worker added has no drawn mark in this build, so it shows its initial. */
 @Composable
 internal fun MusicAppMark(id: String, name: String, size: Dp, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -626,8 +566,8 @@ internal fun MusicAppMark(id: String, name: String, size: Dp, modifier: Modifier
     ) {
         Text(
             remember(name) { MusicAppMarks.initial(name) },
-            // Sized by the mark, not the person's text size, as the drawn marks are: the line too, which at the largest
-            // text size pushed the letter out through the mark's foot.
+            // Sized by the mark, not the person's text size, the line too: at the largest text size it pushed the
+            // letter out through the mark's foot.
             fontSize = with(LocalDensity.current) { (size * 0.5f).toSp() },
             lineHeight = with(LocalDensity.current) { size.toSp() },
             fontWeight = FontWeight.Medium,
@@ -636,10 +576,6 @@ internal fun MusicAppMark(id: String, name: String, size: Dp, modifier: Modifier
     }
 }
 
-/**
- * boppin.de's `.more`: a dashed row, not a button of the list, with the marks of what it holds and how many, that opens
- * in place.
- */
 @Composable
 private fun MoreMusicApps(links: List<MusicAppLink>, opened: (MusicApp) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -677,14 +613,12 @@ private fun MoreMusicApps(links: List<MusicAppLink>, opened: (MusicApp) -> Unit)
                         )
                     }
                     .tappableRow(shape) { open = !open }
-                    // A <details> on boppin.de, which says whether it is open; a row doesn't on its own.
                     .semantics(mergeDescendants = true) { stateDescription = state }
                     .padding(start = Look.Measures.musicAppPaddingLeading, end = Look.Measures.musicAppPaddingTrailing),
             horizontalArrangement = Arrangement.spacedBy(Look.Measures.moreAppsGap),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (stacked.isNotEmpty()) {
-                // Each mark in a ring of the page's colour, over the one before it, as boppin.de's `.stack`.
                 Box(
                     Modifier.padding(start = Look.Measures.moreAppsStackInset).width(
                         Look.Measures.moreAppsMark + step * (stacked.size - 1)
@@ -734,7 +668,6 @@ private fun MoreMusicApps(links: List<MusicAppLink>, opened: (MusicApp) -> Unit)
 private const val MARKS_STACKED = 4
 private val neverStacked = setOf("tidal")
 
-/** boppin.de's `.foot`, with How to share and Privacy and terms. A link out opens in the browser, never inside the boppin app. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BopPageFooter(openHowToShare: () -> Unit, modifier: Modifier = Modifier) {
@@ -764,10 +697,6 @@ private fun FooterLink(text: String, onClick: () -> Unit) {
     )
 }
 
-/**
- * Copy puts the short link on the clipboard; Share hands the system share sheet the short link alone, with the song's
- * cover in its header when it comes in time ([SharedCover]). Copy is filled for the Maker, who came to copy the link.
- */
 @Composable
 private fun PassOnButtons(bop: Bop, passOn: PassOn, copyFilled: Boolean) {
     val context = LocalContext.current
@@ -807,10 +736,7 @@ private fun Modifier.above(gap: Dp): Modifier = layout { measurable, constraints
     layout(placeable.width, placeable.height) { placeable.place(0, -placeable.height - gap.roundToPx()) }
 }
 
-/**
- * "Copied" for a moment after each copy, rising as boppin.de's does. From Android 13 the system shows what was copied
- * itself, and an app's own word beside it says it twice, so there the bubble stays away.
- */
+/** From Android 13 the system itself shows what was copied, and the bubble would say it twice. */
 @Composable
 private fun CopiedBubble(copies: Int, modifier: Modifier) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
@@ -845,7 +771,6 @@ private fun CopiedBubble(copies: Int, modifier: Modifier) {
     }
 }
 
-/** boppin.de's `.round` button, and `.round.filled`. */
 @Composable
 private fun RoundButton(icon: Int, label: String, filled: Boolean, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
