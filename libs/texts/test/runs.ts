@@ -13,7 +13,7 @@ export async function written(to: string): Promise<Record<string, string>> {
     .map((entry) => relative(to, join(entry.parentPath, entry.name)));
   return Object.fromEntries(
     await Promise.all(
-      paths.sort().map(async (file): Promise<[string, string]> => [file, await readFile(join(to, file), "utf8")]),
+      paths.toSorted().map(async (file): Promise<[string, string]> => [file, await readFile(join(to, file), "utf8")]),
     ),
   );
 }

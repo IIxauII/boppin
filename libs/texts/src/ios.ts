@@ -37,7 +37,7 @@ function xcodeJson(value: unknown, indent = ""): string {
   if (!isObject(value)) return JSON.stringify(value);
   const inner = `${indent}  `;
   const entries = Object.keys(value)
-    .sort(byXcodeOrder)
+    .toSorted(byXcodeOrder)
     .map((key) => `${inner}${JSON.stringify(key)} : ${xcodeJson(value[key], inner)}`);
   return `{\n${entries.join(",\n")}\n${indent}}`;
 }

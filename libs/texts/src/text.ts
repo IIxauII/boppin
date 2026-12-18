@@ -21,7 +21,7 @@ export const WRITTEN_BY =
 export const VALUE = /\{([A-Za-z][A-Za-z0-9]*)\}/gu;
 
 export function valuesIn(text: string): string[] {
-  return [...new Set(text.split(VALUE).filter((_, index) => index % 2 === 1))].sort(byCodeUnit);
+  return [...new Set(text.split(VALUE).filter((_, index) => index % 2 === 1))].toSorted(byCodeUnit);
 }
 
 export function perLanguage<T>(value: (language: Language) => T): Record<Language, T> {

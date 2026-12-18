@@ -92,7 +92,7 @@ function problemsWith(key: string, entries: Record<Language, Entry>): string[] {
       problems.push(`a % in ${language}.json, which Android would read as a value`);
   }
   if (entries[LANGUAGES[0]].builds.includes("android")) problems.push(...androidNameProblems(key));
-  const builds = LANGUAGES.map((language) => [...entries[language].builds].sort(byCodeUnit).join());
+  const builds = LANGUAGES.map((language) => [...entries[language].builds].toSorted(byCodeUnit).join());
   if (new Set(builds).size > 1)
     problems.push(`${LANGUAGES.map((language) => `${language}.json`).join(" and ")} name other builds`);
   const refusalIn = LANGUAGES.filter((language) => entries[language].refusal === true);
@@ -110,7 +110,7 @@ function problemsWith(key: string, entries: Record<Language, Entry>): string[] {
 
 function isEntry(entry: unknown): entry is Entry {
   if (!isObject(entry)) return false;
-  const keys = Object.keys(entry).sort().join();
+  const keys = Object.keys(entry).toSorted().join();
   return (
     (keys === "builds,text" || (keys === "builds,refusal,text" && entry.refusal === true)) &&
     Array.isArray(entry.builds) &&
