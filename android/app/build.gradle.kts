@@ -37,6 +37,13 @@ android {
         buildConfig = true
     }
 
+    lint {
+        warningsAsErrors = true
+        // Each fails on what was released since, not on what a change did: a newer library, Gradle or Android plugin, or
+        // a newer Android SDK on GitHub's runner.
+        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
+    }
+
     testOptions {
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
         animationsDisabled = !providers.gradleProperty("boppin.recording").get().toBoolean()
