@@ -216,7 +216,7 @@ public enum Look {
         public static let songSearchLetters: Int = 3
     }
 
-    /// Rings in fractions of the radius, lengths in points, times in seconds, angles in degrees.
+    /// Rings in shares of the radius, lengths in points, times in s, sheenStart in degrees, scratchLength in radians.
     public enum Record {
         public struct Ring: Equatable, Sendable {
             public let fadeIn: Double

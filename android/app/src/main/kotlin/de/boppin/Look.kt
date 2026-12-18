@@ -299,7 +299,7 @@ object Look {
         val songSearchLetters = 3
     }
 
-    /** Rings in fractions of the radius, times in milliseconds, angles in degrees. */
+    /** Rings in shares of the radius, times in ms, sheenStart in degrees, scratchLength in radians. */
     object Record {
         data class Ring(val fadeIn: Float, val from: Float, val to: Float, val fadeOut: Float)
 

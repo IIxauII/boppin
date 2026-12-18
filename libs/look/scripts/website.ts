@@ -67,7 +67,7 @@ function colours(): string[] {
 
 function record(): string[] {
   return [
-    "/** Rings in fractions of the radius, lengths in CSS pixels, times in milliseconds, angles in degrees. */",
+    "/** Rings in shares of the radius, lengths in px, times in ms, sheenStart in degrees, scratchLength in radians. */",
     "export const RECORD = {",
     "  grooveBands: [",
     ...RECORD.grooveBands.map((band: Ring) => `    ${ring(band)},`),

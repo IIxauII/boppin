@@ -1,7 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-// Without a config of its own, vitest takes the first one it finds in a parent folder, such as the Worker's in a
-// checkout this one is nested in.
+// Without a config of its own, vitest takes the first one it finds in a parent folder.
 export default defineConfig({
   test: {
     // Istanbul, as in the Worker, so the folders' numbers compare.

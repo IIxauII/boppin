@@ -283,7 +283,7 @@ export const RULES = {
   songSearchLetters: 3,
 } as const;
 
-/** Rings in fractions of the radius, lengths in CSS pixels, times in milliseconds, angles in degrees. */
+/** Rings in shares of the radius, lengths in px, times in ms, sheenStart in degrees, scratchLength in radians. */
 export const RECORD = {
   grooveBands: [
     { fadeIn: 0.42, from: 0.424, to: 0.61, fadeOut: 0.613 },
