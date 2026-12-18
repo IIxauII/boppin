@@ -32,7 +32,7 @@ declare global {
     changedOutsideApple: string[];
     heldFade: Promise<{ fades: number; go: number; find: number }>;
     fades: Animation[];
-    shared?: ShareData;
+    shared?: ShareData | undefined;
     realClipboard: Clipboard;
     pointerAt?: string;
   }
@@ -448,10 +448,9 @@ export const test = base.extend<Fixtures, { site: Site }>({
         script = true,
         viewport = PHONE,
         at = "/settings",
-        userAgent,
-        locale,
         colorScheme = "light",
         storeListings,
+        ...reader
       } = {}) => {
         const pages: Record<
           string,
@@ -484,7 +483,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
         await new Promise<void>((resolve) => server.listen(0, "localhost", resolve));
         const origin = `http://localhost:${(server.address() as AddressInfo).port}`;
 
-        const context = await newContext({ javaScriptEnabled: script, viewport, userAgent, locale, colorScheme });
+        const context = await newContext({ javaScriptEnabled: script, viewport, colorScheme, ...reader });
         await context.route(
           (url) => url.origin !== origin,
           (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Elsewhere</title>" }),

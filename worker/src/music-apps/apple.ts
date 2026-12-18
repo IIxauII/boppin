@@ -43,7 +43,7 @@ export interface ItunesGate {
 export interface AppleAccessDeps {
   gate: ItunesGate;
   /** Production passes `applePagesOverBinding`, so each page read is an invocation of its own; omitted, pages are read in-process. */
-  pages?: ApplePages;
+  pages?: ApplePages | undefined;
   now(): number;
   log(entry: Record<string, unknown>): void;
 }

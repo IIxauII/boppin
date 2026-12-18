@@ -15,12 +15,12 @@ export interface LookBase {
   now(): number;
   log(entry: Record<string, unknown>): void;
   /** Read by name. `env` unless given. */
-  secrets?: object;
-  allFinders?: readonly AnyFinder[];
-  allIsrcSources?: readonly IsrcSource[];
-  allSourceMusicApps?: readonly SourceMusicApp[];
+  secrets?: object | undefined;
+  allFinders?: readonly AnyFinder[] | undefined;
+  allIsrcSources?: readonly IsrcSource[] | undefined;
+  allSourceMusicApps?: readonly SourceMusicApp[] | undefined;
   /** How long a paste waits for its ISRC sources. `ISRC_WAIT_MS` unless given. */
-  isrcWaitMs?: number;
+  isrcWaitMs?: number | undefined;
 }
 
 export interface LookParts {

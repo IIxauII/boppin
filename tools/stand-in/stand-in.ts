@@ -41,7 +41,7 @@ export interface StandInOptions {
    */
   namedOnly?: string[];
   /** The country the Worker would read from the request, for answers that depend on it. */
-  country?: string;
+  country?: string | undefined;
   /** 0 picks a free port. */
   port?: number;
   log?: (line: string) => void;

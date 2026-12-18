@@ -50,7 +50,7 @@ function store(looking = false, bop: Bop = BOP) {
   return { open: async (id: string) => (id === ID ? { bop, looking } : null) };
 }
 
-type Visit = RequestInit & { query?: string; country?: string | null };
+type Visit = RequestInit & { query?: string; country?: string | null | undefined };
 
 async function visit(id: string, open: ReturnType<typeof store>["open"], init?: Visit): Promise<Response> {
   const request = new Request(`${ORIGIN}/s/${id}${init?.query ?? ""}`, { ...init, cf: { country: init?.country } });
