@@ -168,7 +168,7 @@ describe("Play's images", () => {
 
   it("refuses a Play listing with no language folder, rather than leave Play without images", async () => {
     await rm(play, { recursive: true });
-    await expect(writeIcons(paths)).rejects.toThrow(/a folder per language/);
+    await expect(writeIcons(paths)).rejects.toThrow(/a folder per language/u);
   });
 });
 

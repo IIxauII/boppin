@@ -36,7 +36,7 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     const lines: string[] = [];
     standIn = await startStandIn({ answers: SAVED, log: (line) => void lines.push(line) });
     await fetch(`${standIn.url}/api/v1/music-apps`);
-    expect(lines).toEqual([expect.stringMatching(/^\d\d:\d\d:\d\d\.\d{3} 200 GET \/api\/v1\/music-apps$/)]);
+    expect(lines).toEqual([expect.stringMatching(/^\d\d:\d\d:\d\d\.\d{3} 200 GET \/api\/v1\/music-apps$/u)]);
   });
 
   it("answers 404 naming a request it has no saved answer for, so a test's failure says what was asked", async () => {

@@ -92,7 +92,7 @@ describe("a listing image's words", () => {
 
   it("names boppin alone in the share sheet", () => {
     const sheet = page("share").split('<div class="sheet">')[1]!;
-    expect(sheet.match(/<\/span>([^<]+)<\/div>/g)).toEqual(["</span>boppin</div>"]);
+    expect(sheet.match(/<\/span>([^<]+)<\/div>/gu)).toEqual(["</span>boppin</div>"]);
   });
 });
 
@@ -116,7 +116,7 @@ describe("a listing image's pictures", () => {
     // The chat's image has the record and no other drawing of the favicon.
     expect(page("send")).toContain('<svg class="record"');
     expect(page("send")).not.toContain("<rect");
-    expect(() => recordShapes(FAVICON.replace(/<rect[^>]*\/>/, ""))).toThrow("one <rect>");
+    expect(() => recordShapes(FAVICON.replace(/<rect[^>]*\/>/u, ""))).toThrow("one <rect>");
   });
 });
 

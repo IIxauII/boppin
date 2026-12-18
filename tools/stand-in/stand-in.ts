@@ -66,8 +66,8 @@ export interface StandIn {
  */
 export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   const shelf: Shelf = {
-    saved: (await Promise.all(options.answers.map(answersIn))).flat(),
-    namedOnly: (await Promise.all((options.namedOnly ?? []).map(answersIn))).flat(),
+    saved: (await Promise.all(options.answers.map((folder) => answersIn(folder)))).flat(),
+    namedOnly: (await Promise.all((options.namedOnly ?? []).map((folder) => answersIn(folder)))).flat(),
     country: options.country ?? "DE",
   };
   const log = (line: string) => options.log?.(`${new Date().toISOString().slice(11, 23)} ${line}`);
@@ -96,7 +96,7 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   return {
     url: `http://127.0.0.1:${port}`,
     close: async () => {
-      await Promise.all(servers.map(closed));
+      await Promise.all(servers.map((each) => closed(each)));
     },
   };
 }
@@ -114,12 +114,14 @@ function answerTo({ saved, namedOnly, country }: Shelf, asked: string, text: str
     each.answer.request === asked && (each.answer.country === undefined || each.answer.country === country);
   const named = namedIn(text);
   const words = wordsIn(text);
-  const matching = saved.filter(fits);
+  const matching = saved.filter((each) => fits(each));
   const ownAddress =
-    asked.startsWith("GET ") && !saved.some((each) => each.answer.request === asked) ? namedOnly.find(fits) : undefined;
+    asked.startsWith("GET ") && !saved.some((each) => each.answer.request === asked)
+      ? namedOnly.find((each) => fits(each))
+      : undefined;
   // Words reach saved answers alone: a hand-written one is given only to a paste that names it.
   return (
-    [...matching, ...namedOnly.filter(fits)].find(({ name }) => name === named) ??
+    [...matching, ...namedOnly.filter((each) => fits(each))].find(({ name }) => name === named) ??
     matching.find(({ name }) => words !== null && name.endsWith(`/${words}`)) ??
     matching[0] ??
     ownAddress
