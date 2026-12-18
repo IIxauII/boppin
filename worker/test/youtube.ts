@@ -22,7 +22,6 @@ const NOTHING: YouTubeAnswers = {
 let answers: YouTubeAnswers = NOTHING;
 export const youTubeCalls: string[] = [];
 
-/** For the tests' lines' fetcher (`test/lines.ts`): null for an address not YouTube's. Until a test says otherwise, the search finds no video. */
 export function youTubeFetch(url: string): Promise<Response> | null {
   if (url.startsWith(INNERTUBE)) {
     youTubeCalls.push("innertube");
@@ -41,20 +40,14 @@ export function youTubeAnswers(next: Partial<YouTubeAnswers>): void {
 
 let secrets: SecretValues = {};
 
-/** The secrets `switchOnYouTube` set, which the tests' lines and stores read (`test/lines.ts`). */
 export function youTubeSecrets(): SecretValues {
   return secrets;
 }
 
-/**
- * Tests run without the key, so the YouTube finder is switched off. This sets the test key until
- * `forgetYouTube`, and with `innerTube` the InnerTube fallback's switch.
- */
 export function switchOnYouTube(options: { readonly innerTube?: boolean } = {}): void {
   secrets = { YOUTUBE_API_KEY: YOUTUBE_TEST_KEY, ...(options.innerTube === true ? { [INNERTUBE_SWITCH]: "on" } : {}) };
 }
 
-/** Back to finding no video; with `calls`, the calls seen so far are forgotten too and the finder is switched off again. */
 export function forgetYouTube(what: { readonly calls: boolean }): void {
   answers = NOTHING;
   if (what.calls) {

@@ -17,7 +17,6 @@ interface Release {
 
 const hitUrl = (id: string) => `https://music.apple.com/de/album/x/1?i=${id}`;
 
-/** Built by hand rather than recorded: one recording can't give several releases of a song that all fit. */
 function pagesListing(releases: readonly Release[]) {
   const elsewhere = pagesElsewhere({
     appleSearchPage: () =>
@@ -91,7 +90,6 @@ describe("Apple's public pages: what is read from them (recorded responses)", ()
   });
 
   it("reads the same rows when the song section can't be cut out on its own", () => {
-    // Without a section after it, the cut has no end marker and the whole blob is parsed instead.
     const cut = searchHtml.indexOf('{"id":"square-section - playlist"');
     expect(cut).toBeGreaterThan(0);
     const songsLast = `${searchHtml.slice(0, cut - 1)}]}}]}</script></body></html>`;
@@ -136,7 +134,6 @@ describe("Apple access: a real link from the public pages, when the iTunes API f
       "https://music.apple.com/de/search": { body: searchHtml },
       "https://music.apple.com/de/song/": { body: songHtml },
     });
-    // The link is the search hit's album URL; the length came from the song page.
     expect(await look().findRealLink(SOURCE)).toEqual({
       musicApp: "apple",
       trackId: "1559523359",
@@ -188,7 +185,6 @@ describe("Apple access: picking among public-page hits that all fit", () => {
       url: hitUrl("2"),
       match: "fuzzy",
     });
-    // Hits carry their titles, so the order is settled before any song page is read.
     expect(songsRead()).toEqual(["2"]);
   });
 
@@ -236,7 +232,6 @@ describe("Apple access: how many song pages it reads to pick a hit", () => {
       { id: "3", title: "Song - Mono", album: "Album" },
       { id: "4", title: "Song (Radio Edit)", album: "Album" },
     ]);
-    // "Song" first, then the versions in search order; none is a full match, so the literal title wins.
     expect(await look().findRealLink(SONG)).toMatchObject({ trackId: "2" });
     expect(songsRead()).toEqual(["2", "1", "3"]);
   });

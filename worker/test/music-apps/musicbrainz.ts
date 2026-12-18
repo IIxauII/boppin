@@ -1,4 +1,3 @@
-/** MusicBrainz for the tests of how boppin asks it, over one answer. */
 import { askMusicBrainz } from "../../src/music-apps/musicbrainz";
 import { recordedFetcher, type Recorded } from "../helpers";
 

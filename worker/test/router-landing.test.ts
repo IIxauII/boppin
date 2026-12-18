@@ -73,7 +73,6 @@ describe("a form post from the landing page", () => {
   it("lands a Maker with a Saved music app on the bop page, not in the music app", async () => {
     const { request } = setup();
     const id = await paste(request, SPOTIFY_LINK);
-    // Deezer has a real link for this bop, so without the marker the bop page Auto-opens it.
     expect((await request(`/s/${id}`, { headers: { Cookie: "saved-music-app=deezer" } })).status).toBe(302);
     const landed = await request(`/s/${id}?made=1`, { headers: { Cookie: "saved-music-app=deezer" } });
     expect(landed.status).toBe(200);
@@ -157,7 +156,6 @@ describe("an old landing address", () => {
     const old = await request(`/?r=${id}`, { headers: { Cookie: "saved-music-app=deezer" } });
     expect(old.status).toBe(301);
     expect(old.headers.get("Location")).toBe(`/s/${id}?show=1`);
-    // Deezer has a real link for this bop, so without `?show=` the bop page Auto-opens it.
     expect((await request(`/s/${id}`, { headers: { Cookie: "saved-music-app=deezer" } })).status).toBe(302);
     const opened = await request(`/s/${id}?show=1`, { headers: { Cookie: "saved-music-app=deezer" } });
     expect(opened.status).toBe(200);

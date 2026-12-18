@@ -11,7 +11,6 @@ beforeEach(resetBops);
 
 describe("pasting an apple.co link", () => {
   it("converts an apple.co link into the bop its long link makes, and answers the long link from it", async () => {
-    // The redirect has the shape recorded from apple.co/sagharbor, pointed at the song the fixtures hold.
     const landsOn = `${APPLE_LINK.replace("music.apple.com", "geo.music.apple.com")}?app=music&ls=1`;
     const routes = { ...HEALTHY, "https://apple.co/rickroll": { status: 302, headers: { Location: landsOn } } };
     const { fake, store, paste } = setup(routes);
@@ -93,7 +92,6 @@ describe("the iTunes API throttling a look", () => {
     expect(fake.calls.filter((url) => url.startsWith("https://itunes.apple.com/"))).toHaveLength(1);
     expect(logged).toContainEqual({ event: "itunes_throttled", retryAfterSeconds: 30 });
 
-    // A second, different link in the same isolate goes straight to the pages.
     await resetBops();
     const second = await paste(DEEZER_LINK);
     expect(matches(await afterLook(store, second)).apple).toBe("fuzzy");
@@ -117,13 +115,11 @@ describe("Apple failing after a paste's answer", () => {
     expect(matches(await afterLook(store, first)).apple).toBe("search");
     expect(outcomes(logged).at(-1)).toEqual({ event: "looked", id: first.bop.recording.id, found: [], failed: true });
 
-    // Inside the 10-minute retry window, a paste asks nobody and looks for nothing.
     const calls = fake.calls.length;
     clock += 9 * 60 * 1000;
     expect(await paste(SPOTIFY_LINK)).toMatchObject({ cached: true, upstreamCalls: 0, look: null });
     expect(fake.calls.length).toBe(calls);
 
-    // Past it, the same paste still answers at once, and finds Apple after the answer.
     itunes = { body: itunesSearchJson };
     clock += 2 * 60 * 1000;
     logged.length = 0;

@@ -3,8 +3,8 @@ import { parseLink, type ShortRef } from "@boppin/paste";
 import { expandShortLink } from "../src/lib/short-links";
 import { recordedFetcher } from "./helpers";
 
-// The Spotify and Deezer responses here are modelled on the music apps' documented behaviour (a
-// redirect, or a landing page containing the track URL); no real short link was available to record.
+// No real Spotify or Deezer short link was available to record, so their answers here are modelled on the documented
+// behaviour: a redirect, or a landing page containing the track URL.
 const SPOTIFY_ID = "4uLU6hMCjMI75M1A2tKUQC";
 
 function short(url: string): ShortRef {

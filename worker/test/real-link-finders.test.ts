@@ -83,7 +83,6 @@ describe("the Deezer finder for a song whose music app gives no length", () => {
       links: [{ musicApp: "deezer", match: "fuzzy", url: "https://www.deezer.com/track/14408104" }],
       details: { isrc: "GBARL0600786", durationMs: 211_000 },
     });
-    // That album is in the answer, but only with other mixes of the song.
     expect(await findLinks("deezer", { ...lengthless, album: "Whenever You Need Somebody" })).toEqual({
       links: [],
       details: {},

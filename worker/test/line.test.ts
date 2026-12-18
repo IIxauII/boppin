@@ -74,7 +74,6 @@ describe("a busy answer in the MusicBrainz finder's line", () => {
     const after = (await env.BOPS.getByName(id).read())!;
     expect(after.links).toEqual(before.links);
     expect({ ...after.recording, checkedAt: 0 }).toEqual({ ...before.recording, checkedAt: 0 });
-    // A failed look is due again ten minutes later, not a day.
     const bop = (await store.find({ id }))!;
     expect(testBopStore(() => Date.now() + 9 * 60 * 1000).isDue(bop)).toBe(false);
     expect(testBopStore(() => Date.now() + 11 * 60 * 1000).isDue(bop)).toBe(true);
@@ -151,7 +150,6 @@ describe("a line whose try fails before the finder is called", () => {
       },
     });
     const { id } = await seed();
-    // The line's store reads every finder's music apps as it is built, inside the try: the first read fails.
     Object.defineProperty(fake.finder, "musicApps", {
       get: inTurn(
         () => {
@@ -176,7 +174,6 @@ describe("a line whose finder does I/O before its first request", () => {
   const slowStart = () => scheduler.wait(SLOW_START_MS);
 
   it("sends no two requests closer than its gap", async () => {
-    // Only the first turn is slow to start: its request comes late, the next one at once.
     const start = inTurn(slowStart, () => Promise.resolve());
     addQueuedFinder("slow-start", {
       queued: { gapMs: OWN_GAP_MS },

@@ -50,7 +50,6 @@ export function setup(
   };
 }
 
-/** The bop as stored once the look that runs after the answer is done, and the MusicBrainz line has answered. */
 export async function afterLook(
   store: BopStore,
   result: { readonly bop: Bop; readonly look: Promise<void> | null },
@@ -64,12 +63,10 @@ export function outcomes(logged: readonly LogEntry[]): LogEntry[] {
   return logged.filter((entry) => OUTCOMES.has(entry.event));
 }
 
-/** Today's source music app list, with Spotify's entry replaced by what `entry` makes of it. */
 export function sourceMusicAppsWithSpotify(entry: (spotify: SourceMusicApp) => SourceMusicApp): SourceMusicApp[] {
   return SOURCE_MUSIC_APPS.map((musicApp) => (musicApp.id === "spotify" ? entry(musicApp) : musicApp));
 }
 
-/** Not real: the tests' fetcher answers for TIDAL. */
 export const TIDAL_SECRETS = { TIDAL_CLIENT_ID: "client-id", TIDAL_CLIENT_SECRET: "client-secret" };
 
 export const toTidal = (calls: readonly string[]) => calls.filter((url) => url.includes("tidal.com/"));

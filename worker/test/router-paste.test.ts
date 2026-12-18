@@ -10,7 +10,6 @@ import { type Requester, setup, postForm, postAsScript, paste } from "./router-s
 
 beforeEach(resetBops);
 
-// The paste itself is tested through its interface in the looks-*.test.ts files. These cover the HTTP around it.
 describe("POST /api/paste", () => {
   it("answers a new song's form post with a 303 to its bop page as the Maker, a cache MISS and the calls made before the answer", async () => {
     const { request } = setup();

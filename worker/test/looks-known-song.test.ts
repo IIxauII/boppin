@@ -83,7 +83,6 @@ describe("pasting a boppin link", () => {
   });
 });
 
-/** Spotify's details carry the ISRC, as a source music app with an API's do. */
 const sourceMusicApps = sourceMusicAppsWithSpotify((spotify) => ({
   ...spotify,
   async source(track, tools) {

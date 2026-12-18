@@ -14,7 +14,6 @@ import { NO_APPLE_MATCH, setup, afterLook, outcomes } from "./looks-setup";
 
 beforeEach(resetBops);
 
-/** The steps, but a look's end can't be recorded while `fails` says so. */
 function failingToRecord(inProcess: Steps, fails: () => boolean): Steps {
   return {
     ...inProcess,
@@ -70,7 +69,6 @@ describe("re-checking a known song", () => {
   });
 });
 
-/** A bop stored before MusicBrainz was asked: real links from the music apps boppin asks itself. */
 async function bopBeforeMusicBrainz(): Promise<Bop> {
   const meta: TrackMeta = {
     title: "Never Gonna Give You Up",

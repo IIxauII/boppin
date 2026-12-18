@@ -5,12 +5,10 @@ import { textLike } from "./matchers";
 const ORIGIN = "https://boppin.test";
 const CLAIM_FILE = "/.well-known/assetlinks.json";
 
-/** As `boppin.applicationId` in android/gradle.properties. */
 const PACKAGE_NAME = "de.boppin";
 const HANDLE_ALL_URLS = "delegate_permission/common.handle_all_urls";
-/** A certificate's SHA-256 as Play Console's App integrity page shows it. */
 const FINGERPRINT_FORMAT = /^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/u;
-/** The key the release run signs with, made in #223: Play re-signs what phones get with its own key, so a claim naming this one fails. */
+/** The release run's key: Play re-signs what phones get with its own, so a claim naming this one fails. */
 const UPLOAD_KEY = "29:6E:E1:56:29:87:1F:10:3B:F0:26:FD:BC:96:3E:4B:A9:13:05:72:D6:3A:38:0A:68:21:C4:37:FF:F0:3A:E7";
 
 interface Statement {
@@ -38,10 +36,8 @@ describe("Play's claim file", () => {
     expect(response.headers.get("Content-Type")).toMatch(/^application\/json\b/u);
   });
 
-  // Which links the boppin app opens is its manifest's to say (#218): this file only vouches for the app.
-  // Play's app signing keys alone: a phone gets the boppin app from Play only, so no debug build is named.
-  // Play signs a new app with three: a classical key for Android 16 and older, and a classical and a
-  // post-quantum key whose hybrid signature Android 17 and newer check. Play's help asks for all three here.
+  // Play signs a new app with three keys and its help asks for all of them here: a classical one for Android 16 and
+  // older, and a classical and a post-quantum one whose hybrid signature Android 17 and newer check.
   it("names the boppin app under the handle_all_urls relation, with Play's three keys", async () => {
     const fingerprint = textLike(FINGERPRINT_FORMAT);
     expect(await readStatements()).toEqual([
@@ -50,6 +46,7 @@ describe("Play's claim file", () => {
         target: {
           namespace: "android_app",
           package_name: PACKAGE_NAME,
+          // No debug build is named: a phone gets the boppin app from Play only.
           sha256_cert_fingerprints: [fingerprint, fingerprint, fingerprint],
         },
       },

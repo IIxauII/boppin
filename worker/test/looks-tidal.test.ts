@@ -119,7 +119,6 @@ describe("the Tidal finder", () => {
       "https://openapi.tidal.com/v2/tracks?filter[isrc]=GBARL0600786&countryCode=DE",
     ]);
 
-    // A real link is never replaced, so MusicBrainz's own Tidal link isn't taken.
     musicBrainz.release();
     const after = await afterLook(store, result);
     expect(after.links.find((link) => link.musicApp === "tidal")?.url).toBe("https://tidal.com/browse/track/1781883");

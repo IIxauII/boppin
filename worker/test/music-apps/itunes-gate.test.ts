@@ -63,7 +63,6 @@ describe("the iTunes throttle gate: how long it stays closed", () => {
 
   it("stays away for 600 s from each refusal's arrival, whatever Retry-After says", async () => {
     let time = 0;
-    // Each refusal takes 10 s to arrive, so the back-off runs from its answer, not from the check before it.
     const refusedSlowly = () => ((time += 10_000), THROTTLED);
     const { fake, look } = apple({ "https://itunes.apple.com/": refusedSlowly, ...PAGES_ANSWER }, { now: () => time });
     await look().findRealLink(SOURCE);
@@ -71,7 +70,6 @@ describe("the iTunes throttle gate: how long it stays closed", () => {
     await look().findRealLink(SOURCE);
     expect(itunesCalls(fake.calls)).toBe(1);
 
-    // Open again, refused again: the new back-off runs from this refusal, not the first.
     time = 610_000;
     await look().findRealLink(SOURCE);
     expect(itunesCalls(fake.calls)).toBe(2);
@@ -104,7 +102,6 @@ describe("the iTunes throttle gate: shared with other isolates", () => {
       { gate: itunesGate(() => BROKEN_CACHE) },
     );
     expect(await look().findRealLink(SOURCE)).toMatchObject({ trackId: "1559523359" });
-    // The isolate's own memory still closed the gate.
     await look().findRealLink(SOURCE);
     expect(itunesCalls(fake.calls)).toBe(1);
   });

@@ -103,7 +103,6 @@ describe("the requests a lookup counts", () => {
       applePages,
     );
     const track = pastedSong("apple", "https://music.apple.com/de/song/never-gonna-give-you-up/1559523359");
-    // The refused Lookup, and the song page read elsewhere.
     expect(await l.source(track)).toMatchObject({
       ok: true,
       calls: 2,

@@ -13,10 +13,8 @@ beforeEach(resetBops);
 const NO_DEEZER_MATCH = JSON.stringify({ data: [], total: 0 });
 const NOTHING: IsrcAnswer = { isrcs: [], links: [], details: {} };
 
-/** `asked` fills with the names of the sources asked, in the order they are. */
 function fakeSources() {
   const asked: string[] = [];
-  /** A source that makes no request: it gives `answer`, or never answers. */
   const fakeSource = (
     name: string,
     options: Partial<Pick<IsrcSource, "kind" | "musicApp" | "secrets">> & {
@@ -107,7 +105,6 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
 
 describe("the ISRC sources when none gives an ISRC", () => {
   it("end as a miss once the wait has gone by, 3 s on boppin.de, asking no later source", async () => {
-    // boppin.de's own wait is read off what a source is told, not waited out.
     let until = 0;
     const told: IsrcSource = {
       name: "told",

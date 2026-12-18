@@ -42,14 +42,12 @@ describe("a Spotify paste Deezer's search misses (recorded MusicBrainz and Deeze
       "https://api.deezer.com/track/isrc:AUZS21100040",
     ]);
     expect(musicBrainzSearches).toHaveLength(1);
-    // Spotify's two pages, Deezer's search, MusicBrainz's search and Deezer's three ISRC answers.
     expect(result.upstreamCalls).toBe(7);
     await afterLook(store, result);
     expect(fake.calls.filter((url) => url.startsWith("https://api.deezer.com/search"))).toHaveLength(1);
   });
 });
 
-/** The recorded search, with the picked recording's ISRCs replaced. */
 const searchListing = (isrcs: readonly string[]): Recorded => {
   const body: { recordings: { id: string; isrcs?: readonly string[] }[] } = structuredClone(musicBrainzSearchGotye);
   for (const recording of body.recordings) if (recording.id.startsWith("5b6ad1ba")) recording.isrcs = isrcs;

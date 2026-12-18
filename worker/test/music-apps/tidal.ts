@@ -1,4 +1,3 @@
-/** TIDAL for the tests of how boppin reaches it: the lookups over recorded answers, and what they sent. */
 import { env } from "cloudflare:workers";
 import { ISRC_SOURCES } from "../../src/isrc-sources";
 import type { Log } from "../../src/lib/log";
@@ -102,7 +101,6 @@ export function tidalLookups(
 
 export const START = 1_800_000_000_000;
 
-/** Each token call answers the next of these. */
 export function tokens(...values: readonly string[]): () => Recorded {
   let next = 0;
   return () => ({
@@ -120,7 +118,6 @@ export const bearers = (sent: readonly Sent[]) =>
 
 export const tokenCalls = (sent: readonly Sent[]) => sent.filter((request) => request.url === TOKEN_URL).length;
 
-/** Each call answers the next of these, and the last one from then on. */
 export function inTurn(...answers: readonly Recorded[]): () => Recorded {
   let next = 0;
   return () => answers[Math.min(next++, answers.length - 1)]!;

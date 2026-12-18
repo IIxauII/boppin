@@ -35,7 +35,6 @@ const SPOTIFY: MusicAppLink = {
   url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
   match: "source",
 };
-/** What MusicBrainz knows of the song when it has a Tidal link and no YouTube one. */
 const TIDAL_ONLY = {
   body: JSON.stringify({
     isrc: RICK.isrc,
@@ -66,7 +65,6 @@ async function paste(store: BopStore): Promise<Bop> {
   return bop;
 }
 
-/** Neither running nor failed: a failed look would make the bop due again ten minutes on. */
 async function endedWell(store: (now: number) => BopStore, bop: Bop): Promise<void> {
   const opened = (await store(T0).open(bop.recording.id))!;
   expect(opened.looking).toBe(false);

@@ -1,4 +1,3 @@
-/** Deezer for the tests of how boppin reaches it, over recorded answers. */
 import { deezerLook } from "../../src/music-apps/deezer";
 import { recordedFetcher, type Routes } from "../helpers";
 

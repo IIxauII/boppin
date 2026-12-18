@@ -64,7 +64,6 @@ describe("GET /robots.txt and /sitemap.xml", () => {
 
 const FORM = { "Content-Type": "application/x-www-form-urlencoded" };
 
-// The pages call these; the unversioned addresses, tested in the other router-*.test.ts files, keep answering for pages loaded before a deploy.
 describe("the browser's posts at their versioned addresses", () => {
   it("POST /api/v1/paste answers a form post with a 303 to the bop page, and the script's post with JSON saying where to go", async () => {
     const { request, settled } = setup();
@@ -104,7 +103,6 @@ describe("the browser's posts at their versioned addresses", () => {
 });
 
 describe("a paste POST /api/v1/paste refuses", () => {
-  // The page's script draws Try again under the message only where trying again can help.
   it("POST /api/v1/paste answers a refused paste with its message and whether trying again can help, and other methods with 405", async () => {
     const { request } = setup();
     const refused = await request("/api/v1/paste", {
