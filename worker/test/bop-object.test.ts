@@ -2,7 +2,7 @@ import { runDurableObjectAlarm } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { LiveMessage, MusicAppLink, Recording } from "@boppin/bop";
-import type { QueuedPlan } from "../src/bop-object";
+import type { QueuedPlan } from "../src/bop-rows";
 import { listenTo, resetBops } from "./bops";
 
 const T0 = Date.now();

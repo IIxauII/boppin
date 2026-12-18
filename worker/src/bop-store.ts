@@ -1,10 +1,21 @@
-import { describe, type Log } from "./lib/log";
-import { onMusicAppHost, onArtworkHost, CATALOG, type MusicAppId } from "@boppin/catalog";
-import { searchLink } from "./music-apps/music-app-links";
-import { coveredMusicApps, queuedFinders, type AnyFinder, type FoundDetails, type QueuedFinder } from "./real-links";
-import { lookRunning, type BopsObject, type LookLock, type QueuedPlan } from "./bop-object";
-import { lineOf, type Line, type QueuedAnswer } from "./line";
-import { isRealMatch, LOOK_LOCK_MS, newShareId, type Bop, type MusicAppLink, type Recording } from "@boppin/bop";
+import type { Log } from "./lib/log";
+import type { MusicAppId } from "@boppin/catalog";
+import { coveredMusicApps, queuedFinders, type AnyFinder, type FoundDetails } from "./real-links";
+import { bopIndex, type BopIndex } from "./bop-index";
+import { lookRunning, type BopsObject, type LookLock } from "./bop-object";
+import { bopQueue, type BopQueue } from "./bop-queue";
+import {
+  bopDetails,
+  checkedAt,
+  dueIfCheckedBy,
+  isDue,
+  realLinksByMusicApp,
+  recheckAsk,
+  withSearchLinks,
+  type RecheckAsk,
+} from "./bop-rules";
+import type { Line, QueuedAnswer } from "./line";
+import { LOOK_LOCK_MS, newShareId, type Bop, type MusicAppLink, type Recording } from "@boppin/bop";
 import type { TrackMeta } from "./types";
 import { LIVE_LISTENER_HEADER, type LiveListener } from "./live-messages";
 
@@ -84,11 +95,6 @@ export interface PasteRecorded {
   readonly startedLook: boolean;
 }
 
-export interface RecheckAsk {
-  readonly musicApps: readonly MusicAppId[];
-  readonly details: TrackMeta;
-}
-
 export interface LookResult {
   readonly bop: Bop;
   readonly source: TrackMeta | null;
@@ -107,8 +113,6 @@ export interface BopStoreDeps {
   readonly log: Log;
 }
 
-const RECHECK_AFTER_MS = 24 * 60 * 60 * 1000;
-const RETRY_AFTER_FAILURE_MS = 10 * 60 * 1000;
 /** Most answers come within a few seconds; a longer line's come after the pages stopped listening. */
 const QUEUED_WAIT_MS = 30 * 1000;
 
@@ -116,115 +120,32 @@ function lookLock(now: number): LookLock {
   return { now, until: now + LOOK_LOCK_MS };
 }
 
-function realLinksByMusicApp(links: readonly MusicAppLink[]): Map<MusicAppId, MusicAppLink> {
-  const real = new Map<MusicAppId, MusicAppLink>();
-  for (const link of links) {
-    if (isRealMatch(link.match) && !real.has(link.musicApp)) real.set(link.musicApp, link);
-  }
-  return real;
+/** What the store's operations work on. */
+interface StoreParts {
+  readonly object: (id: string) => DurableObjectStub<BopsObject>;
+  readonly index: BopIndex;
+  readonly queue: BopQueue;
+  /** The music apps some finder covers. */
+  readonly covered: ReadonlySet<MusicAppId>;
+  readonly now: () => number;
 }
 
-function missingMusicApps(bop: Bop): MusicAppId[] {
-  const real = realLinksByMusicApp(bop.links);
-  return CATALOG.map((musicApp) => musicApp.id).filter((musicApp) => !real.has(musicApp));
-}
-
-function recheckAsk(bop: Bop, source: TrackMeta | null): RecheckAsk {
-  const { title, artist, album, durationMs, artworkUrl } = source ?? bop.recording;
-  return {
-    musicApps: missingMusicApps(bop),
-    details: { title, artist, album, durationMs, artworkUrl, isrc: bop.recording.isrc },
-  };
-}
-
-const queuedPlan = (finder: QueuedFinder): QueuedPlan => ({ finder: finder.name, musicApps: finder.musicApps });
-
-export function bopStore(deps: BopStoreDeps): BopStore {
-  const index = bopIndex(deps.db, deps.log);
-  const object = (id: string) => deps.bops.getByName(id);
-  const covered = coveredMusicApps(deps.finders);
-  const queued = queuedFinders(deps.finders);
-  const followersOf = (name: string) => queued.filter((finder) => finder.queued.follows === name);
-
-  function idFor(way: WayIn): Promise<string | null> {
-    if ("id" in way) return Promise.resolve(way.id);
-    if ("pastedLink" in way) return index.idByPastedLink(way.pastedLink);
-    if ("track" in way) return index.idByTrack(way.track.musicApp, way.track.trackId);
-    return index.idByIsrcs(way.isrcs);
-  }
-
-  /** A failed look is backdated so it falls due after the short wait, not a full day. */
-  function checkedAt(failed: boolean, now = deps.now()): number {
-    return failed ? now - RECHECK_AFTER_MS + RETRY_AFTER_FAILURE_MS : now;
-  }
-
-  /**
-   * The bop's wait for each of `names` was set first, so an answer can't come before it. No answer
-   * coming ends it: with the followers when the line answered for this bop a moment ago, without
-   * them when the finder wasn't asked at all. A line that couldn't be reached marks the look failed.
-   */
-  async function enqueue(id: string, details: TrackMeta, names: readonly string[]): Promise<void> {
-    for (const name of names) {
-      const finder = queued.find((candidate) => candidate.name === name);
-      let outcome: "queued" | "answered" | "unasked" | "failed" = "unasked";
-      if (finder?.canRun(details) === true) {
-        try {
-          outcome = (await lineOf(deps.lines, name).enqueue(name, id)) ? "queued" : "answered";
-        } catch (error) {
-          outcome = "failed";
-          deps.log({ event: "line_enqueue_failed", finder: name, id, error: describe(error) });
-        }
-      }
-      if (outcome === "queued") continue;
-      try {
-        await settle(
-          id,
-          name,
-          [],
-          outcome === "failed" ? checkedAt(true) : null,
-          outcome === "answered" ? followersOf(name) : [],
-        );
-      } catch (error) {
-        // The other finders are still queued; this one's wait runs out with the lock.
-        deps.log({ event: "line_settle_failed", finder: name, id, error: describe(error) });
-      }
-    }
-  }
-
-  async function settle(
-    id: string,
-    finder: string,
-    links: readonly MusicAppLink[],
-    checkedAtMost: number | null,
-    followers: readonly QueuedFinder[],
-  ): Promise<void> {
-    const settled = await object(id).queuedAnswered(
-      finder,
-      links,
-      checkedAtMost,
-      followers.map((follower) => queuedPlan(follower)),
-    );
-    if (settled === null) return;
-    if (links.length > 0) await index.add(id, settled.bop.links, []);
-    await enqueue(id, settled.bop.recording, settled.queued);
-  }
+export function bopStore({ db, bops, lines, finders, now, log }: BopStoreDeps): BopStore {
+  const index = bopIndex(db, log);
+  const object = (id: string) => bops.getByName(id);
+  const covered = coveredMusicApps(finders);
+  const queue = bopQueue({ object, index, lines, finders: queuedFinders(finders), now, log });
+  const parts: StoreParts = { object, index, queue, covered, now };
 
   return {
-    async find(way, pastedLinks = []) {
-      const id = await idFor(way);
-      if (id === null) return null;
-      const stored = await object(id).read();
-      if (stored === null) return null;
-      await index.add(id, [], pastedLinks);
-      return withSearchLinks(stored.recording, stored.links);
-    },
+    find: (way, pastedLinks = []) => find(parts, way, pastedLinks),
 
     async open(id) {
       const stored = await object(id).read();
       if (stored === null) return null;
       return {
         bop: withSearchLinks(stored.recording, stored.links),
-        looking: lookRunning(stored.lookUntil, deps.now()),
+        looking: lookRunning(stored.lookUntil, now()),
       };
     },
 
@@ -235,202 +156,87 @@ export function bopStore(deps: BopStoreDeps): BopStore {
     },
 
     startLook(id) {
-      const { now, until } = lookLock(deps.now());
-      return object(id).startLook(now, until);
+      const lock = lookLock(now());
+      return object(id).startLook(lock.now, lock.until);
     },
 
-    isDue(bop) {
-      return (
-        missingMusicApps(bop).some((musicApp) => covered.has(musicApp)) &&
-        deps.now() - bop.recording.checkedAt >= RECHECK_AFTER_MS
-      );
-    },
-
+    isDue: (bop) => isDue(bop, covered, now()),
     recheckAsk,
-
-    async recordPaste(look) {
-      const details = bopDetails(look.source.meta, look.details);
-      // The pasted link comes first, so no link found for its music app replaces it.
-      const links = [...realLinksByMusicApp([look.source.link, ...look.links]).values()];
-      const now = deps.now();
-      // The ISRCs are claimed in the index before anything is stored, so a recording already bopped
-      // from another link (or a moment ago by someone else) goes to that bop's object, which joins it.
-      const isrcs = look.isrcs ?? (details.isrc === null ? [] : [details.isrc]);
-      const fresh = newShareId();
-      const id = isrcs.length === 0 ? fresh : await index.claimIsrcs(isrcs, fresh);
-      const recording: Recording = {
-        id,
-        ...details,
-        isrc: isrcs[0] ?? null,
-        createdAt: now,
-        checkedAt: checkedAt(look.failed, now),
-      };
-      const { bop, joined, started } = await object(id).record(recording, links, {
-        ...lookLock(now),
-        forMusicApps: [...covered],
-        dueIfCheckedBy: now - RECHECK_AFTER_MS,
-      });
-      await index.add(id, bop.links, look.pastedLinks);
-      return { bop: withSearchLinks(bop.recording, bop.links), joined, startedLook: started };
-    },
+    recordPaste: (look) => recordPaste(parts, look),
 
     async recordFound(id, links) {
       const bop = await object(id).found([...realLinksByMusicApp(links).values()]);
       if (bop !== null) await index.add(id, bop.links, []);
     },
 
-    async recordLook(look) {
-      const { recording } = look.bop;
-      const ask = recheckAsk(look.bop, look.source);
-      const details = bopDetails(ask.details, look.details);
-      // The ISRC is only ever filled in, and is left empty when another bop already holds it.
-      let isrc = recording.isrc;
-      if (
-        isrc === null &&
-        details.isrc !== null &&
-        (await index.claimIsrcs([details.isrc], recording.id)) === recording.id
-      )
-        isrc = details.isrc;
-      const links = [...realLinksByMusicApp(look.links).values()];
-      const first = queued.filter(
-        (finder) => finder.queued.follows === undefined && finder.canRun({ ...details, isrc }),
-      );
-      const now = deps.now();
-      const queue =
-        first.length === 0 ? null : { until: now + QUEUED_WAIT_MS, finders: first.map((finder) => queuedPlan(finder)) };
-      const finished = await object(recording.id).finishLook(
-        { ...details, isrc, checkedAt: checkedAt(look.failed, now) },
-        links,
-        queue,
-      );
-      if (finished === null) return null;
-      await index.add(recording.id, finished.bop.links, []);
-      await enqueue(recording.id, finished.bop.recording, finished.queued);
-      return withSearchLinks(finished.bop.recording, finished.bop.links);
-    },
-
-    async queuedAsk(id, name) {
-      const finder = queued.find((candidate) => candidate.name === name);
-      const stored = finder === undefined ? null : await object(id).read();
-      if (finder === undefined || stored === null) return null;
-      const real = realLinksByMusicApp(stored.links);
-      if (finder.musicApps.every((musicApp) => real.has(musicApp))) return null;
-      const { title, artist, album, durationMs, artworkUrl, isrc } = stored.recording;
-      return { title, artist, album, durationMs, artworkUrl, isrc };
-    },
-
-    async recordQueued(id, finder, answer) {
-      if (answer.kind === "answered") {
-        const links = [...realLinksByMusicApp(answer.links.filter(onMusicAppHost)).values()];
-        await settle(id, finder, links, null, followersOf(finder));
-      } else {
-        // A failed answer only ever moves the check back: the look itself may have failed sooner.
-        await settle(id, finder, [], answer.kind === "failed" ? checkedAt(true) : null, []);
-      }
-    },
+    recordLook: (look) => recordLook(parts, look),
+    queuedAsk: queue.ask,
+    recordQueued: queue.record,
   };
 }
 
-function withSearchLinks(recording: Recording, links: readonly MusicAppLink[]): Bop {
-  const real = realLinksByMusicApp(links);
-  return {
-    recording,
-    links: CATALOG.map((musicApp) => real.get(musicApp.id) ?? searchLink(musicApp.id, recording)),
-  };
+function idFor(index: BopIndex, way: WayIn): Promise<string | null> {
+  if ("id" in way) return Promise.resolve(way.id);
+  if ("pastedLink" in way) return index.idByPastedLink(way.pastedLink);
+  if ("track" in way) return index.idByTrack(way.track.musicApp, way.track.trackId);
+  return index.idByIsrcs(way.isrcs);
 }
 
-type BopDetails = Omit<Recording, "id" | "createdAt" | "checkedAt">;
-
-/**
- * Of `notKept` details only the ISRC stays. A paste makes a new bop from them only with a
- * found title; a join keeps the bop's own details.
- */
-function bopDetails(source: TrackMeta, found: FoundDetails): BopDetails {
-  const kept: TrackMeta = source.notKept
-    ? { title: found.title ?? "", artist: "", album: null, durationMs: null, artworkUrl: null, isrc: source.isrc }
-    : source;
-  return {
-    isrc: kept.isrc ?? found.isrc ?? null,
-    title: kept.title,
-    artist: kept.artist.length > 0 ? kept.artist : (found.artist ?? ""),
-    album: kept.album ?? found.album ?? null,
-    durationMs: kept.durationMs ?? found.durationMs ?? null,
-    artworkUrl: safeArtwork(kept.artworkUrl) ?? safeArtwork(found.artworkUrl ?? null),
-  };
+async function find({ object, index }: StoreParts, way: WayIn, pastedLinks: readonly string[]): Promise<Bop | null> {
+  const id = await idFor(index, way);
+  if (id === null) return null;
+  const stored = await object(id).read();
+  if (stored === null) return null;
+  await index.add(id, [], pastedLinks);
+  return withSearchLinks(stored.recording, stored.links);
 }
 
-function safeArtwork(url: string | null): string | null {
-  return url !== null && onArtworkHost(url) ? new URL(url).toString() : null;
+async function recordPaste({ object, index, covered, now }: StoreParts, look: PasteLook): Promise<PasteRecorded> {
+  const details = bopDetails(look.source.meta, look.details);
+  // The pasted link comes first, so no link found for its music app replaces it.
+  const links = [...realLinksByMusicApp([look.source.link, ...look.links]).values()];
+  const pastedAt = now();
+  // The ISRCs are claimed in the index before anything is stored, so a recording already bopped
+  // from another link (or a moment ago by someone else) goes to that bop's object, which joins it.
+  const isrcs = look.isrcs ?? (details.isrc === null ? [] : [details.isrc]);
+  const fresh = newShareId();
+  const id = isrcs.length === 0 ? fresh : await index.claimIsrcs(isrcs, fresh);
+  const recording: Recording = {
+    id,
+    ...details,
+    isrc: isrcs[0] ?? null,
+    createdAt: pastedAt,
+    checkedAt: checkedAt(look.failed, pastedAt),
+  };
+  const { bop, joined, started } = await object(id).record(recording, links, {
+    ...lookLock(pastedAt),
+    forMusicApps: [...covered],
+    dueIfCheckedBy: dueIfCheckedBy(pastedAt),
+  });
+  await index.add(id, bop.links, look.pastedLinks);
+  return { bop: withSearchLinks(bop.recording, bop.links), joined, startedLook: started };
 }
 
-/** Of the ISRCs in the JSON list `?1`, the bop of the first that has one. */
-const FIRST_OWNER =
-  "bop_by_isrc.bop_id AS bop_id FROM json_each(?1) AS listed JOIN bop_by_isrc ON bop_by_isrc.isrc = listed.value ORDER BY listed.key LIMIT 1";
+async function recordLook({ object, index, queue, now }: StoreParts, look: LookResult): Promise<Bop | null> {
+  const { recording } = look.bop;
+  const ask = recheckAsk(look.bop, look.source);
+  const found = bopDetails(ask.details, look.details);
+  const details = { ...found, isrc: recording.isrc ?? (await freeIsrc(index, found.isrc, recording.id)) };
+  const links = [...realLinksByMusicApp(look.links).values()];
+  const first = queue.first(details);
+  const endedAt = now();
+  const finished = await object(recording.id).finishLook(
+    { ...details, checkedAt: checkedAt(look.failed, endedAt) },
+    links,
+    first.length === 0 ? null : { until: endedAt + QUEUED_WAIT_MS, finders: first },
+  );
+  if (finished === null) return null;
+  await index.add(recording.id, finished.bop.links, []);
+  await queue.enqueue(recording.id, finished.bop.recording, finished.queued);
+  return withSearchLinks(finished.bop.recording, finished.bop.links);
+}
 
-/**
- * The ISRC row is what makes two pastes of one song one bop; the track and pasted-link rows are
- * shortcuts, written after the bop's object, so a lost one only means the next paste falls through
- * to the ISRC. That's why a failed shortcut write is logged and doesn't fail the operation.
- */
-function bopIndex(db: D1Database, log: Log) {
-  const idBy = async (sql: string, ...args: readonly string[]): Promise<string | null> =>
-    (
-      await db
-        .prepare(sql)
-        .bind(...args)
-        .first<{ bop_id: string }>()
-    )?.bop_id ?? null;
-
-  return {
-    idByIsrcs: (isrcs: readonly string[]) => idBy(`SELECT ${FIRST_OWNER}`, JSON.stringify(isrcs)),
-    idByTrack: (musicApp: MusicAppId, trackId: string) =>
-      idBy("SELECT bop_id FROM bop_by_track WHERE music_app = ? AND track_id = ?", musicApp, trackId),
-    idByPastedLink: (link: string) => idBy("SELECT bop_id FROM bop_by_pasted_link WHERE link = ?", link),
-
-    /**
-     * The bop of the first of `isrcs` already claimed, or else `id`; every one not yet claimed goes
-     * to that bop. One batch is one transaction, so two pastes claiming the same song's ISRCs at the
-     * same moment can't each take some of them: the later one finds the earlier one's bop.
-     */
-    async claimIsrcs(isrcs: readonly string[], id: string): Promise<string> {
-      const list = JSON.stringify(isrcs);
-      const [, owner] = await db.batch<{ bop_id: string }>([
-        db
-          .prepare(
-            `INSERT INTO bop_by_isrc (isrc, bop_id) SELECT value, COALESCE((SELECT ${FIRST_OWNER}), ?2) FROM json_each(?1) WHERE true ON CONFLICT (isrc) DO NOTHING`,
-          )
-          .bind(list, id),
-        db.prepare(`SELECT ${FIRST_OWNER}`).bind(list),
-      ]);
-      const bopId = owner?.results[0]?.bop_id;
-      if (bopId === undefined) throw new Error("The index holds none of the ISRCs it just claimed");
-      return bopId;
-    },
-
-    /** A track already leading to a bop stays with it; a pasted link moves to the bop it was last found or made from. */
-    async add(id: string, links: readonly MusicAppLink[], pastedLinks: readonly string[]): Promise<void> {
-      const statements = [
-        ...links
-          .filter((link) => isRealMatch(link.match) && link.trackId !== null)
-          .map((link) =>
-            db
-              .prepare("INSERT INTO bop_by_track (music_app, track_id, bop_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING")
-              .bind(link.musicApp, link.trackId, id),
-          ),
-        ...[...new Set(pastedLinks)].map((link) =>
-          db
-            .prepare(
-              "INSERT INTO bop_by_pasted_link (link, bop_id) VALUES (?, ?) ON CONFLICT (link) DO UPDATE SET bop_id = excluded.bop_id",
-            )
-            .bind(link, id),
-        ),
-      ];
-      if (statements.length === 0) return;
-      try {
-        await db.batch(statements);
-      } catch (error) {
-        log({ event: "index_write_failed", id, error: describe(error) });
-      }
-    },
-  };
+/** The ISRC is only ever filled in, and is left empty when another bop already holds it. */
+async function freeIsrc(index: BopIndex, isrc: string | null, id: string): Promise<string | null> {
+  return isrc !== null && (await index.claimIsrcs([isrc], id)) === id ? isrc : null;
 }

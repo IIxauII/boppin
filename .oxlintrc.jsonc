@@ -77,9 +77,8 @@
       "rules": { "typescript/no-non-null-assertion": "off" }
     },
     {
-      // Still to do: the folders whose long functions and files are still to be split.
-      // worker/src/ and worker/test/music-apps/ are #464's, the rest of worker/test/ #465's.
-      "files": ["worker/src/**", "worker/test/music-apps/**", "worker/test/*.ts"],
+      // Still to do, #465: the Worker's tests whose long functions and files are still to be split.
+      "files": ["worker/test/*.ts"],
       "rules": { "eslint/max-lines": "off", "eslint/max-lines-per-function": "off" }
     },
     {

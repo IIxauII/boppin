@@ -6,7 +6,8 @@ import { base, fetcher, itunesGate, tidal } from "./isolate";
 import type { IsrcAsk } from "./isrc-sources";
 import { lookParts } from "./look-parts";
 import type { Steps } from "./look-steps";
-import * as apple from "./music-apps/apple";
+import { appleAccess } from "./music-apps/apple";
+import * as applePages from "./music-apps/apple-pages";
 import type { Candidate, TrackMeta } from "./types";
 
 /**
@@ -16,12 +17,12 @@ import type { Candidate, TrackMeta } from "./types";
  *
  * The methods are written out by hand: RPC exposes only methods declared on the class.
  */
-export class LookSteps extends WorkerEntrypoint<Env> implements Steps, apple.ApplePageCalls {
+export class LookSteps extends WorkerEntrypoint<Env> implements Steps, applePages.ApplePageCalls {
   private get inProcess(): Steps {
     // Each page a step needs is read in an invocation of its own, through the binding.
-    const appleForInvocation = apple.appleAccess({
+    const appleForInvocation = appleAccess({
       gate: itunesGate,
-      pages: apple.applePagesOverBinding(this.env.STEPS),
+      pages: applePages.applePagesOverBinding(this.env.STEPS),
       now: base.now,
       log: base.log,
     });
@@ -51,11 +52,11 @@ export class LookSteps extends WorkerEntrypoint<Env> implements Steps, apple.App
   // Both page methods read the page right here, never over the binding, which would loop. Nothing
   // else runs in them: the search page alone already peaks at the 10 ms CPU limit.
   appleSearchPage(term: string, storefront: string): Promise<Candidate[]> {
-    return apple.fetchSearchPage(fetcher, term, storefront);
+    return applePages.fetchSearchPage(fetcher, term, storefront);
   }
 
   appleSongPage(id: string, storefront: string): Promise<Candidate | null> {
-    return apple.fetchSongPage(fetcher, id, storefront);
+    return applePages.fetchSongPage(fetcher, id, storefront);
   }
 
   recordPaste(look: PasteLook): Promise<PasteRecorded> {

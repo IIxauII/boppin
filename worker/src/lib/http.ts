@@ -71,67 +71,74 @@ export function ask(
 ): Promise<Answer<string | null>>;
 export function ask(fetcher: Fetcher, url: string, options: AskOptions<"none">): Promise<Answer<null>>;
 export async function ask(fetcher: Fetcher, url: string, options: AskOptions): Promise<Answer<unknown>> {
-  const { label, read } = options;
   let response: Response;
   try {
-    const headers = requestHeaders(options.headers);
-    const init: RequestInit = { headers, signal: AbortSignal.timeout(TIMEOUT_MS) };
-    if (options.redirect !== undefined) init.redirect = options.redirect;
-    if (options.form !== undefined) {
-      init.method = "POST";
-      init.body = new URLSearchParams(options.form).toString();
-      headers.set("Content-Type", "application/x-www-form-urlencoded");
-    }
-    if (options.json !== undefined) {
-      init.method = "POST";
-      init.body = JSON.stringify(options.json);
-      headers.set("Content-Type", "application/json");
-    }
-    response = await fetcher(url, init);
+    response = await fetcher(url, requestInit(options));
   } catch (error) {
     return { kind: "failed", status: null, error: asError(error) };
   }
   try {
-    if (options.refuses?.includes(response.status) === true) {
-      // A body that can't be read doesn't make the refusal a failure: the status said what matters.
-      const body =
-        options.readRefusal === undefined
-          ? null
-          : await readAll(response, options.readRefusal.maxBytes).catch(() => null);
-      return {
-        kind: "refused",
-        status: response.status,
-        retryAfterSeconds: retryAfterSeconds(response),
-        body,
-        error: answeredError(label, response.status),
-      };
-    }
-    const location = response.headers.get("Location");
-    if (options.redirect === "manual" && response.status >= 300 && response.status < 400 && location !== null) {
-      return { kind: "redirected", status: response.status, location, error: answeredError(label, response.status) };
-    }
-    if (response.status === 404) return { kind: "missing", status: 404, error: answeredError(label, 404) };
-    if (!response.ok) return { kind: "failed", status: response.status, error: answeredError(label, response.status) };
-    if (read === "json") {
-      const text = await readAll(response, JSON_LIMIT_BYTES);
-      if (text === null)
-        return {
-          kind: "failed",
-          status: response.status,
-          error: new Error(`${label} answered more than ${JSON_LIMIT_BYTES} bytes`),
-        };
-      return { kind: "answered", body: JSON.parse(text) as unknown };
-    }
-    if (read === "none") return { kind: "answered", body: null };
-    if ("until" in read)
-      return { kind: "answered", body: await readUntil(response, read.until, read.maxBytes, read.after) };
-    return { kind: "answered", body: await readAll(response, read.maxBytes) };
+    return await classified(response, options);
   } catch (error) {
     return { kind: "failed", status: response.status, error: asError(error) };
   } finally {
     // A read leaves the stream locked to its reader, and cancelling a locked stream throws.
     if (!response.bodyUsed) await response.body?.cancel().catch(() => {});
   }
+}
+
+function requestInit(options: AskOptions): RequestInit {
+  const headers = requestHeaders(options.headers);
+  const init: RequestInit = { headers, signal: AbortSignal.timeout(TIMEOUT_MS) };
+  if (options.redirect !== undefined) init.redirect = options.redirect;
+  if (options.form !== undefined) {
+    init.method = "POST";
+    init.body = new URLSearchParams(options.form).toString();
+    headers.set("Content-Type", "application/x-www-form-urlencoded");
+  }
+  if (options.json !== undefined) {
+    init.method = "POST";
+    init.body = JSON.stringify(options.json);
+    headers.set("Content-Type", "application/json");
+  }
+  return init;
+}
+
+async function classified(response: Response, options: AskOptions): Promise<Answer<unknown>> {
+  const { label, redirect } = options;
+  const { status } = response;
+  if (options.refuses?.includes(status) === true) {
+    // A body that can't be read doesn't make the refusal a failure: the status said what matters.
+    const body =
+      options.readRefusal === undefined
+        ? null
+        : await readAll(response, options.readRefusal.maxBytes).catch(() => null);
+    return {
+      kind: "refused",
+      status,
+      retryAfterSeconds: retryAfterSeconds(response),
+      body,
+      error: answeredError(label, status),
+    };
+  }
+  const location = response.headers.get("Location");
+  if (redirect === "manual" && status >= 300 && status < 400 && location !== null) {
+    return { kind: "redirected", status, location, error: answeredError(label, status) };
+  }
+  if (status === 404) return { kind: "missing", status: 404, error: answeredError(label, 404) };
+  if (!response.ok) return { kind: "failed", status, error: answeredError(label, status) };
+  return { kind: "answered", body: await bodyRead(response, options) };
+}
+
+async function bodyRead(response: Response, { label, read }: AskOptions): Promise<unknown> {
+  if (read === "json") {
+    const text = await readAll(response, JSON_LIMIT_BYTES);
+    if (text === null) throw new Error(`${label} answered more than ${JSON_LIMIT_BYTES} bytes`);
+    return JSON.parse(text) as unknown;
+  }
+  if (read === "none") return null;
+  if ("until" in read) return readUntil(response, read.until, read.maxBytes, read.after);
+  return readAll(response, read.maxBytes);
 }
 
 function answeredError(label: string, status: number): Error {

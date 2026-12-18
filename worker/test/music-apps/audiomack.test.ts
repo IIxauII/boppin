@@ -41,6 +41,29 @@ describe("Audiomack look: the pasted song (recorded oEmbed)", () => {
     ]);
   });
 
+  it.each([
+    "https://evil.example/burna-boy/song/last-last-africa",
+    "https://audiomack.com/burna-boy/album/love-damini",
+    "http://audiomack.com/burna-boy/song/last-last-africa",
+    7,
+  ])("keeps the pasted link when the answer's link is %j", async (url) => {
+    const { look } = audiomack({ body: edited({ url }) });
+    const { link } = await look.source(pasted("https://audiomack.com/burna-boy/song/last-last"));
+    expect(link).toEqual({
+      musicApp: "audiomack",
+      trackId: "burna-boy/last-last",
+      url: "https://audiomack.com/burna-boy/song/last-last",
+      match: "source",
+    });
+  });
+
+  it("gives no album for a song that names none", async () => {
+    const { look } = audiomack({ body: edited({ album: "" }) });
+    expect((await look.source(pasted("https://audiomack.com/burna-boy/song/last-last"))).meta.album).toBeNull();
+  });
+});
+
+describe("Audiomack look: a song that can't be read", () => {
   it("says Audiomack has no such song when oEmbed answers 404", async () => {
     const { look } = audiomack({ status: 404, body: notFoundHtml });
     const error = await look
@@ -64,26 +87,5 @@ describe("Audiomack look: the pasted song (recorded oEmbed)", () => {
     await expect(look.source(pasted("https://audiomack.com/burna-boy/song/last-last"))).rejects.not.toBeInstanceOf(
       Refusal,
     );
-  });
-
-  it.each([
-    "https://evil.example/burna-boy/song/last-last-africa",
-    "https://audiomack.com/burna-boy/album/love-damini",
-    "http://audiomack.com/burna-boy/song/last-last-africa",
-    7,
-  ])("keeps the pasted link when the answer's link is %j", async (url) => {
-    const { look } = audiomack({ body: edited({ url }) });
-    const { link } = await look.source(pasted("https://audiomack.com/burna-boy/song/last-last"));
-    expect(link).toEqual({
-      musicApp: "audiomack",
-      trackId: "burna-boy/last-last",
-      url: "https://audiomack.com/burna-boy/song/last-last",
-      match: "source",
-    });
-  });
-
-  it("gives no album for a song that names none", async () => {
-    const { look } = audiomack({ body: edited({ album: "" }) });
-    expect((await look.source(pasted("https://audiomack.com/burna-boy/song/last-last"))).meta.album).toBeNull();
   });
 });

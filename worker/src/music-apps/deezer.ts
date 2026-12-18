@@ -17,51 +17,9 @@ export function deezerLook(fetcher: Fetcher): DeezerLook {
       const song = await getTrack(fetcher, track.id);
       return { meta: song, link: sourceLink(song, track.id) };
     },
-
-    async isrc(isrc) {
-      const song = (await getByIsrc(fetcher, isrc))?.song ?? null;
-      if (song === null) throw refused("isrcNotFound", { isrc });
-      // The ID becomes part of a link and a database key, so a malformed answer is Deezer's failure, not a miss.
-      if (!/^\d+$/u.test(song.trackId))
-        throw new Error(`Deezer answered ISRC ${isrc} with track ID ${JSON.stringify(song.trackId)}`);
-      const track: TrackOf<"deezer"> = {
-        kind: "track",
-        musicApp: "deezer",
-        id: song.trackId,
-        storefront: null,
-        canonical: deezerLinks.canonical(song.trackId),
-      };
-      // The ISRC answer is the whole track, so the paste needs no second call to Deezer.
-      return { track, meta: { ...(song as TrackMeta), isrc: song.isrc ?? isrc }, link: sourceLink(song, song.trackId) };
-    },
-
-    async byIsrc(isrc) {
-      return (await getByIsrc(fetcher, isrc))?.song ?? null;
-    },
-
-    async findRealLink(details) {
-      let exact: TrackAnswer | null = null;
-      let hit: { candidate: Candidate; match: "isrc" | "fuzzy" } | null = null;
-      if (details.isrc !== null) {
-        exact = await getByIsrc(fetcher, details.isrc);
-        if (exact?.playable === true) hit = { candidate: exact.song, match: "isrc" };
-      }
-      if (hit === null && canMatchFuzzily(details)) {
-        const unplayable = exact?.song.trackId;
-        const best = pickBestMatch(
-          details,
-          (await search(fetcher, details.artist, details.title)).filter((found) => found.trackId !== unplayable),
-        );
-        // An exact but unplayable ISRC hit loses only to a playable twin of the same recording. A search hit has no country list, so the twin's own track answer is read.
-        if (best !== null && (exact === null || (await lookTrack(fetcher, best.trackId))?.playable === true))
-          hit = { candidate: best, match: "fuzzy" };
-      }
-      if (hit === null && exact !== null) hit = { candidate: exact.song, match: "isrc" };
-      const link = hit === null ? null : asLink("deezer", hit.candidate, hit.match);
-      if (hit === null || link === null) return null;
-      const { isrc, title, artist, album, durationMs, artworkUrl } = hit.candidate;
-      return { link, details: { isrc, title, artist, album, durationMs, artworkUrl } };
-    },
+    isrc: (isrc) => pastedIsrc(fetcher, isrc),
+    byIsrc: async (isrc) => (await getByIsrc(fetcher, isrc))?.song ?? null,
+    findRealLink: (details) => findRealLink(fetcher, details),
   };
 }
 
@@ -75,6 +33,47 @@ export interface DeezerLook {
   readonly findRealLink: (
     details: TrackMeta,
   ) => Promise<{ readonly link: MusicAppLink; readonly details: FoundDetails } | null>;
+}
+
+async function pastedIsrc(fetcher: Fetcher, isrc: string): ReturnType<DeezerLook["isrc"]> {
+  const song = (await getByIsrc(fetcher, isrc))?.song ?? null;
+  if (song === null) throw refused("isrcNotFound", { isrc });
+  // The ID becomes part of a link and a database key, so a malformed answer is Deezer's failure, not a miss.
+  if (!/^\d+$/u.test(song.trackId))
+    throw new Error(`Deezer answered ISRC ${isrc} with track ID ${JSON.stringify(song.trackId)}`);
+  const track: TrackOf<"deezer"> = {
+    kind: "track",
+    musicApp: "deezer",
+    id: song.trackId,
+    storefront: null,
+    canonical: deezerLinks.canonical(song.trackId),
+  };
+  // The ISRC answer is the whole track, so the paste needs no second call to Deezer.
+  return { track, meta: { ...(song as TrackMeta), isrc: song.isrc ?? isrc }, link: sourceLink(song, song.trackId) };
+}
+
+async function findRealLink(fetcher: Fetcher, details: TrackMeta): ReturnType<DeezerLook["findRealLink"]> {
+  let exact: TrackAnswer | null = null;
+  let hit: { candidate: Candidate; match: "isrc" | "fuzzy" } | null = null;
+  if (details.isrc !== null) {
+    exact = await getByIsrc(fetcher, details.isrc);
+    if (exact?.playable === true) hit = { candidate: exact.song, match: "isrc" };
+  }
+  if (hit === null && canMatchFuzzily(details)) {
+    const unplayable = exact?.song.trackId;
+    const best = pickBestMatch(
+      details,
+      (await search(fetcher, details.artist, details.title)).filter((found) => found.trackId !== unplayable),
+    );
+    // An exact but unplayable ISRC hit loses only to a playable twin of the same recording. A search hit has no country list, so the twin's own track answer is read.
+    if (best !== null && (exact === null || (await lookTrack(fetcher, best.trackId))?.playable === true))
+      hit = { candidate: best, match: "fuzzy" };
+  }
+  if (hit === null && exact !== null) hit = { candidate: exact.song, match: "isrc" };
+  const link = hit === null ? null : asLink("deezer", hit.candidate, hit.match);
+  if (hit === null || link === null) return null;
+  const { isrc, title, artist, album, durationMs, artworkUrl } = hit.candidate;
+  return { link, details: { isrc, title, artist, album, durationMs, artworkUrl } };
 }
 
 /** The canonical link is safe: `id` was checked before (by the parser for a paste, by `isrc` for an ISRC). */

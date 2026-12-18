@@ -169,9 +169,7 @@ export async function findRealLinks(
 
   async function handOn(): Promise<void> {
     const settled = bestLinks(inOrder(), wanted).filter(
-      (link) =>
-        !handed.has(link.musicApp) &&
-        useful.every((finder) => !finder.musicApps.includes(link.musicApp) || answers.has(finder)),
+      ({ musicApp }) => !handed.has(musicApp) && allAnswered(musicApp, useful, answers),
     );
     if (settled.length === 0) return;
     for (const link of settled) handed.add(link.musicApp);
@@ -202,6 +200,15 @@ export async function findRealLinks(
     details: found(),
     failed: all.some((answer) => answer.failed),
   };
+}
+
+/** Whether every finder covering `musicApp` has answered, so that its link is final. */
+function allAnswered(
+  musicApp: MusicAppId,
+  finders: readonly FinderPlan[],
+  answers: ReadonlyMap<FinderPlan, LinksFound>,
+): boolean {
+  return finders.every((finder) => !finder.musicApps.includes(musicApp) || answers.has(finder));
 }
 
 /** `answers` in list order, so a tie goes to the earlier finder. */
