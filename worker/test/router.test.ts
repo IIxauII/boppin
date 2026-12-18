@@ -1,6 +1,5 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createRouter } from "../src/router";
 import { CATALOG } from "@boppin/catalog";
 import { SOURCE_MUSIC_APPS } from "../src/source-music-apps";
 import type { LinksAnswer, LiveMessage } from "@boppin/bop";
@@ -10,10 +9,10 @@ import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
 import deezerTrackJson from "./fixtures/deezer-track.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
-import { appleHeld, HEALTHY, recordedFetcher, testRouter } from "./helpers";
+import { appleHeld, HEALTHY, madeId, matched, recordedFetcher, storelessRouter, testRouter } from "./helpers";
 import { linesDrained } from "./lines";
 import { expectSavedAnswer } from "./saved-answers";
-import { musicBrainzCalls, musicBrainzHeld, musicBrainzSearches } from "./musicbrainz";
+import { musicBrainzCalls, musicBrainzHeld, musicBrainzSearches, relation } from "./musicbrainz";
 
 const ORIGIN = "https://boppin.test";
 const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
@@ -26,6 +25,13 @@ const EVERY_SOURCE_MUSIC_APP_ON = {
   TIDAL_CLIENT_SECRET: "test-secret",
   YOUTUBE_API_KEY: "test-key",
 };
+
+/** The source music apps with Spotify needing a secret, which no test sets. */
+const SPOTIFY_SWITCHED_OFF = SOURCE_MUSIC_APPS.map((musicApp) =>
+  musicApp.id === "spotify" ? { ...musicApp, secrets: ["TEST_SPOTIFY_KEY"] } : musicApp,
+);
+
+const ARTWORK_HOSTS = CATALOG.flatMap((musicApp) => musicApp.artworkHosts ?? []);
 
 type Requester = (path: string, init?: RequestInit) => Promise<Response>;
 
@@ -73,7 +79,7 @@ function postAsScript(request: Requester, url: string): Promise<Response> {
 async function paste(request: Requester, url: string): Promise<string> {
   const response = await postForm(request, url);
   expect(response.status).toBe(303);
-  return /^\/s\/([0-9A-Za-z]{8})\?made=1$/.exec(response.headers.get("Location") ?? "")?.[1] ?? "";
+  return madeId(response);
 }
 
 /** Each music app button's music app, whether it is a search link, and its href, in page order. */
@@ -98,6 +104,16 @@ async function listen(request: Requester, id: string): Promise<{ messages: unkno
 }
 
 beforeEach(resetBops);
+
+function postUnknownSite(request: Requester, accept: string, language: string | null): Promise<Response> {
+  const headers: Record<string, string> = { Accept: accept, "Content-Type": "application/x-www-form-urlencoded" };
+  if (language !== null) headers["Accept-Language"] = language;
+  return request("/api/paste", {
+    method: "POST",
+    headers,
+    body: new URLSearchParams({ url: "https://example.com/x" }).toString(),
+  });
+}
 
 // The paste itself is tested through its interface in looks.test.ts. These cover the HTTP around it.
 describe("POST /api/paste", () => {
@@ -173,19 +189,9 @@ describe("POST /api/paste", () => {
       [null, ENGLISH],
     ] as const;
 
-    function post(request: Requester, accept: string, language: string | null): Promise<Response> {
-      const headers: Record<string, string> = { Accept: accept, "Content-Type": "application/x-www-form-urlencoded" };
-      if (language !== null) headers["Accept-Language"] = language;
-      return request("/api/paste", {
-        method: "POST",
-        headers,
-        body: new URLSearchParams({ url: "https://example.com/x" }).toString(),
-      });
-    }
-
     it.each(ASKED)("answers the script's post with Accept-Language %s in its language", async (language, message) => {
       const { request } = setup();
-      const response = await post(request, "application/json", language);
+      const response = await postUnknownSite(request, "application/json", language);
       expect(response.status).toBe(422);
       expect(await response.json()).toEqual({ error: message, canRetry: false });
     });
@@ -194,7 +200,7 @@ describe("POST /api/paste", () => {
       "shows a form post's Refusal with Accept-Language %s under the box in its language",
       async (language, message) => {
         const { request } = setup();
-        const response = await post(request, "text/html", language);
+        const response = await postUnknownSite(request, "text/html", language);
         expect(response.status).toBe(422);
         expect(await response.text()).toContain(
           `<p class="error" id="error" role="alert">${message.replaceAll("'", "&#39;")}</p>`,
@@ -338,7 +344,7 @@ describe("landing page", () => {
   it("invites a song link or a typed song, with a phone's normal keyboard and no autocorrect", async () => {
     const { request } = setup();
     const page = await (await request("/")).text();
-    const box = /<input id="url"[^>]*>/.exec(page)?.[0] ?? "";
+    const box = matched(/<input id="url"[^>]*>/, page);
     expect(page).toContain('<label class="sr-only" for="url">Song link or name</label>');
     expect(box).toContain('placeholder="Paste a link or search"');
     expect(box).not.toContain("inputmode");
@@ -406,10 +412,7 @@ describe("landing page", () => {
   });
 
   it("says an before a first switched-on source music app whose name starts with a vowel", async () => {
-    const sourceMusicApps = SOURCE_MUSIC_APPS.map((musicApp) =>
-      musicApp.id === "spotify" ? { ...musicApp, secrets: ["TEST_SPOTIFY_KEY"] } : musicApp,
-    );
-    const { request } = setup(undefined, { sourceMusicApps });
+    const { request } = setup(undefined, { sourceMusicApps: SPOTIFY_SWITCHED_OFF });
     expect(await (await postForm(request, SPOTIFY_LINK)).text()).toContain(
       '<p class="error" id="error" role="alert">Spotify links can&#39;t be converted yet. Paste an Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.</p>',
     );
@@ -496,19 +499,19 @@ describe("landing page", () => {
     expect((await request(`/s/${id}`, { headers: { Cookie: "saved-music-app=deezer" } })).status).toBe(302);
     const landed = await request(`/s/${id}?made=1`, { headers: { Cookie: "saved-music-app=deezer" } });
     expect(landed.status).toBe(200);
-    expect(bodyData(await landed.text())["auto-open"] ?? "").toBe("");
+    expect(bodyData(await landed.text())["auto-open"]).toBe("");
   });
 });
 
-describe("GET /s/<id>", () => {
-  /** A pasted song, with the look after the paste done. */
-  async function seeded(): Promise<{ id: string; request: Requester }> {
-    const { request, settled } = setup();
-    const id = await paste(request, SPOTIFY_LINK);
-    await settled();
-    return { id, request };
-  }
+/** A pasted song, with the look after the paste done. */
+async function seeded(): Promise<{ id: string; request: Requester }> {
+  const { request, settled } = setup();
+  const id = await paste(request, SPOTIFY_LINK);
+  await settled();
+  return { id, request };
+}
 
+describe("GET /s/<id>", () => {
   it("shows cover, title, artist and a button for every music app", async () => {
     const { id, request } = await seeded();
     const response = await request(`/s/${id}`);
@@ -631,9 +634,9 @@ describe("GET /s/<id>", () => {
   it("starts every music app button with that music app's mark, hidden from screen readers and styled without inline style", async () => {
     const { id, request } = await seeded();
     const page = await (await request(`/s/${id}`)).text();
-    const buttons = [...page.matchAll(/<a class="music-app music-app-([\w-]+)[^>]*>(.*?)<\/a>/g)];
-    expect(buttons).toHaveLength(11);
-    for (const [, musicApp, inside] of buttons) {
+    const marked = [...page.matchAll(/<a class="music-app music-app-([\w-]+)[^>]*>(.*?)<\/a>/g)];
+    expect(marked).toHaveLength(11);
+    for (const [, musicApp, inside] of marked) {
       expect(inside, musicApp).toMatch(
         /^<svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="[^"]+" aria-hidden="true" focusable="false">.+?<\/svg><span class="name">/,
       );
@@ -643,17 +646,15 @@ describe("GET /s/<id>", () => {
 
   it("lets the page load cover art from every host the catalog accepts cover art from", async () => {
     const { id, request } = await seeded();
-    const policy = (await request(`/s/${id}`)).headers.get("Content-Security-Policy") ?? "";
-    const imgSrc =
-      policy
-        .split("; ")
-        .find((directive) => directive.startsWith("img-src "))
-        ?.split(" ")
-        .slice(1) ?? [];
-    const artworkHosts = CATALOG.flatMap((musicApp) => musicApp.artworkHosts ?? []);
-    expect(artworkHosts).toContain("*.scdn.co");
+    const policy = (await request(`/s/${id}`)).headers.get("Content-Security-Policy")!;
+    const imgSrc = policy
+      .split("; ")
+      .find((directive) => directive.startsWith("img-src "))!
+      .split(" ")
+      .slice(1);
+    expect(ARTWORK_HOSTS).toContain("*.scdn.co");
     expect(imgSrc).toEqual(
-      expect.arrayContaining(["'self'", "data:", ...artworkHosts.map((host) => `https://${host}`)]),
+      expect.arrayContaining(["'self'", "data:", ...ARTWORK_HOSTS.map((host) => `https://${host}`)]),
     );
   });
 
@@ -825,7 +826,6 @@ describe("a bop page while a look runs", () => {
   });
 
   it("shows Qobuz and Audiomack as real links when MusicBrainz has them for the bop's ISRC", async () => {
-    const relation = (resource: string) => ({ type: "free streaming", "target-type": "url", url: { resource } });
     const recording = {
       length: 213_573,
       relations: [
@@ -843,7 +843,7 @@ describe("a bop page while a look runs", () => {
     await linesDrained();
 
     const shown = buttons(await (await request(`/s/${id}`)).text());
-    expect(shown.filter((button) => button.musicApp === "qobuz" || button.musicApp === "audiomack")).toMatchObject([
+    expect(shown.filter((button) => ["qobuz", "audiomack"].includes(button.musicApp))).toMatchObject([
       { musicApp: "qobuz", search: false, href: "https://open.qobuz.com/track/200804904" },
       { musicApp: "audiomack", search: false, href: "https://audiomack.com/rickastley/song/never-gonna-give-you-up" },
     ]);
@@ -1063,7 +1063,7 @@ describe("the browser's endpoints at their versioned addresses", () => {
     const id = await paste(request, SPOTIFY_LINK);
     const data = bodyData(await (await request(`/s/${id}`)).text());
 
-    const live = await request(data.live ?? "", { headers: { Upgrade: "websocket" } });
+    const live = await request(data.live!, { headers: { Upgrade: "websocket" } });
     expect(live.status).toBe(101);
     live.webSocket?.accept();
     live.webSocket?.close();
@@ -1071,7 +1071,7 @@ describe("the browser's endpoints at their versioned addresses", () => {
     apple.release();
     await settled();
     await linesDrained();
-    const { links } = await (await request(data.links ?? "")).json<LinksAnswer>();
+    const { links } = await (await request(data.links!)).json<LinksAnswer>();
     expect(links.map((link) => link.musicApp)).toContain("apple");
   });
 });
@@ -1119,7 +1119,7 @@ describe("GET /change", () => {
 
 /** The Settings page's "Open links in" list: each entry's name, its link, and whether it is ticked. */
 function openLinksIn(page: string): Array<{ name: string; href: string; ticked: boolean }> {
-  const list = /<details class="open-links">([\s\S]*?)<\/details>/.exec(page)?.[1] ?? "";
+  const list = matched(/<details class="open-links">([\s\S]*?)<\/details>/, page);
   return [
     ...list.matchAll(
       /<a class="row[^"]*" href="([^"]+)" rel="nofollow"( aria-current="true")?>[\s\S]*?<span class="name">([^<]+)<\/span>([\s\S]*?)<\/a>/g,
@@ -1158,9 +1158,9 @@ describe("GET /settings", () => {
     const page = await (await request("/settings")).text();
     const rows = [
       ...page.matchAll(/<(?:summary|a) class="row"(?: href="([^"]+)")?><span class="name">([^<]+)<\/span>/g),
-    ].map((match) => [match[2], match[1] ?? null]);
+    ].map((match) => [match[2], match[1]]);
     expect(rows).toEqual([
-      ["Open links in", null],
+      ["Open links in", undefined],
       ["Privacy and terms", "/privacy"],
       ["Source code", "https://github.com/IIxauII/boppin"],
     ]);
@@ -1220,7 +1220,7 @@ describe("GET /settings", () => {
   it("gives each music app its mark, and Ask each time none", async () => {
     const { request } = setup();
     const page = await (await request("/settings")).text();
-    const list = /<details class="open-links">([\s\S]*?)<\/details>/.exec(page)?.[1] ?? "";
+    const list = matched(/<details class="open-links">([\s\S]*?)<\/details>/, page);
     expect(list).toContain(
       '<a class="row" href="/change" rel="nofollow" aria-current="true"><span class="name">Ask each time</span>',
     );
@@ -1317,10 +1317,10 @@ describe("GET /settings", () => {
   });
 });
 
-describe("picking on the Settings page", () => {
-  const SAVED_FOR_A_YEAR = (musicApp: string) =>
-    `saved-music-app=${musicApp}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax`;
+const SAVED_FOR_A_YEAR = (musicApp: string) =>
+  `saved-music-app=${musicApp}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax`;
 
+describe("picking on the Settings page", () => {
   it("saves a music app for a year and goes back to Settings, which names it, folded and with no notice", async () => {
     const { request } = setup();
     const pick = openLinksIn(
@@ -1513,10 +1513,8 @@ describe("GET /privacy", () => {
   it("says nothing of how boppin works that is not about its reader", async () => {
     const { request } = setup();
     for (const language of ["en", "de"]) {
-      const main =
-        /<main[\s\S]*<\/main>/.exec(
-          await (await request("/privacy", { headers: { "Accept-Language": language } })).text(),
-        )?.[0] ?? "";
+      const page = await (await request("/privacy", { headers: { "Accept-Language": language } })).text();
+      const main = matched(/<main[\s\S]*<\/main>/, page);
       for (const detail of [
         "ISRC",
         "album",
@@ -1552,7 +1550,7 @@ describe("GET /privacy", () => {
   it("gives boppin's address as the contact and the public issue list as a second route for bugs, before what boppin keeps", async () => {
     const { request } = setup();
     const page = await (await request("/privacy")).text();
-    const contact = /<h2 id="contact">Contact<\/h2>([\s\S]*?)<h2 /.exec(page)?.[1] ?? "";
+    const contact = matched(/<h2 id="contact">Contact<\/h2>([\s\S]*?)<h2 /, page);
     expect(contact).toContain(
       'Write to <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>. Bugs can also go to <a href="https://github.com/IIxauII/boppin/issues">boppin&#39;s public issue list on GitHub</a>.',
     );
@@ -1564,7 +1562,7 @@ describe("GET /privacy", () => {
     const { request } = setup();
     for (const language of ["en", "de"]) {
       const page = await (await request("/privacy", { headers: { "Accept-Language": language } })).text();
-      const main = /<main[\s\S]*<\/main>/.exec(page)?.[0] ?? "";
+      const main = matched(/<main[\s\S]*<\/main>/, page);
       expect(main).not.toMatch(
         /collects? nothing|nothing is collected|collects? no data|no data is collected|sammelt (nichts|keine Daten)|erhebt (nichts|keine Daten)|keine Daten (gesammelt|erhoben)/i,
       );
@@ -1572,6 +1570,8 @@ describe("GET /privacy", () => {
     expect(await (await request("/privacy")).text()).toContain("This page covers boppin.de and the boppin apps.");
   });
 });
+
+const sectionIds = (page: string) => [...page.matchAll(/<h[23] id="([^"]+)">/g)].map((match) => match[1]);
 
 describe("the privacy page's language", () => {
   const GERMAN = [
@@ -1629,7 +1629,7 @@ describe("the privacy page's language", () => {
 
   it.each(ASKED)("answers Accept-Language %s in its language", async (language, says) => {
     const { request } = setup();
-    const response = await request("/privacy", { headers: language === null ? {} : { "Accept-Language": language } });
+    const response = await request("/privacy", asking(language));
     expect(response.status).toBe(200);
     expect(response.headers.get("Vary")).toBe("Accept, Accept-Language");
     const page = await response.text();
@@ -1638,10 +1638,9 @@ describe("the privacy page's language", () => {
 
   it("has the same sections in both languages, and neither calls itself the binding one", async () => {
     const { request } = setup();
-    const ids = (page: string) => [...page.matchAll(/<h[23] id="([^"]+)">/g)].map((match) => match[1]);
     const english = await (await request("/privacy")).text();
     const german = await (await request("/privacy", { headers: { "Accept-Language": "de" } })).text();
-    expect(ids(german)).toEqual(ids(english));
+    expect(sectionIds(german)).toEqual(sectionIds(english));
     for (const page of [english, german]) expect(page).not.toMatch(/binding|prevail|maßgeblich|verbindlich|Vorrang/i);
   });
 
@@ -1671,15 +1670,7 @@ describe("the Privacy policy and terms link", () => {
   });
 
   it("is on the page for an error boppin didn't expect", async () => {
-    const router = createRouter({
-      looksFor: () => {
-        throw new Error("no store");
-      },
-      suggestFor: () => {
-        throw new Error("no suggestions");
-      },
-    });
-    const response = await router.fetch(new Request(`${ORIGIN}/`), env, createExecutionContext());
+    const response = await storelessRouter().fetch(new Request(`${ORIGIN}/`), env, createExecutionContext());
     expect(response.status).toBe(500);
     expect(await response.text()).toContain(LINK);
   });
@@ -1737,14 +1728,6 @@ describe("the error pages' language", () => {
     [null, ENGLISH],
   ] as const;
 
-  /** A router whose every route fails, for the page of an error boppin didn't expect. */
-  function failing(): ReturnType<typeof createRouter> {
-    const fail = (): never => {
-      throw new Error("no store");
-    };
-    return createRouter({ looksFor: fail, suggestFor: fail });
-  }
-
   it.each(ASKED)(
     "answers Accept-Language %s with the missing page, missing bop and failure pages in its language",
     async (language, expected) => {
@@ -1753,7 +1736,7 @@ describe("the error pages' language", () => {
         [await request("/nothing-here", asking(language)), 404, expected.missingPage],
         [await request("/s/AAAAAAAA", asking(language)), 404, expected.missingBop],
         [
-          await failing().fetch(new Request(`${ORIGIN}/`, asking(language)), env, createExecutionContext()),
+          await storelessRouter().fetch(new Request(`${ORIGIN}/`, asking(language)), env, createExecutionContext()),
           500,
           expected.failed,
         ],
@@ -1850,6 +1833,10 @@ describe("the landing page's language", () => {
   });
 });
 
+function bodyTag(page: string): string {
+  return matched(/<body[^>]*>/, page);
+}
+
 describe("the Paste box's language", () => {
   const GERMAN = {
     box: [
@@ -1898,10 +1885,6 @@ describe("the Paste box's language", () => {
     [null, ENGLISH],
   ] as const;
 
-  function bodyTag(page: string): string {
-    return /<body[^>]*>/.exec(page)?.[0] ?? "";
-  }
-
   it.each(ASKED)(
     "gives the Paste box and its scripts their texts for Accept-Language %s",
     async (language, expected) => {
@@ -1928,18 +1911,24 @@ describe("the Paste box's language", () => {
     const { request } = setup();
     for (const language of ["de", null]) {
       const page = await (await request("/", asking(language))).text();
-      const script = /<script[^>]*>([\s\S]*?)<\/script>/.exec(page)?.[1] ?? "";
+      const script = matched(/<script[^>]*>([\s\S]*?)<\/script>/, page);
       expect(script).not.toBe("");
-      for (const text of [...ENGLISH.scripts, ...GERMAN.scripts]) {
-        const said = text.replace(/^[^"]*"|"$/g, "").replaceAll("&#39;", "'");
-        if (said === "bopping" || said === "Songs") continue;
-        expect(script).not.toContain(said);
-      }
+      const texts = [...ENGLISH.scripts, ...GERMAN.scripts]
+        .map((text) => text.replace(/^[^"]*"|"$/g, "").replaceAll("&#39;", "'"))
+        .filter((text) => !["bopping", "Songs"].includes(text));
+      for (const text of texts) expect(script).not.toContain(text);
       expect(script).not.toContain('aria-label="Songs"');
       expect(script).not.toContain('? "bopping"');
     }
   });
 });
+
+async function expectSays(response: Response, texts: readonly string[], id: string): Promise<void> {
+  expect(response.status).toBe(200);
+  expect(response.headers.get("Vary")).toBe("Accept, Accept-Language");
+  const page = await response.text();
+  for (const text of texts) expect(page).toContain(text.replaceAll("{id}", id));
+}
 
 describe("the bop page's language", () => {
   const PREVIEW_BOT = "WhatsApp/2.23.20.0 A";
@@ -2009,29 +1998,15 @@ describe("the bop page's language", () => {
     [null, ENGLISH],
   ] as const;
 
-  async function seeded(): Promise<{ id: string; request: Requester }> {
-    const { request, settled } = setup();
-    const id = await paste(request, SPOTIFY_LINK);
-    await settled();
-    return { id, request };
-  }
-
-  async function says(response: Response, texts: readonly string[], id: string): Promise<void> {
-    expect(response.status).toBe(200);
-    expect(response.headers.get("Vary")).toBe("Accept, Accept-Language");
-    const page = await response.text();
-    for (const text of texts) expect(page).toContain(text.replaceAll("{id}", id));
-  }
-
   it.each(ASKED)(
     "answers Accept-Language %s with the bop page and its notices in its language",
     async (language, expected) => {
       const { id, request } = await seeded();
-      await says(await request(`/s/${id}`, asking(language)), expected.page, id);
-      await says(await request(`/s/${id}?show=1&saved=deezer`, asking(language, SAVED)), expected.saved, id);
-      await says(await request(`/s/${id}?show=1`, asking(language, SAVED)), expected.opensHere, id);
+      await expectSays(await request(`/s/${id}`, asking(language)), expected.page, id);
+      await expectSays(await request(`/s/${id}?show=1&saved=deezer`, asking(language, SAVED)), expected.saved, id);
+      await expectSays(await request(`/s/${id}?show=1`, asking(language, SAVED)), expected.opensHere, id);
       const undone = await request(`/change?id=${id}`, asking(language, SAVED));
-      await says(await request(undone.headers.get("Location")!, asking(language)), expected.stopped, id);
+      await expectSays(await request(undone.headers.get("Location")!, asking(language)), expected.stopped, id);
     },
   );
 
@@ -2040,7 +2015,7 @@ describe("the bop page's language", () => {
     async (language, expected) => {
       const { id, request } = await seeded();
       const response = await request(`/s/${id}`, asking(language, { "User-Agent": PREVIEW_BOT }));
-      await says(response, [expected.preview], id);
+      await expectSays(response, [expected.preview], id);
     },
   );
 
@@ -2058,24 +2033,22 @@ describe("the bop page's language", () => {
   });
 });
 
+async function markdownOf(response: Response): Promise<string> {
+  expect(response.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
+  expect(response.headers.get("Vary")).toBe("Accept");
+  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+  expect(response.headers.get("Content-Signal")).toBe("search=yes, ai-input=yes, ai-train=yes");
+  expect(response.headers.get("Content-Security-Policy")).toBeNull();
+  const text = await response.text();
+  expect(response.headers.get("X-Markdown-Tokens")).toBe(String(Math.floor(new TextEncoder().encode(text).length / 4)));
+  expect(text.endsWith("\n")).toBe(true);
+  return text;
+}
+
 describe("markdown for agents", () => {
   const MARKDOWN = { Accept: "text/markdown" };
   const BROWSER = { Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" };
-
-  async function markdownOf(response: Response): Promise<string> {
-    expect(response.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
-    expect(response.headers.get("Vary")).toBe("Accept");
-    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
-    expect(response.headers.get("Content-Signal")).toBe("search=yes, ai-input=yes, ai-train=yes");
-    expect(response.headers.get("Content-Security-Policy")).toBeNull();
-    const text = await response.text();
-    expect(response.headers.get("X-Markdown-Tokens")).toBe(
-      String(Math.floor(new TextEncoder().encode(text).length / 4)),
-    );
-    expect(text.endsWith("\n")).toBe(true);
-    return text;
-  }
 
   it("answers the landing page in markdown: frontmatter from its meta tags, then how to make a link", async () => {
     const { request } = setup();
@@ -2147,8 +2120,8 @@ describe("markdown for agents", () => {
       body: new URLSearchParams({ url: SPOTIFY_LINK }).toString(),
     });
     expect(posted.status).toBe(303);
-    const location = posted.headers.get("Location") ?? "";
-    const id = /^\/s\/([0-9A-Za-z]{8})\?made=1$/.exec(location)?.[1];
+    const location = posted.headers.get("Location")!;
+    const id = madeId(posted);
     const text = await markdownOf(await request(location, { headers: MARKDOWN }));
     expect(text).toContain(`# Never Gonna Give You Up\n\n- Artist: Rick Astley\n`);
     expect(text).toContain(`- Short link: ${ORIGIN}/s/${id}\n`);
@@ -2198,7 +2171,7 @@ describe("markdown for agents", () => {
   it("builds Privacy policy and terms only of the elements its markdown is read from", async () => {
     const { request } = setup();
     const html = await (await request("/privacy")).text();
-    const main = /<main class="doc-wrap">[\s\S]*<\/main>/.exec(html)?.[0] ?? "";
+    const main = matched(/<main class="doc-wrap">[\s\S]*<\/main>/, html);
     // The wordmark's link and logo carry no text; every other element is one docMarkdown knows.
     const tags = new Set([...main.matchAll(/<([a-z][a-z0-9]*)\b/g)].map((match) => match[1]));
     expect(
@@ -2318,11 +2291,10 @@ describe("the support page's language", () => {
 
   it("has the same sections in both languages", async () => {
     const { request } = setup();
-    const ids = (page: string) => [...page.matchAll(/<h2 id="([^"]+)">/g)].map((match) => match[1]);
     const english = await (await request("/support")).text();
     const german = await (await request("/support", asking("de"))).text();
-    expect(ids(english)).toEqual(["share-sheet", "wrong-song", "wrong-music-app", "contact"]);
-    expect(ids(german)).toEqual(ids(english));
+    expect(sectionIds(english)).toEqual(["share-sheet", "wrong-song", "wrong-music-app", "contact"]);
+    expect(sectionIds(german)).toEqual(sectionIds(english));
   });
 
   it("keeps the markdown English for a reader who asks for German", async () => {

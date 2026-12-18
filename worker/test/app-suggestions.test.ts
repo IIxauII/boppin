@@ -2,7 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { describe, expect, it, vi } from "vitest";
 import blindingLigJson from "./fixtures/deezer-suggest-blinding-lig.json?raw";
 import vangelisBladeJson from "./fixtures/deezer-suggest-vangelis-blade.json?raw";
-import { recordedFetcher, testRouter, type Recorded } from "./helpers";
+import { inTurn, recordedFetcher, testRouter, type Recorded } from "./helpers";
 import { expectSavedAnswer } from "./saved-answers";
 import type { SuggestionsAnswer } from "../src/app-endpoints";
 
@@ -214,16 +214,16 @@ describe("POST /api/v1/suggestions", () => {
     const consoleLines: unknown[][] = [];
     for (const method of ["log", "info", "warn", "error", "debug"] as const)
       vi.spyOn(console, method).mockImplementation((...args) => void consoleLines.push(args));
-    let failing = false;
     const { suggestions, request, logged } = setup({
-      [BLINDING_LIG]: () => {
-        if (failing) throw new Error(`fetch to ${BLINDING_LIG} failed for "blinding lig"`);
-        return { body: blindingLigJson };
-      },
+      [BLINDING_LIG]: inTurn(
+        () => ({ body: blindingLigJson }),
+        () => {
+          throw new Error(`fetch to ${BLINDING_LIG} failed for "blinding lig"`);
+        },
+      ),
     });
 
     await suggestions("blinding lig");
-    failing = true;
     await suggestions("blinding lig");
     await request("/api/v1/suggestions", {
       method: "POST",

@@ -121,8 +121,8 @@ function musicAppOverBinding(cut: (inProcess: Steps) => Partial<Steps>) {
   const itunesGate = newItunesGate(() => null);
   const log = (entry: Record<string, unknown>) => void logged.push(entry);
   const router = createRouter({
-    looksFor: (env) =>
-      testLooksFor(env, fake.fetch, {
+    looksFor: (workerEnv) =>
+      testLooksFor(workerEnv, fake.fetch, {
         now: () => Date.now(),
         log,
         itunesGate,
@@ -146,13 +146,15 @@ function musicAppOverBinding(cut: (inProcess: Steps) => Partial<Steps>) {
   return { fetch, settled, logged };
 }
 
+const appleCutOff = (inProcess: Steps): Partial<Steps> => ({
+  findLinks: (finder, details) => (finder === "apple" ? cpu() : inProcess.findLinks(finder, details)),
+});
+
 describe("binding adapter in a paste", () => {
   beforeEach(resetBops);
 
   it("keeps the bop when Apple's call is cut off after the answer: Apple keeps its search link", async () => {
-    const { fetch, settled, logged } = musicAppOverBinding((inProcess) => ({
-      findLinks: (finder, details) => (finder === "apple" ? cpu() : inProcess.findLinks(finder, details)),
-    }));
+    const { fetch, settled, logged } = musicAppOverBinding(appleCutOff);
     const response = await fetch(form(SPOTIFY_LINK));
     expect(response.status).toBe(303);
     await settled();

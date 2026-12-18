@@ -18,8 +18,8 @@
     "eslint/no-empty-pattern": ["error", { "allowObjectPatternsAsParameters": true }],
     // `expect(value, message)` is Vitest's way to say which case of a loop failed.
     "vitest/valid-expect": ["error", { "maxArgs": 2 }],
-    // A helper that asserts is named `expect…`; `says` and `check` are the two that aren't.
-    "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect*", "says", "check"] }],
+    // A helper that asserts is named `expect…`; `check` is the one that isn't.
+    "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect*", "check"] }],
 
     // Off for good: each only finds code that is right as it is.
     // The privacy page marks its values with NUL characters on purpose.
@@ -42,10 +42,6 @@
     "typescript/no-unsafe-type-assertion": "off",
     // From outside the three categories; to go on everywhere but in the tests and page checks.
     "typescript/no-non-null-assertion": "off",
-    // #443
-    "eslint/no-shadow": "off",
-    "unicorn/consistent-function-scoping": "off",
-    "vitest/no-conditional-in-test": "off",
     // #444
     "eslint/require-unicode-regexp": "off",
     "typescript/no-deprecated": "off",

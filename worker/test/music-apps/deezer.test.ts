@@ -134,6 +134,13 @@ describe("Deezer look: a pasted ISRC (recorded responses)", () => {
   });
 });
 
+const withoutGermany = (recording: string) => edited(recording, { readable: true, available_countries: ["FR", "CA"] });
+
+const searchHit = (id: number) =>
+  (JSON.parse(searchJson) as { data: Array<{ id: number }> }).data.find((track) => track.id === id);
+
+const searchOf = (...hits: unknown[]) => JSON.stringify({ data: hits });
+
 describe("Deezer look: the real link (recorded responses)", () => {
   // From Spotify: a few seconds longer than Deezer's original, and no ISRC.
   const FROM_SPOTIFY: TrackMeta = {
@@ -151,11 +158,6 @@ describe("Deezer look: the real link (recorded responses)", () => {
   const SEARCH = "https://api.deezer.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up&limit=15";
   const TWIN_LOOK = "https://api.deezer.com/track/14408104";
   const ORIGINAL_ISRC_LOOK = "https://api.deezer.com/track/isrc:GBARL0600786";
-  const withoutGermany = (recording: string) =>
-    edited(recording, { readable: true, available_countries: ["FR", "CA"] });
-  const searchHit = (id: number) =>
-    (JSON.parse(searchJson) as { data: Array<{ id: number }> }).data.find((track) => track.id === id);
-  const searchOf = (...hits: unknown[]) => JSON.stringify({ data: hits });
 
   it("takes a playable ISRC hit without searching", async () => {
     const { fake, look } = deezer({ [ORIGINAL_ISRC_LOOK]: { body: isrcJson } });

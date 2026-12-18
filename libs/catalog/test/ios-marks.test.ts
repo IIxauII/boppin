@@ -11,7 +11,8 @@ it("the iOS boppin app holds the marks as the Catalog has them (mise run //libs/
   const written = new Map(
     readdirSync(join(assets, MARKS_FOLDER), { recursive: true, withFileTypes: true })
       // Not the .DS_Store a Mac's Finder leaves, which git ignores too.
-      .filter((entry) => entry.isFile() && !entry.name.startsWith("."))
+      .filter((entry) => !entry.name.startsWith("."))
+      .filter((entry) => entry.isFile())
       .map((entry) => {
         const path = join(entry.parentPath, entry.name);
         return [relative(assets, path), readFileSync(path, "utf8")] as const;

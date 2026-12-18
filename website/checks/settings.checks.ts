@@ -12,11 +12,13 @@ const ticked = (page: Page) => page.locator(`${OPEN_LINKS_IN} a[aria-current="tr
 const drawing = (button: Locator) =>
   button.evaluate((a) => {
     const svg = a.querySelector("svg")!;
-    const size = (box: DOMRect) => [Math.round(box.width), Math.round(box.height)];
+    const [iconSize, buttonSize] = [svg, a]
+      .map((element) => element.getBoundingClientRect())
+      .map((box) => [Math.round(box.width), Math.round(box.height)]);
     const caps = [...svg.querySelectorAll("rect")].map((cap) => cap.getBoundingClientRect());
     return {
-      iconSize: size(svg.getBoundingClientRect()),
-      buttonSize: size(a.getBoundingClientRect()),
+      iconSize,
+      buttonSize,
       caps: caps.length,
       capsAtDifferentHeights: new Set(caps.map((cap) => Math.round(cap.y))).size === caps.length,
       strokes: svg.querySelectorAll("path").length,

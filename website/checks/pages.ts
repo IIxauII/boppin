@@ -140,14 +140,10 @@ export const raiseKeyboard = (
   { height, scrolls, pans = 0 }: { height: number; scrolls: number; pans?: number } = KEYBOARD,
 ) =>
   page.evaluate(
-    ({ height, scrolls, pans }) => {
-      window.keyboardStandIn.raise(height, Math.min(scrolls, height), pans);
+    (up) => {
+      window.keyboardStandIn.raise(up.height, Math.min(up.scrolls, up.height), up.pans);
     },
-    {
-      height,
-      scrolls,
-      pans,
-    },
+    { height, scrolls, pans },
   );
 /** The keyboard goes as the box loses its focus. */
 export const lowerKeyboard = (page: Page) =>
@@ -180,6 +176,26 @@ export const whenStill = (page: Page) =>
 export const RECORD_SETTLES = RULES.giveUp - 500;
 export const CLIPBOARD_ALLOWED = ["clipboard-read", "clipboard-write"];
 export const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
+/** Where each selector's first element is in the window, to whole pixels. */
+export async function boxes<Name extends string>(page: Page, selectors: Record<Name, string>) {
+  const measured = await page.evaluate(
+    (all) =>
+      all.map(([name, selector]) => {
+        const r = document.querySelector(selector)!.getBoundingClientRect();
+        const box = {
+          left: Math.round(r.left),
+          right: Math.round(r.right),
+          top: Math.round(r.top),
+          bottom: Math.round(r.bottom),
+          width: Math.round(r.width),
+          middle: Math.round(r.left + r.width / 2),
+        };
+        return [name, box] as const;
+      }),
+    Object.entries<string>(selectors),
+  );
+  return Object.fromEntries(measured) as Record<Name, (typeof measured)[number][1]>;
+}
 /** The speed in rpm of each turning the script runs on a record's platter: one, once the script took the record over. */
 export const turning = (page: Page, platter: string) =>
   page.locator(platter).evaluate((element) => element.getAnimations().map((animation) => animation.playbackRate));
@@ -534,7 +550,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
         failed = null,
         viewport: asked = PHONE,
         suggest = () => ({ rows: site.SUGGESTED_ROWS, delay: 0 }),
-        held = null,
+        held: release = null,
         answer = "bop",
         cookie = null,
         socket = null,
@@ -586,7 +602,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
           submits.push(url);
           posts.push({ by, url });
           const answering = typeof answer === "function" ? answer(posts.length - 1) : answer;
-          await held;
+          await release;
           if (answering === "fail-fetch" && by === "script") return route.abort();
           if (answering === "error page")
             return route.fulfill({ status: 502, contentType: "text/html", body: "<title>502 Bad Gateway</title>" });

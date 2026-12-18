@@ -52,8 +52,7 @@ describe("the music apps' marks for the Android boppin app", () => {
 
 describe("the paths of the Android marks", () => {
   it("draw a circle as a path, in its own colour, under the rest", () => {
-    const spotify = files.get("drawable/music_app_spotify.xml") ?? "";
-    expect(spotify).toContain(`    <path
+    expect(files.get("drawable/music_app_spotify.xml")).toContain(`    <path
         android:fillColor="#FF000000"
         android:pathData="M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z" />
     <path

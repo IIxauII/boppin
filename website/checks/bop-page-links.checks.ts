@@ -189,15 +189,14 @@ for (const [colorScheme, ink] of [
     await page.locator("details.more summary").click();
     await test.step(`${colorScheme}: TIDAL's diamond is ${ink}, its name in the same font as Spotify's, on a row as tall as the others`, async () => {
       const row = await page.locator('a.music-app[data-music-app="tidal"]').evaluate((a) => {
-        const font = (name: Element) => {
-          const style = getComputedStyle(name);
-          return [style.fontFamily, style.fontSize, style.fontWeight, style.color].join(" ");
-        };
         const spotify = document.querySelector('a.music-app[data-music-app="spotify"]')!;
+        const [font, spotifyFont] = [a, spotify]
+          .map((musicApp) => getComputedStyle(musicApp.querySelector(".name")!))
+          .map((style) => [style.fontFamily, style.fontSize, style.fontWeight, style.color].join(" "));
         return {
           fill: getComputedStyle(a.querySelector("svg.ic path")!).fill,
-          font: font(a.querySelector(".name")!),
-          spotifyFont: font(spotify.querySelector(".name")!),
+          font,
+          spotifyFont,
           height: a.getBoundingClientRect().height,
           spotify: spotify.getBoundingClientRect().height,
         };

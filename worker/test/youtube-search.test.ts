@@ -10,7 +10,7 @@ import quotaExceededJson from "./fixtures/youtube-quota-exceeded.json?raw";
 import searchRickJson from "./fixtures/youtube-search-rick.json?raw";
 import videosRickJson from "./fixtures/youtube-videos-rick.json?raw";
 import { linesDrained } from "./lines";
-import { musicBrainzAnswers, musicBrainzCalls } from "./musicbrainz";
+import { musicBrainzAnswers, musicBrainzCalls, relation } from "./musicbrainz";
 import { switchOnYouTube, youTubeAnswers, youTubeCalls } from "./youtube";
 
 let T0 = testStart();
@@ -36,7 +36,7 @@ const TIDAL_ONLY = {
     recordings: [
       {
         length: RICK.durationMs,
-        relations: [{ "target-type": "url", url: { resource: "https://tidal.com/browse/track/490851477" } }],
+        relations: [relation("https://tidal.com/browse/track/490851477")],
       },
     ],
   }),

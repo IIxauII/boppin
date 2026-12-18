@@ -27,12 +27,13 @@ describe("the artist on the highlighted Suggestion", () => {
   });
 });
 
+const DIFFERING = VALUES.flatMap(([name, { value }]) => (typeof value === "number" ? [] : [{ name, value }]));
+
 it("gives every value that differs on purpose a why and a number for each boppin app", () => {
-  for (const [name, value] of VALUES) {
-    if (typeof value.value === "number") continue;
-    expect(value.value.why, name).not.toBe("");
-    expect(typeof value.value.ios, name).toBe("number");
-    expect(typeof value.value.android, name).toBe("number");
+  for (const { name, value } of DIFFERING) {
+    expect(value.why, name).not.toBe("");
+    expect(typeof value.ios, name).toBe("number");
+    expect(typeof value.android, name).toBe("number");
   }
 });
 
@@ -51,7 +52,7 @@ const KOTLIN =
 const KEYWORDS = [...SWIFT.split(" "), ...KOTLIN.split(" ")];
 
 it("names nothing as Swift or Kotlin can't", () => {
-  for (const name of [...Object.keys({ ...COLOURS, ...ROLES, ...CURVES }), ...VALUES.map(([name]) => name)]) {
+  for (const name of [...Object.keys({ ...COLOURS, ...ROLES, ...CURVES }), ...VALUES.map(([valueName]) => valueName)]) {
     expect(name).toMatch(/^[a-z][A-Za-z0-9]*$/);
     expect(KEYWORDS).not.toContain(name);
   }

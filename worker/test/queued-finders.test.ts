@@ -5,10 +5,10 @@ import { FINDERS } from "../src/real-links";
 import { switchedOn } from "../src/secrets";
 import type { Bop, LiveMessage, MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
-import { listenTo, resetBops, storedMatches, testBopStore, testStart } from "./bops";
+import { foundLink, listenTo, resetBops, storedMatches, testBopStore, testStart } from "./bops";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
 import { addQueuedFinder, linesDrained } from "./lines";
-import { musicBrainzAnswers, musicBrainzCalls, musicBrainzHeld } from "./musicbrainz";
+import { musicBrainzAnswers, musicBrainzCalls, musicBrainzHeld, relation } from "./musicbrainz";
 
 let T0 = testStart();
 const DAY = 24 * 60 * 60 * 1000;
@@ -43,7 +43,7 @@ const TIDAL_ONLY = {
     recordings: [
       {
         length: RICK.durationMs,
-        relations: [{ "target-type": "url", url: { resource: "https://tidal.com/browse/track/490851477" } }],
+        relations: [relation("https://tidal.com/browse/track/490851477")],
       },
     ],
   }),
@@ -230,13 +230,10 @@ describe("a queued finder left out of the store's finders", () => {
 
     expect(musicBrainzCalls).toEqual([]);
     expect((await storeAt(T0).open(bop.recording.id))?.looking).toBe(false);
-    const real = (musicApp: "apple" | "deezer" | "qqmusic" | "bandcamp"): MusicAppLink => ({
-      musicApp,
-      trackId: "1",
-      url: `https://example.test/${musicApp}`,
-      match: "fuzzy",
-    });
-    await storeAt(T0).recordFound(bop.recording.id, [real("apple"), real("deezer"), real("qqmusic"), real("bandcamp")]);
+    await storeAt(T0).recordFound(
+      bop.recording.id,
+      (["apple", "deezer", "qqmusic", "bandcamp"] as const).map((musicApp) => foundLink(musicApp)),
+    );
     const missingTidalAndYouTube = (await storeAt(T0).find({ id: bop.recording.id }))!;
     expect(storeAt(T0 + DAY).isDue(missingTidalAndYouTube)).toBe(false);
     expect(testBopStore(() => T0 + DAY).isDue(missingTidalAndYouTube)).toBe(true);

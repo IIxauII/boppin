@@ -56,11 +56,11 @@ export function testLooksFor(
   fetcher: Fetcher,
   options: TestLooksOptions,
 ): { looks: Looks; store: BopStore; sourceMusicApps: readonly SourceMusicApp[] } {
-  const { now, log } = options;
+  const { now, log: logTo } = options;
   const lines = linesBase(env);
   const parts = lookParts(env, {
     now,
-    log,
+    log: logTo,
     allFinders: options.finders ?? lines.allFinders,
     allIsrcSources: options.isrcSources ?? lines.allIsrcSources,
     allSourceMusicApps: options.sourceMusicApps,
@@ -69,7 +69,7 @@ export function testLooksFor(
   });
   const inProcess = parts.inProcessSteps({
     fetcher,
-    apple: appleAccess({ gate: options.itunesGate, now, log }),
+    apple: appleAccess({ gate: options.itunesGate, now, log: logTo }),
     tidal: options.tidal ?? tidalAccess({ now, sharedCache: () => null }),
   });
   return parts.forRequest(options.steps?.(inProcess) ?? inProcess);
@@ -96,6 +96,15 @@ export function testRouter(
       sourceMusicApps,
     });
   return createRouter({ ...parts.routerOptions(looksFor), endedVersions });
+}
+
+const noStore = (): never => {
+  throw new Error("no store");
+};
+
+/** A router whose every route fails. */
+export function storelessRouter(): ReturnType<typeof createRouter> {
+  return createRouter({ looksFor: noStore, suggestFor: noStore });
 }
 
 /** A recorded TIDAL search answer, keeping only the hits with these track IDs. */
@@ -156,6 +165,31 @@ export function recordedFetcher(routes: Record<string, Recorded | (() => Recorde
   };
 }
 
+/** A route for `recordedFetcher` whose music app can't be reached. */
+export function networkDown(): never {
+  throw new TypeError("network down");
+}
+
+/** Takes the first step on its first call, the next on the next, and the last on every call after. */
+export function inTurn<Args extends unknown[], Result>(
+  ...steps: ((...args: Args) => Result)[]
+): (...args: Args) => Result {
+  let turn = 0;
+  return (...args) => steps[Math.min(turn++, steps.length - 1)]!(...args);
+}
+
+/** What `pattern` finds in `text`: its first group, or all of the match when it has none. Finding nothing fails the test. */
+export function matched(pattern: RegExp, text: string): string {
+  const match = pattern.exec(text);
+  if (match === null) throw new Error(`nothing matches ${pattern}`);
+  return match[1] ?? match[0];
+}
+
+/** The share ID of the bop page a paste was answered with. */
+export function madeId(answer: Response): string {
+  return matched(/^\/s\/([0-9A-Za-z]{8})\?made=1$/, answer.headers.get("Location")!);
+}
+
 /** A request's context whose `kept` holds what it was asked to keep running after its answer, for a test to await. */
 export function keptContext(): { ctx: ExecutionContext; kept: Promise<unknown>[] } {
   const kept: Promise<unknown>[] = [];
@@ -176,17 +210,21 @@ export function refusalOf(code: string, values: Partial<Record<string, string>> 
   return new Refusal({ code, values } as RefusalFacts);
 }
 
+/** `fetch`, but a request under `prefix` waits for what `until` gives as it is made. */
+export function holding(prefix: string, until: () => Promise<void>, fetch: Fetcher): Fetcher {
+  return async (url, init) => {
+    if (url.startsWith(prefix)) await until();
+    return fetch(url, init);
+  };
+}
+
 export function held(
   prefix: string,
   routes: Record<string, Recorded | (() => Recorded)> = HEALTHY,
 ): FakeFetcher & { release: () => void } {
   const fake = recordedFetcher(routes);
-  const waiting = Promise.withResolvers<void>();
-  const fetch: Fetcher = async (url, init) => {
-    if (url.startsWith(prefix)) await waiting.promise;
-    return fake.fetch(url, init);
-  };
-  return { fetch, calls: fake.calls, release: waiting.resolve };
+  const { promise: released, resolve: release } = Promise.withResolvers<void>();
+  return { fetch: holding(prefix, () => released, fake.fetch), calls: fake.calls, release };
 }
 
 /** The runtime's shared cache, kept in `stored`, as far as the Worker uses it. */

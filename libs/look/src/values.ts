@@ -34,16 +34,18 @@ export function over(top: Rgba, under: Rgba): Rgba {
   return { r: mix(top.r, under.r), g: mix(top.g, under.g), b: mix(top.b, under.b), a: 1 };
 }
 
-// WCAG 2.2's relative luminance and contrast ratio.
+/** One sRGB channel of a colour, made linear for `luminance`. */
+const linear = (value: number) => {
+  const c = value / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+
+/** WCAG 2.2's relative luminance. */
 function luminance({ r, g, b }: Rgba): number {
-  const channel = (value: number) => {
-    const c = value / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
 
-/** Of two opaque colours. */
+/** WCAG 2.2's contrast ratio of two opaque colours. */
 export function contrast(one: Rgba, other: Rgba): number {
   const [lighter, darker] = [luminance(one), luminance(other)].sort((x, y) => y - x) as [number, number];
   return (lighter + 0.05) / (darker + 0.05);

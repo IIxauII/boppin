@@ -49,14 +49,15 @@ export function encodePng({ header, rows }: PngImage): Uint8Array {
   ]);
 }
 
+const sameBytes = (one: Uint8Array | undefined, other: Uint8Array) =>
+  one !== undefined && Buffer.compare(one, other) === 0;
+
 /**
  * Whether the file holds the image, whatever its bytes: Node's zlib may compress the same rows differently on another
  * machine's CPU.
  */
 export function holdsImage(file: Uint8Array, { header, rows }: PngImage): boolean {
-  const same = (one: Uint8Array | undefined, other: Uint8Array) =>
-    one !== undefined && Buffer.compare(one, other) === 0;
-  if (!same(file.subarray(0, SIGNATURE.length), SIGNATURE)) return false;
+  if (!sameBytes(file.subarray(0, SIGNATURE.length), SIGNATURE)) return false;
   const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
   const chunks = new Map<string, Uint8Array[]>();
   for (let at = SIGNATURE.length; at + 8 <= file.length;) {
@@ -65,9 +66,9 @@ export function holdsImage(file: Uint8Array, { header, rows }: PngImage): boolea
     chunks.set(type, [...(chunks.get(type) ?? []), file.subarray(at + 8, at + 8 + length)]);
     at += length + 12;
   }
-  if (!same(chunks.get("IHDR")?.[0], header)) return false;
+  if (!sameBytes(chunks.get("IHDR")?.[0], header)) return false;
   try {
-    return same(inflateSync(Buffer.concat(chunks.get("IDAT") ?? [])), rows);
+    return sameBytes(inflateSync(Buffer.concat(chunks.get("IDAT") ?? [])), rows);
   } catch {
     return false;
   }

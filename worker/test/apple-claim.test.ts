@@ -91,10 +91,10 @@ describe("Apple's claim file", () => {
   });
 
   // Apple reads an empty value as an item that isn't there, so its claim takes these: the boppin app opens them with no Auto-open.
-  it.each(cases.filter(({ builds, is }) => is === "opened without Auto-open" && !builds.includes("worker")).map(said))(
-    "takes %s, with an empty value beside one that isn't",
-    async (_, address) => {
-      expect(claims(await readClaimFile(), address)).toBe(true);
-    },
-  );
+  const withAnEmptyValue = cases
+    .filter(({ is }) => is === "opened without Auto-open")
+    .filter(({ builds }) => !builds.includes("worker"));
+  it.each(withAnEmptyValue.map(said))("takes %s, with an empty value beside one that isn't", async (_, address) => {
+    expect(claims(await readClaimFile(), address)).toBe(true);
+  });
 });

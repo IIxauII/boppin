@@ -8,6 +8,7 @@ import {
   PHONE_WITH_TOUCH,
   REFUSED,
   SPOTIFY_LINK,
+  boxes,
   expect,
   highlighted,
   lowerKeyboard,
@@ -24,28 +25,19 @@ const SMALL_PHONE: Screen = { name: "a small phone", viewport: { width: 375, hei
 const PHONE_SIDEWAYS: Screen = { name: "a phone held sideways", viewport: { width: 844, height: 390 }, touch: true };
 
 /** Where each part of the first screen is drawn, down the window, and what has the focus. */
-const places = (page: Page) =>
-  page.evaluate(() => {
-    const box = (selector: string) => {
-      const r = document.querySelector(selector)!.getBoundingClientRect();
-      return {
-        top: Math.round(r.top),
-        bottom: Math.round(r.bottom),
-        left: Math.round(r.left),
-        right: Math.round(r.right),
-        width: Math.round(r.width),
-      };
-    };
-    return {
-      field: box(".field"),
-      record: box(".deck"),
-      wordmark: box(".hero .wordmark"),
-      settingsButton: box(".settings-button"),
-      height: innerHeight,
-      scrolled: Math.round(scrollY),
-      focused: document.activeElement === document.getElementById("url"),
-    };
-  });
+const places = async (page: Page) => ({
+  ...(await boxes(page, {
+    field: ".field",
+    record: ".deck",
+    wordmark: ".hero .wordmark",
+    settingsButton: ".settings-button",
+  })),
+  ...(await page.evaluate(() => ({
+    height: innerHeight,
+    scrolled: Math.round(scrollY),
+    focused: document.activeElement === document.getElementById("url"),
+  }))),
+});
 
 for (const screen of PHONES_PICK_SCREENS) {
   test(`at rest on ${screen.name} the box is on the page's bottom line across the record's lower edge, with the wordmark and the Settings button above it, and no focus`, async ({
@@ -144,21 +136,23 @@ test("the keyboard up on a phone: nothing moves before the box has focus and the
   });
 });
 
+const PANNED = 150;
+/** Where a box shows once the view is panned: that much higher than the page lays it out. */
+const panned = (box: { top: number; bottom: number }) => ({ top: box.top - PANNED, bottom: box.bottom - PANNED });
+
 test("where the browser pans the view over the page for the keyboard instead of scrolling it, the page follows, so the box still rides 8 px above the keyboard, the wordmark in the top row and the record where it rests", async ({
   openLanding,
 }) => {
   const { page } = await openLanding({ screen: PHONE_WITH_TOUCH, keyboard: true });
   const rest = await places(page);
   await page.focus("#url");
-  await raiseKeyboard(page, { height: KEYBOARD.height, scrolls: 0, pans: 150 });
+  await raiseKeyboard(page, { height: KEYBOARD.height, scrolls: 0, pans: PANNED });
   const drawn = await settled(page);
-  // What shows is drawn 150 px higher than the page lays it out.
-  const shows = (box: { top: number; bottom: number }) => ({ top: box.top - 150, bottom: box.bottom - 150 });
   expect({
-    aboveKeyboard: rest.height - KEYBOARD.height - shows(drawn.field).bottom,
-    record: shows(drawn.record),
-    settingsButtonTop: shows(drawn.settingsButton).top,
-    wordmarkInTopRow: shows(drawn.wordmark).top < shows(drawn.settingsButton).bottom,
+    aboveKeyboard: rest.height - KEYBOARD.height - panned(drawn.field).bottom,
+    record: panned(drawn.record),
+    settingsButtonTop: panned(drawn.settingsButton).top,
+    wordmarkInTopRow: panned(drawn.wordmark).top < panned(drawn.settingsButton).bottom,
     scrolledBack: await page.evaluate(() => window.scrolledByPage),
   }).toEqual({
     aboveKeyboard: 8,
@@ -369,23 +363,10 @@ test("a pick with the keyboard up starts a wait: the Suggestions fold away and t
   });
 });
 
-const noteAndField = (page: Page) =>
-  page.evaluate(() => {
-    const rect = (element: Element) => {
-      const r = element.getBoundingClientRect();
-      return {
-        top: Math.round(r.top),
-        bottom: Math.round(r.bottom),
-        left: Math.round(r.left),
-        width: Math.round(r.width),
-      };
-    };
-    return {
-      note: rect(document.getElementById("error")!.closest(".error")!),
-      field: rect(document.querySelector(".field")!),
-      box: (document.getElementById("url") as HTMLInputElement).value,
-    };
-  });
+const noteAndField = async (page: Page) => ({
+  ...(await boxes(page, { note: ".error:has(#error)", field: ".field" })),
+  box: await page.locator("#url").inputValue(),
+});
 
 test("on a phone a refusal's note sits just above the box at the box's width, and rides up with it when a tap brings the keyboard", async ({
   openLanding,
@@ -464,8 +445,8 @@ for (const colorScheme of ["light", "dark"] as const) {
   }) => {
     const { page } = await openLanding({ screen: PHONE_WITH_TOUCH, keyboard: true, colorScheme, answer: "refused" });
     const colours = (selector: string) =>
-      page.evaluate((selector) => {
-        const style = getComputedStyle(document.querySelector(selector)!);
+      page.evaluate((drawn) => {
+        const style = getComputedStyle(document.querySelector(drawn)!);
         return { background: style.backgroundColor, ink: style.color };
       }, selector);
     const pageColours = await colours("body");

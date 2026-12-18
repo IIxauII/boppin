@@ -13,11 +13,16 @@ const A_SONG_LINK: Record<SourceMusicAppId, string> = {
   youtube: "https://youtu.be/dQw4w9WgXcQ",
 };
 
+function pastedTrack(link: string) {
+  const pasted = parseLink(link);
+  if (pasted.kind !== "track") throw new Error(`${link} is read as ${pasted.kind}, not as a track`);
+  return pasted;
+}
+
 describe("every source music app's link facts", () => {
   it.each(SOURCE_MUSIC_APP_IDS)("read %s's canonical link back as the same track", (id) => {
-    const track = parseLink(A_SONG_LINK[id]);
-    expect(track).toMatchObject({ kind: "track", musicApp: id });
-    if (track.kind !== "track") return;
+    const track = pastedTrack(A_SONG_LINK[id]);
+    expect(track.musicApp).toBe(id);
     // The canonical link is the pasted-link key: a bop's own link, pasted again, has to find the bop.
     expect(track.canonical).not.toBe(A_SONG_LINK[id]);
     expect(parseLink(track.canonical)).toEqual({ ...track, storefront: null });

@@ -29,14 +29,14 @@ describe("expandShortLink", () => {
   });
 
   it("asks each hop for a manual redirect and follows its Location itself", async () => {
+    const hops: Record<string, string> = {
+      "https://deezer.page.link/AbC": "https://link.deezer.com/s/xyz",
+      "https://link.deezer.com/s/xyz": "https://www.deezer.com/de/track/14408104",
+    };
     const asked: Array<{ url: string; redirect: RequestInit["redirect"] }> = [];
     const fetcher = (url: string, init?: RequestInit) => {
       asked.push({ url, redirect: init?.redirect });
-      const next =
-        url === "https://link.deezer.com/s/xyz"
-          ? "https://www.deezer.com/de/track/14408104"
-          : "https://link.deezer.com/s/xyz";
-      return Promise.resolve(new Response(null, { status: 302, headers: { Location: next } }));
+      return Promise.resolve(new Response(null, { status: 302, headers: { Location: hops[url]! } }));
     };
     expect(await expandShortLink(fetcher, short("https://deezer.page.link/AbC"))).toMatchObject({
       musicApp: "deezer",

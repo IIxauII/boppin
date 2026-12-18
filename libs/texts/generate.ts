@@ -586,12 +586,14 @@ function swiftRefusals(texts: Text[], path: string): Files {
   };
 }
 
+function kotlinNames(values: string[]): string {
+  return values.length === 0 ? "emptyList()" : `listOf(${values.map((name) => JSON.stringify(name)).join(", ")})`;
+}
+
 /** The same for the Android boppin app, each code with its string resource. */
 function kotlinRefusals(texts: Text[], path: string): Files {
   const refusals = texts.filter(({ refusal }) => refusal);
   if (refusals.length === 0) return {};
-  const names = (values: string[]) =>
-    values.length === 0 ? "emptyList()" : `listOf(${values.map((name) => JSON.stringify(name)).join(", ")})`;
   return {
     [path]: [
       `// ${WRITTEN_BY}`,
@@ -604,7 +606,9 @@ function kotlinRefusals(texts: Text[], path: string): Files {
       " */",
       "internal val refusalTexts: Map<String, Pair<Int, List<String>>> =",
       "    mapOf(",
-      ...refusals.map(({ key, values }) => `        ${JSON.stringify(key)} to (R.string.${key} to ${names(values)}),`),
+      ...refusals.map(
+        ({ key, values }) => `        ${JSON.stringify(key)} to (R.string.${key} to ${kotlinNames(values)}),`,
+      ),
       "    )",
       "",
     ].join("\n"),

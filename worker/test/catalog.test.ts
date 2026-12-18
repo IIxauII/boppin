@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATALOG, onMusicAppHost } from "@boppin/catalog";
+import { CATALOG, onMusicAppHost, type MusicAppId } from "@boppin/catalog";
 import { asLink, searchLink } from "../src/music-apps/music-app-links";
 import { MUSICBRAINZ_LINK_MUSIC_APPS } from "../src/music-apps/musicbrainz";
 import { coveredMusicApps, FINDERS } from "../src/real-links";
@@ -39,14 +39,14 @@ describe.each(CATALOG.map((musicApp) => [musicApp.id, musicApp] as const))("the 
   });
 });
 
+const linkHosts = (musicApp: MusicAppId) => CATALOG.find((entry) => entry.id === musicApp)?.linkHosts ?? [];
+
 describe("the catalog", () => {
   // A finder's or MusicBrainz's links are kept only when they are on the music app's own host, so a music app
   // without one, or with no entry at all, would lose every link found for it, without a word.
   it("gives every music app a finder or MusicBrainz finds links for at least one real-link host", () => {
     const musicApps = new Set([...coveredMusicApps(FINDERS), ...MUSICBRAINZ_LINK_MUSIC_APPS]);
-    const withoutHosts = [...musicApps].filter(
-      (musicApp) => (CATALOG.find((entry) => entry.id === musicApp)?.linkHosts ?? []).length === 0,
-    );
+    const withoutHosts = [...musicApps].filter((musicApp) => linkHosts(musicApp).length === 0);
     expect(withoutHosts).toEqual([]);
   });
 });

@@ -4,11 +4,20 @@ import { CATALOG, type MusicAppId } from "@boppin/catalog";
 import { searchLink } from "../src/music-apps/music-app-links";
 import { coveredMusicApps, FINDERS, type Finder, type FoundDetails } from "../src/real-links";
 import { switchedOn } from "../src/secrets";
-import type { MusicAppLink } from "@boppin/bop";
+import type { Bop, MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
-import { failWrites, resetBops, storedMatches, storedSize, storeRows, testBopStore, testStart } from "./bops";
+import {
+  failWrites,
+  foundLink,
+  resetBops,
+  storedMatches,
+  storedSize,
+  storeRows,
+  testBopStore,
+  testStart,
+} from "./bops";
 import { linesDrained } from "./lines";
-import { musicBrainzCalls, musicBrainzHeld } from "./musicbrainz";
+import { musicBrainzCalls, musicBrainzHeld, relation } from "./musicbrainz";
 
 /** What today's finders cover: none of them names a secret. */
 const COVERED_MUSIC_APPS = coveredMusicApps(FINDERS);
@@ -93,6 +102,16 @@ function matches(bop: { links: MusicAppLink[] }): Record<string, string> {
   return Object.fromEntries(bop.links.map((link) => [link.musicApp, link.match]));
 }
 
+/** The row an older boppin stored: a search row for a music app its paste found no link for. */
+const olderRow = (musicApp: MusicAppId) =>
+  [SPOTIFY, DEEZER, APPLE].find((link) => link.musicApp === musicApp) ?? searchLink(musicApp, RICK);
+
+/** The bop, but with a search link for each of `musicApps` and a real one for every other. */
+const searchingOn = (bop: Bop, musicApps: readonly MusicAppId[]): Bop => ({
+  ...bop,
+  links: bop.links.map((link) => ({ ...link, match: musicApps.includes(link.musicApp) ? "search" : "fuzzy" })),
+});
+
 beforeEach(async () => {
   await resetBops();
   T0 = testStart();
@@ -170,10 +189,7 @@ describe("reading a bop", () => {
 
   it("shows a bop whose rows cover the whole Catalog just as its rows hold it, when the search rows match its details", async () => {
     // The rows an older boppin wrote for a paste that found Deezer and Apple: a search row for every other music app.
-    const rows = CATALOG.map(
-      (musicApp) =>
-        [SPOTIFY, DEEZER, APPLE].find((link) => link.musicApp === musicApp.id) ?? searchLink(musicApp.id, RICK),
-    );
+    const rows = CATALOG.map((musicApp) => olderRow(musicApp.id));
     const backwards = [...rows];
     backwards.reverse();
     await storeRows(stored(), backwards);
@@ -360,20 +376,22 @@ describe("two pastes of one song at once", () => {
   });
 });
 
+const spotifyTrack = (id: string): MusicAppLink => ({
+  ...SPOTIFY,
+  trackId: id,
+  url: `https://open.spotify.com/track/${id}`,
+});
+
+const pastedWith = (isrcs: string[], track = "sp1") =>
+  look({ source: { meta: { ...RICK, isrc: null }, link: spotifyTrack(track) }, ...NOTHING, isrcs, pastedLinks: [] });
+
 describe("a paste with several ISRCs", () => {
   const GOTYE_AU = "AUZS21100040";
   const GOTYE_GB = "GBUM71111004";
-  const spotifyTrack = (id: string): MusicAppLink => ({
-    ...SPOTIFY,
-    trackId: id,
-    url: `https://open.spotify.com/track/${id}`,
-  });
-  const pasted = (isrcs: string[], track = "sp1") =>
-    look({ source: { meta: { ...RICK, isrc: null }, link: spotifyTrack(track) }, ...NOTHING, isrcs, pastedLinks: [] });
 
   it("indexes each of them for the new bop, which shows the first", async () => {
     const store = testBopStore();
-    const { bop, joined } = await store.recordPaste(pasted([GOTYE_GB, GOTYE_AU]));
+    const { bop, joined } = await store.recordPaste(pastedWith([GOTYE_GB, GOTYE_AU]));
     expect(joined).toBe(false);
     expect(bop.recording.isrc).toBe(GOTYE_GB);
     expect(await store.find({ isrcs: [GOTYE_AU] })).toEqual(bop);
@@ -382,14 +400,14 @@ describe("a paste with several ISRCs", () => {
 
   it("finds the bop of the first ISRC that leads to one", async () => {
     const store = testBopStore();
-    const { bop } = await store.recordPaste(pasted([GOTYE_AU]));
+    const { bop } = await store.recordPaste(pastedWith([GOTYE_AU]));
     expect(await store.find({ isrcs: ["USXXX2600001", GOTYE_AU] })).toEqual(bop);
   });
 
   it("joins the bop that already holds one of them, and indexes the others for it", async () => {
     const store = testBopStore();
-    const first = await store.recordPaste(pasted([GOTYE_AU], "sp1"));
-    const second = await store.recordPaste(pasted([GOTYE_GB, GOTYE_AU], "sp2"));
+    const first = await store.recordPaste(pastedWith([GOTYE_AU], "sp1"));
+    const second = await store.recordPaste(pastedWith([GOTYE_GB, GOTYE_AU], "sp2"));
     expect(second.joined).toBe(true);
     expect(second.bop.recording).toEqual(first.bop.recording);
     expect((await store.find({ isrcs: [GOTYE_GB] }))?.recording.id).toBe(first.bop.recording.id);
@@ -397,9 +415,9 @@ describe("a paste with several ISRCs", () => {
 
   it("joins the first in source order when they lead to two bops, and moves neither ISRC", async () => {
     const store = testBopStore();
-    const au = await store.recordPaste(pasted([GOTYE_AU], "sp1"));
-    const gb = await store.recordPaste(pasted([GOTYE_GB], "sp2"));
-    const both = await store.recordPaste(pasted([GOTYE_GB, GOTYE_AU, "USXXX2600001"], "sp3"));
+    const au = await store.recordPaste(pastedWith([GOTYE_AU], "sp1"));
+    const gb = await store.recordPaste(pastedWith([GOTYE_GB], "sp2"));
+    const both = await store.recordPaste(pastedWith([GOTYE_GB, GOTYE_AU, "USXXX2600001"], "sp3"));
     expect(both.bop.recording.id).toBe(gb.bop.recording.id);
     expect((await store.find({ isrcs: [GOTYE_AU] }))?.recording.id).toBe(au.bop.recording.id);
     expect((await store.find({ isrcs: ["USXXX2600001"] }))?.recording.id).toBe(gb.bop.recording.id);
@@ -414,9 +432,9 @@ describe("a paste with several ISRCs", () => {
     const pairs = await Promise.all(
       songs.map(([one, other], n) =>
         Promise.all([
-          store.recordPaste(pasted([one, other], `a${n}`)),
-          store.recordPaste(pasted([other, one], `b${n}`)),
-          store.recordPaste(pasted([other], `c${n}`)),
+          store.recordPaste(pastedWith([one, other], `a${n}`)),
+          store.recordPaste(pastedWith([other, one], `b${n}`)),
+          store.recordPaste(pastedWith([other], `c${n}`)),
         ]),
       ),
     );
@@ -435,9 +453,10 @@ describe("a bop's object", () => {
       musicApp: musicApp.id,
       trackId: `${musicApp.id}-1559885421`,
       url: `https://${musicApp.id}.example/track/${musicApp.id}-1559885421?si=0123456789abcdef`,
-      match: musicApp.id === "spotify" ? "source" : "isrc",
+      match: "isrc",
     }));
     expect(links).toHaveLength(11);
+    links[0]!.match = "source";
     const { bop } = await store.recordPaste(look({ source: { meta: RICK, link: links[0]! }, links: links.slice(1) }));
     expect(await storedMatches(bop.recording.id)).toEqual(
       Object.fromEntries(links.map((link) => [link.musicApp, link.match])),
@@ -668,12 +687,12 @@ describe("an ISRC claimed but not stored", () => {
   });
 });
 
-describe("a track or pasted-link row that can't be written", () => {
-  function loggedStore(now: () => number = () => T0) {
-    const logged: Record<string, unknown>[] = [];
-    return { store: testBopStore(now, (entry) => void logged.push(entry)), logged };
-  }
+function loggedStore(now: () => number = () => T0) {
+  const logged: Record<string, unknown>[] = [];
+  return { store: testBopStore(now, (entry) => void logged.push(entry)), logged };
+}
 
+describe("a track or pasted-link row that can't be written", () => {
   it("still gives the paste its bop, found by its ISRC, and logs the failed write", async () => {
     const { store, logged } = loggedStore();
     const restore = await failWrites({ index: "bop_by_track" }, "INSERT");
@@ -782,7 +801,7 @@ describe("re-check timing", () => {
   });
 
   it("is due for Qobuz and Audiomack on a bop stored with a real link for each of the seven music apps before them", async () => {
-    const before = EVERY_OTHER_MUSIC_APP.filter((link) => link.musicApp !== "qobuz" && link.musicApp !== "audiomack");
+    const before = EVERY_OTHER_MUSIC_APP.filter((link) => !["qobuz", "audiomack"].includes(link.musicApp));
     await storeRows(stored(), [SPOTIFY, ...before]);
     let clock = T0;
     const store = testBopStore(() => clock);
@@ -795,16 +814,9 @@ describe("re-check timing", () => {
 
   it("is due for a covered music app a bop has no link for at all, not even a search link", () => {
     const store = testBopStore(() => T0 + DAY);
-    const realLinks = (musicApps: readonly MusicAppId[]): MusicAppLink[] =>
-      musicApps.map((musicApp) => ({
-        musicApp,
-        trackId: "1",
-        url: `https://example.test/${musicApp}`,
-        match: "fuzzy",
-      }));
     const [missing, ...others] = [...COVERED_MUSIC_APPS];
-    const allCovered = { recording: stored(), links: realLinks([...COVERED_MUSIC_APPS]) };
-    const oneMissing = { recording: stored(), links: realLinks(others) };
+    const allCovered = { recording: stored(), links: [...COVERED_MUSIC_APPS].map((musicApp) => foundLink(musicApp)) };
+    const oneMissing = { recording: stored(), links: others.map((musicApp) => foundLink(musicApp)) };
     expect(store.isDue(allCovered)).toBe(false);
     expect(store.isDue(oneMissing)).toBe(true);
     expect(store.recheckAsk(oneMissing, null).musicApps).toContain(missing);
@@ -815,24 +827,14 @@ describe("re-check timing", () => {
     const store = testBopStore(() => clock);
     const { bop } = await store.recordPaste(look({ failed: true }));
     clock = T0 + 365 * DAY;
-    const searchOn = (musicApps: Iterable<string>) => {
-      const search = new Set(musicApps);
-      return {
-        ...bop,
-        links: bop.links.map((link) => ({
-          ...link,
-          match: search.has(link.musicApp) ? ("search" as const) : ("fuzzy" as const),
-        })),
-      };
-    };
 
     expect(CATALOG.map((musicApp) => musicApp.id).filter((id) => !COVERED_MUSIC_APPS.has(id))).toEqual([
       "amazon",
       "soundcloud",
     ]);
-    expect(store.isDue(searchOn(["amazon", "soundcloud"]))).toBe(false);
+    expect(store.isDue(searchingOn(bop, ["amazon", "soundcloud"]))).toBe(false);
     for (const musicApp of COVERED_MUSIC_APPS) {
-      expect(store.isDue(searchOn([musicApp]))).toBe(true);
+      expect(store.isDue(searchingOn(bop, [musicApp]))).toBe(true);
     }
   });
 });
@@ -927,8 +929,8 @@ describe("a look", () => {
   it("frees its lock when its end is recorded, with only Amazon Music and SoundCloud left, and asks MusicBrainz nothing", async () => {
     const store = testBopStore(() => T0);
     const { bop } = await store.recordPaste(look({ links: [DEEZER] }));
-    const others = EVERY_OTHER_MUSIC_APP.filter(
-      (link) => link.musicApp !== "deezer" && COVERED_MUSIC_APPS.has(link.musicApp),
+    const others = EVERY_OTHER_MUSIC_APP.filter((link) => link.musicApp !== "deezer").filter((link) =>
+      COVERED_MUSIC_APPS.has(link.musicApp),
     );
     const after = await store.recordLook({ bop, source: null, links: others, details: {}, failed: false });
     expect(await store.open(bop.recording.id)).toEqual({ bop: after, looking: false });
@@ -949,7 +951,6 @@ describe("a look", () => {
 
   it("takes MusicBrainz's Amazon Music and SoundCloud links when the line is asked for another music app", async () => {
     const store = testBopStore(() => T0);
-    const relation = (resource: string) => ({ "target-type": "url", url: { resource } });
     const recording = {
       length: RICK.durationMs,
       relations: [

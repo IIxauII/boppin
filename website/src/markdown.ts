@@ -61,23 +61,24 @@ export function markdownResponse(options: PageOptions, markdown: string, status:
 const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
 const BLOCK_PREFIX: Record<string, string> = { h1: "# ", h2: "## ", h3: "### ", p: "", li: "- " };
 
+const inline = (inner: string) =>
+  inner
+    .replace(
+      /<a\b[^>]*?\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g,
+      (_, href: string, text: string) => `[${text}](${href})`,
+    )
+    .replace(/<code>([\s\S]*?)<\/code>/g, "`$1`")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(?:amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity] ?? entity)
+    .replace(/\s+/g, " ")
+    .trim();
+
 /**
  * For a document page's own static markup only, never upstream text: it knows headings,
  * paragraphs, list items, links and code, and ../worker/test/router.test.ts fails when the privacy page uses
  * any other element.
  */
 export function docMarkdown(markup: string): string {
-  const inline = (inner: string) =>
-    inner
-      .replace(
-        /<a\b[^>]*?\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g,
-        (_, href: string, text: string) => `[${text}](${href})`,
-      )
-      .replace(/<code>([\s\S]*?)<\/code>/g, "`$1`")
-      .replace(/<[^>]+>/g, "")
-      .replace(/&(?:amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity] ?? entity)
-      .replace(/\s+/g, " ")
-      .trim();
   let out = "";
   let previous = "";
   for (const [, tag = "p", inner = ""] of markup.matchAll(/<(h[1-3]|p|li)\b[^>]*>([\s\S]*?)<\/\1>/g)) {

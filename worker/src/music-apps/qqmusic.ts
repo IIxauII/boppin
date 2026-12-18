@@ -19,12 +19,12 @@ import type { QueuedFinder } from "../real-links";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Candidate, Fetcher, TrackMeta } from "../types";
 
-export function qqMusicLook(fetcher: Fetcher, log: (entry: Record<string, unknown>) => void): QqMusicLook {
+export function qqMusicLook(fetcher: Fetcher, logTo: (entry: Record<string, unknown>) => void): QqMusicLook {
   return {
     async source(track) {
       const read = await readQqMusicSong(fetcher, track.id);
       if (read.kind !== "found") {
-        log({ event: "qqmusic_read_failed", mid: track.id, reason: whyNoSong(read) });
+        logTo({ event: "qqmusic_read_failed", mid: track.id, reason: whyNoSong(read) });
         if (read.kind === "missing") throw noSongAt("qqmusic");
         throw musicAppNotAnswering();
       }
@@ -108,14 +108,14 @@ interface SearchHit {
 export async function findQqMusicLink(
   fetcher: Fetcher,
   details: TrackMeta,
-  log: (entry: Record<string, unknown>) => void,
+  logTo: (entry: Record<string, unknown>) => void,
 ): Promise<MusicAppLink | null> {
   const key = `${details.artist} ${titleForSearch(details.title)}`.trim();
   const answer = await askQqMusic(fetcher, `${SEARCH}?key=${encodeURIComponent(key)}&format=json`, "QQ Music search");
   if (answer.kind === "failed") throw new Error(answer.reason);
   const hits = answer.kind === "answered" ? searchHits(answer.body) : answer;
   if (!Array.isArray(hits)) {
-    log({ event: "qqmusic_unusable_answer", call: "search", reason: hits.reason });
+    logTo({ event: "qqmusic_unusable_answer", call: "search", reason: hits.reason });
     return null;
   }
   const hit = bestHit(details, hits);
@@ -123,7 +123,7 @@ export async function findQqMusicLink(
   const read = await readQqMusicSong(fetcher, hit.mid);
   if (read.kind === "failed") throw new Error(read.reason);
   if (read.kind !== "found") {
-    log({ event: "qqmusic_unusable_answer", call: "detail", mid: hit.mid, reason: whyNoSong(read) });
+    logTo({ event: "qqmusic_unusable_answer", call: "detail", mid: hit.mid, reason: whyNoSong(read) });
     return null;
   }
   return isFuzzyMatch(details, read.song)

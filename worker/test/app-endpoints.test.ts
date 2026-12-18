@@ -1,6 +1,6 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
-import { HEALTHY, recordedFetcher, testRouter } from "./helpers";
+import { HEALTHY, madeId, recordedFetcher, testRouter } from "./helpers";
 import { expectSavedAnswer, expectSavedMessage } from "./saved-answers";
 import { refused } from "@boppin/paste";
 import { refusalAnswer, type MusicAppsAnswer } from "../src/app-endpoints";
@@ -178,22 +178,22 @@ describe("an address under /api/ that no endpoint answers", () => {
   });
 });
 
+async function paste(link: string): Promise<string> {
+  const response = await request("/api/v1/paste", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ url: link }).toString(),
+  });
+  return madeId(response);
+}
+
+async function listen(path: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
+  const response = await request(path, { headers: { Upgrade: "websocket" } });
+  expect(response.status).toBe(101);
+  return listenTo(response.webSocket!);
+}
+
 describe("GET /api/v1/bops/<id>/live", () => {
-  async function paste(link: string): Promise<string> {
-    const response = await request("/api/v1/paste", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ url: link }).toString(),
-    });
-    return /^\/s\/([0-9A-Za-z]{8})\?made=1$/.exec(response.headers.get("Location") ?? "")?.[1] ?? "";
-  }
-
-  async function listen(path: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
-    const response = await request(path, { headers: { Upgrade: "websocket" } });
-    expect(response.status).toBe(101);
-    return listenTo(response.webSocket!);
-  }
-
   it("sends the bop's real links, then each new one, then done, naming each music app by its id as a bop does", async () => {
     const musicBrainz = musicBrainzHeld({ GBARL0600786: { body: musicBrainzJson } });
     const id = await paste(SPOTIFY_LINK);
@@ -271,12 +271,11 @@ describe("GET /api/v1/bops/<id>/live", () => {
       expect(await response.clone().json(), id).toMatchObject({
         refusal: { code: "noSuchBop", values: {}, canRetry: false },
       });
-      if (id === "AAAAAAAA")
-        await expectSavedAnswer("../libs/bop/answers/saved/v1/bops/live/no-such-bop.json", {
-          request: "GET /api/v1/bops/AAAAAAAA/live",
-          response,
-        });
     }
+    await expectSavedAnswer("../libs/bop/answers/saved/v1/bops/live/no-such-bop.json", {
+      request: "GET /api/v1/bops/AAAAAAAA/live",
+      response: await request("/api/v1/bops/AAAAAAAA/live", { headers: { Upgrade: "websocket" } }),
+    });
     expect(await storedTables("AAAAAAAA")).toEqual([]);
   });
 });

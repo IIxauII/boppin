@@ -5,7 +5,7 @@ import embedHtml from "../fixtures/spotify-embed.html?raw";
 import embedNotFoundHtml from "../fixtures/spotify-embed-notfound.html?raw";
 import embedTwoArtistsHtml from "../fixtures/spotify-embed-two-artists.html?raw";
 import trackHtml from "../fixtures/spotify-track.html?raw";
-import { recordedFetcher, type Recorded } from "../helpers";
+import { networkDown, recordedFetcher, type Recorded } from "../helpers";
 
 const ID = "4uLU6hMCjMI75M1A2tKUQC";
 const PAGE = `https://open.spotify.com/track/${ID}`;
@@ -21,9 +21,6 @@ const entityPage = (entity: string): string =>
 
 const timesOut = (): Recorded => {
   throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
-};
-const cannotConnect = (): Recorded => {
-  throw new TypeError("network down");
 };
 
 function spotify(routes: Record<string, Recorded | (() => Recorded)>) {
@@ -86,7 +83,7 @@ describe("Spotify look: the pasted track (recorded responses)", () => {
   it.each([
     ["is blocked", { status: 403 }],
     ["times out", timesOut],
-    ["can't be reached", cannotConnect],
+    ["can't be reached", networkDown],
   ])("reads the embed page when the track page %s", async (_, fails) => {
     const { fake, look } = spotify({ [PAGE]: fails, [EMBED]: { body: embedHtml } });
     const { meta, link } = await look.source(PASTED);

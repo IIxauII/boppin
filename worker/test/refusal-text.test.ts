@@ -15,28 +15,30 @@ interface SentenceCase {
 
 const cases = forWorker(refusalSentences.cases as SentenceCase[]);
 
+const said = ({ code, pasteInstead }: SentenceCase) =>
+  pasteInstead === null
+    ? code
+    : `${code}, ${pasteInstead.kind} naming ${pasteInstead.musicApps.map(({ name }) => name).join(", ")}`;
+
+const pasteInsteadOf = (pasteInstead: SentenceCase["pasteInstead"]) => ({
+  kind: pasteInstead?.kind ?? null,
+  sourceMusicApps: (pasteInstead?.musicApps ?? []).map(({ id }) => ({ id: id as SourceMusicAppId })),
+});
+
 describe(`the refusal sentences (libs/paste/cases/refusal-sentences.json): ${refusalSentences.rule}`, () => {
   it("has a case for every Refusal code", () => {
     expect([...new Set(cases.map(({ code }) => code))].sort()).toEqual([...REFUSAL_CODES].sort());
   });
 
-  it.each(
-    cases.map(
-      (one) =>
-        [
-          `${one.code}${one.pasteInstead === null ? "" : `, ${one.pasteInstead.kind} naming ${one.pasteInstead.musicApps.map(({ name }) => name).join(", ")}`}`,
-          one,
-        ] as const,
-    ),
-  )("%s", (_, { code, values, pasteInstead, en, de }) => {
+  it.each(cases.map((one) => [said(one), one] as const))("%s", (_, { code, values, pasteInstead, en, de }) => {
     const refused = refusalOf(code, values);
-    const sourceMusicApps = (pasteInstead?.musicApps ?? []).map(({ id }) => ({ id: id as SourceMusicAppId }));
+    const { kind, sourceMusicApps } = pasteInsteadOf(pasteInstead);
     expect({
       pasteInstead: refused.pasteInstead,
       en: refusalText(refused, "en", sourceMusicApps),
       de: refusalText(refused, "de", sourceMusicApps),
     }).toEqual({
-      pasteInstead: pasteInstead?.kind ?? null,
+      pasteInstead: kind,
       en,
       de,
     });
