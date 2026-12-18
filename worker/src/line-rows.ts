@@ -5,14 +5,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export interface Waiting {
   readonly bopId: string;
   readonly finder: string;
-  /** The calls made for it so far. */
   readonly tries: number;
 }
 
-/** One line's rows, in its object's own storage (`src/line.ts`): who waits, who was answered, the day's calls and the gap. */
 export class LineRows {
   constructor(private readonly ctx: DurableObjectState) {
-    // Each row names its finder: the object learns its own name only from the calls it gets.
+    // The object learns its own name only from the calls it gets, so each row names its finder.
     ctx.storage.sql.exec(`
       CREATE TABLE IF NOT EXISTS waiting (bop_id TEXT PRIMARY KEY, finder TEXT NOT NULL, tries INTEGER NOT NULL, seq INTEGER NOT NULL) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS answered (bop_id TEXT PRIMARY KEY, at INTEGER NOT NULL) WITHOUT ROWID;
@@ -20,7 +18,6 @@ export class LineRows {
       CREATE TABLE IF NOT EXISTS clock (one INTEGER PRIMARY KEY CHECK (one = 1), next_call_at INTEGER NOT NULL);`);
   }
 
-  /** At the end of the line, unless the bop already waits. */
   add(finder: string, bopId: string): void {
     this.ctx.storage.sql.exec(
       "INSERT INTO waiting (bop_id, finder, tries, seq) VALUES (?, ?, 0, (SELECT COALESCE(MAX(seq), 0) + 1 FROM waiting)) ON CONFLICT DO NOTHING",
@@ -54,7 +51,6 @@ export class LineRows {
     this.ctx.storage.sql.exec("DELETE FROM waiting WHERE bop_id = ?", bopId);
   }
 
-  /** Takes the bop out of the line, and keeps when it was answered, if it was, for `askAgainAfterMs`. */
   removeAnswered(bopId: string, answered: boolean, now: number, askAgainAfterMs: number): void {
     const sql = this.ctx.storage.sql;
     this.ctx.storage.transactionSync(() => {
@@ -76,10 +72,7 @@ export class LineRows {
     );
   }
 
-  /**
-   * Spent before the call, so a call that fails counts too; one refused as `NotAnswered` is given
-   * back. False when the day's budget is used up.
-   */
+  /** Spent before the call, so a call that fails counts too. */
   spend(finder: QueuedFinder, now: number): boolean {
     const { perDay } = finder.queued;
     if (perDay === undefined) return true;

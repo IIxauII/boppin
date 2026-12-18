@@ -1,4 +1,3 @@
-/** A music app answered with a rate limit; the caller should fall back, not fail. */
 export class ThrottledError extends Error {
   readonly retryAfterSeconds: number;
 

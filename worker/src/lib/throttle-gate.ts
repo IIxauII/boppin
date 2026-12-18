@@ -1,14 +1,9 @@
 import type { SharedCache } from "../types";
 
-/**
- * A music app's throttle, kept per isolate, not per request: it is upstream health. Mirrored in the data
- * centre's cache so a fresh isolate doesn't rediscover the throttle with a wasted call; a broken
- * cache never fails a call or a check.
- */
+/** Mirrored in the data centre's cache, so a fresh isolate doesn't rediscover the throttle with a wasted call. */
 export class ThrottleGate {
   private until = 0;
 
-  /** `key` is the cache key the closing time is kept under, one per music app. */
   constructor(
     private readonly key: string,
     private readonly sharedCache: () => SharedCache | null,
@@ -24,12 +19,12 @@ export class ThrottleGate {
         return false;
       }
     } catch {
-      // The shared copy is an optimisation; without it the isolate's own memory decides.
+      // Without the shared copy, the isolate's own memory decides.
     }
     return true;
   }
 
-  /** Each refusal starts the wait again from when it came, shorter or longer than the last. */
+  /** The newest refusal counts, even when its wait ends before the last one's. */
   async close(now: number, seconds: number): Promise<void> {
     this.until = now + seconds * 1000;
     try {

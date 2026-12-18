@@ -11,15 +11,11 @@ import * as applePages from "./music-apps/apple-pages";
 import type { Candidate, TrackMeta } from "./types";
 
 /**
- * The Worker binds to this entrypoint of itself (`STEPS` in wrangler.jsonc), so each call is a
- * separate invocation with its own CPU budget: the free plan allows 10 ms per invocation, and one
- * paste needs four or five upstream requests. Named entrypoints are not reachable from the internet.
- *
- * The methods are written out by hand: RPC exposes only methods declared on the class.
+ * The Worker binds to this entrypoint of itself, so each call is an invocation with its own CPU budget: the free plan
+ * allows 10 ms per invocation, and one paste needs four or five upstream requests.
  */
 export class LookSteps extends WorkerEntrypoint<Env> implements Steps, applePages.ApplePageCalls {
   private get inProcess(): Steps {
-    // Each page a step needs is read in an invocation of its own, through the binding.
     const appleForInvocation = appleAccess({
       gate: itunesGate,
       pages: applePages.applePagesOverBinding(this.env.STEPS),
@@ -29,6 +25,7 @@ export class LookSteps extends WorkerEntrypoint<Env> implements Steps, applePage
     return lookParts(this.env, base).inProcessSteps({ fetcher, apple: appleForInvocation, tidal });
   }
 
+  // Written out by hand: RPC exposes only methods declared on the class.
   expand(short: ShortRef) {
     return this.inProcess.expand(short);
   }
@@ -49,8 +46,8 @@ export class LookSteps extends WorkerEntrypoint<Env> implements Steps, applePage
     return this.inProcess.findIsrcs(source, ask);
   }
 
-  // Both page methods read the page right here, never over the binding, which would loop. Nothing
-  // else runs in them: the search page alone already peaks at the 10 ms CPU limit.
+  // Both page methods read the page right here, since the binding would loop, and do nothing else, since the search
+  // page alone already peaks at the 10 ms CPU limit.
   appleSearchPage(term: string, storefront: string): Promise<Candidate[]> {
     return applePages.fetchSearchPage(fetcher, term, storefront);
   }

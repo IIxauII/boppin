@@ -1,18 +1,14 @@
 import type { MusicAppId } from "@boppin/catalog";
 import type { LiveMessage } from "@boppin/bop";
 
-/** boppin.de's bop page, or the boppin app at `GET /api/v1/bops/<id>/live`. */
 export type LiveListener = "website" | "boppinApp";
 
-/** Each music app named by `id`, as in a bop answer. */
 export type BoppinAppLiveMessage =
   | { readonly type: "snapshot" | "link"; readonly links: readonly { readonly id: MusicAppId; readonly url: string }[] }
   | { readonly type: "done" };
 
-/** Set by the bop store on the request it passes to the bop's object (`src/bop-object.ts`); the website's when absent. */
 export const LIVE_LISTENER_HEADER = "X-Boppin-Live-Listener";
 
-/** The socket tag of the boppin app's. The website's socket has none, as those accepted before the tag existed. */
 const BOPPIN_APP: LiveListener = "boppinApp";
 
 export function listenerOf(request: Request): LiveListener {

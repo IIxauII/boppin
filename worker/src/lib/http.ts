@@ -1,8 +1,3 @@
-/**
- * Every request to a music app goes through `ask`, which hands back one classified answer; what an answer
- * means is each music app module's own rule. `readAll`, `readUntil` and `retryAfterSeconds` are exported
- * for their own tests only.
- */
 import { anyCase } from "@boppin/paste";
 import type { Fetcher } from "../types";
 import { AnsweredError, asError } from "./errors";
@@ -19,11 +14,8 @@ interface ReadUntil {
 
 export type Read =
   | "json"
-  /** Reaching `maxBytes` before `until` is not a failure. With `after`, the read stops at the first `until` that follows it. */
   | ReadUntil
-  /** A body over `maxBytes` answers null, not a failure. */
   | { readonly maxBytes: number }
-  /** For a request whose redirect is the answer that matters. */
   | "none";
 
 export interface AskOptions<R extends Read = Read> {
@@ -31,18 +23,12 @@ export interface AskOptions<R extends Read = Read> {
   readonly read: R;
   readonly headers?: Readonly<Record<string, string>>;
   readonly refuses?: readonly number[];
-  /** For a music app that says only in a refusal's body why it refused. Over `maxBytes`, the body is null. */
   readonly readRefusal?: { readonly maxBytes: number };
   readonly redirect?: "manual";
   readonly form?: Readonly<Record<string, string>>;
   readonly json?: unknown;
 }
 
-/**
- * When `ask` resolves, the body has been read or cancelled: nothing is left to read or release.
- * Every kind but `answered` carries an `error` ready to throw. Kinds may be added later, so callers
- * test for the kinds they handle and treat the rest as one.
- */
 export type Answer<T> =
   | { readonly kind: "answered"; readonly body: T }
   | {
@@ -52,16 +38,10 @@ export type Answer<T> =
       readonly body: string | null;
       readonly error: Error;
     }
-  /** `location` is the header as sent, not yet resolved against the request URL. A 3xx without a Location is `failed`. */
   | { readonly kind: "redirected"; readonly status: number; readonly location: string; readonly error: Error }
   | { readonly kind: "missing"; readonly status: 404; readonly error: Error }
-  /** `status` is null when the request itself rejected (the timeout, a network error). */
   | { readonly kind: "failed"; readonly status: number | null; readonly error: Error };
 
-/**
- * Never rejects, and calls `fetcher` exactly once: no retry, so the Look's counting fetcher counts
- * one call per `ask`. The timeout runs from the request until the body is read.
- */
 export function ask(fetcher: Fetcher, url: string, options: AskOptions<"json">): Promise<Answer<unknown>>;
 export function ask(fetcher: Fetcher, url: string, options: AskOptions<ReadUntil>): Promise<Answer<string>>;
 export function ask(
@@ -108,7 +88,6 @@ async function classified(response: Response, options: AskOptions): Promise<Answ
   const { label, redirect } = options;
   const { status } = response;
   if (options.refuses?.includes(status) === true) {
-    // A body that can't be read doesn't make the refusal a failure: the status said what matters.
     const body =
       options.readRefusal === undefined
         ? null
@@ -151,12 +130,12 @@ function requestHeaders(init: Readonly<Record<string, string>> | undefined): Hea
   return headers;
 }
 
-/** A response's body, as the bytes it always holds: the runtime's types leave a stream's chunks open. */
+/** The runtime's types leave a stream's chunks open, but a body's are always bytes. */
 export function bodyOf(response: Response): ReadableStream<Uint8Array> | null {
   return response.body;
 }
 
-/** Track pages are hundreds of kilobytes but carry what we need in `<head>`, a few chunks in. */
+/** Track pages are hundreds of kilobytes, but what boppin needs is in `<head>`, a few chunks in. */
 export async function readUntil(response: Response, until: string, maxBytes: number, after?: string): Promise<string> {
   const body = bodyOf(response);
   if (body === null) return "";
@@ -208,10 +187,8 @@ export async function readSmall(body: ReadableStream<Uint8Array> | null, maxByte
 }
 
 /**
- * A body that doesn't declare its length is read in full before the check, which then counts UTF-16
- * code units: fine for pages from the music apps themselves, where the trade is worth it. This
- * deliberately uses the runtime's `text()`: decoding a 700 kB page chunk by chunk in JavaScript
- * measured 10 to 40 ms of CPU on Workers, `text()` 3 to 5 ms.
+ * A body of undeclared length is checked only after the read, since decoding a 700 kB page chunk by chunk measured
+ * 10 to 40 ms of CPU on Workers, and `text()` 3 to 5 ms.
  */
 export async function readAll(response: Response, maxBytes: number): Promise<string | null> {
   const declared = Number(response.headers.get("Content-Length") ?? "0");

@@ -6,7 +6,7 @@ export { BudgetSpent } from "./budget-spent";
 export { NotAnswered } from "./not-answered";
 export { ThrottledError } from "./throttled-error";
 
-/** Names no music app: which music apps boppin asks behind a paste is its own business, not the reader's. */
+/** Names no music app: which ones boppin asks behind a paste is its own business. */
 export function musicAppNotAnswering(): Refusal {
   return refused("musicAppNotAnswering");
 }

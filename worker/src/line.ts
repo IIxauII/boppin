@@ -9,13 +9,11 @@ import { queuedFinders, type QueuedFinder } from "./real-links";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "./types";
 
-/** `unasked`: no call was made, and none will be for this turn in the line. */
 export type QueuedAnswer =
   | { readonly kind: "answered"; readonly links: readonly MusicAppLink[] }
   | { readonly kind: "failed"; readonly error: string }
   | { readonly kind: "unasked" };
 
-/** `calls` counts the calls made to the route. */
 export type WaitedAnswer = (
   | { readonly kind: "answered"; readonly isrcs: readonly string[] }
   | { readonly kind: "failed"; readonly error: string }
@@ -23,15 +21,14 @@ export type WaitedAnswer = (
   readonly calls: number;
 };
 
-/** A route answers 503 when it is busy: a waited call is tried once more then, the gap later. */
 const BUSY = 503;
 const WAITED_TRIES = 2;
-/** How often a waited call looks whether its turn has come, while another call is out. */
+/** Short, since the next turn moves closer once the call that is out is answered. */
 const TURN_CHECK_MS = 20;
 
 /** No clock: a line's alarms run on the runtime's time, so its store must too. */
 export interface LineBase extends Omit<LookBase, "now"> {
-  /** Hands the request on in the turn it is called, with no await before it: the gap is stamped as soon as the call returns (`stampedFetcher`). */
+  /** Must send the request with no await before it: the gap is stamped as soon as the call returns. */
   readonly fetcher: Fetcher;
 }
 
@@ -49,30 +46,14 @@ export function lineOf(namespace: DurableObjectNamespace<Line>, finder: string):
   return namespace.getByName(finder);
 }
 
-/**
- * One queued finder's line for all of boppin, in the object named after the finder: the bops
- * waiting for its call, sent no closer together and no more often a day than the finder's `queued`
- * block allows, each woken by the object's alarm. Nobody waits on it; in a spike the line just gets
- * longer. The call is made here, so it has a Durable Object's CPU allowance, and its answer goes
- * to the bop through the bop store.
- *
- * A bop stays in the line until its answer is stored, so one queued while its call is out isn't
- * called twice.
- *
- * A paste waiting for an ISRC source's call (`askFirst`) goes ahead of every waiting bop, since a
- * person waits for it, but no closer to the line's other calls than the route allows. Waited calls
- * are held in memory, not in a table: each has its caller waiting, so none outlives the object.
- */
+/** The finder's call is made in the object itself, so it has a Durable Object's CPU allowance. */
 export class Line extends DurableObject<Env> {
   private readonly rows: LineRows;
+  /** In memory, not in a table: each waited call has its caller waiting, so none outlives the object. */
   private waitedTurns: Promise<unknown> = Promise.resolve();
   private waited = 0;
 
-  /**
-   * The runtime hands only `ctx` and `env`, so it builds a subclass that hands `base`: the Worker's
-   * main module exports one over its isolate's parts (`src/isolate.ts`), the tests' main module one
-   * over the tests' (`test/worker.ts`).
-   */
+  /** The runtime hands only `ctx` and `env`, so it builds a subclass that hands `base`. */
   constructor(
     ctx: DurableObjectState,
     env: Env,
@@ -82,7 +63,6 @@ export class Line extends DurableObject<Env> {
     this.rows = new LineRows(ctx);
   }
 
-  /** False when the bop was answered a moment ago: no answer will come for this call. */
   async enqueue(finder: string, bopId: string): Promise<boolean> {
     const askAgainAfterMs = queuedFinder(this.turn().parts, finder)?.queued.askAgainAfterMs;
     if (askAgainAfterMs !== undefined) {
@@ -94,11 +74,6 @@ export class Line extends DurableObject<Env> {
     return true;
   }
 
-  /**
-   * Never throws. `source` names a switched-on queued ISRC source whose line this is. No call is
-   * made once it is `until`: the paste has stopped waiting, and a burst of pastes would otherwise
-   * leave calls nobody waits for ahead of the next paste's.
-   */
   async askFirst(source: string, details: TrackMeta, until: number): Promise<WaitedAnswer> {
     this.waited++;
     const turn = this.waitedTurns.then(() => this.waitedCall(source, details, until));
@@ -129,6 +104,7 @@ export class Line extends DurableObject<Env> {
         await scheduler.wait(Math.min(wait, TURN_CHECK_MS));
       }
       const calledAt = Date.now();
+      // A burst of pastes would otherwise leave calls nobody waits for ahead of the next paste's.
       if (calledAt >= until) return { kind: "failed", error: "the paste stopped waiting", calls };
       if (!this.rows.spend(route, calledAt))
         return { kind: "failed", error: `the day's budget of the ${route.name} line is spent`, calls };
@@ -178,6 +154,7 @@ export class Line extends DurableObject<Env> {
     const now = Date.now();
     this.rows.setNextCallAt(now + TIMEOUT_MS + gapMs);
     const tries = head.tries + 1;
+    // The bop stays in the line until its answer is stored, so one queued while its call is out isn't called twice.
     const { answer, countFrom } = await this.ask(finder, head.bopId, turn);
     // A try that failed before its call still waits the gap: only a turn without a try is free.
     this.rows.setNextCallAt(answer.kind === "unasked" && countFrom === null ? now : (countFrom ?? now) + gapMs);
@@ -199,7 +176,6 @@ export class Line extends DurableObject<Env> {
     await this.handOver(finder, head.bopId, answer, { turn, now });
   }
 
-  /** Hands the answer to the bop store and takes the bop out of the line, stored or not. */
   private async handOver(
     finder: QueuedFinder,
     bopId: string,
@@ -215,15 +191,9 @@ export class Line extends DurableObject<Env> {
     }
     const { askAgainAfterMs } = finder.queued;
     if (askAgainAfterMs === undefined) this.rows.remove(bopId);
-    // An answer that wasn't stored is asked for again on the bop's next look.
     else this.rows.removeAnswered(bopId, answer.kind === "answered" && stored, now, askAgainAfterMs);
   }
 
-  /**
-   * Never throws. `countFrom` is where the gap counts from (see `stampedFetcher`); null when the
-   * finder wasn't called. An `ask` the music app refused as `BudgetSpent` is given back, and
-   * `whenBudgetSpent` is asked in the same turn, since the music app won't take another call today either.
-   */
   private async ask(
     finder: QueuedFinder,
     bopId: string,
@@ -267,12 +237,8 @@ export class Line extends DurableObject<Env> {
   }
 
   /**
-   * The gap counts from a turn's last request, not from when its call began: whatever a finder does
-   * before its first request would otherwise come off the next turn's gap (#160). A turn's last
-   * call that made no request counts from its start, so a fallback asked after a refused `ask`
-   * still waits the gap. The stamp is taken after `fetch` has the request: where the clock moves
-   * during code, as in the tests' runtime, a stamp taken before could fall short of the request's
-   * own time. The hold moves with each request, so a finder's second request can't outlast it.
+   * The gap counts from a turn's last request, not from when its call began: whatever a finder does before its first
+   * request would otherwise come off the next turn's gap (#160).
    */
   private stampedFetcher(
     gapMs: number,
@@ -282,10 +248,13 @@ export class Line extends DurableObject<Env> {
     return {
       fetcher: (url, init) => {
         const response = fetcher(url, init);
+        // After the call: where the clock moves during code, as in the tests' runtime, a stamp taken before it could
+        // fall short of the request's own time.
         lastAt = Date.now();
         this.rows.setNextCallAt(lastAt + TIMEOUT_MS + gapMs);
         return response;
       },
+      // A call that made no request counts from its start, so a fallback after a refused `ask` still waits the gap.
       countFrom: <T extends number | null>(calledAt: T) =>
         lastAt === null || calledAt === null ? (lastAt ?? calledAt) : Math.max(lastAt, calledAt),
     };
