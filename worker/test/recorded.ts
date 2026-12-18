@@ -1,4 +1,5 @@
-// A module of its own: the tests' lines answer from it, and `helpers.ts` builds on those lines.
+// Not in `test/helpers.ts`: it imports the tests' lines, whose answers are built here, so that would be an
+// import cycle.
 
 export interface Recorded {
   status?: number;

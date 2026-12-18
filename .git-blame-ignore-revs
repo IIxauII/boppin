@@ -1,4 +1,4 @@
-# Commits that only reformat, for `git blame` to look through. GitHub reads this file by itself; a clone does once
+# Commits that reformat the code, for `git blame` to look through. GitHub reads this file by itself; a clone does once
 # `git config blame.ignoreRevsFile .git-blame-ignore-revs` has run in it.
 
 # oxfmt formats the Node folders, the config files and the JSON (#452)
