@@ -1,6 +1,5 @@
 import Synchronization
 
-/// Calls held until the test answers them, numbered from 1. An answer may come before its call.
 final class HeldCalls<Answer: Sendable>: Sendable {
     private struct Held {
         var texts: [String] = []

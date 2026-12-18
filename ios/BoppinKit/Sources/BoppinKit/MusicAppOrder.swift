@@ -20,7 +20,6 @@ public struct MusicAppOrder: Equatable, Sendable {
     // TIDAL's Design Guidelines forbid overlapping its diamond.
     private static let neverStacked: Set<String> = ["tidal"]
 
-    /// The music apps whose marks stand on More apps.
     public var marksOnMore: [MusicAppLink] {
         Array(more.filter { !Self.neverStacked.contains($0.id) }.prefix(Self.marksStacked))
     }

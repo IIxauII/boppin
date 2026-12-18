@@ -1,4 +1,4 @@
-import { expect } from "vitest";
+import { expect, it } from "vitest";
 import linkRow from "@boppin/paste/cases/link-row.json";
 import longestPaste from "@boppin/paste/cases/longest-paste.json";
 import refusalSentences from "@boppin/paste/cases/refusal-sentences.json";
@@ -37,21 +37,22 @@ const WRITTEN_HERE: Record<string, (language: Language) => string | undefined> =
   songSearchDown: (language) => suggestionsData(language)["note-down"],
 };
 
-// The other sentences stand in the Suggestions, which have no Try again.
-const GIVEN_UP = WAIT_RULES.clock(
-  WAIT_RULES.start(WAIT_RULES.atRest(""), 0, "a paste", "a paste", null),
-  RULES.giveUp,
-).note;
-
 eachCase(
   "the refusal sentences (refusal-sentences.json)",
   ruleFile(refusalSentences),
   ({ code, on, en }) => `${code} on ${on} → ${quoted(en)}`,
-  ({ code, canRetry, en, de }) => {
+  ({ code, en, de }) => {
     expect({ en: WRITTEN_HERE[code]?.("en"), de: WRITTEN_HERE[code]?.("de") }).toEqual({ en, de });
-    expect(code === GIVEN_UP?.says ? GIVEN_UP.tryAgain : canRetry).toBe(canRetry);
   },
 );
+
+it("the give-up shows Try again as its refusal's case says", () => {
+  const started = WAIT_RULES.start(WAIT_RULES.atRest(""), 0, "a paste", "a paste", null);
+  const { note } = WAIT_RULES.clock(started, RULES.giveUp);
+  const sentence = ruleFile(refusalSentences).cases.find(({ code }) => code === note?.says);
+  expect(sentence?.canRetry).toBeDefined();
+  expect(note?.tryAgain).toBe(sentence?.canRetry);
+});
 
 eachCase(
   "the longest paste (longest-paste.json)",

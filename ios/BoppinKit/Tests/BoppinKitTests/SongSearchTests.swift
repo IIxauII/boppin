@@ -272,10 +272,6 @@ private func searchAnswer(_ comes: String, finding song: Suggestion) -> Suggesti
     }
 }
 
-private func settled() async throws {
-    try await Task.sleep(for: .milliseconds(20))
-}
-
 @MainActor @Test(.timeLimit(.minutes(1))) func theSuggestionsFollowTheirRuleCases() async throws {
     let cases: [SuggestionsCase] = try Answers.ruleCases("paste/cases/suggestions.json")
     #expect(cases.count > 50)

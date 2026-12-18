@@ -72,3 +72,7 @@ enum IntoTheWait {
     }
     return done()
 }
+
+func settled() async throws {
+    try await Task.sleep(for: .milliseconds(20))
+}

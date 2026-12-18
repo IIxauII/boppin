@@ -292,7 +292,7 @@ private func waitCases() throws -> [WaitCase] {
                 if live {
                     #expect(await eventually { box.state != .bopping }, "\(rule.says): the answer didn't end the wait")
                 } else {
-                    try await Task.sleep(for: .milliseconds(20))
+                    try await settled()
                 }
             case "Try again":
                 let again = box.canTryAgain
@@ -304,7 +304,7 @@ private func waitCases() throws -> [WaitCase] {
                 }
             case "Enter":
                 Task { await box.submit() }
-                try await Task.sleep(for: .milliseconds(20))
+                try await settled()
             case "a change to the box", "a newer paste":
                 let old = box.text
                 let new = event.comes == "a newer paste" ? Words.newerPaste : Words.changedText
@@ -317,7 +317,7 @@ private func waitCases() throws -> [WaitCase] {
                         await started(requests.texts.count + 1, at: now, requests, moments),
                         "\(rule.says): the newer paste started no wait")
                 } else {
-                    try await Task.sleep(for: .milliseconds(20))
+                    try await settled()
                 }
             case "Back":
                 if let opened {
@@ -392,7 +392,7 @@ private let lookFailedAnswer = "paste/answers/saved/v1/bops/look-failed.json"
                 if live {
                     #expect(await eventually { card.state != .bopping }, "\(rule.says): the answer didn't end the wait")
                 } else {
-                    try await Task.sleep(for: .milliseconds(20))
+                    try await settled()
                 }
             case "Try again":
                 let again = card.canTryAgain
@@ -468,7 +468,7 @@ private func api(answering path: String, after delay: Duration, on moments: Mome
             == "A music service isn't answering right now. Try again in a minute.")
 
     moments.pass(to: .seconds(20))
-    try await Task.sleep(for: .milliseconds(20))
+    try await settled()
     #expect(box.state == .refused(.notBoppinsAnswer))
 }
 
@@ -603,7 +603,7 @@ func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, op
             == "A music service isn't answering right now. Try again in a minute.")
 
     moments.pass(to: .seconds(20))
-    try await Task.sleep(for: .milliseconds(20))
+    try await settled()
     #expect(box.state == .refused(.notBoppinsAnswer))
     #expect(opening.state.bopPage == nil)
 }
@@ -630,7 +630,7 @@ func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, op
 
     reads.answer(1, with: try Reads.saved("\(read)/known-bop.json"))
     await wait.value
-    try await Task.sleep(for: .milliseconds(20))
+    try await settled()
     #expect(box.state == .ready)
     #expect(opening.state.bopPage == nil)
 }
@@ -658,7 +658,7 @@ func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, op
     #expect(moments.waiting == [IntoTheWait.takingAWhile + .seconds(1), IntoTheWait.givesUp + .seconds(1)])
 
     requests.answer(1, with: try await outcome("bop/answers/saved/v1/bops/new-song.json"))
-    try await Task.sleep(for: .milliseconds(20))
+    try await settled()
     #expect(box.state == .bopping)
     reads.answer(1, with: try Reads.saved("\(read)/known-bop.json"))
     await claim.value

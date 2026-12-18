@@ -97,7 +97,7 @@ private enum Comes: Int {
                 if rule.then == "real link" {
                     #expect(await eventually { page.bop.musicApps.contains(real) }, "\(name): not taken")
                 } else {
-                    try await Task.sleep(for: .milliseconds(20))
+                    try await settled()
                 }
             case .leaving:
                 page.wentAway()
@@ -147,7 +147,7 @@ private enum Comes: Int {
     defer { listening.cancel() }
     #expect(await eventually { time.waitedFor })
     time.pass(to: 1 + Look.Rules.liveLinksFor - 0.1)
-    try await Task.sleep(for: .milliseconds(20))
+    try await settled()
     #expect(page.listening)
     time.pass(to: 1 + Look.Rules.liveLinksFor)
     #expect(await eventually { !page.listening })

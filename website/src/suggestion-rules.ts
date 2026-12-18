@@ -100,8 +100,8 @@ function suggestionAnswers(pasteBox: PasteBoxRules): Pick<SuggestionRules, "paus
 
 function suggestionEnter(pasteBox: PasteBoxRules): Pick<SuggestionRules, "enter"> {
   return {
-    // A bop is only made from a row the person has seen, so Enter picks only while the rows are for the box's text. A
-    // link boppin just refused was asked for already, so it needs no row.
+    // A bop is only made from a row the person has seen, or of a link asked for already, so Enter picks only while the
+    // rows are for the box's text, and asks again for a link boppin just refused.
     enter(suggestions, noteShows) {
       const text = suggestions.box;
       if (!pasteBox.takes(text)) return { suggestions, ask: null, bops: null };

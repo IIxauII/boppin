@@ -187,7 +187,7 @@
       "builds": ["website", "ios", "android"],
       "cases": ["refusal-sentences.json"],
       "tests": {
-        "website": "website/test/rule-cases/paste.test.ts#the refusal sentences (refusal-sentences.json)",
+        "website": "website/checks/landing-refusal.checks.ts#a refusal that trying again can't help",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/RefusalTextTests.swift#aRefusalSaysWhatTheRefusalSentenceRuleCasesSay",
         "android": "android/app/src/test/kotlin/de/boppin/RefusalTextTest.kt#aRefusalSaysWhatTheRefusalSentenceRuleCasesSay"
       }
