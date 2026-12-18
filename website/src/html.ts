@@ -28,10 +28,7 @@ export function trusted(markup: string): SafeHtml {
   return new SafeHtml(markup);
 }
 
-/**
- * A text whose values are markup, such as a link: the text is escaped, the markup is not. Each
- * value is first a marker of NUL characters, which no text holds and escaping leaves alone.
- */
+/** The markers are made with NUL characters, which no text holds and escaping leaves alone. */
 export function withMarkup<Value extends string>(
   text: (values: Record<Value, string>) => string,
   markup: Record<Value, SafeHtml>,

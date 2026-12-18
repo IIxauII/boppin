@@ -5,7 +5,6 @@ import { OPEN_LINKS_IN, choice } from "./settings-parts";
 const firstRowSays = (page: Page) => page.locator(`${OPEN_LINKS_IN} summary .value`);
 const ticked = (page: Page) => page.locator(`${OPEN_LINKS_IN} a[aria-current="true"]:has(.tick) .name`);
 
-/** What the Settings button draws: the faders are three square caps at different heights, broken out of one stroked path. */
 const drawing = (button: Locator) =>
   button.evaluate((a) => {
     const svg = a.querySelector("svg")!;
@@ -45,7 +44,6 @@ for (const viewport of [PHONE, DESKTOP]) {
       right: inset,
       top: inset,
     });
-    // Nothing covers it, the record included: a tap at its middle lands on it.
     const atMiddle = await page.evaluate(
       ({ x, y }) => document.elementFromPoint(x, y)?.closest("a")?.getAttribute("href"),
       { x: box.x + box.width / 2, y: box.y + box.height / 2 } as const,
@@ -67,7 +65,6 @@ for (const colorScheme of ["light", "dark"] as const) {
       background: getComputedStyle(a).backgroundColor,
       ink: getComputedStyle(a.querySelector("svg")!).color,
     }));
-    // The page's own fill, so the record passing under the corner never shows through.
     expect(colours).toEqual(PAGE_COLOURS[colorScheme]);
   });
 }
@@ -107,7 +104,6 @@ test("without a script, Open links in unfolds in place, and a first Saved music 
     expect(await page.locator(`${OPEN_LINKS_IN} ul .name`).first().textContent()).toBe("Ask each time");
     await expect(ticked(page)).toHaveText(["Ask each time"]);
     expect(await page.locator(`${OPEN_LINKS_IN} ul svg.ic`).count()).toBe(11);
-    // In place: it pushes the rows under it down instead of floating over them.
     expect((await page.getByRole("link", { name: "Privacy and terms" }).boundingBox())!.y).toBeGreaterThan(
       privacyBefore,
     );

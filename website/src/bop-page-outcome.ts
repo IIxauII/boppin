@@ -1,5 +1,3 @@
-// Whether a request gets a Saved music app redirect or the page is decided in saved-music-app.ts.
-
 import type { Bop } from "@boppin/bop";
 import { readerLanguage } from "./accept";
 import { isPreviewBot } from "./bots";

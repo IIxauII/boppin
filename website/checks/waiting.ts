@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 import { turning } from "./drawn";
 import { keys } from "./paste-box";
 
-/** What the first screen holds: the box's text and ink, the status line, the note and its Try again, and where the focus is. */
 export const holds = (page: Page) =>
   page.locator("form.convert").evaluate((form: HTMLFormElement) => {
     const input = form.querySelector<HTMLInputElement>("#url")!;
@@ -22,7 +21,6 @@ export const holds = (page: Page) =>
     };
   });
 
-/** A tap on the box, then the box reached by the keyboard, each with typing and Enter after it: whether either gave it the focus. */
 export async function triesToType(page: Page) {
   const typing = async () => {
     const { focused } = await holds(page);

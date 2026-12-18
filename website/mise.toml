@@ -1,5 +1,3 @@
-# Node and pnpm come from the root mise.toml.
-
 [tasks.typecheck]
 description = "Run tsc"
 run = "pnpm run typecheck"
@@ -16,12 +14,11 @@ run = "pnpm test"
 description = "Typecheck, lint, then test"
 run = ["pnpm run typecheck", "pnpm run lint", "pnpm test"]
 
-# Not part of check. Only these tests count: the Worker's coverage and the page checks run the pages too.
+# Only these tests count: the Worker's coverage and the page checks run the pages too.
 [tasks.coverage]
 description = "Run the tests and print how much of each file they ran; line by line in coverage/"
 run = "pnpm run coverage"
 
-# Needs `mise run //:browsers` once.
 [tasks.page-checks]
 description = "Run the bop and landing pages' scripts in Chromium"
 run = "pnpm exec playwright test"

@@ -16,7 +16,6 @@ const TWO_PUBLIC = STORE_LISTINGS.map((listing) => ({ ...listing, public: true }
 const card = (page: Page) => page.locator(".app-card");
 const storeButtons = (page: Page) => card(page).locator(".stores").getByRole("link");
 
-/** The cards' place: under Source code, one under the other, and the last things on the page. */
 async function lastUnderSourceCode(page: Page): Promise<void> {
   const sourceCode = (await page.getByRole("link", { name: "Source code" }).boundingBox())!;
   const tops = await card(page).evaluateAll((sections: readonly HTMLElement[]) =>
