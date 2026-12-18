@@ -6,7 +6,7 @@
       "cases": ["song-search-letters.json"],
       "tests": {
         "worker": "worker/test/rule-cases.test.ts#the song search's letters (libs/paste/cases/song-search-letters.json)",
-        "website": "website/test/rule-cases.test.ts#the song search's letters (song-search-letters.json)",
+        "website": "website/test/rule-cases/paste.test.ts#the song search's letters (song-search-letters.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/PasteBoxTests.swift#suggestionsAreAskedForAsTheSongSearchLetterRuleCasesSay",
         "android": "android/app/src/test/kotlin/de/boppin/PasteBoxTest.kt#suggestionsAreAskedForAsTheSongSearchLetterRuleCasesSay"
       }
@@ -16,7 +16,7 @@
       "builds": ["website", "ios", "android"],
       "cases": ["link-row.json"],
       "tests": {
-        "website": "website/test/rule-cases.test.ts#a link's row (link-row.json)",
+        "website": "website/test/rule-cases/paste.test.ts#a link's row (link-row.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/PasteBoxTests.swift#whatArrivingTextDoesFollowsTheLinkRowRuleCases",
         "android": "android/app/src/test/kotlin/de/boppin/PasteBoxTest.kt#whatArrivingTextDoesFollowsTheLinkRowRuleCases"
       }
@@ -25,7 +25,9 @@
       "scenario": "On boppin.de the Suggestions stay open when the box loses the focus",
       "builds": ["website"],
       "cases": ["suggestions.json"],
-      "tests": { "website": "website/checks/landing-suggestions.checks.ts#losing the focus keeps the Suggestions" }
+      "tests": {
+        "website": "website/checks/landing-suggestions-cases.checks.ts#losing the focus keeps the Suggestions"
+      }
     },
     {
       "scenario": "White space added while a song search is unanswered asks nothing more and keeps what shows",
@@ -42,7 +44,7 @@
       "builds": ["website", "ios", "android"],
       "cases": ["suggestions.json"],
       "tests": {
-        "website": "website/checks/landing-suggestions.checks.ts#white space typed during the typing pause",
+        "website": "website/checks/landing-suggestions-cases.checks.ts#white space typed during the typing pause",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/SongSearchTests.swift#theSuggestionsFollowTheirRuleCases",
         "android": "android/app/src/test/kotlin/de/boppin/SongSearchTest.kt#theSuggestionsFollowTheirRuleCases"
       }
@@ -61,7 +63,7 @@
       "builds": ["website", "ios", "android"],
       "cases": ["suggestions.json"],
       "tests": {
-        "website": "website/test/rule-cases.test.ts#the Suggestions (suggestions.json)",
+        "website": "website/test/rule-cases/suggestions.test.ts#the Suggestions (suggestions.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/SongSearchTests.swift#theSuggestionsFollowTheirRuleCases",
         "android": "android/app/src/test/kotlin/de/boppin/SongSearchTest.kt#theSuggestionsFollowTheirRuleCases"
       }
@@ -72,7 +74,7 @@
       "cases": ["longest-paste.json"],
       "tests": {
         "worker": "worker/test/rule-cases.test.ts#the longest paste (libs/paste/cases/longest-paste.json)",
-        "website": "website/test/rule-cases.test.ts#the longest paste (longest-paste.json)",
+        "website": "website/test/rule-cases/paste.test.ts#the longest paste (longest-paste.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/PasteBoxTests.swift#pastedAndTypedTextFollowsTheLongestPastesRuleCases",
         "android": "android/app/src/test/kotlin/de/boppin/PasteBoxTest.kt#aPasteOrTypingFollowsTheLongestPasteRuleCases"
       }
@@ -101,7 +103,7 @@
       "cases": ["the-wait.json"],
       "tests": {
         "worker": "worker/test/rule-cases.test.ts#the wait (libs/paste/cases/the-wait.json)",
-        "website": "website/test/rule-cases.test.ts#the wait (the-wait.json)",
+        "website": "website/test/rule-cases/the-wait.test.ts#the wait (the-wait.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/TheWaitTests.swift#theFirstScreensWaitsFollowTheWaitsRuleCases",
         "android": "android/app/src/test/kotlin/de/boppin/TheWaitTest.kt#theWaitFollowsItsRuleCases"
       }
@@ -153,7 +155,7 @@
       "cases": ["refusal-sentences.json"],
       "tests": {
         "worker": "worker/test/refusal-text.test.ts#the refusal sentences (libs/paste/cases/refusal-sentences.json)",
-        "website": "website/test/rule-cases.test.ts#the refusal sentences (refusal-sentences.json)",
+        "website": "website/test/rule-cases/paste.test.ts#the refusal sentences (refusal-sentences.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/RefusalTextTests.swift#aRefusalSaysWhatTheRefusalSentenceRuleCasesSay",
         "android": "android/app/src/test/kotlin/de/boppin/RefusalTextTest.kt#aRefusalSaysWhatTheRefusalSentenceRuleCasesSay"
       }
@@ -162,7 +164,7 @@
       "scenario": "The clear button shows once the box holds text",
       "builds": ["website", "ios", "android"],
       "tests": {
-        "website": "website/checks/landing-suggestions.checks.ts#the clear button empties the box and closes the Suggestions, and hides during a wait",
+        "website": "website/checks/landing-clear-button.checks.ts#the clear button empties the box and closes the Suggestions, and hides during a wait",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/PasteBoxTests.swift#theClearButtonShowsOnceTheBoxHoldsTextAndEmptiesItAndTheNote",
         "android": "android/app/src/test/kotlin/de/boppin/PasteBoxTest.kt#theClearButtonShowsOnceTheBoxHoldsTextAndNeverDuringAWait"
       }
@@ -171,7 +173,7 @@
       "scenario": "The clear button never shows during a wait",
       "builds": ["website", "ios", "android"],
       "tests": {
-        "website": "website/checks/landing-suggestions.checks.ts#the clear button empties the box and closes the Suggestions, and hides during a wait",
+        "website": "website/checks/landing-clear-button.checks.ts#the clear button empties the box and closes the Suggestions, and hides during a wait",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/PasteBoxTests.swift#theClearButtonHidesDuringAWaitAndOnTheBopPage",
         "android": "android/app/src/test/kotlin/de/boppin/PasteBoxTest.kt#theClearButtonShowsOnceTheBoxHoldsTextAndNeverDuringAWait"
       }
@@ -197,7 +199,7 @@
       "scenario": "A refusal's note fades in, with Reduce Motion too",
       "builds": ["website", "ios", "android"],
       "tests": {
-        "website": "website/checks/landing-wait.checks.ts#a refusal's note fades in, with Reduce Motion too",
+        "website": "website/checks/landing-refusal.checks.ts#a refusal's note fades in, with Reduce Motion too",
         "android": "android/app/src/test/kotlin/de/boppin/MotionTest.kt#aRefusalsNoteFadesInWithAnimationsOff"
       },
       "gaps": {
@@ -209,7 +211,7 @@
       "builds": ["website", "ios", "android"],
       "cases": ["the-wait.json"],
       "tests": {
-        "website": "website/checks/landing-wait.checks.ts#once the bop came the box stays greyed",
+        "website": "website/checks/landing-wait-left.checks.ts#once the bop came the box stays greyed",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/PasteBoxTests.swift#thePasteBoxStaysGreyedFromTheBopsComingUntilTheBopPageCoversIt",
         "android": "android/app/src/test/kotlin/de/boppin/TheRecordTest.kt#thePasteBoxStaysGreyedAndTakesNoFocusFromTheBopsComingUntilTheBopPageCoversIt"
       }

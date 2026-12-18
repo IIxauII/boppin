@@ -61,7 +61,7 @@ function openLinksIn(view: SettingsView, language: Language): SafeHtml {
   const choices = view.choices.map(({ musicApp, url, saved }) => {
     const current = saved ? trusted(' aria-current="true"') : "";
     const name = musicApp === null ? texts.askEachTime : musicAppName(musicApp);
-    // The class names the music app, as on a bop page, so its mark gets the colour styles.ts gives it.
+    // The class names the music app, as on a bop page, so its mark gets the colour styles/bop-page.ts gives it.
     const mark = musicApp === null ? "" : musicAppIcon(musicApp);
     return html`<li><a class="row${musicApp === null ? "" : ` music-app-${musicApp}`}" href="${url}" rel="nofollow"${current}>${mark}<span class="name">${name}</span>${saved ? TICK : ""}</a></li>`;
   });

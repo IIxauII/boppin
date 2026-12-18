@@ -8,7 +8,8 @@ import { landingMarkdown } from "./markdown-pages";
 import { PASTE_BOX_SCRIPT, pasteBox, pasteBoxData } from "./paste-box";
 import type { SourceMusicAppId } from "@boppin/paste";
 import { pageScript } from "./scripts";
-import { SUGGESTIONS_SCRIPT, suggestionsData } from "./suggestions";
+import { suggestionsData } from "./suggestions";
+import { SUGGESTIONS_SCRIPT } from "./suggestions-script";
 import { KEYBOARD_RIDE_SCRIPT } from "./first-screen";
 import { LANDING_HEAD_SCRIPT } from "./record-landing";
 

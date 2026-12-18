@@ -2,6 +2,12 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { RULES } from "../src/look";
 import { expect, serveCover, test } from "./pages";
 
+declare global {
+  interface Window {
+    coverShown: boolean[];
+  }
+}
+
 // The sleeve's cover is tried as ../libs/bop/cases/covers.json says, the drawn record showing meanwhile and after.
 const COVER = "https://e-cdns-images.dzcdn.net/images/cover/never/1000x1000-000000-80-0-0.jpg";
 

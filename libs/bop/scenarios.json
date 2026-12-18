@@ -6,7 +6,7 @@
       "cases": ["boppin-link-addresses.json"],
       "tests": {
         "worker": "worker/test/apple-claim.test.ts#claims the addresses the rule cases say",
-        "website": "website/test/rule-cases.test.ts#the boppin link addresses (boppin-link-addresses.json)",
+        "website": "website/test/rule-cases/bop.test.ts#the boppin link addresses (boppin-link-addresses.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/ClaimedLinksTests.swift#boppinLinkAddressesFollowTheRuleCases",
         "android": "android/app/src/test/kotlin/de/boppin/ClaimedLinksTest.kt#boppinLinkAddressesFollowTheRuleCases"
       }
@@ -22,7 +22,7 @@
       "builds": ["website", "ios", "android"],
       "cases": ["auto-open.json"],
       "tests": {
-        "website": "website/test/rule-cases.test.ts#Auto-open (auto-open.json)",
+        "website": "website/test/rule-cases/bop.test.ts#Auto-open (auto-open.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/ClaimedLinksTests.swift#autoOpenFollowsTheRuleCases",
         "android": "android/app/src/test/kotlin/de/boppin/AutoOpenTest.kt#autoOpenFollowsItsRuleCases"
       }
@@ -32,7 +32,7 @@
       "builds": ["website", "ios", "android"],
       "cases": ["live-links.json"],
       "tests": {
-        "website": "website/test/rule-cases.test.ts#Live links (live-links.json)",
+        "website": "website/test/rule-cases/bop.test.ts#Live links (live-links.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/LiveLinksTests.swift#liveLinksFillTheBopPageAsTheRuleCasesSay",
         "android": "android/app/src/test/kotlin/de/boppin/LiveLinksTest.kt#liveLinksFillTheBopPageAsTheRuleCasesSay"
       }
@@ -42,7 +42,7 @@
       "builds": ["website", "ios", "android"],
       "cases": ["covers.json"],
       "tests": {
-        "website": "website/test/rule-cases.test.ts#the covers (covers.json)",
+        "website": "website/test/rule-cases/bop.test.ts#the covers (covers.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/CoverTriesTests.swift#coversAreTriedAsTheCoversRuleCasesSay",
         "android": "android/app/src/test/kotlin/de/boppin/CoversTest.kt#coversAreTriedAsTheRuleCasesSay"
       }
@@ -52,7 +52,7 @@
       "builds": ["website", "ios", "android"],
       "cases": ["song-line.json"],
       "tests": {
-        "website": "website/test/rule-cases.test.ts#the song in one line (song-line.json)",
+        "website": "website/test/rule-cases/bop.test.ts#the song in one line (song-line.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/BopsTests.swift#theSongInOneLineIsAsTheRuleCasesSay",
         "android": "android/app/src/test/kotlin/de/boppin/PassOnTest.kt#theSongInOneLineIsAsTheRuleCasesSay"
       }
@@ -86,7 +86,7 @@
       "scenario": "A link for Auto-open that reaches the Bop page while the person is away is taken when they come back, and opens only if they come back within 10 s",
       "builds": ["website", "ios", "android"],
       "tests": {
-        "website": "website/checks/bop-page-links.checks.ts#sent while the person is away is taken when they come back",
+        "website": "website/checks/bop-page-listening.checks.ts#sent while the person is away is taken when they come back",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/ClaimedLinksTests.swift#aRealLinkStoredInABopReadWhileAwayIsAutoOpenedOnComingBackInTime",
         "android": "android/app/src/test/kotlin/de/boppin/AutoOpenTest.kt#autoOpenFollowsItsRuleCases"
       }
@@ -95,7 +95,7 @@
       "scenario": "A Live link that reaches the Bop page while the person is away is kept, whether the look's done, the end of the Live links' time or a closed socket comes before they come back",
       "builds": ["website", "ios"],
       "tests": {
-        "website": "website/checks/bop-page-links.checks.ts#sent while the person is away is kept when",
+        "website": "website/checks/bop-page-listening.checks.ts#sent while the person is away is kept when",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/ClaimedLinksTests.swift#aLinkSentWhileAwayIsKeptWhateverEndsBeforeTheyComeBack"
       }
     },
@@ -103,7 +103,7 @@
       "scenario": "Coming back opens the Live links' socket again also where the old one still says it is open",
       "builds": ["website", "ios"],
       "tests": {
-        "website": "website/checks/bop-page-links.checks.ts#coming back asks once for the links found meanwhile and listens on a new socket",
+        "website": "website/checks/bop-page-listening.checks.ts#coming back asks once for the links found meanwhile and listens on a new socket",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/LiveLinksTests.swift#eachComingBackToAPageStillListeningAsksOnceAndOpensTheSocketAgain"
       }
     },

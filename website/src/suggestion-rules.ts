@@ -1,3 +1,4 @@
+import { partsSource } from "./inlined-rules";
 import { PASTE_BOX_RULES, type Arrived, type PasteBoxRules } from "./paste-box-rules";
 
 // The Suggestions' rule, which boppin.de shares with the boppin apps, pinned by `@boppin/paste/cases/suggestions.json`.
@@ -53,13 +54,11 @@ export interface SuggestionRules {
   shows(suggestions: Suggestions): Holds;
 }
 
-/**
- * The landing script inlines this function's source, so the page runs what the tests check. It
- * reads nothing outside its arguments, and holds no named function: the Worker's bundler (keepNames)
- * puts a call to its own helper after each one, which the page doesn't have.
- */
-export function suggestionRules(pasteBox: PasteBoxRules): SuggestionRules {
-  const rules: SuggestionRules = {
+// The landing script inlines each function below: what that asks of them is in inlined-rules.ts.
+
+/** What text in the box does: it shows its row, or is asked for after the pause. */
+function suggestionArrivals(pasteBox: PasteBoxRules): Pick<SuggestionRules, "closed" | "arrived"> {
+  const arrivals: ReturnType<typeof suggestionArrivals> = {
     closed(box) {
       return { box, holds: "nothing", rowsFor: null, open: false, asking: null, pausing: false };
     },
@@ -73,7 +72,7 @@ export function suggestionRules(pasteBox: PasteBoxRules): SuggestionRules {
         return { box: text, holds: arrival, rowsFor: text.trim(), open: true, asking: null, pausing: false };
       }
       const words = pasteBox.songsAskedFor(text);
-      if (words === null) return rules.closed(text);
+      if (words === null) return arrivals.closed(text);
       const at = Object.assign({}, suggestions, { box: text });
       if (words === suggestions.rowsFor && (suggestions.holds === "songs" || suggestions.holds === "songSearchNone"))
         return Object.assign(at, { open: true, asking: null, pausing: false });
@@ -89,6 +88,13 @@ export function suggestionRules(pasteBox: PasteBoxRules): SuggestionRules {
         pausing: true,
       });
     },
+  };
+  return arrivals;
+}
+
+/** What is asked for once the pause ends, and what its answer does. */
+function suggestionAnswers(pasteBox: PasteBoxRules): Pick<SuggestionRules, "paused" | "answered"> {
+  return {
     paused(suggestions) {
       if (!suggestions.pausing || suggestions.asking === null) return { suggestions, ask: null, picks: false };
       return { suggestions: Object.assign({}, suggestions, { pausing: false }), ask: suggestions.asking, picks: false };
@@ -107,6 +113,11 @@ export function suggestionRules(pasteBox: PasteBoxRules): SuggestionRules {
         });
       return Object.assign(at, { holds: answer === "songs" ? "songs" : "songSearchNone", rowsFor: words });
     },
+  };
+}
+
+function suggestionEnter(pasteBox: PasteBoxRules): Pick<SuggestionRules, "enter"> {
+  return {
     // A bop is only made from a row the person has seen, so Enter picks the highlighted row only while the
     // rows are for the text now in the box; before that it asks for them, or says why it can't.
     enter(suggestions, noteShows) {
@@ -139,6 +150,11 @@ export function suggestionRules(pasteBox: PasteBoxRules): SuggestionRules {
         picks: false,
       };
     },
+  };
+}
+
+function suggestionPanel(): Pick<SuggestionRules, "escape" | "focused" | "shows"> {
+  return {
     escape(suggestions) {
       return Object.assign({}, suggestions, { open: false });
     },
@@ -149,12 +165,22 @@ export function suggestionRules(pasteBox: PasteBoxRules): SuggestionRules {
       return suggestions.open ? suggestions.holds : "nothing";
     },
   };
-  return rules;
 }
 
-export const SUGGESTION_RULES = suggestionRules(PASTE_BOX_RULES);
+const PARTS = { suggestionArrivals, suggestionAnswers, suggestionEnter, suggestionPanel };
+
+function suggestionRules(pasteBox: PasteBoxRules, parts: typeof PARTS): SuggestionRules {
+  return Object.assign(
+    parts.suggestionArrivals(pasteBox),
+    parts.suggestionAnswers(pasteBox),
+    parts.suggestionEnter(pasteBox),
+    parts.suggestionPanel(),
+  );
+}
+
+export const SUGGESTION_RULES = suggestionRules(PASTE_BOX_RULES, PARTS);
 
 /** For a page script: a `var` holding the rules, run from the same source on the page's `pasteBoxRules`. */
 export function suggestionRulesScript(name: string, pasteBoxRules: string): string {
-  return `var ${name} = (${suggestionRules.toString()})(${pasteBoxRules});`;
+  return `var ${name} = (${suggestionRules.toString()})(${pasteBoxRules}, ${partsSource(PARTS)});`;
 }

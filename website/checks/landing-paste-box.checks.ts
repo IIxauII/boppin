@@ -17,14 +17,11 @@ import {
   test,
   toldNote,
   type,
-  typeUntilSuggested,
 } from "./pages";
-import { COLOURS, MEASURES } from "../src/look";
 
 const EMPTY_BOX = "Paste a song link, or search for a song.";
 const BARE_LINK = "deezer.com/track/908604612";
 const ISRC = "USUG11904206";
-const rgb = (hex: string) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(", ")})`;
 
 for (const link of [
   "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
@@ -249,93 +246,6 @@ test("typing removes an old error line", async ({ openLanding }) => {
     after: await page.locator("#error").count(),
     describedBy: await page.locator("#url").getAttribute("aria-describedby"),
   }).toEqual({ before: 1, after: 0, describedBy: null });
-});
-
-test("the clear button", async ({ openLanding }) => {
-  const { page, problems } = await openLanding();
-  const clear = page.locator("[data-clear]");
-  const empty = await clear.isVisible();
-  await typeUntilSuggested(page, "blinding lig");
-  await test.step("the clear button shows only once the box holds text", async () => {
-    expect.soft({ empty, typed: await clear.isVisible() }).toEqual({ empty: false, typed: true });
-  });
-  await test.step("the clear button is the look's: its size, its muted cross and the cross's strokes", async () => {
-    const drawn = await clear.evaluate((button) => {
-      const stroke = button.querySelector("path")!;
-      const style = getComputedStyle(stroke);
-      const cross = stroke.getBoundingClientRect();
-      const around = button.getBoundingClientRect();
-      return {
-        button: [around.width, around.height],
-        cross: [cross.width, cross.height],
-        middle: [cross.x + cross.width / 2 - around.x, cross.y + cross.height / 2 - around.y],
-        ink: style.stroke,
-        stroke: style.strokeWidth,
-        ends: style.strokeLinecap,
-      };
-    });
-    const { clearButton, clearGlyph, clearGlyphInset, clearGlyphStroke } = MEASURES;
-    const across = clearGlyph - 2 * clearGlyphInset;
-    expect.soft(drawn).toEqual({
-      button: [clearButton, clearButton],
-      cross: [across, across],
-      middle: [clearButton / 2, clearButton / 2],
-      ink: rgb(COLOURS.light.clearGlyph),
-      stroke: `${clearGlyphStroke}px`,
-      ends: "round",
-    });
-  });
-  await test.step("the clear button empties the box, takes the suggestions away and leaves the keyboard in the box, pressed with the mouse or from the keyboard", async () => {
-    await clear.click();
-    const cleared = await page.evaluate(() => ({
-      text: document.querySelector<HTMLInputElement>("#url")!.value,
-      focus: document.activeElement!.id,
-      rows: document.querySelectorAll(".suggest [role=option]").length,
-      panelHidden: document.querySelector<HTMLElement>(".suggest")!.hidden,
-    }));
-    // Pressed from the keyboard, the button itself has the focus: the script has to hand it back.
-    await page.fill("#url", "bl");
-    await clear.focus();
-    await page.keyboard.press("Enter");
-    const byKeyboard = await page.evaluate(() => ({
-      text: document.querySelector<HTMLInputElement>("#url")!.value,
-      focus: document.activeElement!.id,
-    }));
-    expect.soft({ cleared, shows: await clear.isVisible(), byKeyboard, problems }).toEqual({
-      cleared: { text: "", focus: "url", rows: 0, panelHidden: true },
-      shows: false,
-      byKeyboard: { text: "", focus: "url" },
-      problems: [],
-    });
-  });
-});
-
-test("the clear button drops the suggestion call that was about to go, and typing again sends one", async ({
-  openLanding,
-}) => {
-  const { page, suggests } = await openLanding();
-  await page.fill("#url", "blinding lig");
-  await page.click("[data-clear]");
-  await page.clock.runFor(1000);
-  // Other words after the same pause do send a call, so the pause was long enough to send the first.
-  await page.fill("#url", "blinding lights");
-  await page.clock.runFor(1000);
-  await expect.poll(() => suggests.length).toBe(1);
-  // The dropped call would be counted within this.
-  await page.waitForTimeout(200);
-  expect(suggests).toEqual(["blinding lights"]);
-});
-
-test("without the script there is no clear button, and the bop button is never disabled", async ({ openLanding }) => {
-  const { page } = await openLanding({ script: false });
-  const submit = page.locator(BOP_BUTTON);
-  const emptyDisabled = await submit.isDisabled();
-  await page.fill("#url", "blinding lig");
-  expect({
-    emptyDisabled,
-    disabled: await submit.isDisabled(),
-    clear: await page.locator("[data-clear]").isVisible(),
-  }).toEqual({ emptyDisabled: false, disabled: false, clear: false });
 });
 
 test("Enter on words the browser put back on back/forward asks for their rows and shows them", async ({

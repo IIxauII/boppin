@@ -1,37 +1,6 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
-import { MEASURES, RULES } from "../src/look";
-import {
-  APPLE_BUTTON,
-  appleState,
-  appleTurnsReal,
-  expect,
-  held,
-  installClock,
-  runClockTo,
-  stopClock,
-  test,
-} from "./pages";
+import { APPLE_BUTTON, appleState, appleTurnsReal, expect, test } from "./pages";
 
-const order = (page: Page) =>
-  page.locator("a.music-app").evaluateAll((all) => all.map((a) => a.dataset.musicApp).join(" "));
-const buttonStyles = (page: Page) =>
-  page.locator("a.music-app").evaluateAll(
-    (all) =>
-      new Set(
-        all.map((a) => {
-          const s = getComputedStyle(a);
-          return [
-            s.borderTopStyle,
-            s.borderTopWidth,
-            s.borderTopColor,
-            s.color,
-            s.opacity,
-            s.fontWeight,
-            a.getBoundingClientRect().height,
-          ].join("|");
-        }),
-      ).size,
-  );
 const boxes = (page: Page) =>
   page.locator("a.music-app").evaluateAll((all) =>
     all.map((a) => {
@@ -91,6 +60,15 @@ const letAppleFadeEnd = (page: Page) =>
     );
   }, APPLE_BUTTON);
 
+async function expectBothMarksHalfway(page: Page) {
+  const halfway = await page.evaluate(() => window.heldFade);
+  expect.soft(halfway.fades).toBe(2);
+  for (const mark of [halfway.go, halfway.find]) {
+    expect.soft(mark).toBeGreaterThan(0);
+    expect.soft(mark).toBeLessThan(1);
+  }
+}
+
 test("the look finds Apple Music's link while the page is open", async ({ openBopPage, site }) => {
   const { wire, APPLE_LINK } = site;
   const { page, problems, seen, live } = await openBopPage({
@@ -115,12 +93,7 @@ test("the look finds Apple Music's link while the page is open", async ({ openBo
   ws.send(wire.found([APPLE_LINK]));
   await appleTurnsReal(page);
   await test.step("the magnifier cross-fades into the arrow", async () => {
-    const halfway = await page.evaluate(() => window.heldFade);
-    expect.soft(halfway.fades).toBe(2);
-    for (const mark of [halfway.go, halfway.find]) {
-      expect.soft(mark).toBeGreaterThan(0);
-      expect.soft(mark).toBeLessThan(1);
-    }
+    await expectBothMarksHalfway(page);
   });
   await letAppleFadeEnd(page);
   await test.step("the button turns real in place, with its href", async () => {
@@ -147,125 +120,6 @@ test("the look finds Apple Music's link while the page is open", async ({ openBo
   });
 });
 
-test('from Germany, the look finds a link for a music app behind "More apps"', async ({ openBopPage, site }) => {
-  const { wire, TIDAL_LINK } = site;
-  const { page, problems, live } = await openBopPage({ country: "DE" });
-  const before = await order(page);
-  const tidal = page.locator('a.music-app[data-music-app="tidal"]');
-  const moreApps = page.locator("details.more summary");
-  await test.step('from Germany five music apps show and the rest are behind a closed "More apps"', async () => {
-    expect.soft(before).toBe("spotify youtube amazon apple deezer tidal soundcloud qobuz audiomack bandcamp qqmusic");
-    expect.soft(await page.locator("a.music-app:visible").count()).toBe(5);
-    expect.soft(await tidal.isVisible()).toBe(false);
-  });
-  await test.step('"More apps" says how many it holds', async () => {
-    expect.soft((await moreApps.innerText()).replaceAll(/\s+/gu, " ").trim()).toBe("More apps 6");
-  });
-
-  (await live).send(wire.found([TIDAL_LINK]));
-  await test.step('a real link swaps into a button behind the closed "More apps", and nothing is reordered', async () => {
-    await expect.soft(tidal).toHaveAttribute("href", TIDAL_LINK.url);
-    expect.soft(await tidal.isVisible()).toBe(false);
-    expect.soft(await order(page)).toBe(before);
-    expect.soft(problems).toEqual([]);
-  });
-  await moreApps.click();
-  await test.step("opened, it shows the found link as a real one", async () => {
-    expect.soft(await tidal.isVisible()).toBe(true);
-    expect.soft(await page.getByRole("link", { name: "Open in Tidal", exact: true }).count()).toBe(1);
-  });
-  await test.step('the swapped row still shows TIDAL\'s diamond and the name "Tidal"', async () => {
-    expect.soft(await tidal.locator("svg.ic").isVisible()).toBe(true);
-    expect.soft(await tidal.locator(".name").textContent()).toBe("Open in Tidal");
-  });
-});
-
-for (const [colorScheme, ink] of [
-  ["light", "rgb(0, 0, 0)"],
-  ["dark", "rgb(255, 255, 255)"],
-] as const) {
-  test(`${colorScheme}: TIDAL's row behind "More apps"`, async ({ openBopPage }) => {
-    const { page } = await openBopPage({ country: "DE", looking: false, colorScheme });
-    await page.locator("details.more summary").click();
-    await test.step(`${colorScheme}: TIDAL's diamond is ${ink}, its name in the same font as Spotify's, on a row as tall as the others`, async () => {
-      const row = await page.locator('a.music-app[data-music-app="tidal"]').evaluate((a) => {
-        const spotify = document.querySelector('a.music-app[data-music-app="spotify"]')!;
-        const [font, spotifyFont] = [a, spotify]
-          .map((musicApp) => getComputedStyle(musicApp.querySelector(".name")!))
-          .map((style) => [style.fontFamily, style.fontSize, style.fontWeight, style.color].join(" "));
-        return {
-          fill: getComputedStyle(a.querySelector("svg.ic path")!).fill,
-          font,
-          spotifyFont,
-          height: a.getBoundingClientRect().height,
-          spotify: spotify.getBoundingClientRect().height,
-        };
-      });
-      expect.soft(row.fill).toBe(ink);
-      expect.soft(row.font).toBe(row.spotifyFont);
-      expect.soft(row.height).toBe(row.spotify);
-    });
-    await test.step(`${colorScheme}: a Tidal search link is named "Tidal search"`, async () => {
-      expect.soft(await page.getByRole("link", { name: "Tidal search", exact: true }).count()).toBe(1);
-    });
-    await test.step(`${colorScheme}: "More apps" shows no TIDAL mark`, async () => {
-      const stack = await page
-        .locator("details.more .stack > span")
-        .evaluateAll((all) => all.map((span) => span.getAttribute("class")).join(" "));
-      expect.soft(stack).toBe("music-app-soundcloud music-app-qobuz music-app-audiomack music-app-bandcamp");
-    });
-  });
-}
-
-test('the marks in "More apps" start in line with the music apps\' marks above, each over the one before', async ({
-  openBopPage,
-}) => {
-  const { page } = await openBopPage({ country: "DE", looking: false });
-  const marks = (selector: string) =>
-    page
-      .locator(selector)
-      .evaluateAll((all) =>
-        all.map((mark) => mark.getBoundingClientRect()).map(({ left, width }) => ({ left, width })),
-      );
-  const [above] = await marks("a.music-app:visible .ic");
-  const step = MEASURES.moreAppsMark - MEASURES.moreAppsMarkOverlap;
-  expect(await marks("details.more .stack .ic")).toEqual(
-    [0, 1, 2, 3].map((index) => ({
-      left: above!.left + MEASURES.moreAppsStackInset + index * step,
-      width: MEASURES.moreAppsMark,
-    })),
-  );
-});
-
-test('"More apps" without the page\'s script', async ({ openBopPage }) => {
-  const { page } = await openBopPage({ country: "DE", script: false, looking: false });
-  const hidden = page.locator('a.music-app[data-music-app="soundcloud"]');
-  const moreApps = page.locator("details.more summary");
-  const closed = !(await hidden.isVisible());
-  await moreApps.click();
-  await test.step('"More apps" opens with the page\'s script blocked', async () => {
-    expect.soft(closed).toBe(true);
-    expect.soft(await hidden.isVisible()).toBe(true);
-    expect.soft(await page.locator("a.music-app:visible").count()).toBe(11);
-  });
-  await test.step('every button has the same border, colour, weight and height, behind "More apps" too', async () => {
-    expect.soft(await buttonStyles(page)).toBe(1);
-  });
-  await moreApps.press("Enter");
-  await test.step("and closes again from the keyboard", async () => {
-    expect.soft(await hidden.isVisible()).toBe(false);
-  });
-});
-
-test("the Saved music app is first, with no tag beside its name", async ({ openBopPage }) => {
-  const { page } = await openBopPage({ country: "DE", cookie: "saved-music-app=tidal", looking: false });
-  const first = page.locator("a.music-app").first();
-  expect({
-    first: await first.getAttribute("data-music-app"),
-    tags: await page.locator(".music-app .tag").count(),
-  }).toEqual({ first: "tidal", tags: 0 });
-});
-
 test("with reduced motion it changes without the fade", async ({ openBopPage, site }) => {
   const { page, live } = await openBopPage({ reducedMotion: "reduce" });
   await holdAppleFadeHalfway(page);
@@ -287,187 +141,11 @@ test("a link already in the snapshot turns its button real", async ({ openBopPag
   expect((await appleState(page)).href).toBe(site.APPLE_LINK.url);
 });
 
-test("the page stops listening about 35 s after it loaded", async ({ openBopPage, site }) => {
-  const { page, seen, live } = await openBopPage({
-    beforeLoad: installClock,
-    socket: (ws) => {
-      ws.send(site.wire.snapshot());
-    },
-  });
-  await live;
-  await stopClock(page);
-  await runClockTo(page, 34_000);
-  // A close takes a moment to reach the check.
-  await page.waitForTimeout(200);
-  const closedAt34s = seen.closedByPage;
-  await page.clock.runFor(2_000);
-  await expect.poll(() => seen.closedByPage, "closed at 36 s").toBe(true);
-  expect(closedAt34s, "closed at 34 s").toBe(false);
-});
-
-test("Auto-open opens the Saved music app's link that arrives within 10 s", async ({ openBopPage, site }) => {
-  const { page, live } = await openBopPage({ cookie: "saved-music-app=apple", beforeLoad: installClock });
-  await stopClock(page);
-  await runClockTo(page, 9_500);
-  (await live).send(site.wire.found([site.APPLE_LINK]));
-  await expect(page).toHaveURL(site.APPLE_LINK.url);
-});
-
-test("a Saved music app's link after 10 s turns its button real and opens nothing", async ({ openBopPage, site }) => {
-  const { page, live } = await openBopPage({ cookie: "saved-music-app=apple", beforeLoad: installClock });
-  await stopClock(page);
-  await runClockTo(page, 10_500);
-  (await live).send(site.wire.found([site.APPLE_LINK]));
-  // A wrong Auto-open navigates away mid-wait; the URL check below names that failure.
-  const turned = await appleTurnsReal(page).then(
-    () => true,
-    () => false,
-  );
-  await page.waitForTimeout(800);
-  expect(page.url()).toBe(site.PAGE);
-  expect(turned).toBe(true);
-});
-
-const setVisibility = (page: Page, state: "hidden" | "visible") =>
-  page.evaluate((now) => {
-    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => now });
-    document.dispatchEvent(new Event("visibilitychange"));
-  }, state);
-
-// ../libs/bop/cases/auto-open.json: a desktop's background tab keeps its socket, and a link sent to it shows at once, but its Auto-open waits for the person.
-for (const [backAt, then] of [
-  [RULES.autoOpenWithin - 2_000, "auto-open"],
-  [RULES.autoOpenWithin + 2_000, "show the bop page"],
-] as const) {
-  test(`a Saved music app's link sent while the person is away is taken when they come back at ${backAt / 1000} s, and they ${then === "auto-open" ? "are Auto-opened" : "see the bop page"}`, async ({
-    openBopPage,
-    site,
-  }) => {
-    const { page, live } = await openBopPage({ cookie: "saved-music-app=apple", beforeLoad: installClock });
-    const ws = await live;
-    await stopClock(page);
-    await runClockTo(page, 2_000);
-    await setVisibility(page, "hidden");
-    await runClockTo(page, 6_000);
-    ws.send(site.wire.found([site.APPLE_LINK]));
-    await appleTurnsReal(page);
-    // An Auto-open while nobody looks would navigate within this.
-    await page.waitForTimeout(800);
-    const whileAway = page.url();
-    await runClockTo(page, backAt);
-    await setVisibility(page, "visible");
-    if (then === "auto-open") await expect(page).toHaveURL(site.APPLE_LINK.url);
-    else {
-      await appleTurnsReal(page);
-      await page.waitForTimeout(800);
-      expect(page.url()).toBe(site.PAGE);
-    }
-    expect(whileAway).toBe(site.PAGE);
-  });
-}
-
-// ../libs/bop/cases/live-links.json and auto-open.json: a link that reached the page before it stopped listening is kept.
-const ENDINGS: [string, (page: Page, ws: WebSocketRoute, done: string) => Promise<unknown>, number][] = [
-  [
-    "the look's done",
-    (_, ws, done) => {
-      ws.send(done);
-      return Promise.resolve();
-    },
-    RULES.autoOpenWithin - 5_000,
-  ],
-  ["the socket's close", (_, ws) => ws.close({ code: 1001 }), RULES.autoOpenWithin - 5_000],
-  [
-    `${RULES.liveLinksFor / 1000} s`,
-    (page) => runClockTo(page, RULES.liveLinksFor + 1_000),
-    RULES.liveLinksFor + 5_000,
-  ],
-];
-for (const [ending, end, backAt] of ENDINGS) {
-  test(`a Saved music app's link sent while the person is away is kept when ${ending} comes before they come back at ${backAt / 1000} s`, async ({
-    openBopPage,
-    site,
-  }) => {
-    const { page, live } = await openBopPage({ cookie: "saved-music-app=apple", beforeLoad: installClock });
-    const ws = await live;
-    await stopClock(page);
-    await runClockTo(page, 2_000);
-    await setVisibility(page, "hidden");
-    await runClockTo(page, 3_000);
-    ws.send(site.wire.found([site.APPLE_LINK]));
-    await appleTurnsReal(page);
-    await runClockTo(page, 4_000);
-    await end(page, ws, site.wire.done());
-    // A message or a close takes a moment to reach the page.
-    await page.waitForTimeout(200);
-    await runClockTo(page, backAt);
-    await setVisibility(page, "visible");
-    if (backAt < RULES.autoOpenWithin) await expect(page).toHaveURL(site.APPLE_LINK.url);
-    else {
-      // A wrong Auto-open would navigate within this.
-      await page.waitForTimeout(800);
-      expect({ url: page.url(), href: (await appleState(page)).href }).toEqual({
-        url: site.PAGE,
-        href: site.APPLE_LINK.url,
-      });
-    }
-  });
-}
-
-// ../libs/bop/cases/live-links.json: a phone's browser drops the socket in the background, or still calls a dead one open.
-for (const drops of [true, false]) {
-  test(`coming back asks once for the links found meanwhile and listens on a new socket, the old one ${drops ? "dropped" : "still open"}`, async ({
-    openBopPage,
-    site,
-  }) => {
-    const sockets: WebSocketRoute[] = [];
-    const { page, seen, live } = await openBopPage({
-      country: "DE",
-      links: [site.APPLE_LINK],
-      socket: (ws) => {
-        sockets.push(ws);
-        ws.send(site.wire.snapshot());
-      },
-    });
-    await live;
-    await setVisibility(page, "hidden");
-    if (drops) await sockets[0]!.close({ code: 1001 });
-    await setVisibility(page, "visible");
-    await appleTurnsReal(page);
-    await expect.poll(() => sockets.length).toBe(2);
-    sockets[1]!.send(site.wire.found([site.TIDAL_LINK]));
-    await expect(page.locator('a.music-app[data-music-app="tidal"]')).toHaveAttribute("href", site.TIDAL_LINK.url);
-    expect({ sockets: seen.sockets, linkFetches: seen.linkFetches }).toEqual({ sockets: 2, linkFetches: 1 });
-  });
-}
-
-test("the answer to an ask that comes after the page stopped listening changes nothing", async ({
-  openBopPage,
-  site,
-}) => {
-  const answer = held();
-  const { page, seen, live } = await openBopPage({
-    beforeLoad: installClock,
-    links: [site.APPLE_LINK],
-    linksHeld: answer.until,
-  });
-  await live;
-  await stopClock(page);
-  await setVisibility(page, "hidden");
-  await runClockTo(page, RULES.liveLinksFor - 100);
-  await setVisibility(page, "visible");
-  await expect.poll(() => seen.linkFetches).toBe(1);
-  await runClockTo(page, RULES.liveLinksFor + 100);
-  answer.release();
-  // A wrong swap would show within this.
-  await page.waitForTimeout(500);
-  expect((await appleState(page)).search).toBe(true);
-});
-
 const BROKEN_SOCKETS: [string, ((ws: WebSocketRoute) => void) | null][] = [
   ["a socket that drops", (ws) => void ws.close({ code: 1001 })],
   ["a socket that can't open", null],
 ];
+
 for (const [name, socket] of BROKEN_SOCKETS) {
   test(`${name} leaves the page as it is, with no error`, async ({ openBopPage, site }) => {
     const { page, problems } = await openBopPage({ socket });
