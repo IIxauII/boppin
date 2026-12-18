@@ -5,6 +5,12 @@
   simulator when the PR affects the iOS boppin app (`../.github/app-affected.sh`); its last job, "iOS Build", is a
   required check on `main`. `mise run check` builds nothing here. Read a failure with
   `gh run view <id> --log-failed`.
+- **Formatted and linted by swift-format**, the one that comes with Xcode, by `.swift-format`. iOS Build fails on a
+  file it would change and on any lint finding. From the repo's root, `swift format --in-place --recursive ios`
+  formats, and `swift format lint --strict --recursive ios` is the check, whose findings left after formatting are
+  fixed by hand. Both run on Linux too, with the repo mounted in the `swift:6.4.4-noble` image, whose findings on
+  the whole app were those of the Xcode in `ios-build.yml`: a new Xcode there needs a new image here. A file a
+  script writes is left out by the `// swift-format-ignore-file` its script puts at its head.
 - **No third-party dependency.**
 - **The project file** (`Boppin.xcodeproj/project.xcproj`) is written by hand. Its folders are buildable
   folders: a file added to `App/` is in the boppin app with no project edit. A build setting goes in

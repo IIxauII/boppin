@@ -32,7 +32,9 @@ public struct PasteScreenLayout: Equatable, Sendable {
         case topRow
         case hidden
 
-        public var width: Double { Double(self == .rest ? Look.Measures.wordmarkAtRest : Look.Measures.wordmarkInTopRow) }
+        public var width: Double {
+            Double(self == .rest ? Look.Measures.wordmarkAtRest : Look.Measures.wordmarkInTopRow)
+        }
     }
 
     public struct Record: Equatable, Sendable {
@@ -48,7 +50,9 @@ public struct PasteScreenLayout: Equatable, Sendable {
 
         /// `p` of the way from here to `other`.
         public func mixed(with other: Record, _ p: Double) -> Record {
-            Record(x: x + (other.x - x) * p, y: y + (other.y - y) * p, diameter: diameter + (other.diameter - diameter) * p)
+            Record(
+                x: x + (other.x - x) * p, y: y + (other.y - y) * p, diameter: diameter + (other.diameter - diameter) * p
+            )
         }
     }
 
@@ -125,7 +129,8 @@ public struct PasteScreenLayout: Equatable, Sendable {
         let boxRestTop = screen.height - screen.bottom - restGap - boxHeight
         let bottom = boxRestTop + recordUnderBox
         let diameter = max(recordAtLeast, min(recordAtMost, bottom - clearAboveRecord))
-        return Record(x: screen.width - diameter * Look.Measures.recordAtRestShown, y: bottom - diameter, diameter: diameter)
+        return Record(
+            x: screen.width - diameter * Look.Measures.recordAtRestShown, y: bottom - diameter, diameter: diameter)
     }
 
     /// The record at `place`: at its rest, where it waits, or half out of the Bop page's sleeve.
@@ -153,7 +158,9 @@ public struct PasteScreenLayout: Equatable, Sendable {
     /// Where the Bop page puts its sleeve (`CoverAndRecord` in App/BopPage.swift): a little left of the middle.
     public static func sleeve(on screen: Screen) -> Square {
         let side = sleeveSide(width: screen.width)
-        return Square(x: (screen.width - side) / 2 - side * Look.Measures.sleeveLeftOfMiddle, y: screen.top + sleeveBelowTop, side: side)
+        return Square(
+            x: (screen.width - side) / 2 - side * Look.Measures.sleeveLeftOfMiddle, y: screen.top + sleeveBelowTop,
+            side: side)
     }
 
     /// The record all the way into `sleeve`, as the Bop page draws it before it slides out.

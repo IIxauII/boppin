@@ -54,9 +54,10 @@ private struct RecordFace: View {
     let degrees: Double
     let label: Image?
 
-    private static let sheen = Gradient(stops: Look.Record.sheenStops.map { stop in
-        .init(color: Color(white: stop.white).opacity(stop.opacity), location: stop.location)
-    })
+    private static let sheen = Gradient(
+        stops: Look.Record.sheenStops.map { stop in
+            .init(color: Color(white: stop.white).opacity(stop.opacity), location: stop.location)
+        })
 
     var body: some View {
         Canvas { context, size in
@@ -64,13 +65,18 @@ private struct RecordFace: View {
             let r = diameter / 2
             let center = CGPoint(x: size.width / 2, y: size.height / 2)
             func circle(_ radius: Double) -> Path {
-                Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+                Path(
+                    ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+                )
             }
 
             context.fill(circle(r), with: .color(Look.Colours.vinyl))
-            let grooveEvery = Double(Look.Record.grooveEvery), grooveWidth = Double(Look.Record.grooveWidth)
-            for radius in stride(from: 0.0, to: r, by: grooveEvery) where Look.Record.grooveBands.contains(where: { $0.from...$0.to ~= radius / r }) {
-                context.stroke(circle(radius + grooveWidth / 2), with: .color(Look.Colours.groove), lineWidth: grooveWidth)
+            let grooveEvery = Double(Look.Record.grooveEvery)
+            let grooveWidth = Double(Look.Record.grooveWidth)
+            for radius in stride(from: 0.0, to: r, by: grooveEvery)
+            where Look.Record.grooveBands.contains(where: { $0.from...$0.to ~= radius / r }) {
+                context.stroke(
+                    circle(radius + grooveWidth / 2), with: .color(Look.Colours.groove), lineWidth: grooveWidth)
             }
 
             var platter = context
@@ -79,14 +85,19 @@ private struct RecordFace: View {
             let dust = Dust(diameter: diameter)
             let scratch = Path { path in
                 let steps = 8
-                path.addLines((0...steps).map { step in
-                    let a = dust.scratch.start + dust.scratch.length * Double(step) / Double(steps)
-                    return CGPoint(x: dust.scratch.radius * cos(a), y: dust.scratch.radius * sin(a))
-                })
+                path.addLines(
+                    (0...steps).map { step in
+                        let a = dust.scratch.start + dust.scratch.length * Double(step) / Double(steps)
+                        return CGPoint(x: dust.scratch.radius * cos(a), y: dust.scratch.radius * sin(a))
+                    })
             }
-            platter.stroke(scratch, with: .color(Look.Colours.dust.opacity(Look.Record.scratchOpacity)), lineWidth: Look.Record.scratchWidth)
+            platter.stroke(
+                scratch, with: .color(Look.Colours.dust.opacity(Look.Record.scratchOpacity)),
+                lineWidth: Look.Record.scratchWidth)
             for speck in dust.specks {
-                let dot = CGRect(x: speck.x - speck.radius, y: speck.y - speck.radius, width: speck.radius * 2, height: speck.radius * 2)
+                let dot = CGRect(
+                    x: speck.x - speck.radius, y: speck.y - speck.radius, width: speck.radius * 2,
+                    height: speck.radius * 2)
                 platter.fill(Path(ellipseIn: dot), with: .color(Look.Colours.dust.opacity(speck.opacity)))
             }
             // The label, drawn in its own square of label units as boppin.de's SVG is.
@@ -99,9 +110,12 @@ private struct RecordFace: View {
                 cover.clip(to: Path(ellipseIn: labelSquare))
                 let image = cover.resolve(label)
                 // Filling the square, cropped as the sleeve crops it, never squashed.
-                let scale = max(labelSquare.width / max(image.size.width, 1), labelSquare.height / max(image.size.height, 1))
+                let scale = max(
+                    labelSquare.width / max(image.size.width, 1), labelSquare.height / max(image.size.height, 1))
                 let drawn = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-                cover.draw(image, in: CGRect(x: -drawn.width / 2, y: -drawn.height / 2, width: drawn.width, height: drawn.height))
+                cover.draw(
+                    image,
+                    in: CGRect(x: -drawn.width / 2, y: -drawn.height / 2, width: drawn.width, height: drawn.height))
             } else {
                 let ring = Look.Record.labelRing * unit
                 platter.stroke(
@@ -109,10 +123,12 @@ private struct RecordFace: View {
                     with: .color(Look.Colours.labelInk.opacity(Look.Record.labelRingOpacity)),
                     lineWidth: Look.Record.labelRingStroke * unit
                 )
-                platter.stroke(Path { path in
-                    path.move(to: CGPoint(x: 0, y: -Look.Record.labelLineFrom * unit))
-                    path.addLine(to: CGPoint(x: 0, y: -Look.Record.labelLineTo * unit))
-                }, with: .color(Look.Colours.labelInk), style: StrokeStyle(lineWidth: Look.Record.labelLineStroke * unit, lineCap: .round))
+                platter.stroke(
+                    Path { path in
+                        path.move(to: CGPoint(x: 0, y: -Look.Record.labelLineFrom * unit))
+                        path.addLine(to: CGPoint(x: 0, y: -Look.Record.labelLineTo * unit))
+                    }, with: .color(Look.Colours.labelInk),
+                    style: StrokeStyle(lineWidth: Look.Record.labelLineStroke * unit, lineCap: .round))
             }
 
             var sheen = context
@@ -120,7 +136,9 @@ private struct RecordFace: View {
             var ring = circle(r * Look.Record.sheenRing.to)
             ring.addPath(circle(r * Look.Record.sheenRing.from))
             // CSS's conic gradient starts at the top; Core Graphics' at the right.
-            sheen.fill(ring, with: .conicGradient(Self.sheen, center: center, angle: .degrees(Look.Record.sheenStart - 90)), style: FillStyle(eoFill: true))
+            sheen.fill(
+                ring, with: .conicGradient(Self.sheen, center: center, angle: .degrees(Look.Record.sheenStart - 90)),
+                style: FillStyle(eoFill: true))
 
             context.fill(circle(diameter * Look.Record.spindle / 2), with: .color(Look.Colours.vinyl))
             // Clear in light: the rim shows in dark alone.

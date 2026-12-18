@@ -33,7 +33,9 @@ struct SuggestionsPanel: View {
                             .scaledFont(size: 18, weight: .semibold, relativeTo: .body)
                             .frame(width: Look.Measures.suggestionCover, height: Look.Measures.suggestionCover)
                             .accessibilityHidden(true)
-                        RowText(title: String(localized: isrc ? Texts.songSearchIsrcRow : Texts.songSearchLinkRow), artist: link, album: nil)
+                        RowText(
+                            title: String(localized: isrc ? Texts.songSearchIsrcRow : Texts.songSearchLinkRow),
+                            artist: link, album: nil)
                     }
                 }
             case .note(let note):
@@ -43,7 +45,9 @@ struct SuggestionsPanel: View {
         .padding(Look.Measures.suggestionsPadding)
         .frame(maxWidth: .infinity)
         .background(Look.Colours.bg, in: RoundedRectangle(cornerRadius: Look.Measures.suggestionsRadius))
-        .overlay(RoundedRectangle(cornerRadius: Look.Measures.suggestionsRadius).strokeBorder(Look.Colours.suggestionsEdge, lineWidth: Look.Measures.suggestionsEdge))
+        .overlay(
+            RoundedRectangle(cornerRadius: Look.Measures.suggestionsRadius).strokeBorder(
+                Look.Colours.suggestionsEdge, lineWidth: Look.Measures.suggestionsEdge))
     }
 
     private func rows<Content: View>(@ViewBuilder _ content: @escaping () -> Content) -> some View {
@@ -79,7 +83,9 @@ struct RowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(Look.Colours.fg)
-            .background(configuration.isPressed ? Look.Colours.pressedRow : Color.clear, in: RoundedRectangle(cornerRadius: radius))
+            .background(
+                configuration.isPressed ? Look.Colours.pressedRow : Color.clear,
+                in: RoundedRectangle(cornerRadius: radius))
     }
 }
 

@@ -11,7 +11,8 @@ final class LiveTests: XCTestCase {
     private let answered: TimeInterval = 60
 
     override func setUpWithError() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["LIVE"] == "YES", "the iOS Live Test workflow alone runs the live test")
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["LIVE"] == "YES", "the iOS Live Test workflow alone runs the live test")
         continueAfterFailure = false
     }
 
@@ -54,8 +55,11 @@ final class LiveTests: XCTestCase {
     /// Pastes the clipboard into Safari's address field with the edit menu's Paste, which goes nowhere, unlike Paste and
     /// Go, and gives back the field's text. Out of editing, the field shows only the host, as a button.
     @MainActor private func pasteIntoTheAddressField(of safari: XCUIApplication) -> String {
-        let field = safari.textFields.matching(NSPredicate(format: "identifier == 'URL' OR label == 'Address'")).firstMatch
-        let bar = safari.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'TabBarItemTitle', 'URL'} OR label == 'Address'")).firstMatch
+        let field = safari.textFields.matching(NSPredicate(format: "identifier == 'URL' OR label == 'Address'"))
+            .firstMatch
+        let bar = safari.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier IN {'TabBarItemTitle', 'URL'} OR label == 'Address'")
+        ).firstMatch
         for _ in 1...2 where !field.waitForExistence(timeout: 3) && bar.exists {
             bar.tap()
         }
@@ -73,7 +77,9 @@ final class LiveTests: XCTestCase {
 
     /// The first `https://<host>/s/<id>` in what was copied.
     private static func shortLink(in text: String) -> URL? {
-        guard let found = text.range(of: #"https://[^\s/]+/s/[A-Za-z0-9_-]+"#, options: .regularExpression) else { return nil }
+        guard let found = text.range(of: #"https://[^\s/]+/s/[A-Za-z0-9_-]+"#, options: .regularExpression) else {
+            return nil
+        }
         return URL(string: String(text[found]))
     }
 

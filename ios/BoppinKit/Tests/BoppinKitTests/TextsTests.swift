@@ -17,11 +17,20 @@ func aTextIsGermanForAGermanLocaleAndEnglishForAnyOther(locale: String, expected
 // The expected lines are boppin.de's notes under its Paste box (`suggestionsData` in ../website/src/suggestions.ts).
 @Test(arguments: [
     (PasteBox.Note.finding, "Finding songs", "Songs werden gesucht"),
-    (.noneFound, "No song found. Try other words, or paste a link.", "Kein Song gefunden. Versuch es mit anderen Wörtern oder füg einen Link ein."),
-    (.keepTyping, "Keep typing: a song search needs 3 letters.", "Schreib weiter: Eine Songsuche braucht mindestens 3 Buchstaben."),
+    (
+        .noneFound, "No song found. Try other words, or paste a link.",
+        "Kein Song gefunden. Versuch es mit anderen Wörtern oder füg einen Link ein."
+    ),
+    (
+        .keepTyping, "Keep typing: a song search needs 3 letters.",
+        "Schreib weiter: Eine Songsuche braucht mindestens 3 Buchstaben."
+    ),
     (.emptyBox, "Paste a song link, or search for a song.", "Füg einen Songlink ein oder such nach einem Song."),
-    (.refused(Refusal(code: "songSearchDown", canRetry: true)), "Song search isn't working right now. Try again in a minute, or paste a link.",
-     "Die Songsuche geht gerade nicht. Versuch es in einer Minute noch mal oder füg einen Link ein."),
+    (
+        .refused(Refusal(code: "songSearchDown", canRetry: true)),
+        "Song search isn't working right now. Try again in a minute, or paste a link.",
+        "Die Songsuche geht gerade nicht. Versuch es in einer Minute noch mal oder füg einen Link ein."
+    ),
 ])
 func theSongSearchNotesSayWhatBoppinDesSay(note: PasteBox.Note, english: String, german: String) {
     #expect(Texts.says(note, locale: Locale(identifier: "en_US")) == english)
@@ -30,14 +39,24 @@ func theSongSearchNotesSayWhatBoppinDesSay(note: PasteBox.Note, english: String,
 
 @Test func aSongSearchTheWorkerRefusedForTooFewLettersSaysKeepTyping() async throws {
     let refusal = Refusal(code: "songSearchShort", values: ["letters": "3"], canRetry: false)
-    #expect(Texts.says(.refused(refusal), locale: Locale(identifier: "en_US")) == "Keep typing: a song search needs 3 letters.")
+    #expect(
+        Texts.says(.refused(refusal), locale: Locale(identifier: "en_US"))
+            == "Keep typing: a song search needs 3 letters.")
 }
 
 @Test(arguments: [
-    ("en_US", "Open in Spotify", "Spotify search", "Cover of Whenever You Need Somebody", "Cover art for Never Gonna Give You Up"),
-    ("de_DE", "In Spotify öffnen", "In Spotify suchen", "Cover von Whenever You Need Somebody", "Cover von Never Gonna Give You Up"),
+    (
+        "en_US", "Open in Spotify", "Spotify search", "Cover of Whenever You Need Somebody",
+        "Cover art for Never Gonna Give You Up"
+    ),
+    (
+        "de_DE", "In Spotify öffnen", "In Spotify suchen", "Cover von Whenever You Need Somebody",
+        "Cover von Never Gonna Give You Up"
+    ),
 ])
-func aMusicAppsRowAndTheCoverAreNamedWithTheirValuesInPlace(locale: String, openIn: String, searchIn: String, coverOf: String, coverArtFor: String) {
+func aMusicAppsRowAndTheCoverAreNamedWithTheirValuesInPlace(
+    locale: String, openIn: String, searchIn: String, coverOf: String, coverArtFor: String
+) {
     let locale = Locale(identifier: locale)
     #expect(Texts.openIn("Spotify", locale: locale) == openIn)
     #expect(Texts.searchIn("Spotify", locale: locale) == searchIn)
@@ -65,16 +84,24 @@ func boppinTakingAWhileIsInTheDevicesLanguage(locale: String, expected: String) 
 /// How to share is a picture of the share sheet: its rows name the actions as the share sheet does, and two lines
 /// go under it.
 @Test(arguments: [
-    ("en_US", "Share boppin link", "Open in boppin", "Share a song, then tap boppin.", "Don't see boppin? Tap More.",
-     "The share sheet, with boppin in the row of apps, and Share boppin link and Open in boppin in the list of actions."),
-    ("de_DE", "boppin-Link teilen", "In boppin öffnen", "Teile einen Song und tippe auf boppin.", "Kein boppin zu sehen? Tippe auf Mehr.",
-     "Das Teilen-Menü, mit boppin in der Reihe der Apps und boppin-Link teilen und In boppin öffnen in der Liste der Aktionen."),
+    (
+        "en_US", "Share boppin link", "Open in boppin", "Share a song, then tap boppin.", "Don't see boppin? Tap More.",
+        "The share sheet, with boppin in the row of apps, and Share boppin link and Open in boppin in the list of actions."
+    ),
+    (
+        "de_DE", "boppin-Link teilen", "In boppin öffnen", "Teile einen Song und tippe auf boppin.",
+        "Kein boppin zu sehen? Tippe auf Mehr.",
+        "Das Teilen-Menü, mit boppin in der Reihe der Apps und boppin-Link teilen und In boppin öffnen in der Liste der Aktionen."
+    ),
 ])
-func howToShareIsInTheDevicesLanguage(locale: String, shareLink: String, open: String, line: String, more: String, picture: String) {
+func howToShareIsInTheDevicesLanguage(
+    locale: String, shareLink: String, open: String, line: String, more: String, picture: String
+) {
     let locale = Locale(identifier: locale)
     #expect(Texts.howToSharePicture(locale: locale) == picture)
     for (text, said) in [
-        (Texts.shareBoppinLinkTitle, shareLink), (Texts.openInBoppinTitle, open), (Texts.howToShareLine, line), (Texts.howToShareMore, more),
+        (Texts.shareBoppinLinkTitle, shareLink), (Texts.openInBoppinTitle, open), (Texts.howToShareLine, line),
+        (Texts.howToShareMore, more),
     ] {
         var text = text
         text.locale = locale
@@ -91,7 +118,9 @@ func howToShareIsInTheDevicesLanguage(locale: String, shareLink: String, open: S
         .appending(path: "Sources/BoppinKit/Localizable.xcstrings")
     let file = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: catalog)) as? [String: Any])
     let strings = try #require(file["strings"] as? [String: Any])
-    for gone in ["favoritesHeading", "favoritesSteps", "howToShareTapShare", "howToShareTapMore", "howToShareTapBoppin"] {
+    for gone in [
+        "favoritesHeading", "favoritesSteps", "howToShareTapShare", "howToShareTapMore", "howToShareTapBoppin",
+    ] {
         #expect(strings[gone] == nil, "\(gone) is still in the boppin app's texts")
     }
 }

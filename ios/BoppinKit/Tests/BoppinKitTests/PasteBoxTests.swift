@@ -68,10 +68,13 @@ private struct LinkRowCase: Decodable {
 @Test func whatArrivingTextDoesFollowsTheLinkRowRuleCases() throws {
     let cases: [LinkRowCase] = try Answers.ruleCases("paste/cases/link-row.json")
     #expect(cases.count > 10)
-    let then: [String: PasteBoxRules.OnArrival] = ["bop": .bop, "link row": .linkRow, "isrc row": .isrcRow, "no row": .noRow]
+    let then: [String: PasteBoxRules.OnArrival] = [
+        "bop": .bop, "link row": .linkRow, "isrc row": .isrcRow, "no row": .noRow,
+    ]
     for rule in cases {
         let arrived: PasteBoxRules.Arrived = rule.arrived == "pasted" ? .pasted : .typed
-        #expect(PasteBoxRules.onArrival(rule.text, arrived: arrived) == then[rule.then], "\(rule.text), \(rule.arrived)")
+        #expect(
+            PasteBoxRules.onArrival(rule.text, arrived: arrived) == then[rule.then], "\(rule.text), \(rule.arrived)")
     }
 }
 
@@ -100,7 +103,9 @@ private struct TypedOrPastedCase: Decodable {
     let cases: [TypedOrPastedCase] = try Answers.ruleCases("paste/cases/typed-or-pasted.json")
     #expect(cases.count > 5)
     for rule in cases {
-        #expect(PasteBoxRules.arrivedPasted(from: rule.before, to: rule.after) == (rule.arrived == "pasted"), "\(rule.before) to \(rule.after)")
+        #expect(
+            PasteBoxRules.arrivedPasted(from: rule.before, to: rule.after) == (rule.arrived == "pasted"),
+            "\(rule.before) to \(rule.after)")
     }
 }
 
@@ -180,12 +185,18 @@ private struct TypedOrPastedCase: Decodable {
 
 @MainActor @Test func tryAgainIsOfferedExactlyForTheRefusalsThatCanRetry() async throws {
     var offered: [String] = []
-    let files = try Answers.files(in: "paste/answers/saved/v1/bops") + ["paste/answers/by-hand/v1/unknown-code.json", "paste/answers/by-hand/v1/app-too-old.json"]
+    let files =
+        try Answers.files(in: "paste/answers/saved/v1/bops") + [
+            "paste/answers/by-hand/v1/unknown-code.json", "paste/answers/by-hand/v1/app-too-old.json",
+        ]
     for file in files {
         let box = try pasteBox(answering: file)
         box.text = link
         await box.submit()
-        guard case .refused(let refusal) = box.state else { Issue.record("\(file) didn't refuse"); continue }
+        guard case .refused(let refusal) = box.state else {
+            Issue.record("\(file) didn't refuse")
+            continue
+        }
         if box.canTryAgain { offered.append(refusal.code) }
     }
     #expect(offered.sorted() == ["aCodeNoAppKnows", "lookFailed", "musicAppNotAnswering"])
@@ -223,10 +234,11 @@ private struct TypedOrPastedCase: Decodable {
 @MainActor @Test func theClearButtonHidesDuringAWaitAndOnTheBopPage() async throws {
     let held = Held()
     let bops = try Answers.api(answering: "bop/answers/saved/v1/bops/new-song.json")
-    let box = PasteBox(makeBop: { text in
-        await held.hold()
-        return await bops.makeBop(from: text)
-    }, pause: .zero)
+    let box = PasteBox(
+        makeBop: { text in
+            await held.hold()
+            return await bops.makeBop(from: text)
+        }, pause: .zero)
     box.text = link
     let wait = Task { await box.changed(from: "", to: link) }
     await held.holding()
@@ -339,7 +351,10 @@ private actor Held {
         pause: .seconds(60)
     )
     await box.arrived("blinding lights")
-    guard case .songs(let songs) = box.panel else { Issue.record("no Suggestions: \(box.panel)"); return }
+    guard case .songs(let songs) = box.panel else {
+        Issue.record("no Suggestions: \(box.panel)")
+        return
+    }
     #expect(songs.count == 5)
     #expect(box.text == "blinding lights")
     #expect(box.state == .ready)

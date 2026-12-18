@@ -111,7 +111,11 @@ private final class Reads: Sendable {
     /// The saved answer at `path`, as the Worker sent it.
     static func saved(_ path: String) throws -> Answer {
         let (status, body) = try Answers.answer(path)
-        return .success((body, HTTPURLResponse(url: BuildSettings.boppinDe, statusCode: status, httpVersion: nil, headerFields: nil)!))
+        return .success(
+            (
+                body,
+                HTTPURLResponse(url: BuildSettings.boppinDe, statusCode: status, httpVersion: nil, headerFields: nil)!
+            ))
     }
 
     /// No connection, which can be tried again.
@@ -148,7 +152,9 @@ private func at(_ seconds: Double) -> Duration {
 }
 
 /// Waits for wait number `number` to have sent its request and set its clock at `start`.
-@MainActor private func started(_ number: Int, at start: Duration, _ requests: Requests, _ moments: Moments) async -> Bool {
+@MainActor private func started(_ number: Int, at start: Duration, _ requests: Requests, _ moments: Moments) async
+    -> Bool
+{
     await started(number, at: start, sent: { requests.texts.count }, moments)
 }
 
@@ -198,7 +204,8 @@ private struct WaitCase: Decodable {
 
     var holds: Holds {
         Holds(
-            is: `is`, box: box, ink: ink, clearButton: clearButton, pickedLabel: pickedLabel, asksFor: asksFor, note: note,
+            is: `is`, box: box, ink: ink, clearButton: clearButton, pickedLabel: pickedLabel, asksFor: asksFor,
+            note: note,
             tryAgain: tryAgain, told: told, turnsPerMinute: turnsPerMinute
         )
     }
@@ -228,7 +235,8 @@ private struct Holds: Equatable, CustomStringConvertible {
         let clear = clearButton.map { $0 ? "with" : "without" } ?? "-"
         let label = pickedLabel.map { $0 ? "the pick's" : "not the pick's" } ?? "-"
         let turns = turnsPerMinute.map { "\($0) turns a minute" } ?? "no record"
-        return "\(`is`), box \(box ?? "-") in \(ink ?? "-") ink \(clear) the clear button, label \(label), asks for \(asksFor ?? "-"), note \(note ?? "-"), Try again \(tryAgain), told \(told), \(turns)"
+        return
+            "\(`is`), box \(box ?? "-") in \(ink ?? "-") ink \(clear) the clear button, label \(label), asks for \(asksFor ?? "-"), note \(note ?? "-"), Try again \(tryAgain), told \(told), \(turns)"
     }
 }
 
@@ -243,7 +251,10 @@ private enum Words {
     static let changedText = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQ"
 
     static func named(_ text: String) -> String {
-        [paste: "the paste", newerPaste: "the newer paste", typedWords: "the typed words", pick: "the pick", changedText: "the changed text"][text] ?? text
+        [
+            paste: "the paste", newerPaste: "the newer paste", typedWords: "the typed words", pick: "the pick",
+            changedText: "the changed text",
+        ][text] ?? text
     }
 }
 
@@ -280,7 +291,9 @@ private func waitCases() throws -> [WaitCase] {
     let bop = try await outcome("bop/answers/saved/v1/bops/new-song.json")
     let refusal = try await outcome("paste/answers/saved/v1/bops/not-a-song.json")
     let retryable = try await outcome("paste/answers/saved/v1/bops/look-failed.json")
-    guard case .refused(let notASong) = refusal, !notASong.canRetry, case .refused(let lookFailed) = retryable, lookFailed.canRetry else {
+    guard case .refused(let notASong) = refusal, !notASong.canRetry, case .refused(let lookFailed) = retryable,
+        lookFailed.canRetry
+    else {
         Issue.record("the saved refusals aren't one that can't be tried again and one that can")
         return
     }
@@ -327,20 +340,22 @@ private func waitCases() throws -> [WaitCase] {
                 let number = event.to ?? sent()
                 let live = number == sent() && box.state == .bopping
                 if claimed {
-                    let answer: Reads.Answer = switch event.comes {
-                    case "the bop": try Reads.saved("\(read)/known-bop.json")
-                    case "a refusal": try Reads.saved("\(read)/no-such-bop.json")
-                    case "a refusal that can be tried again": try Reads.saved(lookFailedAnswer)
-                    default: Reads.offline
-                    }
+                    let answer: Reads.Answer =
+                        switch event.comes {
+                        case "the bop": try Reads.saved("\(read)/known-bop.json")
+                        case "a refusal": try Reads.saved("\(read)/no-such-bop.json")
+                        case "a refusal that can be tried again": try Reads.saved(lookFailedAnswer)
+                        default: Reads.offline
+                        }
                     reads.answer(number, with: answer)
                 } else {
-                    let answer = switch event.comes {
-                    case "the bop": bop
-                    case "a refusal": refusal
-                    case "a refusal that can be tried again": retryable
-                    default: PasteOutcome.refused(.noConnection)
-                    }
+                    let answer =
+                        switch event.comes {
+                        case "the bop": bop
+                        case "a refusal": refusal
+                        case "a refusal that can be tried again": retryable
+                        default: PasteOutcome.refused(.noConnection)
+                        }
                     requests.answer(number, with: answer)
                 }
                 if live {
@@ -353,7 +368,9 @@ private func waitCases() throws -> [WaitCase] {
                 let again = box.canTryAgain
                 Task { await box.tryAgain() }
                 if again {
-                    #expect(await started(sent() + 1, at: now, sent: sent, moments), "\(rule.says): Try again started no wait")
+                    #expect(
+                        await started(sent() + 1, at: now, sent: sent, moments),
+                        "\(rule.says): Try again started no wait")
                 }
             case "a change to the box":
                 let old = box.text
@@ -363,7 +380,9 @@ private func waitCases() throws -> [WaitCase] {
                 let old = box.text
                 box.text = Words.newerPaste
                 Task { await box.changed(from: old, to: Words.newerPaste) }
-                #expect(await started(requests.texts.count + 1, at: now, requests, moments), "\(rule.says): the newer paste started no wait")
+                #expect(
+                    await started(requests.texts.count + 1, at: now, requests, moments),
+                    "\(rule.says): the newer paste started no wait")
             case "Back":
                 if let opened {
                     box.closedClaimedLink(opened)
@@ -379,12 +398,13 @@ private func waitCases() throws -> [WaitCase] {
         await pass(to: at(rule.atS), box, moments)
 
         let waiting = box.state == .bopping
-        let state = switch box.state {
-        case .ready: "at rest"
-        case .bopping: "waiting"
-        case .refused: "refused"
-        case .made, .received: "landed"
-        }
+        let state =
+            switch box.state {
+            case .ready: "at rest"
+            case .bopping: "waiting"
+            case .refused: "refused"
+            case .made, .received: "landed"
+            }
         let shown: String? = box.state == .received ? nil : box.text.isEmpty ? "nothing" : Words.named(box.text)
         let holds = Holds(
             is: state,
@@ -414,10 +434,12 @@ private let lookFailedAnswer = "paste/answers/saved/v1/bops/look-failed.json"
     for rule in cases {
         let requests = Reads()
         let moments = Moments()
-        let card = ShareCard(api: BoppinAPI(base: BuildSettings.boppinDe) { try await requests.transport($0) }, sleep: moments.sleep)
+        let card = ShareCard(
+            api: BoppinAPI(base: BuildSettings.boppinDe) { try await requests.transport($0) }, sleep: moments.sleep)
         defer { requests.answerAll() }
         Task { await card.bop(Words.paste) }
-        #expect(await started(1, at: .zero, sent: { requests.count }, moments), "\(rule.says): the share started no wait")
+        #expect(
+            await started(1, at: .zero, sent: { requests.count }, moments), "\(rule.says): the share started no wait")
 
         for event in rule.then {
             let now = at(event.atS)
@@ -426,12 +448,13 @@ private let lookFailedAnswer = "paste/answers/saved/v1/bops/look-failed.json"
             case "the bop", "a refusal", "a refusal that can be tried again", "no answer":
                 let number = event.to ?? requests.count
                 let live = number == requests.count && card.state == .bopping
-                let answer: Reads.Answer = switch event.comes {
-                case "the bop": try Reads.saved("bop/answers/saved/v1/bops/new-song.json")
-                case "a refusal": try Reads.saved("paste/answers/saved/v1/bops/not-a-song.json")
-                case "a refusal that can be tried again": try Reads.saved(lookFailedAnswer)
-                default: Reads.offline
-                }
+                let answer: Reads.Answer =
+                    switch event.comes {
+                    case "the bop": try Reads.saved("bop/answers/saved/v1/bops/new-song.json")
+                    case "a refusal": try Reads.saved("paste/answers/saved/v1/bops/not-a-song.json")
+                    case "a refusal that can be tried again": try Reads.saved(lookFailedAnswer)
+                    default: Reads.offline
+                    }
                 requests.answer(number, with: answer)
                 if live {
                     #expect(await eventually { card.state != .bopping }, "\(rule.says): the answer didn't end the wait")
@@ -442,7 +465,9 @@ private let lookFailedAnswer = "paste/answers/saved/v1/bops/look-failed.json"
                 let again = card.canTryAgain
                 Task { await card.tryAgain() }
                 if again {
-                    #expect(await started(requests.count + 1, at: now, sent: { requests.count }, moments), "\(rule.says): Try again started no wait")
+                    #expect(
+                        await started(requests.count + 1, at: now, sent: { requests.count }, moments),
+                        "\(rule.says): Try again started no wait")
                 }
             default:
                 Issue.record("\(rule.says): no way to make \(event.comes) come on the Share card")
@@ -451,11 +476,12 @@ private let lookFailedAnswer = "paste/answers/saved/v1/bops/look-failed.json"
         await pass(to: at(rule.atS), told: { card.told.count }, moments)
 
         let waiting = card.state == .bopping
-        let state = switch card.state {
-        case .bopping: "waiting"
-        case .refused: "refused"
-        case .handingOver: "landed"
-        }
+        let state =
+            switch card.state {
+            case .bopping: "waiting"
+            case .refused: "refused"
+            case .handingOver: "landed"
+            }
         let holds = Holds(
             is: state,
             box: nil,
@@ -483,7 +509,10 @@ private func api(answering path: String, after delay: Duration, on moments: Mome
 
 @MainActor @Test func aSlowMusicAppIsToldAt2sAndGivenUpOnAt10sWithTryAgainAndItsLateBopIsDropped() async throws {
     let moments = Moments()
-    let box = PasteBox(api: try api(answering: "bop/answers/by-hand/v1/bops/answers-after-20-s.json", after: .seconds(20), on: moments), sleep: moments.sleep)
+    let box = PasteBox(
+        api: try api(
+            answering: "bop/answers/by-hand/v1/bops/answers-after-20-s.json", after: .seconds(20), on: moments),
+        sleep: moments.sleep)
     box.text = Words.paste
     let wait = Task { await box.changed(from: "", to: Words.paste) }
     #expect(await eventually { moments.waiting == [IntoTheWait.takingAWhile, IntoTheWait.givesUp, .seconds(20)] })
@@ -502,7 +531,9 @@ private func api(answering path: String, after delay: Duration, on moments: Mome
     #expect(box.canTryAgain)
     #expect(box.text == Words.paste)
     #expect(box.told == [.bopping, .takingAWhile, .refused(.notBoppinsAnswer)])
-    #expect(Texts.says(.notBoppinsAnswer, locale: english) == "A music service isn't answering right now. Try again in a minute.")
+    #expect(
+        Texts.says(.notBoppinsAnswer, locale: english)
+            == "A music service isn't answering right now. Try again in a minute.")
 
     // The request's own limit is longer: its bop at 20 s is dropped.
     moments.pass(to: .seconds(20))
@@ -581,10 +612,18 @@ private func api(answering path: String, after delay: Duration, on moments: Mome
 }
 
 @Test(arguments: [
-    (english, "bopping", "A music app is taking a while.", "A music service isn't answering right now. Try again in a minute."),
-    (german, "bopping", "Eine Musik-App braucht gerade etwas länger.", "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal."),
+    (
+        english, "bopping", "A music app is taking a while.",
+        "A music service isn't answering right now. Try again in a minute."
+    ),
+    (
+        german, "bopping", "Eine Musik-App braucht gerade etwas länger.",
+        "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal."
+    ),
 ])
-func aScreenReaderIsToldTheWaitInTheDevicesLanguage(locale: Locale, bopping: String, takingAWhile: String, gaveUp: String) {
+func aScreenReaderIsToldTheWaitInTheDevicesLanguage(
+    locale: Locale, bopping: String, takingAWhile: String, gaveUp: String
+) {
     #expect(Texts.spoken(.bopping, locale: locale) == bopping)
     #expect(Texts.spoken(.takingAWhile, locale: locale) == takingAWhile)
     #expect(Texts.spoken(.refused(.notBoppinsAnswer), locale: locale) == gaveUp)
@@ -628,7 +667,9 @@ func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, op
     #expect(box.canTryAgain)
     #expect(box.text.isEmpty)
     #expect(box.told == [.openingIn("Deezer"), .boppinTakingAWhile, .refused(.notBoppinsAnswer)])
-    #expect(Texts.says(.notBoppinsAnswer, locale: english) == "A music service isn't answering right now. Try again in a minute.")
+    #expect(
+        Texts.says(.notBoppinsAnswer, locale: english)
+            == "A music service isn't answering right now. Try again in a minute.")
 
     // The read's own limit is longer: its bop at 20 s is dropped.
     moments.pass(to: .seconds(20))

@@ -24,12 +24,13 @@ open class ShareCardController: UIViewController {
         // `NSExtensionActionWantsFullScreenPresentation`). No superview's background is touched: where iOS ignores the
         // key, the card sits at the foot of the system's own sheet.
         view.backgroundColor = .clear
-        let screen = UIHostingController(rootView: ShareCardView(
-            card: card,
-            stage: stage,
-            tryAgain: { [weak self] in self?.tryAgain() },
-            leave: { [weak self] in self?.leave() }
-        ))
+        let screen = UIHostingController(
+            rootView: ShareCardView(
+                card: card,
+                stage: stage,
+                tryAgain: { [weak self] in self?.tryAgain() },
+                leave: { [weak self] in self?.leave() }
+            ))
         screen.view.backgroundColor = .clear
         addChild(screen)
         screen.view.frame = view.bounds
@@ -98,10 +99,12 @@ open class ShareCardController: UIViewController {
     }
 
     private func secondShareSheet(for handOver: ShareCard.HandOver, cover: UIImage?) -> UIActivityViewController {
-        let sheet = UIActivityViewController(activityItems: [SecondShareSheetItem(handOver, cover: cover)], applicationActivities: nil)
+        let sheet = UIActivityViewController(
+            activityItems: [SecondShareSheetItem(handOver, cover: cover)], applicationActivities: nil)
         // On an iPad the sheet is a popover, which needs somewhere to point: where the card was.
         sheet.popoverPresentationController?.sourceView = view
-        sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - view.safeAreaInsets.bottom, width: 0, height: 0)
+        sheet.popoverPresentationController?.sourceRect = CGRect(
+            x: view.bounds.midX, y: view.bounds.maxY - view.safeAreaInsets.bottom, width: 0, height: 0)
         sheet.completionWithItemsHandler = { [weak self] _, _, _, _ in
             MainActor.assumeIsolated { self?.end() }
         }
@@ -144,7 +147,9 @@ private final class SecondShareSheetItem: NSObject, UIActivityItemSource {
         link
     }
 
-    func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
+    func activityViewController(
+        _ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?
+    ) -> Any? {
         link
     }
 

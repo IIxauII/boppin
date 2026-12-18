@@ -62,10 +62,14 @@ private let german = Locale(identifier: "de_DE")
 @Test func aCodeNoBoppinAppKnowsSaysTheOneGenericTextWithoutAHint() async throws {
     let refusal = try await Answers.refusal("paste/answers/by-hand/v1/unknown-code.json")
     #expect(Texts.says(refusal, locale: english) == "boppin can't answer that. Updating boppin may help.")
-    #expect(Texts.says(refusal, locale: german) == "Darauf kann boppin nicht antworten. Ein Update von boppin hilft vielleicht.")
+    #expect(
+        Texts.says(refusal, locale: german)
+            == "Darauf kann boppin nicht antworten. Ein Update von boppin hilft vielleicht.")
 }
 
 @Test func updateBoppinSaysSo() async throws {
     let refusal = try await Answers.refusal("paste/answers/by-hand/v1/app-too-old.json")
-    #expect(Texts.says(refusal, locale: english) == "This version of boppin no longer works. Update boppin to keep using it.")
+    #expect(
+        Texts.says(refusal, locale: english)
+            == "This version of boppin no longer works. Update boppin to keep using it.")
 }

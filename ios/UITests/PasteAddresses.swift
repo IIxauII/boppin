@@ -17,7 +17,9 @@ extension XCTestCase {
         if open.appears(within: 3) {
             open.tap()
         }
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "the boppin app didn't open \(address.scheme ?? "")://\(address.host() ?? "") handed to it")
+        XCTAssertTrue(
+            app.wait(for: .runningForeground, timeout: 15),
+            "the boppin app didn't open \(address.scheme ?? "")://\(address.host() ?? "") handed to it")
     }
 }
 
@@ -25,6 +27,7 @@ extension XCUIApplication {
     @MainActor static var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
 }
 
-private extension CharacterSet {
-    static let asciiLettersAndDigits = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+extension CharacterSet {
+    fileprivate static let asciiLettersAndDigits = CharacterSet(
+        charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
 }

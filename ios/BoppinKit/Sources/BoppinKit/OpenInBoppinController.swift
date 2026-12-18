@@ -25,7 +25,8 @@ open class OpenInBoppinController: UIViewController {
         // Clear, as the Share card's entries are, under `NSExtensionActionWantsFullScreenPresentation`: nothing of
         // boppin's shows on the way.
         view.backgroundColor = .clear
-        let screen = UIHostingController(rootView: ShareCardView(didNotOpen: stage, leave: { [weak self] in self?.leave() }))
+        let screen = UIHostingController(
+            rootView: ShareCardView(didNotOpen: stage, leave: { [weak self] in self?.leave() }))
         screen.view.backgroundColor = .clear
         addChild(screen)
         screen.view.frame = view.bounds

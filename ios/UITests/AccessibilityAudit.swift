@@ -90,7 +90,9 @@ import XCTest
     /// reads the bar's scroll edge blur over it, whatever the element. A person sees it whole on scrolling back. Below
     /// the bar's edge, only on a page scrolled under it, so text at rest below the bar is still audited.
     static func isUnderTheBar(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
-        guard issue.auditType == .contrast, let element = issue.element, let edge = barsEdge(in: app) else { return false }
+        guard issue.auditType == .contrast, let element = issue.element, let edge = barsEdge(in: app) else {
+            return false
+        }
         if element.frame.minY < edge { return true }
         return element.frame.minY < edge + scrollEdgeFade && isScrolledUnderTheBar(app, edge: edge)
     }
@@ -105,7 +107,9 @@ import XCTest
 
     /// Whether the page's own text reaches above the bar's edge, scrolled under it.
     static func isScrolledUnderTheBar(_ app: XCUIApplication, edge: CGFloat) -> Bool {
-        app.scrollViews.firstMatch.staticTexts.allElementsBoundByIndex.contains { $0.frame.minY < edge && $0.frame.maxY > 0 }
+        app.scrollViews.firstMatch.staticTexts.allElementsBoundByIndex.contains {
+            $0.frame.minY < edge && $0.frame.maxY > 0
+        }
     }
 
     /// How far below the navigation bar's edge iOS 26's scroll edge effect still fades what scrolled under it: the Bop
@@ -141,7 +145,9 @@ struct FalseAlarm {
 extension XCTestCase {
     /// Audits the screen `app` shows, failing the test once per issue that isn't a known false alarm, naming the
     /// check and the element `falseAlarms` would list it by. Every check, or `only` the ones named.
-    @MainActor func audit(_ app: XCUIApplication, screen: String, largestText: Bool, only: XCUIAccessibilityAuditType? = nil) {
+    @MainActor func audit(
+        _ app: XCUIApplication, screen: String, largestText: Bool, only: XCUIAccessibilityAuditType? = nil
+    ) {
         let checks = only ?? XCUIAccessibilityAuditType(AccessibilityAudit.checks.map(\.check))
         // The paper grain steps aside for the audit, the picture already taken, and comes back for the next one.
         grain(stepsAside: true)
@@ -152,13 +158,20 @@ extension XCTestCase {
             do {
                 try app.performAccessibilityAudit(for: checks) { issue in
                     if AccessibilityAudit.falseAlarms.contains(where: { $0.matches(issue, largestText: largestText) })
-                        || AccessibilityAudit.isUnderTheBar(issue, in: app) {
+                        || AccessibilityAudit.isUnderTheBar(issue, in: app)
+                    {
                         return true
                     }
-                    let check = AccessibilityAudit.checks.first { $0.check == issue.auditType }?.name ?? "check \(issue.auditType.rawValue)"
-                    let element = issue.element.map { "label \"\($0.label)\", identifier \"\($0.identifier)\", at \($0.frame)" } ?? "no element"
+                    let check =
+                        AccessibilityAudit.checks.first { $0.check == issue.auditType }?.name
+                        ?? "check \(issue.auditType.rawValue)"
+                    let element =
+                        issue.element.map { "label \"\($0.label)\", identifier \"\($0.identifier)\", at \($0.frame)" }
+                        ?? "no element"
                     let edge = AccessibilityAudit.barsEdge(in: app).map { ", the bar's edge at \($0)" } ?? ", no bar"
-                    XCTFail("\(screen): \(check) on \(element)\(edge): \(issue.compactDescription). \(issue.detailedDescription)")
+                    XCTFail(
+                        "\(screen): \(check) on \(element)\(edge): \(issue.compactDescription). \(issue.detailedDescription)"
+                    )
                     return true
                 }
                 return
@@ -175,7 +188,8 @@ extension XCTestCase {
     /// the screen changes.
     @MainActor private func grain(stepsAside: Bool) {
         let name = stepsAside ? "de.boppin.screens.grain.step-aside" : "de.boppin.screens.grain.come-back"
-        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true)
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true)
         Thread.sleep(forTimeInterval: 1)
     }
 }
