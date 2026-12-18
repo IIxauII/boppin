@@ -23,25 +23,18 @@ private val LINK = ClaimedLink("Ab3dE9xZ", browserOnly = false)
 private val DEEZER = MusicApp("deezer", "Deezer")
 private const val DEEZERS_REAL_LINK = "https://www.deezer.com/track/14408104"
 
-/**
- * A Claimed link as the Receiver meets it on the first screen, by the test's own clock: the read, the Bop page and
- * Auto-open, or the refusal in the first screen's note. The bop is the saved known bop's read.
- */
 @RunWith(RobolectricTestRunner::class)
 class AClaimedLinkTest {
     private val resources = RuntimeEnvironment.getApplication().resources
 
-    /** The share IDs read, in order. */
     private val read = mutableListOf<String>()
     private val answers = mutableListOf<CompletableDeferred<PasteOutcome>>()
 
-    /** What the Bop page's Live links bring, when the test sends it. */
     private val live = MutableSharedFlow<Bop>()
 
     private val knownBop by lazy { Answers.read("bop/answers/saved/v1/bops/read/known-bop.json") as PasteOutcome.Made }
     private val missingBop by lazy { Answers.read("bop/answers/saved/v1/bops/read/no-such-bop.json") }
 
-    /** The known bop with Deezer's link a search link, as a Re-check's read can answer before its look finds it. */
     private val lookingForDeezer by lazy {
         val bop = knownBop.bop
         PasteOutcome.Made(
@@ -72,7 +65,6 @@ class AClaimedLinkTest {
         runCurrent()
     }
 
-    /** The real links the box asked to open, collected from the start. */
     private fun TestScope.autoOpened(box: PasteBox): List<String> = mutableListOf<String>().also { opened ->
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { box.autoOpens.collect { opened += it } }
     }
@@ -142,11 +134,7 @@ class AClaimedLinkTest {
         box.leftBopPage()
     }
 
-    /**
-     * Leaving boppin cancels nothing (`../libs/bop/cases/auto-open.json`): a real link the Bop page takes once the
-     * Receiver came back, within 10 s of the read, is opened. The page takes no Live link while boppin is out of sight
-     * (`LiveLinksTest`), so here it comes when they are back.
-     */
+    /** The Bop page takes no Live link while boppin is out of sight, so the test sends it when the Receiver is back. */
     @Test
     fun aRealLinkTakenAfterTheReceiverCameBackIsStillAutoOpened() = runTest {
         val box = pasteBox()
@@ -161,7 +149,7 @@ class AClaimedLinkTest {
         box.leftBopPage()
     }
 
-    /** A stored link whose read ended while boppin was out of sight, where nothing takes what Auto-open picked. */
+    /** Nothing takes what Auto-open picked while boppin is out of sight, so here it is collected late. */
     @Test
     fun aStoredRealLinkTakenOnComingBackWithin10SecondsIsAutoOpened() = runTest {
         val box = pasteBox()
@@ -199,7 +187,6 @@ class AClaimedLinkTest {
         assertEquals(emptyList<String>(), opened)
     }
 
-    /** `?music-app`, `?made` or `?show`, which Android 14 and lower open here: the Bop page, and nothing else. */
     @Test
     fun anAddressWithItsBrowserMeaningEndsOnTheBopPageWithNoAutoOpen() = runTest {
         val box = pasteBox()

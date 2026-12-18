@@ -27,7 +27,6 @@ import org.robolectric.annotation.Config
 
 private val LINK = ClaimedLink("Ab3dE9xZ", browserOnly = false)
 
-/** A Claimed link on the first screen, on a phone, with animations off: the wait, the Receiver's Bop page and a refusal. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h914dp-port")
 class AClaimedLinkScreenTest {
@@ -66,7 +65,6 @@ class AClaimedLinkScreenTest {
     private fun recordSays(): List<String>? =
         compose.onNodeWithTag("record").fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)
 
-    /** "Opening in …" is told, never drawn (#358). */
     @Test
     fun withASavedMusicAppTheRecordWaitsAloneAndTellsAScreenReaderWhereItOpens() {
         open(MusicApp("deezer", "Deezer"))
@@ -81,7 +79,6 @@ class AClaimedLinkScreenTest {
         assertEquals(listOf("bopping"), recordSays())
     }
 
-    /** The Claimed link's screen covers the first screen while it waits: a screen reader reads the record alone. */
     @Test
     fun whileItWaitsTheFirstScreenIsCovered() {
         open(savedMusicApp = null)
@@ -97,7 +94,6 @@ class AClaimedLinkScreenTest {
         compose.onNode(hasTestTag("claimed-link")).assertDoesNotExist()
     }
 
-    /** Open in boppin's text closes Settings and How to share as a Claimed link does. */
     @Test
     fun whatArrivesClosesSettingsAndHowToShare() {
         showPasteScreen()

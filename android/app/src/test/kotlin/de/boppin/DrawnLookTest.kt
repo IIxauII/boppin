@@ -23,7 +23,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** What the look states and only the drawn screen shows, by its pixels. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h914dp-port-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

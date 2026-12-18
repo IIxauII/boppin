@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A cover a Screens run shows wherever a music app's would load (`loadedCover` in BopPage.kt), so its pictures show
-     a cover as the record's label and in the sleeve, and compare from run to run. It is no music app's. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="120dp"
     android:height="120dp"

@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Only what the window shows before Compose draws: no action bar, and boppin.de's background. -->
+    <!-- Only what the window shows before Compose draws. -->
     <style name="Theme.Boppin" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>
     </style>
 
-    <!-- The Share entry's window: see-through, so the music app stays on screen while the bop is made. -->
     <style name="Theme.Boppin.ShareEntry" parent="Theme.Boppin">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>

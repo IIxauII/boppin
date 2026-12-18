@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- boppin.de's wordmark, LOGO in ../website/src/layout.ts: a change there is copied here. Black, to be tinted.
-     Each letter starts with an absolute M where the website's starts with a relative m after z: Android 8 reads
-     that m from the last point drawn, not from where the closed subpath began, and draws "bop p r". -->
+<!-- Each letter starts with an absolute M, not the website's relative m after z: Android 8 reads that m from the last
+     point drawn, not from where the closed subpath began, and draws "bop p r". -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="220dp"
     android:height="71.74dp"
