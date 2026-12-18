@@ -17,7 +17,7 @@ import songHtml from "../fixtures/apple-song.html?raw";
 import throttledText from "../fixtures/itunes-429.txt?raw";
 import lookupJson from "../fixtures/itunes-lookup.json?raw";
 import searchJson from "../fixtures/itunes-search.json?raw";
-import { recordedFetcher, type Recorded } from "../helpers";
+import { recordedFetcher, sharedCache, type Recorded } from "../helpers";
 
 const SOURCE = {
   title: "Never Gonna Give You Up",
@@ -229,18 +229,6 @@ describe("Apple access: public pages, used when the iTunes API throttles (record
     });
   });
 });
-
-function sharedCache(): { cache: Cache; stored: Map<string, Response> } {
-  const stored = new Map<string, Response>();
-  const cache = {
-    match: (key: string) => Promise.resolve(stored.get(key)?.clone()),
-    put: (key: string, response: Response) => {
-      stored.set(key, response);
-      return Promise.resolve();
-    },
-  } as unknown as Cache;
-  return { cache, stored };
-}
 
 const PAGES_ANSWER = {
   "https://music.apple.com/de/search": { body: searchHtml },

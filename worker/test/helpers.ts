@@ -189,5 +189,18 @@ export function held(
   return { fetch, calls: fake.calls, release: waiting.resolve };
 }
 
+/** The runtime's shared cache, kept in `stored`, as far as the Worker uses it. */
+export function sharedCache(): { cache: Cache; stored: Map<string, Response> } {
+  const stored = new Map<string, Response>();
+  const cache = {
+    match: (key: string) => Promise.resolve(stored.get(key)?.clone()),
+    put: (key: string, response: Response) => {
+      stored.set(key, response);
+      return Promise.resolve();
+    },
+  } as unknown as Cache;
+  return { cache, stored };
+}
+
 /** Apple is asked only by a paste's look, which keeps running while it is held. */
 export const appleHeld = () => held("https://itunes.apple.com/");

@@ -5,7 +5,7 @@ import { CATALOG } from "@boppin/catalog";
 import { SOURCE_MUSIC_APPS } from "../src/source-music-apps";
 import type { LinksAnswer, LiveMessage } from "@boppin/bop";
 import type { Fetcher } from "../src/types";
-import { resetBops, seedBop, socketClosed, storedTables, testStart } from "./bops";
+import { listenTo, resetBops, seedBop, storedTables, testStart } from "./bops";
 import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
 import deezerTrackJson from "./fixtures/deezer-track.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
@@ -91,15 +91,10 @@ function bodyData(page: string): Record<string, string> {
 }
 
 /** A bop page's socket: every message it got, and whether it was closed. */
-async function listen(request: Requester, id: string): Promise<{ messages: LiveMessage[]; closed: Promise<void> }> {
+async function listen(request: Requester, id: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
   const response = await request(`/s/${id}/live`, { headers: { Upgrade: "websocket" } });
   expect(response.status).toBe(101);
-  const socket = response.webSocket!;
-  const messages: LiveMessage[] = [];
-  const closed = socketClosed(socket);
-  socket.addEventListener("message", (event) => void messages.push(JSON.parse(event.data as string) as LiveMessage));
-  socket.accept();
-  return { messages, closed };
+  return listenTo(response.webSocket!);
 }
 
 beforeEach(resetBops);

@@ -5,7 +5,7 @@ import { FINDERS } from "../src/real-links";
 import { switchedOn } from "../src/secrets";
 import type { Bop, LiveMessage, MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
-import { resetBops, socketClosed, storedMatches, testBopStore, testStart } from "./bops";
+import { listenTo, resetBops, storedMatches, testBopStore, testStart } from "./bops";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
 import { addQueuedFinder, linesDrained } from "./lines";
 import { musicBrainzAnswers, musicBrainzCalls, musicBrainzHeld } from "./musicbrainz";
@@ -67,16 +67,11 @@ async function looked(store = testBopStore(() => T0)): Promise<Bop> {
 }
 
 /** A bop page's socket: every message it got, and whether the bop's object closed it. */
-async function connect(id: string): Promise<{ messages: LiveMessage[]; closed: Promise<void> }> {
+async function connect(id: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
   const response = await env.BOPS.getByName(id).fetch(
     new Request(`https://boppin.test/s/${id}/live`, { headers: { Upgrade: "websocket" } }),
   );
-  const socket = response.webSocket!;
-  const messages: LiveMessage[] = [];
-  const closed = socketClosed(socket);
-  socket.addEventListener("message", (event) => void messages.push(JSON.parse(event.data as string) as LiveMessage));
-  socket.accept();
-  return { messages, closed };
+  return listenTo(response.webSocket!);
 }
 
 beforeEach(async () => {

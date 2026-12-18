@@ -89,13 +89,17 @@ export async function looksEnded(timeoutMs = 5_000): Promise<void> {
   throw new Error("a look never ended");
 }
 
-/** Once the bop's object has closed a page's or a boppin app's socket. */
-export function socketClosed(socket: WebSocket): Promise<void> {
-  return new Promise((resolve) => {
+/** Accepts a socket the bop's object answered with, keeping each message it sends. */
+export function listenTo(socket: WebSocket): { messages: unknown[]; closed: Promise<void> } {
+  const messages: unknown[] = [];
+  const closed = new Promise<void>((resolve) => {
     socket.addEventListener("close", () => {
       resolve();
     });
   });
+  socket.addEventListener("message", (event) => void messages.push(JSON.parse(event.data as string)));
+  socket.accept();
+  return { messages, closed };
 }
 
 /** Also empties the lines, which answer into the bops, and starts the test's time (`testStart`). */

@@ -425,10 +425,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
           await linksHeld;
           await route.fulfill({ status: 200, contentType: "application/json", body: site.wire.links(links) });
         });
-        let opened!: (ws: WebSocketRoute) => void;
-        const live = new Promise<WebSocketRoute>((resolve) => {
-          opened = resolve;
-        });
+        const { promise: live, resolve: opened } = Promise.withResolvers<WebSocketRoute>();
         if (socket !== null) {
           await page.routeWebSocket(site.LIVE, (ws) => {
             seen.sockets++;
@@ -576,10 +573,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
           loads.push(url);
           await route.fulfill(await site.render(url, cookie, true, null));
         });
-        let opened!: (ws: WebSocketRoute) => void;
-        const live = new Promise<WebSocketRoute>((resolve) => {
-          opened = resolve;
-        });
+        const { promise: live, resolve: opened } = Promise.withResolvers<WebSocketRoute>();
         if (socket !== null) {
           await page.routeWebSocket(site.LIVE, (ws) => {
             socket(ws);
@@ -633,10 +627,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
 
 /** An answer the check holds back: it goes out once `release()` is called. */
 export function held() {
-  let release!: () => void;
-  const until = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const { promise: until, resolve: release } = Promise.withResolvers<void>();
   return { until, release };
 }
 
