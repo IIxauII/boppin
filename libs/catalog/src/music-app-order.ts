@@ -9,7 +9,7 @@ const countries = (list: string): ReadonlySet<Country> => new Set(list.split(" "
 
 const DEFAULT_HEAD: readonly MusicAppId[] = ["spotify", "youtube", "apple", "amazon"];
 
-/** From #85's research into which music apps each country's listeners use. */
+/** From research into which music apps each country's listeners use. */
 const COUNTRY_HEADS: ReadonlyArray<readonly [countries: string, head: readonly MusicAppId[]]> = [
   ["US DE AT GB", ["spotify", "youtube", "amazon", "apple"]],
   ["FR", ["spotify", "deezer", "youtube", "apple", "amazon", "qobuz"]],
