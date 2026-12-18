@@ -4,22 +4,11 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
 
-/**
- * The record's way from the first screen into the Bop page's sleeve (#305, "The record"): it rises from its rest to wait
- * in the middle of the screen, at the size it has in the sleeve and no higher, and when the bop lands it slides into
- * its half-out place there with a small bounce. A refusal or Back takes it from wherever it is back to its rest. With
- * animations off it doesn't fly: it fades out where it was and in where it goes. Places are in dp in the safe area, as
- * [PasteScreenLayout]'s are; the Bop page's sleeve is drawn in the same area while the keyboard is down.
- */
 object RecordFlight {
-    /**
-     * Where the record waits: centred sideways, at the size it has in the sleeve, and at its height there where that
-     * clears the first screen's top row. On a phone the sleeve is higher, where the record would cover the row's small
-     * wordmark: it waits just under the row, as on boppin.de, and the landing takes it up into the sleeve.
-     */
     fun waiting(screen: PasteScreenLayout.Screen): PasteScreenLayout.Record {
         val sleeve = sleeve(screen)
         val diameter = SleeveSizes.record(sleeve.side)
+        // On a phone the sleeve is so high that the record would cover the top row's small wordmark.
         val y = maxOf(sleeve.top + SleeveSizes.inset(sleeve.side), PasteScreenLayout.TOP_ROW + UNDER_THE_TOP_ROW)
         return PasteScreenLayout.Record(x = (screen.width - diameter) / 2, y = y, diameter = diameter)
     }
@@ -27,9 +16,8 @@ object RecordFlight {
     private val UNDER_THE_TOP_ROW = 8.dp
 
     /**
-     * Where the Bop page draws its sleeve, as [BopPage] lays it out. In two columns the cover is centred beside the rest,
-     * whose height comes with the bop: until then it is taken as no taller than the cover, and the landing makes up the
-     * difference.
+     * In two columns the cover is centred beside the rest, whose height comes with the bop: until then it is taken as
+     * no taller than the cover, and the landing makes up the difference.
      */
     fun sleeve(screen: PasteScreenLayout.Screen): SleeveSizes.Place {
         if (screen.width < TWO_COLUMNS_FROM) {
@@ -57,7 +45,6 @@ object RecordFlight {
         )
     }
 
-    /** The record half out of [sleeve], where the Bop page's record rests. */
     fun halfOut(sleeve: SleeveSizes.Place): PasteScreenLayout.Record = SleeveSizes.record(sleeve.side).let {
         PasteScreenLayout.Record(
             x = sleeve.left + SleeveSizes.inset(sleeve.side) + it * SleeveSizes.OUT,
@@ -66,10 +53,8 @@ object RecordFlight {
         )
     }
 
-    /** The record as drawn on one frame: where, and how opaque. */
     data class Frame(val place: PasteScreenLayout.Record, val alpha: Float)
 
-    /** A flight from one place to another, by the milliseconds since it started. */
     sealed class Flight {
         protected abstract fun flown(
             from: PasteScreenLayout.Record,
@@ -79,10 +64,8 @@ object RecordFlight {
 
         protected abstract val flying: Int
 
-        /** With animations off, whether it fades in where it goes after fading out where it was. */
         protected abstract val fadesIn: Boolean
 
-        /** How long it takes. With animations off ([still]) it is the fade's. */
         fun millis(still: Boolean): Int = when {
             !still -> flying
             fadesIn -> 2 * FADE
@@ -108,7 +91,6 @@ object RecordFlight {
             }
     }
 
-    /** The rise to the wait, and the way back to the rest. */
     data object Move : Flight() {
         override val flying = Look.Times.rise
         override val fadesIn = true
@@ -117,11 +99,8 @@ object RecordFlight {
             between(from, to, Look.Curves.move.transform(millis.toFloat() / flying))
     }
 
-    /**
-     * The landing: about 0.7 s into the half-out place, and the bounce starting as it nears it. With animations off the
-     * Bop page comes with its own record half out, and this one only fades out where it waited.
-     */
     data object Land : Flight() {
+        /** The Bop page comes with its own record already half out. */
         override val fadesIn = false
 
         private val SLIDE = Look.Times.landing
@@ -152,12 +131,6 @@ object RecordFlight {
         )
 }
 
-/**
- * Where the record goes for what the Paste box is doing, and the cover it carries as its label there: a picked
- * Suggestion's from the pick until the Bop page is there, a pasted link's once the bop lands, none at rest. A refusal or
- * Back takes it back to its rest with its own label. The label is tried as often as the cover's own place,
- * `labelFrom`, tries it (`../libs/bop/cases/covers.json`).
- */
 data class RecordGoal(val place: Place, val label: String?, val labelFrom: CoverTries.Place = CoverTries.Place.Sleeve) {
     enum class Place { Rest, Waiting, Sleeve }
 

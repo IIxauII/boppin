@@ -61,10 +61,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/**
- * The Saved music app, the first open's slides and question, and the Worker's music apps once read, outliving the
- * activity as the Paste box does.
- */
 class SettingsModel(
     application: Application,
     askMusicApps: suspend () -> MusicAppsOutcome = BoppinApi(BuildConfig.API_BASE)::musicApps
@@ -74,11 +70,6 @@ class SettingsModel(
     val firstOpen = FirstOpen(application, saved)
 }
 
-/**
- * The Worker's music apps for Settings and the first open's slide 2, read anew each time Settings opens and again on
- * Try again (`../libs/catalog/cases/music-app-list.json`). `saved` is told each list read: it counts only while the list
- * holds it.
- */
 class MusicAppsList(
     private val scope: CoroutineScope,
     private val saved: SavedMusicApp,
@@ -87,15 +78,12 @@ class MusicAppsList(
     private val current = MutableStateFlow<MusicAppsOutcome?>(null)
     private var asking: Job? = null
 
-    /** Null while they are being read. */
     val listed: StateFlow<MusicAppsOutcome?> = current.asStateFlow()
 
-    /** For a screen that comes back, as after a turn of the phone: a read under way goes on. */
     fun loadOnce() {
         if (current.value == null && asking?.isActive != true) load()
     }
 
-    /** In place of a read under way, whose answer is dropped. */
     fun load() {
         asking?.cancel()
         current.value = null
@@ -108,29 +96,22 @@ class MusicAppsList(
     }
 }
 
-/** What Settings shows of the list (`../libs/catalog/cases/music-app-list.json`). */
 enum class ListShown { BeingRead, TheList, TheReason, Nothing }
 
-/** With no answer only Try again shows, with no sentence. */
 fun MusicAppsOutcome?.shown(): ListShown = when (this) {
     null -> ListShown.BeingRead
     is MusicAppsOutcome.Listed -> ListShown.TheList
     is MusicAppsOutcome.Refused -> if (refusal.isNoAnswer) ListShown.Nothing else ListShown.TheReason
 }
 
-/** Only where trying again can help. */
 val MusicAppsOutcome?.offersTryAgain: Boolean
     get() = this is MusicAppsOutcome.Refused && refusal.canRetry
 
-/**
- * Where boppin links open, and everything else in one place. Links out open in the browser, never in a browser inside
- * the boppin app.
- */
 @Composable
 fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, onBack: () -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     var howToShare by rememberSaveable { mutableStateOf(false) }
-    // Read anew as Settings opens, not again as the phone turns.
+    // Saved, so turning the phone doesn't read the list again.
     var read by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (read) musicApps.loadOnce() else musicApps.load()
@@ -140,7 +121,7 @@ fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, onBack: () ->
         MusicAppPicker(saved, musicApps, onBack = { picking = false })
         return
     }
-    // Held by Settings, so coming back from it isn't Settings opening again, which would read the list again.
+    // Held by Settings, or coming back would count as Settings opening and read the list again.
     if (howToShare) {
         HowToShareAlone(done = { howToShare = false })
         return
@@ -163,10 +144,6 @@ fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, onBack: () ->
     }
 }
 
-/**
- * boppin.de's Change menu: Ask each time, then every music app in the Worker's order for the person's country. A tap
- * saves it, or clears it for Ask each time, and goes back to Settings.
- */
 @Composable
 private fun MusicAppPicker(saved: SavedMusicApp, musicApps: MusicAppsList, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
@@ -212,10 +189,8 @@ private fun MusicAppPicker(saved: SavedMusicApp, musicApps: MusicAppsList, onBac
     }
 }
 
-/** The release's version and its build (`../libs/catalog/cases/version.json`). */
 internal fun versionShown(version: String, build: Int): String = "$version ($build)"
 
-/** A row of the picker, with the system's radio button, which TalkBack reads as selected or not. */
 @Composable
 private fun Choice(selected: Boolean, onChoose: () -> Unit, label: @Composable () -> Unit) {
     Row(
@@ -245,7 +220,6 @@ private fun Choice(selected: Boolean, onChoose: () -> Unit, label: @Composable (
     }
 }
 
-/** In place of the list after a refusal: its reason unless there was no answer, and Try again where trying again can help. */
 @Composable
 private fun MusicAppsRefused(refusal: Refusal, saysWhy: Boolean, tryAgain: (() -> Unit)?) {
     Column(
@@ -263,11 +237,6 @@ private fun MusicAppsRefused(refusal: Refusal, saysWhy: Boolean, tryAgain: (() -
     }
 }
 
-/**
- * A page of Settings: back on top, beside the title where it is shown, then its rows, as wide as a phone's at most. A
- * page whose title isn't shown, as the one behind the Settings button, keeps it as its pane title, which TalkBack
- * announces as it opens. It draws no ground of its own: the paper grain behind every screen shows through.
- */
 @Composable
 private fun SettingsPage(
     title: String,
@@ -306,7 +275,6 @@ private fun SettingsPage(
     }
 }
 
-/** A label, and what it is set to or where it leads at the end; read as one by TalkBack. */
 @Composable
 private fun SettingsRow(label: String, onClick: (() -> Unit)?, end: @Composable () -> Unit) {
     Row(
