@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { JAVA_KEYWORDS } from "./android.ts";
+import { androidNameProblems } from "./android.ts";
 import { BUILDS } from "./builds.ts";
 import { INFO_PLISTS, type InfoPlist, infoPlistProblems } from "./info-plists.ts";
 import { isObject, own } from "./records.ts";
@@ -91,9 +91,7 @@ function problemsWith(key: string, entries: Record<Language, Entry>): string[] {
     if (builds.includes("android") && text.includes("%"))
       problems.push(`a % in ${language}.json, which Android would read as a value`);
   }
-  // R.string.<name> is a Java field.
-  if (entries[LANGUAGES[0]].builds.includes("android") && JAVA_KEYWORDS.has(key))
-    problems.push("a word Java reserves, which can't name a string resource");
+  if (entries[LANGUAGES[0]].builds.includes("android")) problems.push(...androidNameProblems(key));
   const builds = LANGUAGES.map((language) => [...entries[language].builds].sort(byCodeUnit).join());
   if (new Set(builds).size > 1)
     problems.push(`${LANGUAGES.map((language) => `${language}.json`).join(" and ")} name other builds`);
