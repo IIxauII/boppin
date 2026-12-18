@@ -2,7 +2,8 @@
 
 - Builds and tests only on GitHub's runners: iOS Build is a required check on every PR, and `mise run check` builds nothing here.
 - Before pushing Swift, format and lint it with swift-format, or iOS Build fails.
-- Read `../docs/ios.md` to run swift-format, see the app's screens on a PR (`screens`, `screens-nightly` and `devices` labels), record references, read a failed run, or prototype on a Mac.
+- Put the `screens` label on a PR's last commit before it is ready, once the required checks are green.
+- Read `../docs/ios.md` before using a label (`screens`, `screens-nightly`, `devices`), running swift-format, recording references, reading a run or prototyping on a Mac.
 - No third-party dependency.
 - `Boppin.xcodeproj/project.xcproj` is written by hand. A file added to `App/` needs no edit there, and a build setting goes in `Config/*.xcconfig`.
 - Never edit a file a script writes. Most say so at their head. These can't:
