@@ -33,24 +33,18 @@ private const val WORDS = "blinding"
 private val CLAIMED = ClaimedLink("Ab3dE9xZ", browserOnly = false)
 private val DEEZER = MusicApp("deezer", "Deezer")
 
-/** A paste's wait, by the test's own clock: what the box holds, what the record tells a screen reader, and how it ends. */
 class TheWaitTest {
     private val pasted = mutableListOf<String>()
-
-    /** Each paste's answer, given when the test says so. */
     private val answers = mutableListOf<CompletableDeferred<PasteOutcome>>()
 
     private val newSong by lazy { Answers.paste("bop/answers/saved/v1/bops/new-song.json") }
 
-    /** Can be tried again. */
     private val lookFailed by lazy { Answers.paste("paste/answers/saved/v1/bops/look-failed.json") }
 
-    /** Can't be tried again. */
     private val notASourceMusicApp by lazy { Answers.paste("paste/answers/saved/v1/bops/not-a-source-music-app.json") }
 
     private val knownBop by lazy { Answers.read("bop/answers/saved/v1/bops/read/known-bop.json") }
 
-    /** Can't be tried again. */
     private val noSuchBop by lazy { Answers.read("bop/answers/saved/v1/bops/read/no-such-bop.json") }
 
     private fun TestScope.pasteBox(): PasteBox = PasteBox(
@@ -188,13 +182,6 @@ class TheWaitTest {
         )
     }
 
-    /**
-     * The rule cases the boppin app follows, for a paste, a pick and a Claimed link; the Share entry's are
-     * `ShareEntryTest`'s. For a paste or a pick the bop is the saved new song's, a refusal a Tidal link's; for a Claimed
-     * link the bop is the saved known bop's read, a refusal a missing bop's. One that can be tried again is a look that
-     * failed, and no answer is what the API gives without one. What a screen reader is told is what the record says, each
-     * refusal's note, and Try again where it shows alone.
-     */
     @Test
     fun theWaitFollowsItsRuleCases() {
         val cases =
@@ -263,7 +250,6 @@ class TheWaitTest {
 
                 "no answer" -> answer(PasteOutcome.Refused(Refusal.noConnection))
 
-                // As the screen's Back does: from the Bop page it leaves it.
                 "Back" -> if (box.state.value is PasteBox.State.Made) box.leftBopPage() else box.back()
 
                 "Try again" -> box.tryAgain()
@@ -289,7 +275,6 @@ class TheWaitTest {
                 pick to "the pick",
                 "read ${CLAIMED.id}" to "the Claimed link"
             )
-        // The Receiver's Bop page comes over the Claimed link's screen, which covers the first one.
         val covered = (state as? PasteBox.State.Made)?.maker == false
         val text = if (covered) null else box.text.ifEmpty { "nothing" }.let { named[it] ?: it }
         val actual =
@@ -353,7 +338,6 @@ class TheWaitTest {
         )
     }
 
-    /** What the record tells a screen reader, by the texts' names. */
     private val said =
         mapOf(
             R.string.pasteBoxBopping to "pasteBoxBopping",

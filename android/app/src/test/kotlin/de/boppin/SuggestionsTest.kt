@@ -95,7 +95,7 @@ class SuggestionsTest {
         assertEquals(SuggestionsOutcome.Refused(Refusal.noConnection), outcome)
     }
 
-    /** The words go in the body, never the address, which reaches the Worker's logs. */
+    /** The address reaches the Worker's logs, so the words go in the body. */
     @Test
     fun theWordsGoToTheWorkerInTheBodyFromTheBoppinApp() {
         val request =

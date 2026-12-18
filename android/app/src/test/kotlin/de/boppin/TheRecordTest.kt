@@ -38,16 +38,11 @@ import org.robolectric.annotation.Config
 
 private const val LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
 
-/** Where the record rests, waits and lands on a phone 411 dp wide (#305, "The record"; `RecordFlightTest` works out each place). */
 internal object OnAPhone {
-    /** At rest: 480 dp wide, its bottom 24 dp under the box's top, a third past the right edge. */
     val rest = DpRect(left = 75.dp, top = 382.dp, right = 555.dp, bottom = 862.dp)
-
-    /** Waiting: the sleeve's 265 dp record, centred, 8 dp under the 56 dp top row. */
     val waiting = DpRect(left = 72.98.dp, top = 64.dp, right = 338.02.dp, bottom = 329.04.dp)
 }
 
-/** A paste's answer, given when the test says so. */
 internal class HeldAnswers {
     val answers = mutableListOf<CompletableDeferred<PasteOutcome>>()
 
@@ -71,7 +66,6 @@ internal fun assertNear(expected: DpRect, actual: DpRect, what: String) {
     assertTrue("$what: $actual, expected $expected", off.all { it.value in -1f..1f })
 }
 
-/** With animations off, as Robolectric's tests have them elsewhere: each move is a fade, which the test's clock runs through. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h914dp-port")
 class TheRecordTest {
@@ -91,7 +85,6 @@ class TheRecordTest {
 
     private val records get() = compose.onAllNodesWithTag("record").fetchSemanticsNodes()
 
-    /** The one record on the screen: the first screen's, or the Bop page's once it has taken over. */
     private val record: DpRect
         get() {
             assertEquals("records on the screen", 1, records.size)
@@ -128,7 +121,6 @@ class TheRecordTest {
         assertTrue("the wordmark is small: $wordmarkWidth", (wordmarkWidth - 110.dp).value in -1f..1f)
     }
 
-    /** The Bop page arrives around the record, which ends half out of its sleeve: one record, not a second one. */
     @Test
     fun theBopLandsTheRecordHalfOutOfTheSleeve() {
         show()
@@ -207,7 +199,6 @@ class TheRecordTest {
         assertNear(OnAPhone.rest, record, "the record")
     }
 
-    /** Nothing flies back out of the sleeve: from the first frame the record is at its rest and the box shows. */
     @Test
     fun backFromTheBopPageShowsTheFirstScreenAtRestFromTheFirstFrame() {
         show()
@@ -219,7 +210,6 @@ class TheRecordTest {
         compose.onNodeWithTag("paste-box").assertExists()
     }
 
-    /** The first screen shows under the Bop page while the gesture runs, hidden from a screen reader, and goes if it is cancelled. */
     @Test
     fun thePredictiveBackGestureShowsTheFirstScreenUnderTheBopPage() {
         show()
@@ -248,10 +238,7 @@ class TheRecordTest {
         assertNear(OnAPhone.rest, record, "the record")
     }
 
-    /**
-     * With animations off the record doesn't turn where it waits: a turning record asks for a frame for ever, and the
-     * test's clock, which runs until nothing asks for one, would never be idle.
-     */
+    /** A turning record asks for a frame for ever, so waitForIdle only returns because this one stands still. */
     @Test
     fun withAnimationsOffTheRecordStandsStillWhereItWaits() {
         show()
@@ -260,7 +247,6 @@ class TheRecordTest {
         assertNear(OnAPhone.waiting, record, "the record")
     }
 
-    /** No flight with animations off: on every frame the record is where it rests or where it waits, never between. */
     @Test
     fun withAnimationsOffTheRecordFadesFromItsRestToWhereItWaitsWithoutFlying() {
         show()
@@ -283,10 +269,7 @@ class TheRecordTest {
     }
 }
 
-/**
- * The record carries the wait's words for a screen reader (#297), with animations on: it must not move while it carries
- * them, or TalkBack is sent a change every 100 ms. So it says them once it has arrived, and stays put while it says them.
- */
+/** If the record moved while it carries the wait's words, TalkBack would be sent a change every 100 ms (#297). */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h914dp-port")
 class TheFlyingRecordTest {
@@ -304,7 +287,7 @@ class TheFlyingRecordTest {
                 makeBop = { awaitCancellation() },
                 liveBop = { _, _ -> emptyFlow() }
             )
-        // The record turns for ever: the test's clock moves only when told.
+        // The record turns for ever, so a clock that advances by itself would never be idle.
         compose.mainClock.autoAdvance = false
         compose.showPasteScreen(box)
         compose.mainClock.advanceTimeBy(2_000)

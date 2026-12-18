@@ -17,7 +17,6 @@ private const val GERMAN = "Link einfügen oder suchen"
 class TextsTest {
     private val app = RuntimeEnvironment.getApplication()
 
-    /** The Paste box's placeholder on a device set to [language]. */
     private fun placeholder(language: String): String {
         val configuration = Configuration(app.resources.configuration)
         configuration.setLocales(LocaleList(Locale.forLanguageTag(language)))
@@ -36,8 +35,7 @@ class TextsTest {
         assertEquals(ENGLISH, placeholder("fr-FR"))
     }
 
-    // The file the manifest's android:localeConfig names, read as it is: Robolectric gives
-    // LocaleConfig(app) no locales from the manifest.
+    // Robolectric gives LocaleConfig(app) no locales from the manifest, so this reads the file itself.
     @Test
     fun androidsPerAppLanguageSettingOffersEnglishAndGerman() {
         val parser = app.resources.getXml(R.xml.locales_config)

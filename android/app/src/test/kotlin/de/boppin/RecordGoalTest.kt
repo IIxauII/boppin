@@ -11,15 +11,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 private const val LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
-
-/** The best match for "blinding" in `suggestions/words.json`. */
 private const val PICKED_COVER =
     "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg"
-
-/** The saved new song's cover. */
 private const val BOP_COVER = "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
 
-/** Where the record goes for what the Paste box is doing, and the label it carries there (#305, "The record"). */
 class RecordGoalTest {
     private val answers = mutableListOf<CompletableDeferred<PasteOutcome>>()
 
@@ -73,7 +68,7 @@ class RecordGoalTest {
         )
     }
 
-    /** The pick's cover is the one already loaded, so the label doesn't blank while the bop's own loads. */
+    /** The pick's cover is already loaded, so the label doesn't go blank while the bop's own loads. */
     @Test
     fun aPickedSuggestionsCoverStaysTheLabelUntilTheBopPageIsThere() = runTest {
         val box = pasteBox()

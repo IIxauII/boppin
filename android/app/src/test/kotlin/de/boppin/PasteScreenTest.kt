@@ -50,14 +50,8 @@ private const val NEW_SONG = "bop/answers/saved/v1/bops/new-song.json"
 private const val NOT_A_SOURCE_MUSIC_APP = "paste/answers/saved/v1/bops/not-a-source-music-app.json"
 private const val LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
 
-/** The Suggestions for "blinding" (`suggestions/words.json`), each by its artist, best match first. */
 private val ARTISTS = listOf("The Weeknd", "Emily Dawn", "Tebey", "Victoria Voss", "Loi")
 
-/**
- * Where the first screen puts the Paste box, the wordmark and the Suggestions, on a phone. Robolectric shows no
- * keyboard: with none on the screen the screen is as with a hardware keyboard, and a keyboard on the screen is
- * stood in for by handing the screen the insets Android hands it when one rises.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h914dp-port")
 class PasteScreenTest {
@@ -86,7 +80,7 @@ class PasteScreenTest {
         compose.waitUntilAtLeastOneExists(hasText(ARTISTS.last(), substring = true), 5_000)
     }
 
-    /** Raises a keyboard [height] tall over the bottom of the screen. */
+    /** Robolectric shows no keyboard, so this hands the screen the insets Android hands it when one rises. */
     private fun keyboardUp(height: Dp) {
         compose.runOnUiThread {
             val content = compose.activity.findViewById<ViewGroup>(android.R.id.content)
@@ -104,7 +98,7 @@ class PasteScreenTest {
 
     private val screen: DpRect get() = compose.onRoot().getUnclippedBoundsInRoot()
 
-    /** The box, around the field the tag is on: 6 dp of padding on every side. */
+    /** The tag is on the field, which the box pads by 6 dp. */
     private val box: DpRect
         get() {
             val field = compose.onNodeWithTag("paste-box").getUnclippedBoundsInRoot()
@@ -126,7 +120,6 @@ class PasteScreenTest {
         assertTrue("the wordmark above the box", wordmark.bottom < box.top)
     }
 
-    /** As with a hardware keyboard: nothing moves, and the Suggestions open above the resting box. */
     @Test
     fun withNoKeyboardOnTheScreenTheSuggestionsOpenAboveTheRestingBox() {
         showPasteScreen()
@@ -191,7 +184,6 @@ class PasteScreenTest {
         assertNear(220.dp, wordmark.right - wordmark.left, "the wordmark's width")
     }
 
-    /** A Paste box whose pastes are never answered, on the test's own clock. */
     private fun showAWaitThatNeverEnds(): Pair<PasteBox, TestScope> {
         val clock = TestScope()
         val box = PasteBox(clock, makeBop = { awaitCancellation() }, liveBop = { _, _ -> emptyFlow() })
@@ -199,10 +191,6 @@ class PasteScreenTest {
         return box to clock
     }
 
-    /**
-     * The record carries the wait's words for a screen reader (#297): it is always a polite live region, and only its
-     * description comes and goes. Its tap stays hidden, and it is no image.
-     */
     @Test
     fun theRecordTellsAScreenReaderAboutTheWait() {
         val (box, clock) = showAWaitThatNeverEnds()
@@ -232,7 +220,6 @@ class PasteScreenTest {
         assertEquals(LiveRegionMode.Polite, record().getOrNull(SemanticsProperties.LiveRegion))
     }
 
-    /** No words on the screen while it waits: the box holds the paste, read-only. The system's Back stops it in boppin. */
     @Test
     fun aWaitShowsNoWordsAndBackStopsItWithoutLeavingBoppin() {
         val (box, clock) = showAWaitThatNeverEnds()
@@ -249,7 +236,6 @@ class PasteScreenTest {
         compose.onNodeWithTag("paste-box").assert(hasText(LINK))
     }
 
-    /** A screen reader still hears what the box is for once it holds text and its placeholder is gone. */
     @Test
     fun theBoxKeepsItsNameWhileItHoldsText() {
         showPasteScreen()
@@ -270,7 +256,6 @@ class PasteScreenTest {
         compose.onNode(hasText(ARTISTS.first(), substring = true)).assertDoesNotExist()
     }
 
-    /** Its picture, as no test of its place or name would notice another cross. */
     @Test
     @Config(qualifiers = "+xxhdpi")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -294,7 +279,7 @@ class PasteScreenTest {
                 assertNear(across, (places.max() - places.min()).toDp(), "the cross, from end to end")
             }
         }
-        // A row through the cross between its middle and its ends cuts both strokes, each at 45°.
+        // A row off the cross's middle cuts both strokes, each at 45°.
         val row =
             (picture.height / 2 + with(compose.density) { 3.dp.roundToPx() }).let { y ->
                 drawn.count { it.second == y }
@@ -311,7 +296,6 @@ class PasteScreenTest {
         compose.onNodeWithTag("clear").assertDoesNotExist()
     }
 
-    /** No answer has no sentence: Try again shows alone, and a screen reader is told it as it shows. */
     @Test
     fun noAnswerShowsTryAgainAlone() {
         val noAnswer =

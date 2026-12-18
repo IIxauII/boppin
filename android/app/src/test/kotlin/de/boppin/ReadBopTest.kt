@@ -8,7 +8,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The read a Claimed link makes, `GET /api/v1/bops/<id>`, against the Worker's saved answers. */
 class ReadBopTest {
     private fun read(path: String, id: String = "Ab3dE9xZ"): Pair<PasteOutcome, String> =
         Answers.serving(Answers.response(path)) { api, server ->
@@ -47,7 +46,6 @@ class ReadBopTest {
         assertEquals("Spotify", refusal.pasteInstead?.musicApps?.first()?.name)
     }
 
-    /** An ID that isn't a share ID goes as it came, for the Worker to refuse as a missing bop: never as more of the address. */
     @Test
     fun anIdIsAskedForAsOnePartOfTheAddress() {
         val request =

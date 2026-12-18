@@ -4,8 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RecordTest {
-    // The expected numbers are what boppin.de's drawDust (../website/src/scripts.ts) places for a 438-pixel record,
-    // run in Node.
+    // The expected numbers come from running drawDust (../website/src/scripts.ts) in Node for a 438-pixel record.
     @Test
     fun theDustLiesWhereBoppinDesDoesOnARecordOfTheSameSize() {
         val dust = Dust(diameter = 438.0)
@@ -33,7 +32,6 @@ class RecordTest {
         return angle to now
     }
 
-    /** Degrees a second once the record has eased to the speed it turns at. */
     private fun degreesASecond(waiting: Boolean, tapped: Boolean): Double {
         val turntable = Turntable()
         val goal = Turntable.turnsPerMinute(waiting = waiting, tapped = tapped)

@@ -46,7 +46,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.shadows.ShadowLog
 
-/** The Share entry's wait runs on the paste's clock (`Wait`), and follows `../libs/paste/cases/the-wait.json`'s share cases. */
 @RunWith(RobolectricTestRunner::class)
 class ShareEntryTest {
     @get:Rule
@@ -56,11 +55,9 @@ class ShareEntryTest {
     private val ownEntries =
         listOf(ComponentName(app, ShareEntryActivity::class.java), ComponentName(app, OPEN_IN_BOPPIN))
 
-    /** What a music app hands over: a line of its own with the song's link in it. */
     private val shared =
         "Never Gonna Give You Up by Rick Astley https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=a1b2c3"
 
-    /** The Share entry's end, through the boppin app's own OkHttp reading the Worker's answer. */
     private fun share(answer: String = "bop/answers/saved/v1/bops/new-song.json"): ShareEntry.State =
         Answers.serving(Answers.response(answer)) { api, _ -> sharedWith(api) }
 
@@ -77,7 +74,6 @@ class ShareEntryTest {
         }
     }
 
-    /** Each share's answer, given when the test says so. */
     private val answers = mutableListOf<CompletableDeferred<PasteOutcome>>()
     private val sent = mutableListOf<String>()
 
@@ -176,7 +172,6 @@ class ShareEntryTest {
         assertTrue(activity.isFinishing)
     }
 
-    /** The share cases of the longest text boppin takes: a share that is empty or too long ends without a card. */
     @Test
     fun aShareFollowsTheLongestPasteRuleCases() = runTest {
         val cases =
@@ -246,7 +241,6 @@ class ShareEntryTest {
         )
     }
 
-    /** Every refusal the Worker saved for a paste: Try again only for a look that failed and a music app not answering. */
     @Test
     fun tryAgainIsOfferedOnlyWhereItCanHelp() = runTest {
         val refusals =
@@ -306,11 +300,6 @@ class ShareEntryTest {
         assertEquals(listOf(shared), sent)
     }
 
-    /**
-     * The wait's rule cases for a share. The bop is the saved new song's, a refusal a Tidal link's, one that can be tried
-     * again a look that failed, and no answer what the API gives without one. The record's speed is read from the angles the
-     * Share card draws it at, and the cover for the Second share sheet comes as late as it may.
-     */
     @Test
     fun theShareEntrysWaitFollowsTheWaitsShareCases() {
         val cases =
@@ -320,7 +309,7 @@ class ShareEntryTest {
         assertTrue(cases.size >= 8)
         var shown by mutableStateOf<ShareEntry.State>(ShareEntry.State.Waiting(takingAWhile = false))
         val turntable = Turntable()
-        // The record turns for ever: the test's clock moves only when told.
+        // The record turns for ever, so a clock that advances by itself would never be idle.
         compose.mainClock.autoAdvance = false
         compose.setContent { BoppinTheme { ShareCard(shown, tryAgain = {}, close = {}, turntable) } }
         for (case in cases) {

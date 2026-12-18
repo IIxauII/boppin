@@ -29,10 +29,6 @@ class RefusalTextTest {
         return app.createConfigurationContext(configuration).resources
     }
 
-    /**
-     * The rule cases for what a refusal says, the Worker's own sentences for boppin.de among them: under the Paste box
-     * with what to paste instead, on the Share card without it.
-     */
     @Test
     fun aRefusalSaysWhatTheRefusalSentenceRuleCasesSay() {
         val cases = RuleCases.android("paste/cases/refusal-sentences.json")
@@ -75,10 +71,7 @@ class RefusalTextTest {
         }
     }
 
-    /**
-     * pasteTooLong's saved answer is the one an installed boppin app may still read: this one never sends a longer
-     * paste, so it has no text for it.
-     */
+    /** This app never sends a paste that is too long: pasteTooLong's saved answer is for older installed apps. */
     @Test
     fun everySavedRefusalButPasteTooLongHasItsOwnText() {
         for (file in Answers.files("paste/answers/saved/v1/bops")) {
