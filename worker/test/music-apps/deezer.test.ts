@@ -176,6 +176,14 @@ describe("Deezer look: the real link (recorded responses)", () => {
     expect(fake.calls).toEqual([ORIGINAL_ISRC_LOOK]);
   });
 
+  it("takes an ISRC hit without a title: a missing one is a gap, not a failed look", async () => {
+    const { look } = deezer({ [ORIGINAL_ISRC_LOOK]: { body: edited(isrcJson, { title: undefined }) } });
+    expect(await look.findRealLink({ ...FROM_SPOTIFY, isrc: "GBARL0600786" })).toMatchObject({
+      link: { match: "isrc" },
+      details: { title: "" },
+    });
+  });
+
   it("takes an ISRC hit Deezer calls unreadable when its country list has Germany, without searching", async () => {
     const { fake, look } = deezer({ [ORIGINAL_ISRC_LOOK]: { body: edited(isrcJson, { readable: false }) } });
     const found = await look.findRealLink({ ...FROM_SPOTIFY, isrc: "GBARL0600786" });

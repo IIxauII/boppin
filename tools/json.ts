@@ -7,8 +7,3 @@ const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
 export function field(value: unknown, key: string): unknown {
   return isObject(value) ? value[key] : undefined;
 }
-
-/** `value` when it is a list, or an empty one. */
-export function list(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : [];
-}

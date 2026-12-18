@@ -1,7 +1,7 @@
 /** How boppin reaches Deezer: its public API, without a key. */
 import { refused, type TrackOf, deezerLinks } from "@boppin/paste";
 import { noSongAt } from "../lib/errors";
-import { ask, retryAfterSeconds } from "../lib/http";
+import { ask, bodyOf, retryAfterSeconds } from "../lib/http";
 import { field, list, text } from "../lib/json";
 import { ThrottleGate } from "../lib/throttle-gate";
 import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../lib/normalize";
@@ -139,8 +139,7 @@ const QUOTA_ERROR_MAX_BYTES = 512;
  * search costs one short look: a quota error is a few dozen bytes.
  */
 async function isQuotaError(response: Response): Promise<boolean> {
-  // The runtime's types leave a stream's chunks open; a response's are always bytes.
-  const copy: ReadableStream<Uint8Array> | null = response.clone().body;
+  const copy = bodyOf(response.clone());
   if (copy === null) return false;
   const reader = copy.getReader();
   try {
@@ -170,17 +169,16 @@ interface TrackAnswer {
   playable: boolean;
 }
 
-/** Null for a track without an ID or a title. */
+/** Null for a track without an ID. */
 function toCandidate(track: unknown): Candidate | null {
   const id = field(track, "id");
-  const title = text(field(track, "title"));
-  if ((typeof id !== "number" && typeof id !== "string") || title === null) return null;
+  if (typeof id !== "number" && typeof id !== "string") return null;
   const duration = field(track, "duration");
   const readable = field(track, "readable");
   return {
     trackId: String(id),
     url: `https://www.deezer.com/track/${id}`,
-    title,
+    title: text(field(track, "title")) ?? "",
     artist: text(field(track, "artist", "name")) ?? "",
     album: text(field(track, "album", "title")),
     durationMs: typeof duration === "number" && duration > 0 ? duration * 1000 : null,
@@ -224,7 +222,7 @@ async function trackAt(fetcher: Fetcher, path: string): Promise<TrackAnswer | nu
   const body = await call(fetcher, path);
   if (isError(body)) return null;
   const song = toCandidate(body);
-  if (song === null) throw new Error("Deezer answered a track without an ID or a title");
+  if (song === null) throw new Error("Deezer answered a track without an ID");
   return { song, playable: list(field(body, "available_countries")).includes(READERS_COUNTRY) };
 }
 

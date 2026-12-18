@@ -206,11 +206,16 @@ export function keptContext(): { ctx: ExecutionContext; kept: Promise<unknown>[]
 export const forWorker = <C extends { builds: readonly string[] }>(cases: readonly C[]): C[] =>
   cases.filter((one) => one.builds.includes("worker"));
 
-/** A case gives its code as a plain string from JSON, so it is checked to be a Refusal code first. */
+/** A word read from JSON, where it is any text, as one of those the code knows. */
+export function oneOf<Word extends string>(words: readonly Word[], said: string): Word {
+  const known = words.find((word) => word === said);
+  if (known === undefined) throw new Error(`${said} is none of ${words.join(", ")}`);
+  return known;
+}
+
+/** A case gives its code as a plain string from JSON. */
 export function refusalOf(code: string, values: Readonly<Record<string, string>> = {}): Refusal {
-  const known = REFUSAL_CODES.find((each) => each === code);
-  if (known === undefined) throw new Error(`${code} is no Refusal code`);
-  return new Refusal({ code: known, values });
+  return new Refusal({ code: oneOf(REFUSAL_CODES, code), values });
 }
 
 /** The song a pasted link leads to, as the paste reads it. */

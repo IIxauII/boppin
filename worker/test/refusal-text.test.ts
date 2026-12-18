@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { REFUSAL_CODES, type RefusalCode, SOURCE_MUSIC_APP_IDS } from "@boppin/paste";
 import refusalSentences from "@boppin/paste/cases/refusal-sentences.json";
 import { refusalText } from "../src/refusal-text";
-import { forWorker, refusalOf } from "./helpers";
+import { forWorker, oneOf, refusalOf } from "./helpers";
 
 interface SentenceCase {
   builds: string[];
@@ -20,15 +20,9 @@ const said = ({ code, pasteInstead }: SentenceCase) =>
     ? code
     : `${code}, ${pasteInstead.kind} naming ${pasteInstead.musicApps.map(({ name }) => name).join(", ")}`;
 
-const sourceMusicApp = (named: string) => {
-  const id = SOURCE_MUSIC_APP_IDS.find((each) => each === named);
-  if (id === undefined) throw new Error(`${named} is no source music app`);
-  return { id };
-};
-
 const pasteInsteadOf = (pasteInstead: SentenceCase["pasteInstead"]) => ({
   kind: pasteInstead?.kind ?? null,
-  sourceMusicApps: (pasteInstead?.musicApps ?? []).map(({ id }) => sourceMusicApp(id)),
+  sourceMusicApps: (pasteInstead?.musicApps ?? []).map(({ id }) => ({ id: oneOf(SOURCE_MUSIC_APP_IDS, id) })),
 });
 
 describe(`the refusal sentences (libs/paste/cases/refusal-sentences.json): ${refusalSentences.rule}`, () => {

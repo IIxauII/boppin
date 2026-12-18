@@ -42,8 +42,8 @@ const SEARCH_MAX_BYTES = 4 * 1024 * 1024;
 
 /**
  * The ISRCs of the recording a search on the details picks, as MusicBrainz lists them: empty when
- * none fits, as without a length none can (`canSearchMusicBrainz`). Throws when the call fails, with the status kept (`AnsweredError`) for the line to
- * retry a busy answer.
+ * none fits, as without a length none can (`canSearchMusicBrainz`). Throws when the call fails, with
+ * the status kept (`AnsweredError`) for the line to retry a busy answer.
  */
 export async function searchMusicBrainz(details: TrackMeta, fetcher: Fetcher): Promise<string[]> {
   const { durationMs } = details;

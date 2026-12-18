@@ -29,8 +29,8 @@ interface Lattice {
   gradient: [number, number][];
 }
 
-// Channel 0, red, alone: the grain's colour matrix reads no other, though the others take their turn of the seed. The seed is feTurbulence's
-// default, 0, which the reference code starts from as 1.
+// Channel 0, red, alone: the grain's colour matrix reads no other, though the others take their turn of the seed.
+// The seed is feTurbulence's default, 0, which the reference code starts from as 1.
 function lattice(): Lattice {
   let seed = 1;
   const gradient: [number, number][] = [];

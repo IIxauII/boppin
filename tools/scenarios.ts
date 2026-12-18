@@ -1,7 +1,7 @@
 // The scenario lists beside each subject's rule cases (libs/<subject>/scenarios.json), checked by its test inside
 // `mise run check`: a scenario a build has names the test that covers it there, or a gap written down with why.
 // A test is named by its file and the words of its name, as "website/test/rule-cases.test.ts#reads every rule case".
-import { field, list } from "./json.ts";
+import { field } from "./json.ts";
 
 export const BUILDS = ["worker", "website", "ios", "android"] as const;
 export type Build = (typeof BUILDS)[number];
@@ -30,6 +30,14 @@ function parsed(repo: Repo, path: string, problems: string[]): unknown {
   }
 }
 
+/** The `cases` of a case file or a scenario: none when it names none. */
+function casesOf(value: unknown, where: string, problems: string[]): unknown[] {
+  const cases = field(value, "cases") ?? [];
+  if (Array.isArray(cases)) return cases;
+  problems.push(`${where}: its "cases" is no list`);
+  return [];
+}
+
 /** Each case's builds, by case file: every case names at least one build, and only builds. */
 function caseBuilds(repo: Repo, subject: string, problems: string[]): Map<string, Set<Build>> {
   const byFile = new Map<string, Set<Build>>();
@@ -38,7 +46,7 @@ function caseBuilds(repo: Repo, subject: string, problems: string[]): Map<string
     const file = parsed(repo, path, problems);
     if (file === null) continue;
     const builds = new Set<Build>();
-    list(field(file, "cases")).forEach((one, index) => {
+    casesOf(file, path, problems).forEach((one, index) => {
       const named = field(one, "builds");
       if (!Array.isArray(named) || named.length === 0 || !named.every(isBuild)) {
         problems.push(`${path}: case ${index + 1} names no builds, or one that isn't ${BUILDS.join(", ")}`);
@@ -79,11 +87,7 @@ function coverProblems(repo: Repo, where: string, builds: readonly Build[], entr
   return problems;
 }
 
-/**
- * A scenario holds its own words in `scenario`, its `builds`, and by build its `tests` and `gaps`, either left out
- * when empty; `cases` names the subject's case files its tests run, if any.
- * Gives the list's problems, and by case file the builds whose scenarios run its cases.
- */
+/** The list's problems, and by case file the builds whose scenarios run its cases. */
 function checkList(
   repo: Repo,
   subject: string,
@@ -103,7 +107,7 @@ function checkList(
       continue;
     }
     problems.push(...coverProblems(repo, where, builds, entry));
-    for (const name of list(field(entry, "cases"))) {
+    for (const name of casesOf(entry, where, problems)) {
       if (typeof name === "string" && caseFiles.has(name))
         covered.set(name, new Set([...(covered.get(name) ?? []), ...builds]));
       else problems.push(`${where}: names ${String(name)}, which isn't in libs/${subject}/cases`);

@@ -102,6 +102,17 @@ describe("the scenario lists against the rule cases", () => {
     ]);
   });
 
+  it("fail on cases that are no list, in a case file and in a scenario", () => {
+    const noList = JSON.stringify({ rule: "r", cases: { builds: ["website"] } });
+    const named = { ...whole, cases: "a.json" };
+    expect(
+      scenarioProblems(repo({ "libs/paste/cases/a.json": noList, "libs/paste/scenarios.json": list(named), ...TESTS })),
+    ).toEqual([
+      'libs/paste/cases/a.json: its "cases" is no list',
+      'libs/paste/scenarios.json, "A case": its "cases" is no list',
+    ]);
+  });
+
   it("fail on a case with no builds, or one that isn't a build", () => {
     const cases = JSON.stringify({
       rule: "r",

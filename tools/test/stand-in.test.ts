@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { field, list } from "../json.ts";
+import { field } from "../json.ts";
 import { type StandIn, startStandIn } from "../stand-in/stand-in.ts";
 
 const SAVED = [fileURLToPath(new URL("../../libs/catalog/answers/saved", import.meta.url))];
@@ -146,9 +146,9 @@ describe("a hand-written answer", () => {
       await paste("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"),
       await paste("unknown music app"),
     ]) {
-      const musicApps = list(field(field(await unnamed.json(), "bop"), "musicApps"));
-      expect(musicApps).not.toEqual([]);
-      expect(musicApps.map((link) => field(link, "id"))).not.toContain("napster");
+      const answered = await unnamed.text();
+      expect(answered).toContain('"musicApps":[{');
+      expect(answered).not.toContain('"napster"');
     }
   });
 

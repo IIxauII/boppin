@@ -135,10 +135,14 @@ function requestHeaders(init: HeadersInit | undefined): Headers {
   return headers;
 }
 
+/** A response's body, as the bytes it always holds: the runtime's types leave a stream's chunks open. */
+export function bodyOf(response: Response): ReadableStream<Uint8Array> | null {
+  return response.body;
+}
+
 /** Track pages are hundreds of kilobytes but carry what we need in `<head>`, a few chunks in. */
 export async function readUntil(response: Response, until: string, maxBytes: number, after?: string): Promise<string> {
-  // The runtime's types leave a stream's chunks open; a response's are always bytes.
-  const body: ReadableStream<Uint8Array> | null = response.body;
+  const body = bodyOf(response);
   if (body === null) return "";
   const reader = body.getReader();
   const decoder = new TextDecoder();

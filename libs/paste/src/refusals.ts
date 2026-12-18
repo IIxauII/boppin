@@ -56,7 +56,7 @@ type NoValues = Record<string, never>;
 type ValuesOf<Text> = Text extends (values: infer Values) => string ? Values : NoValues;
 export type RefusalValues<Code extends RefusalCode> = ValuesOf<Texts[Code]>;
 
-/** A Refusal as plain data, as it crosses the look's steps. `refused` is what holds the values to the code's text. */
+/** A Refusal as plain data, as it crosses the look's steps. `refused`, where each starts, holds the values to the code's text. */
 export interface RefusalFacts {
   code: RefusalCode;
   values: Readonly<Record<string, string>>;

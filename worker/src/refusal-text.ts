@@ -9,7 +9,7 @@ export function refusalText(
   sourceMusicApps: readonly { id: SourceMusicAppId }[],
 ): string {
   const texts = TEXTS[language];
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `refused` holds a Refusal's values to its code's text, so they fit whichever text this is.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Every Refusal starts in `refused`, which holds its values to its code's text.
   const text = texts[refusal.code] as string | ((values: Readonly<Record<string, string>>) => string);
   const said = typeof text === "string" ? text : text(refusal.values);
   return refusal.pasteInstead === null
