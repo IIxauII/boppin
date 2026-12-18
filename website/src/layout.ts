@@ -1,7 +1,9 @@
 import { ARTWORK_SOURCES } from "@boppin/catalog";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { prefersMarkdown } from "./accept";
-import { html, trusted, type SafeHtml } from "./html";
+import type { Child } from "hono/jsx";
+import { html, trusted, SafeHtml } from "./html";
+import { renderJsxPage } from "./prototype-jsx/layout";
 import { markdownResponse, mdLink, mdText } from "./markdown";
 import { COLOURS, RECORD } from "./look";
 import { STYLES } from "./styles";
@@ -11,7 +13,7 @@ export const SITE_NAME = "boppin";
 
 const IMG_SRC = ["img-src", "'self'", "data:", ...ARTWORK_SOURCES].join(" ");
 
-function newNonce(): string {
+export function newNonce(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return btoa(String.fromCodePoint(...bytes));
 }
@@ -29,7 +31,9 @@ export interface PageOptions {
   readonly title: string;
   readonly description: string;
   readonly bodyClass: string;
-  readonly body: SafeHtml;
+  readonly body: SafeHtml | Child;
+  /** PROTOTYPE #482: `?today` draws the page as main does. */
+  readonly today?: boolean;
   readonly og?: OpenGraph;
   readonly noindex?: boolean;
   /** Our own code only: it is not escaped. */
@@ -47,7 +51,8 @@ export interface PageOptions {
 }
 
 // The styles' Reduce Motion rule doesn't reach a view transition's pseudo-elements.
-const VIEW_TRANSITION_OPT_IN = "@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}";
+export const VIEW_TRANSITION_OPT_IN =
+  "@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}";
 
 const LOGO = trusted(
   `<svg viewBox="${WORDMARK_VIEW_BOX}" aria-hidden="true" focusable="false">${WORDMARK_SHAPES}</svg>`,
@@ -78,6 +83,7 @@ export function deck(): SafeHtml {
 
 /** Routes go through `pageResponse`: only warm-up, which may not make random values, and tests pass a fixed nonce. */
 export function renderPage(options: PageOptions, nonce: string): string {
+  if (options.today !== true || !(options.body instanceof SafeHtml)) return renderJsxPage(options, nonce);
   const og = options.og;
   const data = Object.entries(options.data ?? {}).map(
     ([key, value]: readonly [string, string]) => html` data-${trusted(key)}="${value}"`,
@@ -119,8 +125,7 @@ ${options.script === undefined ? "" : html`<script nonce="${nonce}">${trusted(op
 </html>`.value;
 }
 
-export function pageResponse(options: PageOptions, status = 200): Response {
-  const nonce = newNonce();
+export function pageHeaders(options: PageOptions, nonce: string): Headers {
   const headers = new Headers();
   headers.set("Content-Type", "text/html; charset=utf-8");
   headers.set(
@@ -142,7 +147,12 @@ export function pageResponse(options: PageOptions, status = 200): Response {
   // Pages depend on the reader's cookie, so shared caches must not keep them.
   headers.set("Cache-Control", "private, no-store");
   headers.set("Vary", ["Accept", "Accept-Language", ...(options.variesOn ?? [])].join(", "));
-  const response = new Response(renderPage(options, nonce), { status, headers });
+  return headers;
+}
+
+export function pageResponse(options: PageOptions, status = 200): Response {
+  const nonce = newNonce();
+  const response = new Response(renderPage(options, nonce), { status, headers: pageHeaders(options, nonce) });
   PAGES.set(response, options);
   return response;
 }

@@ -13,5 +13,12 @@ export function bopPageOutcome(request: Request, url: URL, bop: Bop, looking: bo
   // A Preview bot's country is its data centre's.
   const country = isPreviewBot(request.headers.get("User-Agent")) ? null : readerCountry(request);
   const language = readerLanguage(request.headers.get("Accept-Language"));
-  return bopPageOptions(bop, { origin: url.origin, language, country, savedMusicAppView: decision, looking });
+  return bopPageOptions(bop, {
+    origin: url.origin,
+    language,
+    country,
+    savedMusicAppView: decision,
+    looking,
+    today: url.searchParams.has("today"),
+  });
 }

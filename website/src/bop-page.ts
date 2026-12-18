@@ -12,6 +12,7 @@ import { bopPageMarkdown } from "./markdown-pages";
 import { noticeText } from "./notice";
 import { BOP_PAGE_HEAD_SCRIPT } from "./record-landing";
 import { linksEndpoint, liveEndpoint } from "./endpoints";
+import { bopPage } from "./prototype-jsx/bop-page";
 
 // Both marks are always there, so a found real link can cross-fade the magnifier into the arrow.
 const END = trusted(
@@ -121,6 +122,8 @@ export interface BopPageContext {
   readonly country: Country | null;
   readonly savedMusicAppView: BopPageView;
   readonly looking: boolean;
+  /** PROTOTYPE #482: `?today` draws the page as main does. */
+  readonly today?: boolean;
 }
 
 export function songLine(title: string, artist: string): string {
@@ -190,7 +193,11 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
     // A view transition has to find the record and the sleeve in the Bop page's first frame.
     viewTransition: { script: BOP_PAGE_HEAD_SCRIPT, awaits: "sleeve" },
     markdown: () => bopPageMarkdown(bop, context),
-    body: html`<main class="bop-page-wrap">
+    today: context.today === true,
+    body:
+      context.today !== true
+        ? bopPage({ bop, context, shortLink, headline })
+        : html`<main class="bop-page-wrap">
   ${artwork(bop, shortLink, language)}
   <div class="info">
     ${cardInfo(bop, context, shortLink, headline)}

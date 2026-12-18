@@ -19,7 +19,8 @@
     "@boppin/bop": "workspace:*",
     "@boppin/catalog": "workspace:*",
     "@boppin/paste": "workspace:*",
-    "@boppin/texts": "workspace:*"
+    "@boppin/texts": "workspace:*",
+    "hono": "5.0.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
