@@ -36,7 +36,7 @@ export function audiomackLook(fetcher: Fetcher): AudiomackLook {
 }
 
 export interface AudiomackLook {
-  source(track: TrackOf<"audiomack">): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
+  readonly source: (track: TrackOf<"audiomack">) => Promise<{ readonly meta: TrackMeta; readonly link: MusicAppLink }>;
 }
 
 /** The answer's own link, when it is an Audiomack song: a pasted alias slug leads to it. */

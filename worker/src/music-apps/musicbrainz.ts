@@ -13,13 +13,13 @@ import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../types";
 
 export interface MusicBrainzRecording {
-  lengthMs: number | null;
-  links: MusicAppLink[];
+  readonly lengthMs: number | null;
+  readonly links: readonly MusicAppLink[];
 }
 
 export type MusicBrainzAnswer =
-  | { kind: "answered"; recordings: MusicBrainzRecording[] }
-  | { kind: "failed"; error: Error };
+  | { readonly kind: "answered"; readonly recordings: readonly MusicBrainzRecording[] }
+  | { readonly kind: "failed"; readonly error: Error };
 
 export async function askMusicBrainz(fetcher: Fetcher, isrc: string): Promise<MusicBrainzAnswer> {
   const url = `https://musicbrainz.org/ws/2/isrc/${encodeURIComponent(isrc)}?inc=url-rels&fmt=json`;
@@ -45,7 +45,7 @@ const SEARCH_MAX_BYTES = 4 * 1024 * 1024;
  * none fits, as without a length none can (`canSearchMusicBrainz`). Throws when the call fails, with
  * the status kept (`AnsweredError`) for the line to retry a busy answer.
  */
-export async function searchMusicBrainz(details: TrackMeta, fetcher: Fetcher): Promise<string[]> {
+export async function searchMusicBrainz(details: TrackMeta, fetcher: Fetcher): Promise<readonly string[]> {
   const { durationMs } = details;
   if (durationMs === null) return [];
   const query = `recording:"${phrase(titleForSearch(details.title))}" AND artist:"${phrase(firstArtist(details.artist))}" AND dur:[${durationMs - DURATION_TOLERANCE_MS} TO ${durationMs + DURATION_TOLERANCE_MS}]`;
@@ -59,10 +59,10 @@ export async function searchMusicBrainz(details: TrackMeta, fetcher: Fetcher): P
 }
 
 interface FoundRecording {
-  meta: TrackMeta;
-  disambiguation: string;
-  isrcs: string[];
-  releases: number;
+  readonly meta: TrackMeta;
+  readonly disambiguation: string;
+  readonly isrcs: readonly string[];
+  readonly releases: number;
 }
 
 const LIVE = anyCase(/\blive\b/u);
@@ -140,7 +140,7 @@ function phrase(text: string): string {
 export function musicBrainzLinks(
   recordings: readonly MusicBrainzRecording[],
   durationMs: number | null,
-): MusicAppLink[] {
+): readonly MusicAppLink[] {
   return pick(recordings, durationMs)?.links ?? [];
 }
 
@@ -192,7 +192,12 @@ const SOUNDCLOUD_ARTIST_PAGES = new Set([
   "comments",
 ]);
 
-type Shape = { musicApp: MusicAppId; hosts: readonly string[]; id(url: URL): string | null; url(id: string): string };
+type Shape = {
+  readonly musicApp: MusicAppId;
+  readonly hosts: readonly string[];
+  readonly id: (url: URL) => string | null;
+  readonly url: (id: string) => string;
+};
 
 const segments = (url: URL) => url.pathname.split("/").filter((part) => part.length > 0);
 const ID = /^[A-Za-z0-9_-]+$/u;
@@ -256,7 +261,7 @@ function songUrl(track: TrackRef): string | null {
   return track.storefront === null ? null : `https://music.apple.com/${track.storefront}/song/${track.id}`;
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
+function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 

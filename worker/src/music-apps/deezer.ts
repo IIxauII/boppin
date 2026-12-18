@@ -3,6 +3,7 @@ import { refused, type TrackOf, deezerLinks } from "@boppin/paste";
 import { noSongAt } from "../lib/errors";
 import { ask, bodyOf, retryAfterSeconds } from "../lib/http";
 import { field, list, text } from "../lib/json";
+import type { Log } from "../lib/log";
 import { ThrottleGate } from "../lib/throttle-gate";
 import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../lib/normalize";
 import type { Finder, FoundDetails } from "../real-links";
@@ -65,11 +66,15 @@ export function deezerLook(fetcher: Fetcher): DeezerLook {
 }
 
 export interface DeezerLook {
-  source(track: TrackOf<"deezer">): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
-  isrc(isrc: string): Promise<{ track: TrackOf<"deezer">; meta: TrackMeta; link: MusicAppLink }>;
+  readonly source: (track: TrackOf<"deezer">) => Promise<{ readonly meta: TrackMeta; readonly link: MusicAppLink }>;
+  readonly isrc: (
+    isrc: string,
+  ) => Promise<{ readonly track: TrackOf<"deezer">; readonly meta: TrackMeta; readonly link: MusicAppLink }>;
   /** Null when Deezer has no track with the ISRC. */
-  byIsrc(isrc: string): Promise<Candidate | null>;
-  findRealLink(details: TrackMeta): Promise<{ link: MusicAppLink; details: FoundDetails } | null>;
+  readonly byIsrc: (isrc: string) => Promise<Candidate | null>;
+  readonly findRealLink: (
+    details: TrackMeta,
+  ) => Promise<{ readonly link: MusicAppLink; readonly details: FoundDetails } | null>;
 }
 
 /** The canonical link is safe: `id` was checked before (by the parser for a paste, by `isrc` for an ISRC). */
@@ -95,8 +100,8 @@ const GATE_KEY = "https://gate.boppin.invalid/deezer";
  */
 export interface DeezerGate {
   /** Never rejects. */
-  throttled(now: number): Promise<boolean>;
-  refused(now: number, retryAfterSeconds: number): Promise<void>;
+  readonly throttled: (now: number) => Promise<boolean>;
+  readonly refused: (now: number, retryAfterSeconds: number) => Promise<void>;
 }
 
 export function deezerGate(sharedCache: () => SharedCache | null): DeezerGate {
@@ -115,7 +120,7 @@ export function deezerGate(sharedCache: () => SharedCache | null): DeezerGate {
 export function watchDeezer(
   fetcher: Fetcher,
   gate: DeezerGate,
-  deps: { now(): number; log(entry: Record<string, unknown>): void },
+  deps: { readonly now: () => number; readonly log: Log },
 ): Fetcher {
   return async (url, init) => {
     const response = await fetcher(url, init);
@@ -165,8 +170,8 @@ function isError(body: unknown): boolean {
  * reader's, and the list is the same from anywhere.
  */
 interface TrackAnswer {
-  song: Candidate;
-  playable: boolean;
+  readonly song: Candidate;
+  readonly playable: boolean;
 }
 
 /** Null for a track without an ID. */
@@ -238,13 +243,13 @@ async function searchTracks(fetcher: Fetcher, query: string, limit: number): Pro
 
 export interface SongHit {
   /** The track's Deezer link: what picking it pastes. */
-  link: string;
-  isrc: string | null;
-  title: string;
-  artist: string;
-  album: string | null;
+  readonly link: string;
+  readonly isrc: string | null;
+  readonly title: string;
+  readonly artist: string;
+  readonly album: string | null;
   /** 250 px, sharp as a 44 px cover at 2x density and more. */
-  cover: string | null;
+  readonly cover: string | null;
 }
 
 /** The words go to Deezer as typed, not split into an artist and a title. Throws when Deezer fails. */

@@ -4,6 +4,7 @@
  * (#78). The request shape, field paths and costs were measured from a deployed Worker in #90.
  */
 import { NotAnswered } from "../lib/errors";
+import type { Log } from "../lib/log";
 import { ask } from "../lib/http";
 import { field, list } from "../lib/json";
 import { pickBestMatch, titleForSearch } from "../lib/normalize";
@@ -26,9 +27,12 @@ const BLOCKED = [403, 429];
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/u;
 const LENGTH = /^(?:(\d+):)?(\d{1,2}):(\d{2})$/u;
 
-type Unusable = { kind: "unusable"; reason: string };
-type SongsRead = { kind: "songs"; songs: Candidate[] } | Unusable;
-type ItemRead = { kind: "song"; song: Candidate } | { kind: "not an art track" } | { kind: "unreadable" };
+type Unusable = { readonly kind: "unusable"; readonly reason: string };
+type SongsRead = { readonly kind: "songs"; readonly songs: readonly Candidate[] } | Unusable;
+type ItemRead =
+  | { readonly kind: "song"; readonly song: Candidate }
+  | { readonly kind: "not an art track" }
+  | { readonly kind: "unreadable" };
 
 const unusable = (reason: string): Unusable => ({ kind: "unusable", reason });
 
@@ -39,11 +43,7 @@ const unusable = (reason: string): Unusable => ({ kind: "unusable", reason });
  * being searched again for 30 days (owner decision, 2026-11-26, #152). Throws any other error when
  * the call gets no answer.
  */
-export async function findInnerTubeLink(
-  fetcher: Fetcher,
-  details: TrackMeta,
-  log: (entry: Record<string, unknown>) => void,
-): Promise<MusicAppLink | null> {
+export async function findInnerTubeLink(fetcher: Fetcher, details: TrackMeta, log: Log): Promise<MusicAppLink | null> {
   const answer = await ask(fetcher, SEARCH, {
     label: "InnerTube search",
     read: { maxBytes: READ_LIMIT_BYTES },

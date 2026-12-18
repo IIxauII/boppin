@@ -13,19 +13,19 @@ import {
 
 /** Without the search links, which the store builds on read. */
 export interface StoredBop {
-  recording: Recording;
-  links: MusicAppLink[];
+  readonly recording: Recording;
+  readonly links: readonly MusicAppLink[];
 }
 
 export interface ReadBop extends StoredBop {
   /** When the running look's lock frees itself; null when no look holds it. */
-  lookUntil: number | null;
+  readonly lookUntil: number | null;
 }
 
 /** `until` is when the lock frees itself if the look never ends. */
 export interface LookLock {
-  now: number;
-  until: number;
+  readonly now: number;
+  readonly until: number;
 }
 
 /**
@@ -34,28 +34,28 @@ export interface LookLock {
  * or before.
  */
 export interface PasteLookLock extends LookLock {
-  forMusicApps: readonly MusicAppId[];
-  dueIfCheckedBy: number;
+  readonly forMusicApps: readonly MusicAppId[];
+  readonly dueIfCheckedBy: number;
 }
 
 export type LookedDetails = Omit<Recording, "id" | "createdAt">;
 
 /** A queued finder the bop is to wait for, wanted only while one of `musicApps` has no real link. */
 export interface QueuedPlan {
-  finder: string;
-  musicApps: readonly MusicAppId[];
+  readonly finder: string;
+  readonly musicApps: readonly MusicAppId[];
 }
 
 /** The bop once a write is stored, and the queued finders among the offered ones it now wants asked. */
 export interface Settled {
-  bop: StoredBop;
-  queued: string[];
+  readonly bop: StoredBop;
+  readonly queued: readonly string[];
 }
 
 /** A look's wait for its queued finders' answers: the ones still out, and when the wait runs out. */
 interface QueuedWait {
-  until: number;
-  finders: string[];
+  readonly until: number;
+  readonly finders: readonly string[];
 }
 
 const QUEUED_WAIT = "queuedWait";
@@ -149,7 +149,7 @@ export class BopsObject extends DurableObject<Env> {
   async finishLook(
     details: LookedDetails,
     links: readonly MusicAppLink[],
-    queue: { until: number; finders: readonly QueuedPlan[] } | null = null,
+    queue: { readonly until: number; readonly finders: readonly QueuedPlan[] } | null = null,
   ): Promise<Settled | null> {
     if (this.rows() === null) return null;
     const madeReal = this.ctx.storage.transactionSync(() => {
@@ -270,7 +270,7 @@ export class BopsObject extends DurableObject<Env> {
   private wanted(plans: readonly QueuedPlan[]): string[] {
     const real = new Set(
       this.ctx.storage.sql
-        .exec<{ music_app: MusicAppId }>("SELECT music_app FROM link WHERE match != 'search'")
+        .exec<{ readonly music_app: MusicAppId }>("SELECT music_app FROM link WHERE match != 'search'")
         .toArray()
         .map((row) => row.music_app),
     );
@@ -367,20 +367,20 @@ function closeQuietly(socket: WebSocket, code: number, reason?: string): void {
 }
 
 type BopRow = {
-  id: string;
-  isrc: string | null;
-  title: string;
-  artist: string;
-  album: string | null;
-  duration_ms: number | null;
-  artwork_url: string | null;
-  created_at: number;
-  checked_at: number;
+  readonly id: string;
+  readonly isrc: string | null;
+  readonly title: string;
+  readonly artist: string;
+  readonly album: string | null;
+  readonly duration_ms: number | null;
+  readonly artwork_url: string | null;
+  readonly created_at: number;
+  readonly checked_at: number;
 };
 
 type LinkRow = {
-  music_app: MusicAppId;
-  track_id: string | null;
-  url: string;
-  match: MatchKind;
+  readonly music_app: MusicAppId;
+  readonly track_id: string | null;
+  readonly url: string;
+  readonly match: MatchKind;
 };

@@ -1,4 +1,5 @@
 import { bopStore, type BopStore } from "./bop-store";
+import type { Log } from "./lib/log";
 import { ISRC_SOURCES, type IsrcSource } from "./isrc-sources";
 import type { LocalLookupOptions } from "./lookups";
 import { FINDERS, type AnyFinder } from "./real-links";
@@ -12,15 +13,15 @@ import { SOURCE_MUSIC_APPS, type SourceMusicApp } from "./source-music-apps";
 
 export interface LookBase {
   /** The caller's own: this module keeps no clock, so two builds share one only if handed one. */
-  now: () => number;
-  log: (entry: Record<string, unknown>) => void;
+  readonly now: () => number;
+  readonly log: Log;
   /** Read by name. `env` unless given. */
-  secrets?: object | undefined;
-  allFinders?: readonly AnyFinder[] | undefined;
-  allIsrcSources?: readonly IsrcSource[] | undefined;
-  allSourceMusicApps?: readonly SourceMusicApp[] | undefined;
+  readonly secrets?: object | undefined;
+  readonly allFinders?: readonly AnyFinder[] | undefined;
+  readonly allIsrcSources?: readonly IsrcSource[] | undefined;
+  readonly allSourceMusicApps?: readonly SourceMusicApp[] | undefined;
   /** How long a paste waits for its ISRC sources. `ISRC_WAIT_MS` unless given. */
-  isrcWaitMs?: number | undefined;
+  readonly isrcWaitMs?: number | undefined;
 }
 
 export interface LookParts {
@@ -28,11 +29,15 @@ export interface LookParts {
   readonly isrcSources: readonly IsrcSource[];
   readonly sourceMusicApps: readonly SourceMusicApp[];
   /** Built when first called, then kept. */
-  store(): BopStore;
-  secretsFor(entry: NeedsSecrets): SecretValues;
-  inProcessSteps(through: Pick<LocalLookupOptions, "fetcher" | "apple" | "tidal">): Steps;
+  readonly store: () => BopStore;
+  readonly secretsFor: (entry: NeedsSecrets) => SecretValues;
+  readonly inProcessSteps: (through: Pick<LocalLookupOptions, "fetcher" | "apple" | "tidal">) => Steps;
   /** `sourceMusicApps` is the build's own: the pages name these in what to paste. */
-  forRequest(steps: Steps): { looks: Looks; store: BopStore; sourceMusicApps: readonly SourceMusicApp[] };
+  readonly forRequest: (steps: Steps) => {
+    readonly looks: Looks;
+    readonly store: BopStore;
+    readonly sourceMusicApps: readonly SourceMusicApp[];
+  };
 }
 
 /**

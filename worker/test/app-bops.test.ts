@@ -19,6 +19,7 @@ import {
   storelessRouter,
   testRouter,
   type Recorded,
+  type Routes,
 } from "./helpers";
 import { linesDrained } from "./lines";
 import { expectSavedAnswer } from "./saved-answers";
@@ -33,7 +34,7 @@ const BLADE_RUNNER_BLUES = "691099";
 const SAVED_ID = "Ab3dE9xZ";
 
 /** As a boppin app posts: `{text}` as JSON, from Germany. */
-function bopsRequest(body: string, headers: Record<string, string> = {}): Request {
+function bopsRequest(body: string, headers: Readonly<Record<string, string>> = {}): Request {
   return new Request(`${ORIGIN}/api/v1/bops`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...headers },
@@ -44,7 +45,7 @@ function bopsRequest(body: string, headers: Record<string, string> = {}): Reques
 
 const textBody = (text: string) => JSON.stringify({ text });
 
-function readRequest(id: string, headers: Record<string, string> = {}): Request {
+function readRequest(id: string, headers: Readonly<Record<string, string>> = {}): Request {
   return new Request(`${ORIGIN}/api/v1/bops/${id}`, { headers, cf: { country: "DE" } });
 }
 
@@ -54,7 +55,7 @@ function setup(
   options: Parameters<typeof testRouter>[1] = {},
 ): {
   post: (text: string) => Promise<Response>;
-  read: (id: string, headers?: Record<string, string>) => Promise<Response>;
+  read: (id: string, headers?: Readonly<Record<string, string>>) => Promise<Response>;
   settled: () => Promise<void>;
 } {
   const router = testRouter(fetcher, options);
@@ -462,16 +463,19 @@ describe("a paste POST /api/v1/bops refuses", () => {
       502,
       { values: {}, canRetry: true, pasteInstead: null },
     ],
-  ])("%s, as its code, values and whether trying again can help", async (code, pasted, routes, status, refusal) => {
-    const { post, settled } = setup(recordedFetcher({ ...HEALTHY, ...routes }).fetch);
-    const response = await post(pasted);
-    expect(response.status).toBe(status);
-    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/u);
-    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(await response.clone().json()).toEqual({ refusal: { code, ...refusal } });
-    await expectSavedAnswer(savedRefusal(code), { request: "POST /api/v1/bops", response });
-    await settled();
-  });
+  ])(
+    "%s, as its code, values and whether trying again can help",
+    async (code, pasted, routes: Routes, status, refusal: Readonly<Record<string, unknown>>) => {
+      const { post, settled } = setup(recordedFetcher({ ...HEALTHY, ...routes }).fetch);
+      const response = await post(pasted);
+      expect(response.status).toBe(status);
+      expect(response.headers.get("Content-Type")).toMatch(/^application\/json/u);
+      expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+      expect(await response.clone().json()).toEqual({ refusal: { code, ...refusal } });
+      await expectSavedAnswer(savedRefusal(code), { request: "POST /api/v1/bops", response });
+      await settled();
+    },
+  );
 
   it("a body that isn't {text} as nothing pasted, and one over 8 KiB as a paste too long", async () => {
     const router = testRouter(recordedFetcher(HEALTHY).fetch);

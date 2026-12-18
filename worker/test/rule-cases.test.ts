@@ -8,21 +8,12 @@ import theWait from "@boppin/paste/cases/the-wait.json";
 import { TEXTS } from "@boppin/texts/worker";
 import type { BopAnswer, RefusalAnswer } from "../src/app-endpoints";
 import { resetBops } from "./bops";
-import {
-  forWorker,
-  HEALTHY,
-  held,
-  keptContext,
-  recordedFetcher,
-  refusalOf,
-  testRouter,
-  type Recorded,
-} from "./helpers";
+import { forWorker, HEALTHY, held, keptContext, recordedFetcher, refusalOf, testRouter, type Routes } from "./helpers";
 
 const ORIGIN = "https://boppin.test";
 const SPOTIFY_TRACK = "https://open.spotify.com/track/";
 
-type Case = { builds: readonly string[] };
+type Case = { readonly builds: readonly string[] };
 
 // The boppin link addresses are read in apple-claim.test.ts, the refusals' sentences in refusal-text.test.ts.
 const READ = [
@@ -37,8 +28,8 @@ type Router = ReturnType<typeof testRouter>;
 
 /** What a paste ended in, as either kind of answer says it. */
 type Ended =
-  | { bop: true; cache: string | null }
-  | { bop: false; status: number; code: string | undefined; canRetry: boolean };
+  | { readonly bop: true; readonly cache: string | null }
+  | { readonly bop: false; readonly status: number; readonly code: string | undefined; readonly canRetry: boolean };
 
 /** boppin.de's answer names no code, only the Refusal's sentence: its text, then what to paste instead. */
 const codeSaidBy = (sentence = ""): RefusalCode | undefined =>
@@ -49,10 +40,10 @@ const codeSaidBy = (sentence = ""): RefusalCode | undefined =>
 
 /** boppin.de's Paste box, as its script posts, and a boppin app's: each answers in its own kind. */
 const PASTERS: readonly {
-  name: string;
-  refusesWords: RefusalCode;
-  post(router: Router, text: string, ctx: ExecutionContext): Promise<Response>;
-  ended(response: Response): Promise<Ended>;
+  readonly name: string;
+  readonly refusesWords: RefusalCode;
+  readonly post: (router: Router, text: string, ctx: ExecutionContext) => Promise<Response>;
+  readonly ended: (response: Response) => Promise<Ended>;
 }[] = [
   {
     name: "boppin.de's paste",
@@ -108,11 +99,7 @@ function refusedAs(code: string, canRetry?: boolean): Ended {
   return { bop: false, status: refusal.status, code, canRetry: canRetry ?? refusal.tryAgain };
 }
 
-async function pasteOnce(
-  paster: (typeof PASTERS)[number],
-  text: string,
-  routes: Record<string, Recorded> = HEALTHY,
-): Promise<Ended> {
+async function pasteOnce(paster: (typeof PASTERS)[number], text: string, routes: Routes = HEALTHY): Promise<Ended> {
   const router = testRouter(recordedFetcher(routes).fetch);
   const ctx = createExecutionContext();
   const ended = await paster.ended(await paster.post(router, text, ctx));
@@ -123,9 +110,14 @@ async function pasteOnce(
 beforeEach(resetBops);
 
 it("reads every rule case file with a case naming the Worker", () => {
-  const files = import.meta.glob<{ cases: Case[] }>("../../libs/*/cases/*.json", { eager: true, import: "default" });
-  const naming = Object.entries(files).filter(([, json]) => json.cases.some((one) => one.builds.includes("worker")));
-  expect(naming.map(([path]) => path).toSorted()).toEqual(READ);
+  const files = import.meta.glob<{ readonly cases: readonly Case[] }>("../../libs/*/cases/*.json", {
+    eager: true,
+    import: "default",
+  });
+  const naming = Object.keys(files).filter(
+    (path) => files[path]?.cases.some((one) => one.builds.includes("worker")) === true,
+  );
+  expect(naming.toSorted()).toEqual(READ);
 });
 
 describe("the wait (libs/paste/cases/the-wait.json)", () => {
@@ -175,18 +167,21 @@ describe("the wait (libs/paste/cases/the-wait.json)", () => {
   });
 });
 
-const padWith = (one: (typeof longestPaste.cases)[number], padding: string) =>
+const padWith = (one: Pick<(typeof longestPaste.cases)[number], "text" | "paddedTo">, padding: string) =>
   one.paddedTo === null ? one.text : one.text.padEnd(one.paddedTo, padding);
 
 describe("the longest paste (libs/paste/cases/longest-paste.json)", () => {
   // Three bytes of UTF-8, so nine once a form writes each as %XX: the most any code unit takes.
   const OUTSIDE_ASCII = "語";
-  const cases = forWorker(longestPaste.cases).map((one) => ({
-    ...one,
-    length: one.paddedTo ?? one.text.length,
-    padded: padWith(one, "x"),
-    outsideAscii: padWith(one, OUTSIDE_ASCII),
-  }));
+  const cases = forWorker(longestPaste.cases).map(
+    (one) =>
+      ({
+        ...one,
+        length: one.paddedTo ?? one.text.length,
+        padded: padWith(one, "x"),
+        outsideAscii: padWith(one, OUTSIDE_ASCII),
+      }) as const,
+  );
 
   it("has a case of each end naming the Worker", () => {
     expect(cases.map((one) => one.then).toSorted()).toEqual(["pasteTooLong", "read"]);
@@ -209,7 +204,7 @@ describe("the longest paste (libs/paste/cases/longest-paste.json)", () => {
     );
 
     const longer = cases.filter((one) => one.then !== "read");
-    it.each(longer.flatMap((one) => [one, { ...one, length: one.length * 100 }]))(
+    it.each(longer.flatMap((one) => [one, { ...one, length: one.length * 100 } as const]))(
       "answers a paste of $length code units, every one outside ASCII, with $then",
       (one) => expectEnds(one, OUTSIDE_ASCII.repeat(one.length)),
     );
@@ -222,7 +217,7 @@ describe("the longest paste (libs/paste/cases/longest-paste.json)", () => {
 
 describe("the song search's letters (libs/paste/cases/song-search-letters.json)", () => {
   const SEARCH = "https://api.deezer.com/search";
-  const ASKERS: readonly { name: string; request(text: string): Request }[] = [
+  const ASKERS: readonly { readonly name: string; readonly request: (text: string) => Request }[] = [
     {
       name: "a boppin app's Suggestions",
       request: (text) =>

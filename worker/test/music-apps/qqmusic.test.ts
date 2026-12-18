@@ -11,7 +11,7 @@ import searchTwoSingersJson from "../fixtures/qqmusic-search-two-singers.json?ra
 import detailRickJson from "../fixtures/qqmusic-detail-rick.json?raw";
 import searchNoneJson from "../fixtures/qqmusic-search-none.json?raw";
 import searchRickJson from "../fixtures/qqmusic-search-rick.json?raw";
-import { networkDown, pastedSong, recordedFetcher, type Recorded } from "../helpers";
+import { networkDown, pastedSong, recordedFetcher, type Recorded, type Routes } from "../helpers";
 
 const MID = "000th8ka2NdnID";
 const SONG_PAGE = `https://y.qq.com/n/ryqq_v2/songDetail/${MID}`;
@@ -28,7 +28,7 @@ function qqMusic(route: Recorded | (() => Recorded)) {
 
 const withSong = (songinfo: unknown): string => JSON.stringify({ code: 0, songinfo });
 const track = blindingLightsDetail.songinfo.data.track_info;
-const withTrack = (changes: Record<string, unknown>): string =>
+const withTrack = (changes: Readonly<Record<string, unknown>>): string =>
   withSong({ code: 0, data: { track_info: { ...track, ...changes } } });
 
 describe("QQ Music look: the pasted song (recorded detail answers)", () => {
@@ -146,7 +146,7 @@ describe("QQ Music song reader, for a pasted song or a search hit", () => {
   });
 });
 
-function finder(routes: Record<string, Recorded | (() => Recorded)>) {
+function finder(routes: Routes) {
   const fake = recordedFetcher(routes);
   const logged: Array<Record<string, unknown>> = [];
   return {
@@ -259,7 +259,7 @@ describe("QQ Music finder: search, then the best hit's detail (recorded answers)
     ["a page in place of JSON", { body: "<html>QQ音乐</html>" }, "changed shape"],
     ["a 403", { status: 403 }, "blocked (403)"],
     ["a 429", { status: 429 }, "blocked (429)"],
-  ])("finds nothing when the search answers %s, and logs it", async (_, search, reason) => {
+  ])("finds nothing when the search answers %s, and logs it", async (_, search: Recorded, reason) => {
     const { fake, logged, find } = finder({ [SEARCH]: search, [DETAIL]: { body: detailJson } });
     expect(await find(BLINDING_LIGHTS)).toBeNull();
     expect(fake.calls).toHaveLength(1);
@@ -271,7 +271,7 @@ describe("QQ Music finder: search, then the best hit's detail (recorded answers)
     ["a non-zero code", { body: JSON.stringify({ code: 500001 }) }, "code 500001"],
     ["no track_info", { body: withSong({ code: 0, data: {} }) }, "changed shape"],
     ["a 403", { status: 403 }, "blocked (403)"],
-  ])("finds nothing when the hit's detail answers %s, and logs it", async (_, detail, reason) => {
+  ])("finds nothing when the hit's detail answers %s, and logs it", async (_, detail: Recorded, reason) => {
     const { fake, logged, find } = finder({ [SEARCH]: { body: searchBlindingLightsJson }, [DETAIL]: detail });
     expect(await find(BLINDING_LIGHTS)).toBeNull();
     expect(fake.calls).toHaveLength(2);
@@ -286,7 +286,7 @@ describe("QQ Music finder: search, then the best hit's detail (recorded answers)
       { [SEARCH]: { body: searchBlindingLightsJson }, [DETAIL]: { status: 502 } },
       "QQ Music answered 502",
     ],
-  ])("throws when %s gets no answer, so the line counts the call failed", async (_, routes, message) => {
+  ])("throws when %s gets no answer, so the line counts the call failed", async (_, routes: Routes, message) => {
     const { logged, find } = finder(routes);
     await expect(find(BLINDING_LIGHTS)).rejects.toThrow(message);
     expect(logged).toEqual([]);

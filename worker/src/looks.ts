@@ -1,7 +1,7 @@
 import type { BopStore } from "./bop-store";
 import { Refusal, notALink, notASourceMusicApp, parseLink, refused, type TrackRef } from "@boppin/paste";
 import { musicAppNotAnswering } from "./lib/errors";
-import { describe, logError } from "./lib/log";
+import { describe, logError, type Log } from "./lib/log";
 import { CATALOG, musicAppName, type MusicAppId } from "@boppin/catalog";
 import type { SourceMusicApp } from "./source-music-apps";
 import { askIsrcSources, type IsrcSourcePlan } from "./isrc-sources";
@@ -37,43 +37,43 @@ import type { TrackMeta } from "./types";
  */
 export interface Looks {
   /** `ownHost` is the host boppin is served from for this request, so a pasted link to one of its own bops is recognised. */
-  paste(input: string, ownHost?: string): Promise<Pasted>;
+  readonly paste: (input: string, ownHost?: string) => Promise<Pasted>;
   /**
    * A bop page opening. A person's opening starts a re-check when the bop is due and no look runs;
    * a Preview bot's never does. Null when there is no such bop.
    */
-  open(id: string, byPerson: boolean): Promise<Opened | null>;
+  readonly open: (id: string, byPerson: boolean) => Promise<Opened | null>;
 }
 
 export interface LooksOptions {
   /** Production runs each step as an invocation of its own. */
-  steps: Steps;
+  readonly steps: Steps;
   /** Must read the same clock as `steps`' record steps: isDue and checked_at compare against each other. */
-  store: Pick<BopStore, "find" | "open" | "isDue" | "recheckAsk" | "startLook">;
+  readonly store: Pick<BopStore, "find" | "open" | "isDue" | "recheckAsk" | "startLook">;
   /** The ones switched on. */
-  finders: readonly AnyFinder[];
+  readonly finders: readonly AnyFinder[];
   /** The ones switched on. */
-  isrcSources: readonly IsrcSourcePlan[];
+  readonly isrcSources: readonly IsrcSourcePlan[];
   /** The ones switched on: a paste from any other is refused before anything is asked. */
-  sourceMusicApps: readonly Pick<SourceMusicApp, "id">[];
+  readonly sourceMusicApps: readonly Pick<SourceMusicApp, "id">[];
   /** How long a paste waits for its ISRC sources. `ISRC_WAIT_MS` unless given. */
-  isrcWaitMs?: number | undefined;
-  log: (entry: Record<string, unknown>) => void;
+  readonly isrcWaitMs?: number | undefined;
+  readonly log: Log;
 }
 
 export interface Pasted {
-  bop: Bop;
+  readonly bop: Bop;
   /** True when the link was already known and no music app had to be asked before the answer. */
-  cached: boolean;
-  upstreamCalls: number;
-  look: Promise<void> | null;
+  readonly cached: boolean;
+  readonly upstreamCalls: number;
+  readonly look: Promise<void> | null;
 }
 
 export interface Opened {
-  bop: Bop;
+  readonly bop: Bop;
   /** True while a look for the bop runs, this opening's own or an earlier one. */
-  looking: boolean;
-  look: Promise<void> | null;
+  readonly looking: boolean;
+  readonly look: Promise<void> | null;
 }
 
 export function createLooks(options: LooksOptions): Looks {
@@ -103,11 +103,11 @@ export function createLooks(options: LooksOptions): Looks {
 }
 
 /** `nextLook` names the look to run after the answer, its lock already taken. */
-type PastedBop = Pick<Pasted, "bop" | "cached"> & { nextLook: LookOutcome | null };
+type PastedBop = Pick<Pasted, "bop" | "cached"> & { readonly nextLook: LookOutcome | null };
 
 type LookOutcome = "looked" | "rechecked";
 
-function counting(steps: Steps): { steps: Steps; calls(): number } {
+function counting(steps: Steps): { readonly steps: Steps; readonly calls: () => number } {
   let total = 0;
   const add = async <T extends { calls: number }>(pending: Promise<T>): Promise<T> => {
     const result = await pending;
@@ -136,7 +136,7 @@ function findLinks(
   missing: readonly MusicAppId[],
   finders: readonly FinderPlan[],
   options: LooksOptions,
-  onFound?: (links: MusicAppLink[]) => Promise<void>,
+  onFound?: (links: readonly MusicAppLink[]) => Promise<void>,
 ): Promise<RealLinks> {
   return findRealLinks(details, missing, (finder, known) => options.steps.findLinks(finder, known), finders, onFound);
 }
@@ -299,13 +299,13 @@ async function pasteWith(input: string, ownHost: string | undefined, options: Lo
 
 interface PasteIsrcs {
   /** In source order: the bop shows the first. */
-  isrcs: string[];
+  readonly isrcs: readonly string[];
   /** What the paste found before its answer, beside the source music app's own details. */
-  found: RealLinks;
+  readonly found: RealLinks;
   /** True when a stored bop holds the source music app's ISRC, so no finder was asked. */
-  known: boolean;
+  readonly known: boolean;
   /** True when no ISRC was found because a music app failed. */
-  musicAppFailed: boolean;
+  readonly musicAppFailed: boolean;
 }
 
 /**

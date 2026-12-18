@@ -10,29 +10,29 @@ import type { BopStore } from "./bop-store";
 import { pastedHeaders, pasteRefusal, type Looks, type Pasted } from "./looks";
 
 export interface BopParts {
-  looks: Looks;
-  store: Pick<BopStore, "open">;
+  readonly looks: Looks;
+  readonly store: Pick<BopStore, "open">;
 }
 
 export interface PastedBop {
-  bop: Bop;
+  readonly bop: Bop;
   /** Whether music apps were asked before the answer (`pastedHeaders`). */
-  headers: Record<string, string>;
+  readonly headers: Readonly<Record<string, string>>;
   /** True while any look for the bop runs, not only one this paste started. */
-  looking(): Promise<boolean>;
+  readonly looking: () => Promise<boolean>;
 }
 
 export interface OpenedBop {
-  bop: Bop;
+  readonly bop: Bop;
   /** True while a look for the bop runs, this opening's own or an earlier one. */
-  looking: boolean;
+  readonly looking: boolean;
 }
 
 export interface PasteAndOpen {
   /** `words` is what text that isn't a link is refused with: each endpoint has its own reason. */
-  paste(text: string, ownHost: string, words: Refusal): Promise<PastedBop | Refusal>;
+  readonly paste: (text: string, ownHost: string, words: Readonly<Refusal>) => Promise<PastedBop | Refusal>;
   /** A person's opening may start a re-check; a Preview bot's never does. A malformed or unknown ID is `noSuchBop`. */
-  open(request: Request, id: string): Promise<OpenedBop | Refusal>;
+  readonly open: (request: Request, id: string) => Promise<OpenedBop | Refusal>;
 }
 
 /** One per request: what it starts is kept running by the request's `ctx`. */

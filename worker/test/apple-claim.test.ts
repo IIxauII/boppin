@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import boppinLinkAddresses from "@boppin/bop/cases/boppin-link-addresses.json";
-import { forWorker } from "./helpers";
+import { forWorker, type DeepReadonly } from "./helpers";
 
 const ORIGIN = "https://boppin.test";
 const CLAIM_FILE = "/.well-known/apple-app-site-association";
@@ -10,15 +10,17 @@ const CLAIM_FILE = "/.well-known/apple-app-site-association";
 const APP_ID = "UH6472V43Q.boppin";
 
 interface Component {
-  "/"?: string;
-  "?"?: string | Record<string, string>;
-  exclude?: boolean;
+  readonly "/"?: string;
+  readonly "?"?: string | Readonly<Record<string, string>>;
+  readonly exclude?: boolean;
 }
 
-const { cases } = boppinLinkAddresses;
+const cases: DeepReadonly<typeof boppinLinkAddresses.cases> = boppinLinkAddresses.cases;
 
 interface ClaimFile {
-  applinks: { details: Array<{ appIDs: string[]; components: Component[] }> };
+  readonly applinks: {
+    readonly details: ReadonlyArray<{ readonly appIDs: readonly string[]; readonly components: readonly Component[] }>;
+  };
 }
 
 function fetchClaimFile(): Promise<Response> {
@@ -44,7 +46,9 @@ function componentMatches(component: Component, url: URL): boolean {
   if (!matches(component["/"], url.pathname)) return false;
   const query = component["?"];
   if (typeof query === "string") return matches(query, url.search.slice(1));
-  return Object.entries(query ?? {}).every(([name, pattern]) => queryItemMatches(url, name, pattern));
+  return Object.entries(query ?? {}).every(([name, pattern]: readonly [string, string]) =>
+    queryItemMatches(url, name, pattern),
+  );
 }
 
 /** Whether iOS opens this address in the app: the first component that matches decides, and none matching means no. */

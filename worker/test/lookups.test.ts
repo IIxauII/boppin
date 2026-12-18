@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import type { TrackRef } from "@boppin/paste";
 import { ISRC_SOURCES } from "../src/isrc-sources";
+import type { Log } from "../src/lib/log";
 import { localLookups } from "../src/lookups";
 import { appleAccess, itunesGate, parseSongPage, type ApplePages } from "../src/music-apps/apple";
 import { tidalAccess } from "../src/music-apps/tidal";
@@ -10,12 +11,12 @@ import { switchedOn } from "../src/secrets";
 import { SOURCE_MUSIC_APPS } from "../src/source-music-apps";
 import songPageHtml from "./fixtures/apple-song.html?raw";
 import spotifyHtml from "./fixtures/spotify-track.html?raw";
-import { pastedSong, recordedFetcher, type Recorded } from "./helpers";
+import { pastedSong, recordedFetcher, type Routes } from "./helpers";
 
-function lookups(routes: Record<string, Recorded>, applePages?: ApplePages) {
+function lookups(routes: Routes, applePages?: ApplePages) {
   const fake = recordedFetcher(routes);
   const logged: Array<Record<string, unknown>> = [];
-  const log = (entry: Record<string, unknown>) => void logged.push(entry);
+  const log: Log = (entry) => void logged.push(entry);
   const apple = appleAccess({ gate: itunesGate(() => null), pages: applePages, now: () => 1, log });
   const tidal = tidalAccess({ now: () => 1, sharedCache: () => null });
   return {

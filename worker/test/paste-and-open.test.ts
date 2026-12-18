@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Bop } from "@boppin/bop";
 import { LONGEST_PASTE, notALink, Refusal, refused } from "@boppin/paste";
 import type { Looks, Opened, Pasted } from "../src/looks";
-import { pasteAndOpen, type BopParts } from "../src/paste-and-open";
+import { pasteAndOpen, type BopParts, type PastedBop } from "../src/paste-and-open";
 import { keptContext } from "./helpers";
 
 const ID = "Ab3dE9xZ";
@@ -37,10 +37,10 @@ function setup(looks: Partial<Looks>, store = UNASKED_STORE) {
 
 const pasted = (look: Promise<void> | null = null): Pasted => ({ bop: BOP, cached: false, upstreamCalls: 2, look });
 
-const request = (headers: Record<string, string> = {}) => new Request(`https://${HOST}/s/${ID}`, { headers });
+const request = (headers: Readonly<Record<string, string>> = {}) => new Request(`https://${HOST}/s/${ID}`, { headers });
 
-function unrefused<Answer>(answer: Answer | Refusal): Answer {
-  if (answer instanceof Refusal) throw answer;
+function unrefused(answer: PastedBop | Readonly<Refusal>): PastedBop {
+  if (!("bop" in answer)) throw new Error(`refused as ${answer.code}`);
   return answer;
 }
 
@@ -117,7 +117,7 @@ describe("pasteAndOpen: a paste", () => {
 });
 
 function opening(looking = false, look: Promise<void> | null = null) {
-  const asked: Array<{ id: string; byPerson: boolean }> = [];
+  const asked: Array<{ readonly id: string; readonly byPerson: boolean }> = [];
   const open = (id: string, byPerson: boolean): Promise<Opened | null> => {
     asked.push({ id, byPerson });
     return Promise.resolve(id === ID ? { bop: BOP, looking, look } : null);

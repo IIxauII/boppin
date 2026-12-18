@@ -4,9 +4,9 @@ import { TEXTS, type Language, type Texts } from "@boppin/texts/worker";
 
 /** The Refusal's text in `language`, then what to paste instead, naming `sourceMusicApps`: the switched-on ones. */
 export function refusalText(
-  refusal: Refusal,
+  refusal: Readonly<Refusal>,
   language: Language,
-  sourceMusicApps: readonly { id: SourceMusicAppId }[],
+  sourceMusicApps: readonly { readonly id: SourceMusicAppId }[],
 ): string {
   const texts = TEXTS[language];
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Every Refusal starts in `refused`, which holds its values to its code's text.
@@ -20,7 +20,7 @@ export function refusalText(
 function pasteInsteadText(
   texts: Texts,
   pasteInstead: PasteInstead,
-  sourceMusicApps: readonly { id: SourceMusicAppId }[],
+  sourceMusicApps: readonly { readonly id: SourceMusicAppId }[],
 ): string {
   const names = sourceMusicApps.map((musicApp) => musicAppName(musicApp.id));
   const last = names.pop() ?? "";

@@ -71,7 +71,7 @@ describe("expandShortLink", () => {
     { link: "https://apple.co/x", status: 403 },
     { link: "https://apple.co/x", status: 429 },
     { link: "https://apple.co/x", status: 502 },
-  ])("says a music service isn't answering when $link answers $status", async ({ link, status }) => {
+  ] as const)("says a music service isn't answering when $link answers $status", async ({ link, status }) => {
     const refusing = recordedFetcher({ [link]: { status } });
     await expect(expandShortLink(refusing.fetch, short(link))).rejects.toMatchObject({
       code: "musicAppNotAnswering",

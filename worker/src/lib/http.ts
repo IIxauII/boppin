@@ -11,25 +11,31 @@ export const USER_AGENT = "boppin/1.0 (+https://boppin.de)";
 export const TIMEOUT_MS = 6000;
 const JSON_LIMIT_BYTES = 256 * 1024;
 
+interface ReadUntil {
+  readonly until: string;
+  readonly after?: string;
+  readonly maxBytes: number;
+}
+
 export type Read =
   | "json"
   /** Reaching `maxBytes` before `until` is not a failure. With `after`, the read stops at the first `until` that follows it. */
-  | { until: string; after?: string; maxBytes: number }
+  | ReadUntil
   /** A body over `maxBytes` answers null, not a failure. */
-  | { maxBytes: number }
+  | { readonly maxBytes: number }
   /** For a request whose redirect is the answer that matters. */
   | "none";
 
-export interface AskOptions {
-  label: string;
-  read: Read;
-  headers?: HeadersInit;
-  refuses?: readonly number[];
+export interface AskOptions<R extends Read = Read> {
+  readonly label: string;
+  readonly read: R;
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly refuses?: readonly number[];
   /** For a music app that says only in a refusal's body why it refused. Over `maxBytes`, the body is null. */
-  readRefusal?: { maxBytes: number };
-  redirect?: "manual";
-  form?: Record<string, string>;
-  json?: unknown;
+  readonly readRefusal?: { readonly maxBytes: number };
+  readonly redirect?: "manual";
+  readonly form?: Readonly<Record<string, string>>;
+  readonly json?: unknown;
 }
 
 /**
@@ -38,30 +44,32 @@ export interface AskOptions {
  * test for the kinds they handle and treat the rest as one.
  */
 export type Answer<T> =
-  | { kind: "answered"; body: T }
-  | { kind: "refused"; status: number; retryAfterSeconds: number; body: string | null; error: Error }
+  | { readonly kind: "answered"; readonly body: T }
+  | {
+      readonly kind: "refused";
+      readonly status: number;
+      readonly retryAfterSeconds: number;
+      readonly body: string | null;
+      readonly error: Error;
+    }
   /** `location` is the header as sent, not yet resolved against the request URL. A 3xx without a Location is `failed`. */
-  | { kind: "redirected"; status: number; location: string; error: Error }
-  | { kind: "missing"; status: 404; error: Error }
+  | { readonly kind: "redirected"; readonly status: number; readonly location: string; readonly error: Error }
+  | { readonly kind: "missing"; readonly status: 404; readonly error: Error }
   /** `status` is null when the request itself rejected (the timeout, a network error). */
-  | { kind: "failed"; status: number | null; error: Error };
+  | { readonly kind: "failed"; readonly status: number | null; readonly error: Error };
 
 /**
  * Never rejects, and calls `fetcher` exactly once: no retry, so the Look's counting fetcher counts
  * one call per `ask`. The timeout runs from the request until the body is read.
  */
-export function ask(fetcher: Fetcher, url: string, options: AskOptions & { read: "json" }): Promise<Answer<unknown>>;
+export function ask(fetcher: Fetcher, url: string, options: AskOptions<"json">): Promise<Answer<unknown>>;
+export function ask(fetcher: Fetcher, url: string, options: AskOptions<ReadUntil>): Promise<Answer<string>>;
 export function ask(
   fetcher: Fetcher,
   url: string,
-  options: AskOptions & { read: { until: string; after?: string; maxBytes: number } },
-): Promise<Answer<string>>;
-export function ask(
-  fetcher: Fetcher,
-  url: string,
-  options: AskOptions & { read: { maxBytes: number } },
+  options: AskOptions<{ readonly maxBytes: number }>,
 ): Promise<Answer<string | null>>;
-export function ask(fetcher: Fetcher, url: string, options: AskOptions & { read: "none" }): Promise<Answer<null>>;
+export function ask(fetcher: Fetcher, url: string, options: AskOptions<"none">): Promise<Answer<null>>;
 export async function ask(fetcher: Fetcher, url: string, options: AskOptions): Promise<Answer<unknown>> {
   const { label, read } = options;
   let response: Response;
@@ -130,7 +138,7 @@ function answeredError(label: string, status: number): Error {
   return new AnsweredError(label, status);
 }
 
-function requestHeaders(init: HeadersInit | undefined): Headers {
+function requestHeaders(init: Readonly<Record<string, string>> | undefined): Headers {
   const headers = new Headers(init);
   if (!headers.has("User-Agent")) headers.set("User-Agent", USER_AGENT);
   return headers;

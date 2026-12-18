@@ -6,8 +6,8 @@ export type LiveListener = "website" | "boppinApp";
 
 /** Each music app named by `id`, as in a bop answer. */
 export type BoppinAppLiveMessage =
-  | { type: "snapshot" | "link"; links: { id: MusicAppId; url: string }[] }
-  | { type: "done" };
+  | { readonly type: "snapshot" | "link"; readonly links: readonly { readonly id: MusicAppId; readonly url: string }[] }
+  | { readonly type: "done" };
 
 /** Set by the bop store on the request it passes to the bop's object (`src/bop-object.ts`); the website's when absent. */
 export const LIVE_LISTENER_HEADER = "X-Boppin-Live-Listener";

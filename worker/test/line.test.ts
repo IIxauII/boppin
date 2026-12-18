@@ -2,6 +2,7 @@ import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AnsweredError, NotAnswered } from "../src/lib/errors";
+import type { BopStore } from "../src/bop-store";
 import { lineOf } from "../src/line";
 import { musicBrainzFinder } from "../src/music-apps/musicbrainz";
 import type { MusicAppLink } from "@boppin/bop";
@@ -66,7 +67,7 @@ const youtube = (id: string): MusicAppLink => ({
 });
 
 /** A bop as a paste stores it, checked now. */
-async function seed(meta: TrackMeta = RICK) {
+async function seed(meta: TrackMeta = RICK): Promise<{ readonly store: BopStore; readonly id: string }> {
   const store = testBopStore(() => Date.now());
   const { bop } = await store.recordPaste({
     source: { meta, link: spotify(`track${meta.isrc}`) },

@@ -14,8 +14,12 @@ const FINGERPRINT_FORMAT = /^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/u;
 const UPLOAD_KEY = "29:6E:E1:56:29:87:1F:10:3B:F0:26:FD:BC:96:3E:4B:A9:13:05:72:D6:3A:38:0A:68:21:C4:37:FF:F0:3A:E7";
 
 interface Statement {
-  relation: string[];
-  target: { namespace: string; package_name: string; sha256_cert_fingerprints: string[] };
+  readonly relation: readonly string[];
+  readonly target: {
+    readonly namespace: string;
+    readonly package_name: string;
+    readonly sha256_cert_fingerprints: readonly string[];
+  };
 }
 
 function fetchClaimFile(): Promise<Response> {

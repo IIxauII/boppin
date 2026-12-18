@@ -37,15 +37,15 @@ export interface RouterOptions {
    * Production runs the steps of `Looks` through the STEPS binding; tests run them in-process.
    * `sourceMusicApps` are the switched-on ones `Looks` takes pastes from: the pages name them.
    */
-  looksFor(env: Env): {
-    looks: Looks;
-    store: Pick<BopStore, "find" | "open" | "connect">;
-    sourceMusicApps: readonly SourceMusicApp[];
+  readonly looksFor: (env: Env) => {
+    readonly looks: Looks;
+    readonly store: Pick<BopStore, "find" | "open" | "connect">;
+    readonly sourceMusicApps: readonly SourceMusicApp[];
   };
   /** Per request: the visitor's limit is counted from the request. */
-  suggestFor(env: Env, request: Request): SongSuggest;
+  readonly suggestFor: (env: Env, request: Request) => SongSuggest;
   /** `ENDED_VERSIONS` unless a test ends one for itself. */
-  endedVersions?: ReadonlySet<string> | undefined;
+  readonly endedVersions?: ReadonlySet<string> | undefined;
 }
 
 // A form writes each UTF-16 code unit as at most three bytes of UTF-8, and each byte as %XX.
@@ -69,7 +69,7 @@ const PAGE_MISSING: Message = (language) => ({
 const FAILED: Message = (language) => ({ title: TEXTS[language].failedTitle, text: TEXTS[language].failedText });
 
 /** Kept by no shared cache, as the 303 it stands in for. */
-function pasteAnswer(answer: PasteAnswer, status: number, headers: Record<string, string> = {}): Response {
+function pasteAnswer(answer: PasteAnswer, status: number, headers: Readonly<Record<string, string>> = {}): Response {
   return Response.json(answer, { status, headers: { ...headers, "Cache-Control": "private, no-store" } });
 }
 
@@ -81,7 +81,7 @@ function songSearchNeedsScript(): Refusal {
   return refused("songSearchNeedsScript");
 }
 
-function plain(text: string, status: number, headers: HeadersInit = {}): Response {
+function plain(text: string, status: number, headers: Readonly<Record<string, string>> = {}): Response {
   const all = new Headers(headers);
   all.set("Content-Type", "text/plain; charset=utf-8");
   all.set("Cache-Control", "no-store");
@@ -98,7 +98,7 @@ async function readField(request: Request, name: string): Promise<string | typeo
 
 /** One instance lives for the life of the isolate, so it keeps no request state. */
 export function createRouter(options: RouterOptions): {
-  fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response>;
+  readonly fetch: (request: Request, env: Env, ctx: ExecutionContext) => Promise<Response>;
 } {
   async function handlePaste(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
     const field = await readField(request, "url");
@@ -137,7 +137,7 @@ export function createRouter(options: RouterOptions): {
     return suggestAnswer(words === null ? "paste" : await options.suggestFor(env, request)(words));
   }
 
-  const routes: { fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> } = {
+  const routes: { readonly fetch: (request: Request, env: Env, ctx: ExecutionContext) => Promise<Response> } = {
     async fetch(request, env, ctx): Promise<Response> {
       const url = new URL(request.url);
       // One address for everything: www.boppin.de/… goes to boppin.de/… (308 keeps the method).

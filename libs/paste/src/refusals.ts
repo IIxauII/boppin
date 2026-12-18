@@ -8,10 +8,10 @@ import { keysOf } from "./keys-of";
 export type PasteInstead = "songLink" | "songLinkOrSong";
 
 interface RefusalKind {
-  status: number;
+  readonly status: number;
   /** Null when the text says enough: a link to a music app boppin reads, which isn't a song, needs no list of them. */
-  pasteInstead: PasteInstead | null;
-  tryAgain: boolean;
+  readonly pasteInstead: PasteInstead | null;
+  readonly tryAgain: boolean;
 }
 
 /**
@@ -52,14 +52,14 @@ export type RefusalCode = keyof typeof REFUSALS;
 export const REFUSAL_CODES = keysOf(REFUSALS);
 
 // Named by the code's text, so a code with no text in libs/texts fails the typecheck here.
-type NoValues = Record<string, never>;
+type NoValues = Readonly<Record<string, never>>;
 type ValuesOf<Text> = Text extends (values: infer Values) => string ? Values : NoValues;
 export type RefusalValues<Code extends RefusalCode> = ValuesOf<Texts[Code]>;
 
 /** A Refusal as plain data, as it crosses the look's steps. `refused`, where each starts, holds the values to the code's text. */
 export interface RefusalFacts {
-  code: RefusalCode;
-  values: Readonly<Record<string, string>>;
+  readonly code: RefusalCode;
+  readonly values: Readonly<Record<string, string>>;
 }
 
 /** A Refusal: why a paste ends in no bop, as a code and the values its text needs. Its text is written only where the answer is. */

@@ -7,7 +7,7 @@ import { type TrackOf, qqMusicLinks, isQqMusicMid } from "@boppin/paste";
 import { musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { ask } from "../lib/http";
 import { field, text } from "../lib/json";
-import { describe, log } from "../lib/log";
+import { describe, log, type Log } from "../lib/log";
 import {
   artistsMatch,
   canMatchFuzzily,
@@ -20,7 +20,7 @@ import type { QueuedFinder } from "../real-links";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Candidate, Fetcher, TrackMeta } from "../types";
 
-export function qqMusicLook(fetcher: Fetcher, logTo: (entry: Record<string, unknown>) => void): QqMusicLook {
+export function qqMusicLook(fetcher: Fetcher, logTo: Log): QqMusicLook {
   return {
     async source(track) {
       const read = await readQqMusicSong(fetcher, track.id);
@@ -36,18 +36,22 @@ export function qqMusicLook(fetcher: Fetcher, logTo: (entry: Record<string, unkn
 }
 
 export interface QqMusicLook {
-  source(track: TrackOf<"qqmusic">): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
+  readonly source: (track: TrackOf<"qqmusic">) => Promise<{ readonly meta: TrackMeta; readonly link: MusicAppLink }>;
 }
 
 /**
  * `unusable`: QQ Music answered, but not with something boppin can read (a changed shape, a
  * non-zero code, a block). `failed`: no answer came (a timeout, a network error, an HTTP error).
  */
-export type SongRead = { kind: "found"; song: Candidate } | { kind: "missing" } | Unusable | Failed;
+export type SongRead =
+  | { readonly kind: "found"; readonly song: Candidate }
+  | { readonly kind: "missing" }
+  | Unusable
+  | Failed;
 
-type Unusable = { kind: "unusable"; reason: string };
-type Failed = { kind: "failed"; reason: string };
-type QqMusicAnswer = { kind: "answered"; body: unknown } | Unusable | Failed;
+type Unusable = { readonly kind: "unusable"; readonly reason: string };
+type Failed = { readonly kind: "failed"; readonly reason: string };
+type QqMusicAnswer = { readonly kind: "answered"; readonly body: unknown } | Unusable | Failed;
 
 const DETAIL = "https://u.y.qq.com/cgi-bin/musicu.fcg";
 const SEARCH = "https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg";
@@ -94,9 +98,9 @@ async function askQqMusic(fetcher: Fetcher, url: string, label: string): Promise
 }
 
 interface SearchHit {
-  mid: string;
-  title: string;
-  artist: string;
+  readonly mid: string;
+  readonly title: string;
+  readonly artist: string;
 }
 
 /**
@@ -106,11 +110,7 @@ interface SearchHit {
  *
  * Throws when a call gets no answer.
  */
-export async function findQqMusicLink(
-  fetcher: Fetcher,
-  details: TrackMeta,
-  logTo: (entry: Record<string, unknown>) => void,
-): Promise<MusicAppLink | null> {
+export async function findQqMusicLink(fetcher: Fetcher, details: TrackMeta, logTo: Log): Promise<MusicAppLink | null> {
   const key = `${details.artist} ${titleForSearch(details.title)}`.trim();
   const answer = await askQqMusic(fetcher, `${SEARCH}?key=${encodeURIComponent(key)}&format=json`, "QQ Music search");
   if (answer.kind === "failed") throw new Error(answer.reason);

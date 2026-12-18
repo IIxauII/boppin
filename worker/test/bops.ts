@@ -1,6 +1,7 @@
 import { listDurableObjectIds, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { bopStore, type BopStore } from "../src/bop-store";
+import type { Log } from "../src/lib/log";
 import { lookParts } from "../src/look-parts";
 import type { AnyFinder } from "../src/real-links";
 import type { Bop, MusicAppLink, Recording } from "@boppin/bop";
@@ -24,7 +25,7 @@ export function testStart(): number {
 
 export function testBopStore(
   now: () => number = testStart,
-  log: (entry: Record<string, unknown>) => void = () => {},
+  log: Log = () => {},
   /** Already switched on. Without them, the ones the tests' lines go by. */
   finders?: readonly AnyFinder[],
 ): BopStore {
@@ -69,7 +70,7 @@ export function storedSize(id: string): Promise<number> {
 export function storedTables(id: string): Promise<string[]> {
   return runInDurableObject(env.BOPS.getByName(id), (_, state) =>
     state.storage.sql
-      .exec<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .exec<{ readonly name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'")
       .toArray()
       .map((row) => row.name),
   );
@@ -130,8 +131,8 @@ export async function resetBops(): Promise<void> {
 }
 
 export type FailingTable =
-  | { index: "bop_by_isrc" | "bop_by_track" | "bop_by_pasted_link" }
-  | { bop: string; table: "bop" | "link" };
+  | { readonly index: "bop_by_isrc" | "bop_by_track" | "bop_by_pasted_link" }
+  | { readonly bop: string; readonly table: "bop" | "link" };
 
 /** `when` is a trigger's WHEN clause over NEW. */
 export async function failWrites(

@@ -19,13 +19,13 @@ async function ask(recorded: Recorded | (() => Recorded)) {
   return { fake, answer: await askMusicBrainz(fake.fetch, ISRC) };
 }
 
-async function recordingsOf(recorded: Recorded): Promise<MusicBrainzRecording[]> {
+async function recordingsOf(recorded: Recorded): Promise<readonly MusicBrainzRecording[]> {
   const { answer } = await ask(recorded);
   if (answer.kind !== "answered") throw answer.error;
   return answer.recordings;
 }
 
-function recording(lengthMs: number | null, urls: string[]): unknown {
+function recording(lengthMs: number | null, urls: readonly string[]): unknown {
   return {
     id: "x",
     title: "Song",
@@ -34,7 +34,9 @@ function recording(lengthMs: number | null, urls: string[]): unknown {
   };
 }
 
-const answering = (...recordings: unknown[]): Recorded => ({ body: JSON.stringify({ isrc: ISRC, recordings }) });
+const answering = (...recordings: readonly unknown[]): Recorded => ({
+  body: JSON.stringify({ isrc: ISRC, recordings }),
+});
 
 const byMusicApp = (links: readonly MusicAppLink[]) =>
   Object.fromEntries(links.map((link) => [link.musicApp, link.url]));

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { BopStore } from "../src/bop-store";
+import type { LogEntry } from "../src/lib/log";
 import { Refusal } from "@boppin/paste";
 import { ask } from "../src/lib/http";
 import { FINDERS, type Finder } from "../src/real-links";
@@ -48,6 +49,7 @@ import {
   testLooksFor,
   tidalSearchKeeping,
   type Recorded,
+  type Routes,
   type TestLooksOptions,
 } from "./helpers";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
@@ -83,16 +85,15 @@ const APPLE_LINK = "https://music.apple.com/de/album/never-gonna-give-you-up/155
 const NO_DEEZER_MATCH = JSON.stringify({ data: [], total: 0 });
 const NO_APPLE_MATCH = JSON.stringify({ resultCount: 0, results: [] });
 
-type LogEntry = Record<string, unknown>;
-
 const OUTCOMES = new Set<unknown>(["made", "joined", "looked", "look_failed", "rechecked", "recheck_failed"]);
 
 function setup(
-  routes: Record<string, Recorded | (() => Recorded)> = HEALTHY,
-  options: { now?: () => number; steps?: (inProcess: Steps) => Steps; fetcher?: Fetcher } & Pick<
-    TestLooksOptions,
-    "finders" | "sourceMusicApps" | "secrets"
-  > = {},
+  routes: Routes = HEALTHY,
+  options: {
+    readonly now?: () => number;
+    readonly steps?: (inProcess: Steps) => Steps;
+    readonly fetcher?: Fetcher;
+  } & Pick<TestLooksOptions, "finders" | "sourceMusicApps" | "secrets"> = {},
 ) {
   const fake = recordedFetcher(routes);
   const logged: LogEntry[] = [];
@@ -115,13 +116,16 @@ function setup(
 }
 
 /** The bop as stored once the look that runs after the answer is done, and the MusicBrainz line has answered. */
-async function afterLook(store: BopStore, result: { bop: Bop; look: Promise<void> | null }): Promise<Bop> {
+async function afterLook(
+  store: BopStore,
+  result: { readonly bop: Bop; readonly look: Promise<void> | null },
+): Promise<Bop> {
   await result.look;
   await linesDrained();
   return (await store.find({ id: result.bop.recording.id }))!;
 }
 
-function outcomes(logged: LogEntry[]): LogEntry[] {
+function outcomes(logged: readonly LogEntry[]): LogEntry[] {
   return logged.filter((entry) => OUTCOMES.has(entry.event));
 }
 
@@ -417,7 +421,7 @@ describe("pasting a new song", () => {
         },
       },
     ],
-  ])("still finds the song when Spotify's page %s, from the embed page", async (_, spotify) => {
+  ])("still finds the song when Spotify's page %s, from the embed page", async (_, spotify: Routes) => {
     const { fake, paste } = setup({
       ...HEALTHY,
       ...spotify,
@@ -546,7 +550,7 @@ describe("pasting a QQ Music song", () => {
     "https://api.deezer.com/search": { body: deezerBlindingLightsJson },
     "https://itunes.apple.com/search": { body: NO_APPLE_MATCH },
   };
-  const qqCalls = (calls: string[]) => calls.filter((url) => url.startsWith(QQ_DETAIL));
+  const qqCalls = (calls: readonly string[]) => calls.filter((url) => url.startsWith(QQ_DETAIL));
 
   it.each([
     "https://y.qq.com/n/ryqq_v2/songDetail/000th8ka2NdnID",
@@ -602,16 +606,19 @@ describe("pasting a QQ Music song", () => {
       { code: "musicAppNotAnswering", status: 502, values: {} },
       "changed shape",
     ],
-  ])("fails the paste on a %s detail answer, logs it, and makes no bop", async (_, body, failure, reason) => {
-    const { fake, logged, store, paste } = setup({ ...QQ_ROUTES, [QQ_DETAIL]: { body } });
-    const pasted = "https://y.qq.com/n/ryqq_v2/songDetail/000th8ka2NdnID";
-    const error = await failureOf(paste(pasted));
-    expect(error).toBeInstanceOf(Refusal);
-    expect(error).toMatchObject(failure);
-    expect(logged).toContainEqual({ event: "qqmusic_read_failed", mid: "000th8ka2NdnID", reason });
-    expect(fake.calls).toHaveLength(1);
-    expect(await store.find({ pastedLink: pasted })).toBeNull();
-  });
+  ])(
+    "fails the paste on a %s detail answer, logs it, and makes no bop",
+    async (_, body, failure: Readonly<Record<string, unknown>>, reason) => {
+      const { fake, logged, store, paste } = setup({ ...QQ_ROUTES, [QQ_DETAIL]: { body } });
+      const pasted = "https://y.qq.com/n/ryqq_v2/songDetail/000th8ka2NdnID";
+      const error = await failureOf(paste(pasted));
+      expect(error).toBeInstanceOf(Refusal);
+      expect(error).toMatchObject(failure);
+      expect(logged).toContainEqual({ event: "qqmusic_read_failed", mid: "000th8ka2NdnID", reason });
+      expect(fake.calls).toHaveLength(1);
+      expect(await store.find({ pastedLink: pasted })).toBeNull();
+    },
+  );
 });
 
 describe("pasting a Bandcamp track", () => {
@@ -750,8 +757,8 @@ describe("finding a Bandcamp link for a song pasted from another music app (reco
 });
 
 /** The recorded search, with the picked recording's ISRCs replaced. */
-const searchListing = (isrcs: string[]): Recorded => {
-  const body: { recordings: { id: string; isrcs?: string[] }[] } = structuredClone(musicBrainzSearchGotye);
+const searchListing = (isrcs: readonly string[]): Recorded => {
+  const body: { recordings: { id: string; isrcs?: readonly string[] }[] } = structuredClone(musicBrainzSearchGotye);
   for (const recording of body.recordings) if (recording.id.startsWith("5b6ad1ba")) recording.isrcs = isrcs;
   return { body: JSON.stringify(body) };
 };
@@ -1424,7 +1431,7 @@ describe("a paste that can't be converted", () => {
   });
 });
 
-const toKeyed = (calls: string[]) => calls.filter((url) => url.startsWith("https://keyed.test/"));
+const toKeyed = (calls: readonly string[]) => calls.filter((url) => url.startsWith("https://keyed.test/"));
 
 describe("a finder that names a secret", () => {
   const AMAZON: MusicAppLink = {
@@ -1489,7 +1496,7 @@ describe("a finder that names a secret", () => {
   );
 });
 
-const toTidal = (calls: string[]) => calls.filter((url) => url.includes("tidal.com/"));
+const toTidal = (calls: readonly string[]) => calls.filter((url) => url.includes("tidal.com/"));
 
 describe("the Tidal finder", () => {
   const SECRETS = { TIDAL_CLIENT_ID: "client-id", TIDAL_CLIENT_SECRET: "client-secret" };
@@ -1732,7 +1739,8 @@ describe("pasting a YouTube Music song (recorded oEmbed answers)", () => {
     [OEMBED]: { body: youTubeOembedRickJson },
     [VIDEOS]: { body: youTubeVideosRickJson },
   };
-  const toYouTube = (calls: string[]) => calls.filter((url) => url.startsWith(OEMBED) || url.startsWith(VIDEOS));
+  const toYouTube = (calls: readonly string[]) =>
+    calls.filter((url) => url.startsWith(OEMBED) || url.startsWith(VIDEOS));
 
   it.each([TOPIC_LINK, "https://youtu.be/-aIiQj79b6Q?si=AbCdEfGh123", "https://www.youtube.com/watch?v=-aIiQj79b6Q"])(
     "makes a bop from %s with the ISRC of Deezer's match, and the pasted video as its YouTube Music real link",

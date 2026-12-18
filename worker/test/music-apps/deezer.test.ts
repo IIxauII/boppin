@@ -9,15 +9,15 @@ import quotaJson from "../fixtures/deezer-quota.json?raw";
 import search from "../fixtures/deezer-search.json";
 import searchJson from "../fixtures/deezer-search.json?raw";
 import trackJson from "../fixtures/deezer-track.json?raw";
-import { pastedSong, recordedFetcher, trackedBody, type Recorded } from "../helpers";
+import { pastedSong, recordedFetcher, trackedBody, type Routes } from "../helpers";
 import { textLike } from "../matchers";
 
-function deezer(routes: Record<string, Recorded | (() => Recorded)>) {
+function deezer(routes: Routes) {
   const fake = recordedFetcher(routes);
   return { fake, look: deezerLook(fake.fetch) };
 }
 
-const edited = (recording: string, changes: Record<string, unknown>) =>
+const edited = (recording: string, changes: Readonly<Record<string, unknown>>) =>
   JSON.stringify({ ...JSON.parse(recording), ...changes });
 
 const pasted = (url: string) => pastedSong("deezer", url);
@@ -138,9 +138,10 @@ describe("Deezer look: a pasted ISRC (recorded responses)", () => {
 
 const withoutGermany = (recording: string) => edited(recording, { readable: true, available_countries: ["FR", "CA"] });
 
-const searchHit = (id: number) => search.data.find((track) => track.id === id);
+const searchHits: ReadonlyArray<{ readonly id: number }> = search.data;
+const searchHit = (id: number) => searchHits.find((track) => track.id === id);
 
-const searchOf = (...hits: unknown[]) => JSON.stringify({ data: hits });
+const searchOf = (...hits: readonly unknown[]) => JSON.stringify({ data: hits });
 
 describe("Deezer look: the real link (recorded responses)", () => {
   // From Spotify: a few seconds longer than Deezer's original, and no ISRC.

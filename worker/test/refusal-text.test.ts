@@ -5,12 +5,15 @@ import { refusalText } from "../src/refusal-text";
 import { forWorker, oneOf, refusalOf } from "./helpers";
 
 interface SentenceCase {
-  builds: string[];
-  code: string;
-  values: Readonly<Record<string, string>>;
-  pasteInstead: { kind: string; musicApps: { id: string; name: string }[] } | null;
-  en: string;
-  de: string;
+  readonly builds: readonly string[];
+  readonly code: string;
+  readonly values: Readonly<Record<string, string>>;
+  readonly pasteInstead: {
+    readonly kind: string;
+    readonly musicApps: readonly { readonly id: string; readonly name: string }[];
+  } | null;
+  readonly en: string;
+  readonly de: string;
 }
 
 const cases = forWorker(refusalSentences.cases as SentenceCase[]);

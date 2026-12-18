@@ -86,18 +86,18 @@ export function linesBase(workerEnv: object): LineBase {
 }
 
 export interface FakeQueuedFinder {
-  finder: QueuedFinder;
+  readonly finder: QueuedFinder;
   /** The details of each `ask`, in order. */
-  asked: TrackMeta[];
+  readonly asked: readonly TrackMeta[];
   /** The details of each call made once the day's budget was spent. */
-  askedOverBudget: TrackMeta[];
-  secretsGiven: SecretValues[];
+  readonly askedOverBudget: readonly TrackMeta[];
+  readonly secretsGiven: readonly SecretValues[];
 }
 
 export type FakeQueuedFinderOptions = Partial<Pick<QueuedFinder, "musicApps" | "canRun" | "secrets">> & {
-  queued?: Partial<QueuedFinder["queued"]>;
-  answer?: (details: TrackMeta, fetcher: Fetcher) => MusicAppLink[] | Promise<MusicAppLink[]>;
-  fallback?: (details: TrackMeta) => MusicAppLink[];
+  readonly queued?: Partial<QueuedFinder["queued"]>;
+  readonly answer?: (details: TrackMeta, fetcher: Fetcher) => MusicAppLink[] | Promise<MusicAppLink[]>;
+  readonly fallback?: (details: TrackMeta) => MusicAppLink[];
 };
 
 /** A queued finder, in the finder list until the next `resetLines`. */

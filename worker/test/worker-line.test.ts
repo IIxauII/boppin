@@ -45,7 +45,7 @@ const noSongs = () => new Response('{"data":[]}');
 const refusing = (refusedUrl: string) => (url: string) => (url === refusedUrl ? refused() : noSongs());
 
 /** Whether the Worker's suggestions hold back from Deezer, as they do only while its gate is closed. */
-async function deezerGateClosed(asked: string[]): Promise<boolean> {
+async function deezerGateClosed(asked: readonly string[]): Promise<boolean> {
   const before = asked.length;
   const body = new URLSearchParams({ q: "blinding lig" });
   // A visitor of its own each time: the local limiter keeps its counts for the whole run.
@@ -60,7 +60,7 @@ async function deezerGateClosed(asked: string[]): Promise<boolean> {
 }
 
 /** The Worker's gate stays closed for the rest of the isolate's second after a test's refusal. */
-async function deezerGateOpen(asked: string[]): Promise<void> {
+async function deezerGateOpen(asked: readonly string[]): Promise<void> {
   for (let tries = 0; tries < 30; tries++) {
     if (!(await deezerGateClosed(asked))) return;
     await scheduler.wait(100);

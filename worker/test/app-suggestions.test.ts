@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import blindingLigJson from "./fixtures/deezer-suggest-blinding-lig.json?raw";
 import vangelisBladeJson from "./fixtures/deezer-suggest-vangelis-blade.json?raw";
-import { inTurn, recordedFetcher, testRouter, type Recorded } from "./helpers";
+import { inTurn, recordedFetcher, testRouter, type Routes } from "./helpers";
 import { expectSavedAnswer } from "./saved-answers";
 import type { SuggestionsAnswer } from "../src/app-endpoints";
 
@@ -13,7 +13,7 @@ const VANGELIS_BLADE = "https://api.deezer.com/search?q=vangelis%20blade&limit=5
 const SAVED = "../libs/paste/answers/saved/v1/suggestions";
 const REQUEST = "POST /api/v1/suggestions";
 
-function setup(routes: Record<string, Recorded | (() => Recorded)> = {}, options: { now?: () => number } = {}) {
+function setup(routes: Routes = {}, options: { readonly now?: () => number } = {}) {
   const fake = recordedFetcher(routes);
   const logged: Array<Record<string, unknown>> = [];
   const router = testRouter(fake.fetch, { log: (entry) => void logged.push(entry), now: options.now });
@@ -212,9 +212,9 @@ describe("POST /api/v1/suggestions", () => {
   });
 
   it("never logs the typed words: not when songs are found, not in Deezer's error, not from a body that isn't JSON", async () => {
-    const consoleLines: unknown[][] = [];
+    const consoleLines: (readonly unknown[])[] = [];
     for (const method of ["log", "info", "warn", "error", "debug"] as const)
-      vi.spyOn(console, method).mockImplementation((...args) => void consoleLines.push(args));
+      vi.spyOn(console, method).mockImplementation((...args: readonly unknown[]) => void consoleLines.push(args));
     const { suggestions, request, logged } = setup({
       [BLINDING_LIG]: inTurn(
         () => ({ body: blindingLigJson }),

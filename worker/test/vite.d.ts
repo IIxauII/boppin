@@ -5,5 +5,5 @@ declare module "*?raw" {
 
 /** Vite's, which runs the tests: the rule case files are read by it. */
 interface ImportMeta {
-  glob<T>(pattern: string, options: { eager: true; import: "default" }): Record<string, T>;
+  glob<T>(pattern: string, options: { readonly eager: true; readonly import: "default" }): Record<string, T>;
 }

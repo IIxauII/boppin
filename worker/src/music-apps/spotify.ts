@@ -26,7 +26,7 @@ export function spotifyLook(fetcher: Fetcher): SpotifyLook {
 }
 
 export interface SpotifyLook {
-  source(track: TrackOf<"spotify">): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
+  readonly source: (track: TrackOf<"spotify">) => Promise<{ readonly meta: TrackMeta; readonly link: MusicAppLink }>;
 }
 
 // The track page puts its Open Graph tags in the first ~10 kB of a ~280 kB document.

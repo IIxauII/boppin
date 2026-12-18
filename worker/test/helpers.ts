@@ -2,7 +2,7 @@ import { createExecutionContext } from "cloudflare:test";
 import { parseLink, Refusal, REFUSAL_CODES, type SourceMusicAppId, type TrackOf } from "@boppin/paste";
 import { createRouter, type RouterOptions } from "../src/router";
 import type { BopStore } from "../src/bop-store";
-import { log } from "../src/lib/log";
+import { log, type Log } from "../src/lib/log";
 import { isolateParts } from "../src/isolate-parts";
 import { lookParts } from "../src/look-parts";
 import { appleAccess, type ItunesGate } from "../src/music-apps/apple";
@@ -11,6 +11,7 @@ import type { Looks } from "../src/looks";
 import type { Steps } from "../src/look-steps";
 import type { IsrcSource } from "../src/isrc-sources";
 import type { AnyFinder } from "../src/real-links";
+import type { SecretValues } from "../src/secrets";
 import type { SourceMusicApp } from "../src/source-music-apps";
 import type { Fetcher, SharedCache } from "../src/types";
 import deezerSearchJson from "./fixtures/deezer-search.json?raw";
@@ -19,9 +20,9 @@ import itunesLookupJson from "./fixtures/itunes-lookup.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import spotifyHtml from "./fixtures/spotify-track.html?raw";
 import { linesBase } from "./lines";
-import { recordedResponse, type Recorded } from "./recorded";
+import { recordedResponse, type Recorded, type Routes } from "./recorded";
 
-export type { Recorded } from "./recorded";
+export type { Recorded, Routes } from "./recorded";
 
 export const HEALTHY: Record<string, Recorded> = {
   "https://open.spotify.com/track/": { body: spotifyHtml },
@@ -32,23 +33,23 @@ export const HEALTHY: Record<string, Recorded> = {
 };
 
 export interface TestLooksOptions {
-  now: () => number;
-  log: (entry: Record<string, unknown>) => void;
+  readonly now: () => number;
+  readonly log: Log;
   /** Keep one across pastes to see it stay closed. */
-  itunesGate: ItunesGate;
+  readonly itunesGate: ItunesGate;
   /** Keep one across pastes to keep its token. One of its own for each `Looks` by default. */
-  tidal?: TidalAccess;
-  steps?: ((inProcess: Steps) => Steps) | undefined;
+  readonly tidal?: TidalAccess;
+  readonly steps?: ((inProcess: Steps) => Steps) | undefined;
   /** Every finder there is, before `secrets` switches any off. Today's by default. */
-  finders?: readonly AnyFinder[] | undefined;
+  readonly finders?: readonly AnyFinder[] | undefined;
   /** Every ISRC source there is, before `secrets` switches any off. Today's by default. */
-  isrcSources?: readonly IsrcSource[];
+  readonly isrcSources?: readonly IsrcSource[];
   /** Every source music app there is, before `secrets` switches any off. Today's by default. */
-  sourceMusicApps?: readonly SourceMusicApp[] | undefined;
+  readonly sourceMusicApps?: readonly SourceMusicApp[] | undefined;
   /** The secrets set in this Worker's `env`: the tests' lines' by default (`linesBase`). */
-  secrets?: Record<string, string> | undefined;
+  readonly secrets?: SecretValues | undefined;
   /** How long a paste waits for its ISRC sources. boppin.de's 3 s by default. */
-  isrcWaitMs?: number | undefined;
+  readonly isrcWaitMs?: number | undefined;
 }
 
 export function testLooksFor(
@@ -78,10 +79,10 @@ export function testLooksFor(
 /** One isolate: its parts are built as src/isolate.ts builds the Worker's, and kept across requests. The `Looks` is the tests' own (`testLooksFor`), with its steps run in-process. */
 export function testRouter(
   fetcher: Fetcher,
-  options: { now?: (() => number) | undefined; log?: (entry: Record<string, unknown>) => void } & Pick<
-    TestLooksOptions,
-    "secrets" | "sourceMusicApps"
-  > &
+  options: {
+    readonly now?: (() => number) | undefined;
+    readonly log?: Log;
+  } & Pick<TestLooksOptions, "secrets" | "sourceMusicApps"> &
     Pick<RouterOptions, "endedVersions"> = {},
 ): ReturnType<typeof createRouter> {
   const { now = () => Date.now(), log: logTo = log, secrets, sourceMusicApps, endedVersions } = options;
@@ -108,30 +109,37 @@ export function storelessRouter(): ReturnType<typeof createRouter> {
 }
 
 interface TidalSearch {
-  data: { relationships: { tracks: { data: { id: string }[] } } }[];
+  readonly data: ReadonlyArray<{
+    readonly relationships: { readonly tracks: { readonly data: ReadonlyArray<{ readonly id: string }> } };
+  }>;
 }
 
 /** A recorded TIDAL search answer, keeping only the hits with these track IDs. */
-export function tidalSearchKeeping(recorded: TidalSearch, ...ids: string[]): Recorded {
-  const body = structuredClone(recorded);
-  const tracks = body.data[0]!.relationships.tracks;
-  tracks.data = tracks.data.filter((hit) => ids.includes(hit.id));
-  return { body: JSON.stringify(body) };
+export function tidalSearchKeeping(recorded: TidalSearch, ...ids: readonly string[]): Recorded {
+  const data = recorded.data.map(({ relationships, ...search }) => {
+    const { tracks } = relationships;
+    const kept = { ...tracks, data: tracks.data.filter((hit) => ids.includes(hit.id)) };
+    return { ...search, relationships: { ...relationships, tracks: kept } };
+  });
+  return { body: JSON.stringify({ ...recorded, data }) };
 }
 
 export interface FakeFetcher {
-  fetch: Fetcher;
-  calls: string[];
+  readonly fetch: Fetcher;
+  readonly calls: readonly string[];
 }
 
 export interface TrackedBody {
-  stream: ReadableStream<Uint8Array>;
-  cancelled(): boolean;
-  pulls(): number;
+  readonly stream: ReadableStream<Uint8Array>;
+  readonly cancelled: () => boolean;
+  readonly pulls: () => number;
 }
 
 /** Nothing is pulled until it is read (highWaterMark 0), so a body released unread shows 0 pulls. */
-export function trackedBody(parts: string[] = [], options: { failWith?: Error } = {}): TrackedBody {
+export function trackedBody(
+  parts: readonly string[] = [],
+  options: { readonly failWith?: Readonly<Error> } = {},
+): TrackedBody {
   const encoder = new TextEncoder();
   let pulled = 0;
   let cancelled = false;
@@ -153,7 +161,7 @@ export function trackedBody(parts: string[] = [], options: { failWith?: Error } 
 }
 
 /** A route that throws makes the request reject, as a timeout or a network error does. */
-export function recordedFetcher(routes: Record<string, Recorded | (() => Recorded)>): FakeFetcher {
+export function recordedFetcher(routes: Routes): FakeFetcher {
   const prefixes = Object.keys(routes).toSorted((a, b) => b.length - a.length);
   const calls: string[] = [];
   return {
@@ -175,8 +183,8 @@ export function networkDown(): never {
 }
 
 /** Takes the first step on its first call, the next on the next, and the last on every call after. */
-export function inTurn<Args extends unknown[], Result>(
-  ...steps: ((...args: Args) => Result)[]
+export function inTurn<Args extends readonly unknown[], Result>(
+  ...steps: readonly ((...args: Args) => Result)[]
 ): (...args: Args) => Result {
   let turn = 0;
   return (...args) => steps[Math.min(turn++, steps.length - 1)]!(...args);
@@ -203,8 +211,12 @@ export function keptContext(): { ctx: ExecutionContext; kept: Promise<unknown>[]
   return { ctx, kept };
 }
 
-export const forWorker = <C extends { builds: readonly string[] }>(cases: readonly C[]): C[] =>
-  cases.filter((one) => one.builds.includes("worker"));
+export type DeepReadonly<T> = { readonly [K in keyof T]: DeepReadonly<T[K]> };
+
+/** An imported JSON file's type is mutable all the way down, so its cases are handed out readonly. */
+export const forWorker = <C extends { readonly builds: readonly string[] }>(
+  cases: readonly C[],
+): readonly DeepReadonly<C>[] => cases.filter((one) => one.builds.includes("worker"));
 
 /** A word read from JSON, where it is any text, as one of those the code knows. */
 export function oneOf<Word extends string>(words: readonly Word[], said: string): Word {
@@ -239,10 +251,7 @@ export function holding(prefix: string, until: () => Promise<void>, fetch: Fetch
   };
 }
 
-export function held(
-  prefix: string,
-  routes: Record<string, Recorded | (() => Recorded)> = HEALTHY,
-): FakeFetcher & { release: () => void } {
+export function held(prefix: string, routes: Routes = HEALTHY): FakeFetcher & { release: () => void } {
   const fake = recordedFetcher(routes);
   const { promise: released, resolve: release } = Promise.withResolvers<void>();
   return { fetch: holding(prefix, () => released, fake.fetch), calls: fake.calls, release };

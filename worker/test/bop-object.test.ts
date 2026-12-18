@@ -2,6 +2,7 @@ import { runDurableObjectAlarm } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { LiveMessage, MusicAppLink, Recording } from "@boppin/bop";
+import type { QueuedPlan } from "../src/bop-object";
 import { listenTo, resetBops } from "./bops";
 
 const T0 = Date.now();
@@ -42,7 +43,7 @@ const lock = (now: number, dueIfCheckedBy = now) => ({
 });
 
 /** A bop page's socket: every message it got, and whether the object closed it. */
-async function connect(): Promise<{ messages: unknown[]; closed: Promise<void> }> {
+async function connect(): Promise<{ readonly messages: readonly unknown[]; readonly closed: Promise<void> }> {
   const response = await object().fetch(
     new Request(`https://boppin.test/s/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }),
   );
@@ -118,7 +119,7 @@ describe("a look's lock", () => {
   });
 
   it("frees itself once every queued finder has answered, when their answers come at the same moment", async () => {
-    const finders = Array.from({ length: 8 }, (_, i) => ({ finder: `finder${i}`, musicApps: ["youtube" as const] }));
+    const finders = Array.from({ length: 8 }, (_, i): QueuedPlan => ({ finder: `finder${i}`, musicApps: ["youtube"] }));
     await object().record(RECORDING, [SPOTIFY], lock(T0));
     // An answer undone by another shows only in some rounds.
     for (let round = 0; round < 20; round++) {

@@ -7,7 +7,7 @@ import searchNoneJson from "../fixtures/bandcamp-search-none.json?raw";
 import searchSwedenJson from "../fixtures/bandcamp-search-sweden.json?raw";
 import noIsrcHtml from "../fixtures/bandcamp-track-no-isrc.html?raw";
 import trackHtml from "../fixtures/bandcamp-track.html?raw";
-import { networkDown, pastedSong, recordedFetcher, trackedBody, type Recorded } from "../helpers";
+import { networkDown, pastedSong, recordedFetcher, trackedBody, type Recorded, type Routes } from "../helpers";
 
 const PAGE = "https://michellezauner.bandcamp.com/track/be-sweet";
 const PASTED = pastedSong("bandcamp", `${PAGE}?from=embed`);
@@ -16,7 +16,7 @@ const SWEDEN = "https://c418.bandcamp.com/track/sweden";
 const jsonLd = (json: string): string =>
   `<html><head><script src="x.js"></script><script type="application/ld+json">${json}</script></head></html>`;
 
-function bandcamp(routes: Record<string, Recorded | (() => Recorded)>) {
+function bandcamp(routes: Routes) {
   const fake = recordedFetcher(routes);
   return { fake, look: bandcampLook(fake.fetch) };
 }
@@ -137,7 +137,7 @@ describe("Bandcamp look: the pasted track", () => {
 const searchBody = (text: string) =>
   JSON.stringify({ search_text: text, search_filter: "t", full_page: false, fan_id: null });
 
-function finder(routes: Record<string, Recorded | (() => Recorded)>) {
+function finder(routes: Routes) {
   const fake = recordedFetcher(routes);
   const bodies: unknown[] = [];
   const logged: Array<Record<string, unknown>> = [];
@@ -256,7 +256,7 @@ describe("Bandcamp finder: search, then the best hit's track page (recorded answ
     ["text that isn't JSON", { body: "<html>maintenance</html>" }, "changed shape"],
     ["a 403", { status: 403 }, "blocked (403)"],
     ["a 429", { status: 429 }, "blocked (429)"],
-  ])("finds nothing when the search answers %s, and logs it", async (_, search, reason) => {
+  ])("finds nothing when the search answers %s, and logs it", async (_, search: Recorded, reason) => {
     const { fake, logged, find } = finder({ [SEARCH]: search, [PAGE]: { body: trackHtml } });
     expect(await find(BE_SWEET)).toBeNull();
     expect(fake.calls).toEqual([SEARCH]);
@@ -268,7 +268,7 @@ describe("Bandcamp finder: search, then the best hit's track page (recorded answ
     ["a page that is an album's", { body: jsonLd('{"@type":"MusicAlbum","name":"Jubilee"}') }, "no recording"],
     ["a 404", { status: 404 }, "missing"],
     ["a 403", { status: 403 }, "blocked (403)"],
-  ])("finds nothing when the hit's page answers %s, and logs it", async (_, page, reason) => {
+  ])("finds nothing when the hit's page answers %s, and logs it", async (_, page: Recorded, reason) => {
     const { fake, logged, find } = finder({ [SEARCH]: { body: searchBeSweetJson }, [PAGE]: page });
     expect(await find(BE_SWEET)).toBeNull();
     expect(fake.calls).toEqual([SEARCH, PAGE]);
@@ -279,7 +279,7 @@ describe("Bandcamp finder: search, then the best hit's track page (recorded answ
     ["the search", { [SEARCH]: { status: 503 } }, "Bandcamp search answered 503"],
     ["the search", { [SEARCH]: networkDown }, "network down"],
     ["the page", { [SEARCH]: { body: searchBeSweetJson }, [PAGE]: { status: 502 } }, "Bandcamp answered 502"],
-  ])("throws when %s gets no answer, so the line counts the call failed", async (_, routes, message) => {
+  ])("throws when %s gets no answer, so the line counts the call failed", async (_, routes: Routes, message) => {
     const { logged, find } = finder(routes);
     await expect(find(BE_SWEET)).rejects.toThrow(message);
     expect(logged).toEqual([]);

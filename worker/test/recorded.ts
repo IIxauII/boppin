@@ -2,10 +2,13 @@
 // import cycle.
 
 export interface Recorded {
-  status?: number;
-  body?: string;
-  headers?: Record<string, string>;
+  readonly status?: number;
+  readonly body?: string;
+  readonly headers?: Readonly<Record<string, string>>;
 }
+
+/** What each address answers, by how it starts. */
+export type Routes = Readonly<Record<string, Recorded | (() => Recorded)>>;
 
 export function recordedResponse({ status = 200, body = "", headers = {} }: Recorded): Response {
   return new Response(body, { status, headers });

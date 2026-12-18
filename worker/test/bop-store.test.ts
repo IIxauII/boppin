@@ -99,7 +99,7 @@ const EVERY_OTHER_MUSIC_APP: MusicAppLink[] = [
   },
 ];
 
-function matches(bop: { links: MusicAppLink[] }): Record<string, string> {
+function matches(bop: { readonly links: readonly MusicAppLink[] }): Record<string, string> {
   return Object.fromEntries(bop.links.map((link) => [link.musicApp, link.match]));
 }
 
@@ -350,7 +350,7 @@ describe("two pastes of one song at once", () => {
     const store = testBopStore();
     const songs = Array.from({ length: 10 }, (_, n) => {
       const isrc = `QZPRB26${String(n).padStart(5, "0")}`;
-      const meta = { ...RICK, title: `Song ${n}`, isrc };
+      const meta: TrackMeta & { readonly isrc: string } = { ...RICK, title: `Song ${n}`, isrc };
       const spotify: MusicAppLink = { ...SPOTIFY, trackId: `sp${n}`, url: `https://open.spotify.com/track/sp${n}` };
       const deezer: MusicAppLink = {
         ...DEEZER,
@@ -358,7 +358,7 @@ describe("two pastes of one song at once", () => {
         url: `https://www.deezer.com/track/dz${n}`,
         match: "source",
       };
-      return { meta, spotify, deezer };
+      return { meta, spotify, deezer } as const;
     });
     const pairs = await Promise.all(
       songs.map(({ meta, spotify, deezer }) =>
@@ -368,10 +368,10 @@ describe("two pastes of one song at once", () => {
         ]),
       ),
     );
-    for (const [[fromSpotify, fromDeezer], song] of pairs.map((pair, n) => [pair, songs[n]!] as const)) {
+    for (const [n, [fromSpotify, fromDeezer]] of pairs.entries()) {
       expect(fromSpotify.bop.recording.id).toBe(fromDeezer.bop.recording.id);
       expect(fromSpotify.joined).toBe(!fromDeezer.joined);
-      const bop = await store.find({ isrcs: [song.meta.isrc] });
+      const bop = await store.find({ isrcs: [songs[n]!.meta.isrc] });
       expect(matches(bop!)).toMatchObject({ spotify: "source", deezer: "source" });
     }
   });
@@ -383,7 +383,7 @@ const spotifyTrack = (id: string): MusicAppLink => ({
   url: `https://open.spotify.com/track/${id}`,
 });
 
-const pastedWith = (isrcs: string[], track = "sp1") =>
+const pastedWith = (isrcs: readonly string[], track = "sp1") =>
   look({ source: { meta: { ...RICK, isrc: null }, link: spotifyTrack(track) }, ...NOTHING, isrcs, pastedLinks: [] });
 
 describe("a paste with several ISRCs", () => {
@@ -457,8 +457,8 @@ describe("a bop's object", () => {
       match: "isrc",
     }));
     expect(links).toHaveLength(11);
-    links[0]!.match = "source";
-    const { bop } = await store.recordPaste(look({ source: { meta: RICK, link: links[0]! }, links: links.slice(1) }));
+    links[0] = { ...links[0]!, match: "source" };
+    const { bop } = await store.recordPaste(look({ source: { meta: RICK, link: links[0] }, links: links.slice(1) }));
     expect(await storedMatches(bop.recording.id)).toEqual(
       Object.fromEntries(links.map((link) => [link.musicApp, link.match])),
     );

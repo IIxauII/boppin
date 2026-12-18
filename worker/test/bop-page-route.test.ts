@@ -51,7 +51,7 @@ function store(looking = false, bop: Bop = BOP) {
   return { open: (id: string) => Promise.resolve(id === ID ? { bop, looking } : null) };
 }
 
-type Visit = RequestInit & { query?: string; country?: string | null | undefined };
+type Visit = RequestInit & { readonly query?: string; readonly country?: string | null | undefined };
 
 async function visit(id: string, open: ReturnType<typeof store>["open"], init?: Visit): Promise<Response> {
   const request = new Request(`${ORIGIN}/s/${id}${init?.query ?? ""}`, { ...init, cf: { country: init?.country } });
@@ -278,7 +278,7 @@ describe("bopPageRoute: GET /s/<id>", () => {
       { headers: { Cookie: "saved-music-app=spotify", "User-Agent": "Slackbot-LinkExpanding 1.0" } },
     ],
     ["the Saved music app has only a search link", { headers: { Cookie: "saved-music-app=tidal" } }],
-  ])("shows the page instead of Auto-opening when %s", async (_, init) => {
+  ])("shows the page instead of Auto-opening when %s", async (_, init: Visit) => {
     const response = await visit(ID, store().open, init);
     expect(response.status).toBe(200);
     expect(await response.text()).toContain('<h1 class="title">Never Gonna Give You Up</h1>');

@@ -1,6 +1,6 @@
 import { keyRejected, ThrottledError } from "./lib/errors";
 import { Refusal } from "@boppin/paste";
-import { describe } from "./lib/log";
+import { describe, type Log } from "./lib/log";
 import { expandShortLink } from "./lib/short-links";
 import type { AppleAccess } from "./music-apps/apple";
 import { deezerLook } from "./music-apps/deezer";
@@ -14,21 +14,21 @@ import type { SourceMusicApp } from "./source-music-apps";
 import type { Fetcher, TrackMeta } from "./types";
 
 export interface LocalLookupOptions {
-  fetcher: Fetcher;
-  log: (entry: Record<string, unknown>) => void;
-  apple: AppleAccess;
+  readonly fetcher: Fetcher;
+  readonly log: Log;
+  readonly apple: AppleAccess;
   /** Kept for the isolate's life, as the iTunes gate is: it holds the TIDAL token. */
-  tidal: TidalAccess;
+  readonly tidal: TidalAccess;
   /** The ones switched on. */
-  finders: readonly AnyFinder[];
+  readonly finders: readonly AnyFinder[];
   /** The ones switched on. */
-  isrcSources: readonly IsrcSource[];
+  readonly isrcSources: readonly IsrcSource[];
   /** The ones switched on. */
-  sourceMusicApps: readonly SourceMusicApp[];
+  readonly sourceMusicApps: readonly SourceMusicApp[];
   /** Where a queued ISRC source's call waits. */
-  lines: DurableObjectNamespace<Line>;
+  readonly lines: DurableObjectNamespace<Line>;
   /** Read only for the secrets a finder, a source music app or an ISRC source names. */
-  env: object;
+  readonly env: object;
 }
 
 /** Each step never throws: a failure is in its result. */

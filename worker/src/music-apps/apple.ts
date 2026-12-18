@@ -3,7 +3,7 @@ import { ThrottledError, noSongAt } from "../lib/errors";
 import { anyCase, type TrackOf } from "@boppin/paste";
 import { ask, isoDurationMs, metaContent } from "../lib/http";
 import { field, list, text } from "../lib/json";
-import { describe } from "../lib/log";
+import { describe, type Log } from "../lib/log";
 import { ThrottleGate } from "../lib/throttle-gate";
 import {
   artistsMatch,
@@ -38,15 +38,15 @@ const GATE = Symbol("ItunesGate");
 
 /** Opaque: only `appleAccess` reads or closes it. */
 export interface ItunesGate {
-  readonly [GATE]: ThrottleGate;
+  readonly [GATE]: Readonly<ThrottleGate>;
 }
 
 export interface AppleAccessDeps {
-  gate: ItunesGate;
+  readonly gate: ItunesGate;
   /** Production passes `applePagesOverBinding`, so each page read is an invocation of its own; omitted, pages are read in-process. */
-  pages?: ApplePages | undefined;
-  now: () => number;
-  log: (entry: Record<string, unknown>) => void;
+  readonly pages?: ApplePages | undefined;
+  readonly now: () => number;
+  readonly log: Log;
 }
 
 /** Built per invocation: pages over the STEPS binding need `this.env`, which exists only inside one. */
@@ -116,19 +116,19 @@ export function appleAccess(deps: AppleAccessDeps): AppleAccess {
 
 export interface AppleAccess {
   /** `count` is called once per page read elsewhere, which `fetcher` never sees. */
-  forLook(fetcher: Fetcher, count: () => void): AppleLook;
+  readonly forLook: (fetcher: Fetcher, count: () => void) => AppleLook;
 }
 
 /** A failed page read rejects the whole call: no next hit, no retry, no gate change. */
 export interface AppleLook {
-  source(track: TrackOf<"apple">): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
-  findRealLink(details: TrackMeta): Promise<MusicAppLink | null>;
+  readonly source: (track: TrackOf<"apple">) => Promise<{ readonly meta: TrackMeta; readonly link: MusicAppLink }>;
+  readonly findRealLink: (details: TrackMeta) => Promise<MusicAppLink | null>;
 }
 
 export interface ApplePages {
-  search(term: string, storefront: string): Promise<Candidate[]>;
+  readonly search: (term: string, storefront: string) => Promise<Candidate[]>;
   /** Null rather than an error when there is no song: error subclasses don't survive RPC. */
-  song(id: string, storefront: string): Promise<Candidate | null>;
+  readonly song: (id: string, storefront: string) => Promise<Candidate | null>;
 }
 
 export function applePagesInProcess(fetcher: Fetcher): ApplePages {
@@ -143,8 +143,8 @@ export function applePagesInProcess(fetcher: Fetcher): ApplePages {
  * steps: a paste never calls them. They must read in-process, never over the binding again, which would loop.
  */
 export interface ApplePageCalls {
-  appleSearchPage(term: string, storefront: string): Promise<Candidate[]>;
-  appleSongPage(id: string, storefront: string): Promise<Candidate | null>;
+  readonly appleSearchPage: (term: string, storefront: string) => Promise<Candidate[]>;
+  readonly appleSongPage: (id: string, storefront: string) => Promise<Candidate | null>;
 }
 
 export function applePagesOverBinding(binding: ApplePageCalls): ApplePages {

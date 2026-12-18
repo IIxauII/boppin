@@ -16,11 +16,11 @@ export type FoundDetails = Partial<
 >;
 
 export interface LinksFound {
-  links: MusicAppLink[];
-  details: FoundDetails;
+  readonly links: readonly MusicAppLink[];
+  readonly details: FoundDetails;
   /** True when a music app failed, as opposed to answering "no match": worth asking again soon. */
-  failed: boolean;
-  calls: number;
+  readonly failed: boolean;
+  readonly calls: number;
 }
 
 /** It carries no count: the paste counts each step's `calls` as it answers. */
@@ -28,15 +28,15 @@ export type RealLinks = Omit<LinksFound, "calls">;
 
 /** What the scheduler needs to know of a finder to decide whether to ask it. */
 export interface FinderPlan {
-  name: string;
-  musicApps: readonly MusicAppId[];
-  canRun(details: TrackMeta): boolean;
+  readonly name: string;
+  readonly musicApps: readonly MusicAppId[];
+  readonly canRun: (details: TrackMeta) => boolean;
 }
 
 /** Asked at once, in the look. */
 export interface Finder extends FinderPlan, NeedsSecrets {
   /** Throws when the music app fails; `findLinks` turns that into a failed result. */
-  find(details: TrackMeta, tools: FinderTools): Promise<Pick<LinksFound, "links" | "details">>;
+  readonly find: (details: TrackMeta, tools: FinderTools) => Promise<Pick<LinksFound, "links" | "details">>;
 }
 
 /**
@@ -44,46 +44,50 @@ export interface Finder extends FinderPlan, NeedsSecrets {
  * one of `musicApps` still has no real link for. Why: ADR 2.
  */
 export interface QueuedFinder extends FinderPlan, NeedsSecrets {
-  queued: {
+  readonly queued: {
     /** The least time between two calls of its line. */
-    gapMs: number;
+    readonly gapMs: number;
     /** A call that fails goes back to the end of the line, this many times in all. */
-    tries: number;
+    readonly tries: number;
     /** `ask` is called at most this often in a UTC day, every try counted. */
-    perDay?: number;
+    readonly perDay?: number;
     /** A bop it answered for this recently isn't asked about again. */
-    askAgainAfterMs?: number;
+    readonly askAgainAfterMs?: number;
     /**
      * The name of the queued finder it follows: it is queued once that one has answered, and only
      * while one of its own `musicApps` is still without a real link. Not when that one failed, whose
      * answer is then unknown.
      */
-    follows?: string;
+    readonly follows?: string;
   };
   /**
    * Throws when the call fails; throws `NotAnswered` (`src/lib/errors.ts`) when the music app refused it
    * for a reason that isn't the song's, and `BudgetSpent` when that reason is the music app's own count
    * of the day. `secrets` are the finder's own, by the names it gave.
    */
-  ask(details: TrackMeta, fetcher: Fetcher, secrets: SecretValues): Promise<MusicAppLink[]>;
+  readonly ask: (details: TrackMeta, fetcher: Fetcher, secrets: SecretValues) => Promise<readonly MusicAppLink[]>;
   /**
    * Asked in `ask`'s place once the day's budget is spent, or right after an `ask` that threw
    * `BudgetSpent`. Without it, or when it throws `NotAnswered`, the turn counts as no call made,
    * and the bop is asked again on its next look.
    */
-  whenBudgetSpent?(details: TrackMeta, fetcher: Fetcher, secrets: SecretValues): Promise<MusicAppLink[]>;
+  readonly whenBudgetSpent?: (
+    details: TrackMeta,
+    fetcher: Fetcher,
+    secrets: SecretValues,
+  ) => Promise<readonly MusicAppLink[]>;
 }
 
 export type AnyFinder = Finder | QueuedFinder;
 
 /** Requests through `deezer`, `apple` and `fetcher` are counted. */
 export interface FinderTools {
-  deezer: DeezerLook;
-  apple: AppleLook;
-  tidal: TidalLook;
-  fetcher: Fetcher;
+  readonly deezer: DeezerLook;
+  readonly apple: AppleLook;
+  readonly tidal: TidalLook;
+  readonly fetcher: Fetcher;
   /** The finder's own, by the names it gave. */
-  secrets: SecretValues;
+  readonly secrets: SecretValues;
 }
 
 export function foundNothing(failed: boolean): LinksFound {
@@ -136,7 +140,7 @@ export function pasteFinders(finders: readonly AnyFinder[]): Finder[] {
 export type FindLinks = (finder: string, details: TrackMeta) => Promise<LinksFound>;
 
 /** Gets the links that are final so far; whatever it throws, the scheduler goes on. */
-export type OnFound = (links: MusicAppLink[]) => Promise<void>;
+export type OnFound = (links: readonly MusicAppLink[]) => Promise<void>;
 
 /**
  * Every finder that covers a `missing` music app and can run on the details known so far is asked at once;

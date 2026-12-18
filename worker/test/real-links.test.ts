@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { ask } from "../src/lib/http";
+import type { Log } from "../src/lib/log";
 import { ISRC_SOURCES } from "../src/isrc-sources";
 import { localLookups } from "../src/lookups";
 import { appleAccess, itunesGate } from "../src/music-apps/apple";
@@ -13,13 +14,13 @@ import {
   type FinderPlan,
   type LinksFound,
 } from "../src/real-links";
-import { switchedOn } from "../src/secrets";
+import { switchedOn, type SecretValues } from "../src/secrets";
 import { SOURCE_MUSIC_APPS } from "../src/source-music-apps";
 import type { MusicAppId } from "@boppin/catalog";
 import type { MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
 import deezerSearchJson from "./fixtures/deezer-search.json?raw";
-import { recordedFetcher, type Recorded } from "./helpers";
+import { recordedFetcher, type Routes } from "./helpers";
 
 const SOURCE: TrackMeta = {
   title: "Never Gonna Give You Up",
@@ -34,14 +35,14 @@ const NOTHING: LinksFound = { links: [], details: {}, failed: false, calls: 0 };
 
 function finder(
   name: string,
-  musicApps: MusicAppId[],
+  musicApps: readonly MusicAppId[],
   canRun: (details: TrackMeta) => boolean = () => true,
 ): FinderPlan {
   return { name, musicApps, canRun };
 }
 
-function steps(answers: Record<string, Partial<LinksFound> | (() => Promise<Partial<LinksFound>>)> = {}) {
-  const asked: Array<{ finder: string; details: TrackMeta }> = [];
+function steps(answers: Readonly<Record<string, Partial<LinksFound> | (() => Promise<Partial<LinksFound>>)>> = {}) {
+  const asked: Array<{ readonly finder: string; readonly details: TrackMeta }> = [];
   return {
     asked,
     findLinks: async (name: string, details: TrackMeta): Promise<LinksFound> => {
@@ -187,7 +188,7 @@ describe("the real-link scheduler", () => {
   });
 
   it("holds a music app's link until its other finder answers, then hands on the stronger one", async () => {
-    const handed: MusicAppLink[][] = [];
+    const handed: (readonly MusicAppLink[])[] = [];
     const strong = { ...appleLink("2"), match: "isrc" as const };
     const step = steps({ first: { links: [appleLink("1")] }, second: () => Promise.resolve({ links: [strong] }) });
     await findRealLinks(
@@ -204,14 +205,10 @@ describe("the real-link scheduler", () => {
   });
 });
 
-function realFinders(
-  routes: Record<string, Recorded>,
-  all: readonly AnyFinder[] = FINDERS,
-  secrets: Record<string, string> = {},
-) {
+function realFinders(routes: Routes, all: readonly AnyFinder[] = FINDERS, secrets: SecretValues = {}) {
   const fake = recordedFetcher(routes);
   const logged: Array<Record<string, unknown>> = [];
-  const log = (entry: Record<string, unknown>) => void logged.push(entry);
+  const log: Log = (entry) => void logged.push(entry);
   const apple = appleAccess({ gate: itunesGate(() => null), now: () => 1, log });
   const tidal = tidalAccess({ now: () => 1, sharedCache: () => null });
   const lookups = localLookups({

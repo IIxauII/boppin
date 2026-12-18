@@ -10,27 +10,27 @@ import type { MusicAppId } from "@boppin/catalog";
 export type MatchKind = "source" | "isrc" | "fuzzy" | "search";
 
 export interface MusicAppLink {
-  musicApp: MusicAppId;
-  trackId: string | null;
-  url: string;
-  match: MatchKind;
+  readonly musicApp: MusicAppId;
+  readonly trackId: string | null;
+  readonly url: string;
+  readonly match: MatchKind;
 }
 
 export interface Recording {
-  id: string;
-  isrc: string | null;
-  title: string;
-  artist: string;
-  album: string | null;
-  durationMs: number | null;
-  artworkUrl: string | null;
-  createdAt: number;
-  checkedAt: number;
+  readonly id: string;
+  readonly isrc: string | null;
+  readonly title: string;
+  readonly artist: string;
+  readonly album: string | null;
+  readonly durationMs: number | null;
+  readonly artworkUrl: string | null;
+  readonly createdAt: number;
+  readonly checkedAt: number;
 }
 
 export interface Bop {
-  recording: Recording;
-  links: MusicAppLink[];
+  readonly recording: Recording;
+  readonly links: readonly MusicAppLink[];
 }
 
 export function isRealMatch(match: MatchKind): boolean {

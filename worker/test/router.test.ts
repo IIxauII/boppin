@@ -56,7 +56,7 @@ function setup(
   };
 }
 
-function asking(language: string | null, headers: Record<string, string> = {}): RequestInit {
+function asking(language: string | null, headers: Readonly<Record<string, string>> = {}): RequestInit {
   return { headers: language === null ? headers : { ...headers, "Accept-Language": language } };
 }
 
@@ -85,7 +85,7 @@ async function paste(request: Requester, url: string): Promise<string> {
 }
 
 /** Each music app button's music app, whether it is a search link, and its href, in page order. */
-function buttons(page: string): Array<{ musicApp: string; search: boolean; href: string }> {
+function buttons(page: string): Array<{ readonly musicApp: string; readonly search: boolean; readonly href: string }> {
   return [...page.matchAll(/<a class="music-app music-app-([\w-]+)( is-search)?" href="([^"]+)"/gu)].map((match) => ({
     musicApp: match[1]!,
     search: match[2] !== undefined,
@@ -1119,7 +1119,7 @@ describe("GET /change", () => {
 });
 
 /** The Settings page's "Open links in" list: each entry's name, its link, and whether it is ticked. */
-function openLinksIn(page: string): Array<{ name: string; href: string; ticked: boolean }> {
+function openLinksIn(page: string): Array<{ readonly name: string; readonly href: string; readonly ticked: boolean }> {
   const list = matched(/<details class="open-links">([\s\S]*?)<\/details>/u, page);
   return [
     ...list.matchAll(
@@ -1600,7 +1600,7 @@ describe("the privacy page's language", () => {
     '<a href="/">Bop teilen</a>',
     'aria-label="boppin, Startseite"',
     '<a href="/privacy">Datenschutzerklärung und Nutzungsbedingungen</a>',
-  ];
+  ] as const;
   const ENGLISH = [
     '<html lang="en">',
     "<title>Privacy policy and terms · boppin</title>",
@@ -1620,7 +1620,7 @@ describe("the privacy page's language", () => {
     '<a href="/">Share a bop</a>',
     'aria-label="boppin, home"',
     '<a href="/privacy">Privacy policy and terms</a>',
-  ];
+  ] as const;
   const ASKED = [
     ["de", GERMAN],
     ["en", ENGLISH],
@@ -1706,7 +1706,7 @@ describe("the error pages' language", () => {
       '<a class="btn primary" href="/">Songlink umwandeln</a>',
       '<a href="/privacy">Datenschutzerklärung und Nutzungsbedingungen</a>',
     ],
-  };
+  } as const;
   const ENGLISH = {
     missingPage: ["<title>404 · boppin</title>", "<h1>404</h1>", "<p>That page doesn&#39;t exist.</p>"],
     missingBop: [
@@ -1721,7 +1721,7 @@ describe("the error pages' language", () => {
       '<a class="btn primary" href="/">Convert a song link</a>',
       '<a href="/privacy">Privacy policy and terms</a>',
     ],
-  };
+  } as const;
   const ASKED = [
     ["de", GERMAN],
     ["en", ENGLISH],
@@ -1777,7 +1777,7 @@ describe("the landing page's language", () => {
       '<meta property="og:description" content="Füg einen Songlink ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
       '<meta name="twitter:description" content="Füg einen Songlink ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
     ],
-  };
+  } as const;
   const ENGLISH = {
     page: [
       '<html lang="en">',
@@ -1790,7 +1790,7 @@ describe("the landing page's language", () => {
       '<meta property="og:description" content="Paste a song link or search for a song, get one short link that opens in every music app.">',
       '<meta name="twitter:description" content="Paste a song link or search for a song, get one short link that opens in every music app.">',
     ],
-  };
+  } as const;
   const ASKED = [
     ["de", GERMAN],
     ["en", ENGLISH],
@@ -1858,7 +1858,7 @@ describe("the Paste box's language", () => {
       'data-link-row="Diesen Link boppen"',
       'data-isrc-row="Diesen ISRC boppen"',
     ],
-  };
+  } as const;
   const ENGLISH = {
     box: [
       '<label class="sr-only" for="url">Song link or name</label>',
@@ -1878,7 +1878,7 @@ describe("the Paste box's language", () => {
       'data-link-row="Bop this link"',
       'data-isrc-row="Bop this ISRC"',
     ],
-  };
+  } as const;
   const ASKED = [
     ["de", GERMAN],
     ["en", ENGLISH],
@@ -1963,7 +1963,7 @@ describe("the bop page's language", () => {
     opensHere: ['<p class="notice" role="status">Links öffnen sich für dich in Deezer.</p>'],
     stopped: ['<p class="notice" role="status">Links öffnen sich nicht mehr automatisch in Deezer.</p>'],
     preview: '<meta property="og:description" content="Hör den Song in deiner Musik-App.">',
-  };
+  } as const;
   const ENGLISH = {
     page: [
       '<html lang="en">',
@@ -1991,7 +1991,7 @@ describe("the bop page's language", () => {
     opensHere: ['<p class="notice" role="status">Links open in Deezer for you.</p>'],
     stopped: ['<p class="notice" role="status">Links won&#39;t open in Deezer automatically any more.</p>'],
     preview: '<meta property="og:description" content="Listen on the music app you use.">',
-  };
+  } as const;
   const ASKED = [
     ["de", GERMAN],
     ["en", ENGLISH],
@@ -2254,7 +2254,7 @@ describe("the support page's language", () => {
     'in <a href="https://github.com/IIxauII/boppin/issues">boppins öffentlichem Tracker auf GitHub</a> melden',
     '<a href="/">Bop teilen</a>',
     '<a href="/privacy">',
-  ];
+  ] as const;
   const ENGLISH = [
     '<html lang="en">',
     "<title>Support · boppin</title>",
@@ -2267,7 +2267,7 @@ describe("the support page's language", () => {
     'go to <a href="https://github.com/IIxauII/boppin/issues">boppin&#39;s public tracker on GitHub</a>',
     '<a href="/">Share a bop</a>',
     '<a href="/privacy">',
-  ];
+  ] as const;
   const ASKED = [
     ["de", GERMAN],
     ["de-AT,en;q=0.5", GERMAN],

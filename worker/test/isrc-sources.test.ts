@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { IsrcAnswer, IsrcSource } from "../src/isrc-sources";
 import { itunesGate } from "../src/music-apps/apple";
+import type { SecretValues } from "../src/secrets";
 import type { TrackMeta } from "../src/types";
 import { resetBops } from "./bops";
 import { HEALTHY, recordedFetcher, testLooksFor } from "./helpers";
@@ -10,37 +11,41 @@ const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
 const NO_DEEZER_MATCH = JSON.stringify({ data: [], total: 0 });
 const NOTHING: IsrcAnswer = { isrcs: [], links: [], details: {} };
 
-/** A source that makes no request: it gives `answer`, or never answers. */
-function fakeSource(
-  name: string,
-  options: Partial<Pick<IsrcSource, "kind" | "musicApp" | "secrets">> & {
-    wait?: "direct" | "queued";
-    answer?: IsrcAnswer | "never";
-    throws?: boolean;
-  },
-  asked: string[],
-): IsrcSource {
-  const find = (): Promise<IsrcAnswer> => {
-    asked.push(name);
-    if (options.throws === true) return Promise.reject(new Error(`${name} is down`));
-    if (options.answer === "never") return new Promise<IsrcAnswer>(() => {});
-    return Promise.resolve(options.answer ?? NOTHING);
+/** `asked` fills with the names of the sources asked, in the order they are. */
+function fakeSources() {
+  const asked: string[] = [];
+  /** A source that makes no request: it gives `answer`, or never answers. */
+  const fakeSource = (
+    name: string,
+    options: Partial<Pick<IsrcSource, "kind" | "musicApp" | "secrets">> & {
+      readonly wait?: "direct" | "queued";
+      readonly answer?: IsrcAnswer | "never";
+      readonly throws?: boolean;
+    } = {},
+  ): IsrcSource => {
+    const find = (): Promise<IsrcAnswer> => {
+      asked.push(name);
+      if (options.throws === true) return Promise.reject(new Error(`${name} is down`));
+      if (options.answer === "never") return new Promise<IsrcAnswer>(() => {});
+      return Promise.resolve(options.answer ?? NOTHING);
+    };
+    const shared = {
+      name,
+      kind: options.kind ?? "by-name",
+      secrets: options.secrets ?? [],
+      find,
+      ...(options.musicApp === undefined ? {} : { musicApp: options.musicApp }),
+    };
+    return options.wait === "queued"
+      ? { ...shared, wait: "queued", line: "musicbrainz", inLine: () => Promise.resolve([]) }
+      : { ...shared, wait: "direct" };
   };
-  const shared = {
-    name,
-    kind: options.kind ?? "by-name",
-    secrets: options.secrets ?? [],
-    find,
-    ...(options.musicApp === undefined ? {} : { musicApp: options.musicApp }),
-  };
-  return options.wait === "queued"
-    ? { ...shared, wait: "queued", line: "musicbrainz", inLine: () => Promise.resolve([]) }
-    : { ...shared, wait: "direct" };
+  return { asked, fakeSource };
 }
 
-const found = (...isrcs: string[]): IsrcAnswer => ({ isrcs, links: [], details: {} });
+const found = (...isrcs: readonly string[]): IsrcAnswer => ({ isrcs, links: [], details: {} });
 
-function setup(isrcSources: readonly IsrcSource[], secrets: Record<string, string> = {}, isrcWaitMs?: number) {
+function setup(isrcSources: readonly IsrcSource[], secrets: SecretValues = {}, isrcWaitMs?: number) {
   const fake = recordedFetcher({ ...HEALTHY, "https://api.deezer.com/search": { body: NO_DEEZER_MATCH } });
   const { looks, store } = testLooksFor(env, fake.fetch, {
     now: () => Date.now(),
@@ -68,11 +73,11 @@ beforeEach(resetBops);
 
 describe("the ISRC sources a paste without an ISRC asks", () => {
   it("stop at the first that gives an ISRC: the bop shows it, and no later source is asked", async () => {
-    const asked: string[] = [];
+    const { asked, fakeSource } = fakeSources();
     const { paste } = setup([
-      fakeSource("misses", {}, asked),
-      fakeSource("finds", { answer: found("QZPRB2600001", "QZPRB2600002") }, asked),
-      fakeSource("later", { answer: found("QZPRB2600003") }, asked),
+      fakeSource("misses"),
+      fakeSource("finds", { answer: found("QZPRB2600001", "QZPRB2600002") }),
+      fakeSource("later", { answer: found("QZPRB2600003") }),
     ]);
     const { bop } = await paste(SPOTIFY_LINK);
     expect(bop.recording.isrc).toBe("QZPRB2600001");
@@ -80,29 +85,29 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
   });
 
   it("are asked by track first, then by name directly, then through a line, whatever the list's order", async () => {
-    const asked: string[] = [];
+    const { asked, fakeSource } = fakeSources();
     const { paste } = setup([
-      fakeSource("queued", { wait: "queued" }, asked),
-      fakeSource("by-name", {}, asked),
-      fakeSource("by-track", { kind: "by-track", musicApp: "spotify" }, asked),
+      fakeSource("queued", { wait: "queued" }),
+      fakeSource("by-name"),
+      fakeSource("by-track", { kind: "by-track", musicApp: "spotify" }),
     ]);
     expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject(COULD_NOT_FIND);
     expect(asked).toEqual(["by-track", "by-name", "queued"]);
   });
 
   it("ask a by-track source only for a paste from its own music app", async () => {
-    const asked: string[] = [];
+    const { asked, fakeSource } = fakeSources();
     const { paste } = setup([
-      fakeSource("deezer-api", { kind: "by-track", musicApp: "deezer", answer: found("QZPRB2600001") }, asked),
-      fakeSource("by-name", { answer: found("QZPRB2600002") }, asked),
+      fakeSource("deezer-api", { kind: "by-track", musicApp: "deezer", answer: found("QZPRB2600001") }),
+      fakeSource("by-name", { answer: found("QZPRB2600002") }),
     ]);
     expect((await paste(SPOTIFY_LINK)).bop.recording.isrc).toBe("QZPRB2600002");
     expect(asked).toEqual(["by-name"]);
   });
 
   it("leave out a source whose secret isn't set, and ask it once the secret is", async () => {
-    const asked: string[] = [];
-    const keyed = fakeSource("keyed", { secrets: ["KEYED_TOKEN"], answer: found("QZPRB2600001") }, asked);
+    const { asked, fakeSource } = fakeSources();
+    const keyed = fakeSource("keyed", { secrets: ["KEYED_TOKEN"], answer: found("QZPRB2600001") });
     expect(await failureOf(setup([keyed]).paste(SPOTIFY_LINK))).toMatchObject(COULD_NOT_FIND);
     expect(asked).toEqual([]);
     expect((await setup([keyed], { KEYED_TOKEN: "t" }).paste(SPOTIFY_LINK)).bop.recording.isrc).toBe("QZPRB2600001");
@@ -127,9 +132,9 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
     expect(until - toldFrom).toBeLessThan(4500);
 
     const waitMs = 300;
-    const asked: string[] = [];
+    const { asked, fakeSource } = fakeSources();
     const { paste } = setup(
-      [fakeSource("hangs", { answer: "never" }, asked), fakeSource("finds", { answer: found("QZPRB2600001") }, asked)],
+      [fakeSource("hangs", { answer: "never" }), fakeSource("finds", { answer: found("QZPRB2600001") })],
       {},
       waitMs,
     );
@@ -141,18 +146,15 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
   });
 
   it("say a music service isn't answering, naming none, when a source failed and none found an ISRC", async () => {
-    const asked: string[] = [];
-    const { paste } = setup([
-      fakeSource("deezer", { musicApp: "deezer", throws: true }, asked),
-      fakeSource("misses", {}, asked),
-    ]);
+    const { asked, fakeSource } = fakeSources();
+    const { paste } = setup([fakeSource("deezer", { musicApp: "deezer", throws: true }), fakeSource("misses")]);
     expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject({ code: "musicAppNotAnswering", values: {} });
     expect(asked).toEqual(["deezer", "misses"]);
   });
 
   it("lead a paste whose ISRCs two bops hold to the first in source order", async () => {
-    const asked: string[] = [];
-    const { store, paste } = setup([fakeSource("finds", { answer: found("QZPRB2600002", "QZPRB2600001") }, asked)]);
+    const { fakeSource } = fakeSources();
+    const { store, paste } = setup([fakeSource("finds", { answer: found("QZPRB2600002", "QZPRB2600001") })]);
     const seed = (isrc: string, id: string) => {
       const meta: TrackMeta = {
         title: "Never Gonna Give You Up",

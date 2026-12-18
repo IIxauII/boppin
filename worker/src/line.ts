@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { queuedIsrcSources } from "./isrc-sources";
 import { AnsweredError, BudgetSpent, NotAnswered } from "./lib/errors";
 import { TIMEOUT_MS } from "./lib/http";
-import { describe } from "./lib/log";
+import { describe, type Log } from "./lib/log";
 import { lookParts, type LookBase, type LookParts } from "./look-parts";
 import { queuedFinders, type QueuedFinder } from "./real-links";
 import type { MusicAppLink } from "@boppin/bop";
@@ -12,13 +12,16 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** `unasked`: no call was made, and none will be for this turn in the line. */
 export type QueuedAnswer =
-  | { kind: "answered"; links: MusicAppLink[] }
-  | { kind: "failed"; error: string }
-  | { kind: "unasked" };
+  | { readonly kind: "answered"; readonly links: readonly MusicAppLink[] }
+  | { readonly kind: "failed"; readonly error: string }
+  | { readonly kind: "unasked" };
 
 /** `calls` counts the calls made to the route. */
-export type WaitedAnswer = ({ kind: "answered"; isrcs: string[] } | { kind: "failed"; error: string }) & {
-  calls: number;
+export type WaitedAnswer = (
+  | { readonly kind: "answered"; readonly isrcs: readonly string[] }
+  | { readonly kind: "failed"; readonly error: string }
+) & {
+  readonly calls: number;
 };
 
 /** A route answers 503 when it is busy: a waited call is tried once more then, the gap later. */
@@ -30,13 +33,13 @@ const TURN_CHECK_MS = 20;
 /** No clock: a line's alarms run on the runtime's time, so its store must too. */
 export interface LineBase extends Omit<LookBase, "now"> {
   /** Hands the request on in the turn it is called, with no await before it: the gap is stamped as soon as the call returns (`stampedFetcher`). */
-  fetcher: Fetcher;
+  readonly fetcher: Fetcher;
 }
 
 interface Turn {
-  parts: LookParts;
-  fetcher: Fetcher;
-  log: (entry: Record<string, unknown>) => void;
+  readonly parts: LookParts;
+  readonly fetcher: Fetcher;
+  readonly log: Log;
 }
 
 function queuedFinder(parts: LookParts, name: string): QueuedFinder | undefined {
@@ -284,7 +287,7 @@ export class Line extends DurableObject<Env> {
   private stampedFetcher(
     gapMs: number,
     fetcher: Fetcher,
-  ): { fetcher: Fetcher; countFrom<T extends number | null>(calledAt: T): number | T } {
+  ): { readonly fetcher: Fetcher; readonly countFrom: <T extends number | null>(calledAt: T) => number | T } {
     let lastAt: number | null = null;
     return {
       fetcher: (url, init) => {

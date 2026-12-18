@@ -11,10 +11,10 @@ export function liveLinks(links: readonly MusicAppLink[]): LiveLink[] {
 
 /** What a bop page's links endpoint answers it when it comes back from the background. */
 export interface LinksAnswer {
-  links: LiveLink[];
+  readonly links: readonly LiveLink[];
 }
 
 /** What a bop page's socket gets, as JSON. */
-export type LiveMessage = ({ type: "snapshot" | "link" } & LinksAnswer) | { type: "done" };
+export type LiveMessage = ({ readonly type: "snapshot" | "link" } & LinksAnswer) | { readonly type: "done" };
 
 export const LOOK_LOCK_MS = RULES.liveLinksFor.value;
