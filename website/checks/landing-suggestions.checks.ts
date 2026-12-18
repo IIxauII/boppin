@@ -216,7 +216,10 @@ test(`the combobox and its arrow keys on ${DESKTOP_WITH_A_MOUSE.name}`, async ({
       walk.push(await highlighted(page));
     }
     const active = await box.getAttribute("aria-activedescendant");
-    const activeLink = await page.evaluate((id) => document.getElementById(id ?? "")?.dataset.link ?? null, active);
+    const activeLink = await page.evaluate(
+      (id) => document.querySelector<HTMLElement>(`[id="${id ?? ""}"]`)?.dataset.link ?? null,
+      active,
+    );
     expect.soft({ walk, activeLink }).toEqual({ walk: [1, 2, 3, 4, 0, 4], activeLink: site.SUGGESTED_ROWS[4]!.link });
   });
   await test.step("Enter picks the row the arrow keys reached", async () => {
@@ -247,7 +250,7 @@ test("Escape closes the suggestions, an arrow key opens them again, and leaving 
   await page.keyboard.press("ArrowDown");
   const reopened = await page.locator(".suggest").isVisible();
   await page.evaluate(() => {
-    document.getElementById("url")!.blur();
+    document.querySelector<HTMLElement>("#url")!.blur();
   });
   await page.clock.runFor(500);
   expect({ closed, reopened, blurred: await page.locator(".suggest").isVisible(), submits }).toEqual({
@@ -378,7 +381,7 @@ test("words that fit no song say so in the panel while typing and after Enter, r
   await runOn(page, 300);
   const entered = await shownNote(page);
   await page.evaluate(() => {
-    document.getElementById("url")!.blur();
+    document.querySelector<HTMLElement>("#url")!.blur();
   });
   await page.clock.runFor(200);
   const blurred = await shownNote(page);
@@ -486,7 +489,7 @@ for (const screen of SCREENS) {
         all
           .map((element) => {
             const r = element.getBoundingClientRect();
-            return [r.x, r.y, r.width, r.height].map(Math.round).join(",");
+            return [r.x, r.y, r.width, r.height].map((edge) => Math.round(edge)).join(",");
           })
           .join(" "),
       );
@@ -522,7 +525,7 @@ test(`on ${DESKTOP_WITH_A_MOUSE.name}, in a window too short for the rows under 
   await expect(async () => {
     const fit = await page.evaluate(() => ({
       panel: Math.round(document.querySelector(".suggest")!.getBoundingClientRect().bottom),
-      box: Math.round(document.getElementById("url")!.getBoundingClientRect().top),
+      box: Math.round(document.querySelector("#url")!.getBoundingClientRect().top),
     }));
     expect(fit.panel).toBeLessThanOrEqual(height);
     expect(fit.box).toBeGreaterThanOrEqual(0);
@@ -548,9 +551,9 @@ const suggestionsShow = (page: Page) =>
   page.evaluate(
     (says) => {
       const panel = document.querySelector<HTMLElement>(".suggest")!;
-      if (panel.hidden) return "nothing";
+      if (panel.hidden !== false) return "nothing";
       const linkRow = panel.querySelector("#suggest-link .song-title")?.textContent;
-      if (linkRow) return says.rows[linkRow] ?? linkRow;
+      if (linkRow !== undefined && linkRow !== "") return says.rows[linkRow] ?? linkRow;
       if (panel.querySelector("[role=option]")) return "songs";
       const note = panel.querySelector(".note:not([hidden])")?.textContent ?? "";
       return says.notes[note] ?? note;
@@ -600,7 +603,7 @@ for (const [rule, step] of [
           await expect.poll(() => suggestionsShow(page)).toBe(comes === "songs" ? "songs" : "songSearchNone");
         } else if (comes === "losing the focus") {
           await page.evaluate(() => {
-            document.getElementById("url")!.blur();
+            document.querySelector<HTMLElement>("#url")!.blur();
           });
           await runOn(page, 500);
         } else if (comes === "getting the focus") await page.focus("#url");

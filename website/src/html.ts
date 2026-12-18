@@ -8,7 +8,7 @@ export class SafeHtml {
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
 export function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char);
+  return text.replaceAll(/[&<>"']/gu, (char) => ESCAPES[char] ?? char);
 }
 
 type Markup = SafeHtml | string | number | false | null | undefined | readonly Markup[];
@@ -16,7 +16,7 @@ type Markup = SafeHtml | string | number | false | null | undefined | readonly M
 function render(value: Markup): string {
   if (value instanceof SafeHtml) return value.value;
   if (value === null || value === undefined || value === false) return "";
-  if (typeof value === "object") return value.map(render).join("");
+  if (typeof value === "object") return value.map((one) => render(one)).join("");
   return escapeHtml(String(value));
 }
 
@@ -44,8 +44,8 @@ export function withMarkup<Value extends string>(
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- One marker for each key of `markup`, whose keys are the text's values.
   const markers = markerOf as Record<Value, string>;
   return trusted(
-    escapeHtml(text(markers)).replace(
-      /\u0000([A-Za-z0-9]+)\u0000/g,
+    escapeHtml(text(markers)).replaceAll(
+      /\u0000([A-Za-z0-9]+)\u0000/gu,
       (marker, name: string) => named[name]?.value ?? marker,
     ),
   );

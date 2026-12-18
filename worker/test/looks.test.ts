@@ -1,4 +1,4 @@
-import { env } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { BopStore } from "../src/bop-store";
 import { Refusal } from "@boppin/paste";
@@ -160,7 +160,7 @@ describe("pasting a new song", () => {
     const result = await paste(`${SPOTIFY_LINK}?si=abc`);
     const { bop, cached, upstreamCalls } = result;
 
-    expect(bop.recording.id).toMatch(/^[0-9A-Za-z]{8}$/);
+    expect(bop.recording.id).toMatch(/^[0-9A-Za-z]{8}$/u);
     expect(bop.recording).toMatchObject({
       title: "Never Gonna Give You Up",
       artist: "Rick Astley",
@@ -1745,7 +1745,7 @@ describe("pasting a YouTube Music song (recorded oEmbed answers)", () => {
         artist: "Rick Astley",
         durationMs: 213_000,
       });
-      expect(result.bop.recording.artworkUrl).toMatch(/^https:\/\/[^/]+\.dzcdn\.net\//);
+      expect(result.bop.recording.artworkUrl).toMatch(/^https:\/\/[^/]+\.dzcdn\.net\//u);
       expect(result.bop.links.find((link) => link.musicApp === "youtube")).toEqual({
         musicApp: "youtube",
         trackId: "-aIiQj79b6Q",

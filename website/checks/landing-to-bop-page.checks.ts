@@ -129,7 +129,7 @@ for (const [answer, message] of [
     await page.keyboard.press("Enter");
     await expect(page.locator("#error")).toHaveText(message);
     const at = await page.evaluate(() => ({
-      note: document.getElementById("error")!.getBoundingClientRect().bottom,
+      note: document.querySelector("#error")!.getBoundingClientRect().bottom,
       field: document.querySelector(".field")!.getBoundingClientRect(),
       height: innerHeight,
     }));

@@ -10,9 +10,9 @@ import { CATALOG_IDS } from "../catalog-ids.ts";
 function catalogMismatch(buttons: { musicApp: string; href: string }[]): string {
   const names = buttons.map((button) => button.musicApp);
   const problems = {
-    missing: CATALOG_IDS.filter((musicApp) => !names.includes(musicApp)).sort(),
-    "not in the Catalog": names.filter((musicApp) => !CATALOG_IDS.includes(musicApp)).sort(),
-    twice: [...new Set(names.filter((musicApp, index) => names.indexOf(musicApp) !== index))].sort(),
+    missing: CATALOG_IDS.filter((musicApp) => !names.includes(musicApp)).toSorted(),
+    "not in the Catalog": names.filter((musicApp) => !CATALOG_IDS.includes(musicApp)).toSorted(),
+    twice: [...new Set(names.filter((musicApp, index) => names.indexOf(musicApp) !== index))].toSorted(),
     "no https link": buttons.filter((button) => !button.href.startsWith("https://")).map((button) => button.musicApp),
   };
   return Object.entries(problems)
@@ -21,8 +21,8 @@ function catalogMismatch(buttons: { musicApp: string; href: string }[]): string 
     .join("; ");
 }
 
-const [base, link, out] = process.argv.slice(2);
-if (!base || !link || !out) {
+const [base = "", link = "", out = ""] = process.argv.slice(2);
+if (base === "" || link === "" || out === "") {
   console.error("usage: node tools/live-browser/live-browser.ts <base> <song-link> <out-dir>");
   process.exit(2);
 }
@@ -52,7 +52,7 @@ await page.evaluate((value) => {
   input.dispatchEvent(new ClipboardEvent("paste", { bubbles: true }));
 }, link);
 await page
-  .waitForURL((url) => /^\/s\/[0-9A-Za-z]{8}$/.test(url.pathname) && url.search === "", { timeout: 45000 })
+  .waitForURL((url) => /^\/s\/[0-9A-Za-z]{8}$/u.test(url.pathname) && url.search === "", { timeout: 45000 })
   .catch(() => {});
 const id = new URL(page.url()).pathname.slice("/s/".length);
 const copyFilled = await page
@@ -61,7 +61,7 @@ const copyFilled = await page
   .catch(() => false);
 check(
   "paste lands on the bop page as the Maker",
-  /^[0-9A-Za-z]{8}$/.test(id) && copyFilled,
+  /^[0-9A-Za-z]{8}$/u.test(id) && copyFilled,
   `pasted ${link} -> ${page.url()} after ${Date.now() - started} ms, Copy filled: ${copyFilled}`,
 );
 
@@ -101,7 +101,7 @@ await page.click(`.bop-page-wrap a.music-app[data-music-app="${real}"]`);
 await (await opened).close();
 await page.waitForSelector(".save-offer:not([hidden])");
 const offered = await page.textContent("[data-save-offer-name]");
-await Promise.all([page.waitForURL(/[?&]saved=/), page.click("[data-save-offer-yes]")]);
+await Promise.all([page.waitForURL(/[?&]saved=/u), page.click("[data-save-offer-yes]")]);
 const confirmed = await page.textContent(".notice");
 check(
   "the save offer saves the music app",

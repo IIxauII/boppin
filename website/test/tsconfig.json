@@ -2,5 +2,8 @@
 // which runs in the Worker and in the browser.
 {
   "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"]
+  },
   "include": [".", "../vitest.config.ts"]
 }

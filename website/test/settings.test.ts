@@ -77,7 +77,7 @@ describe("the Settings page's markdown", () => {
 
   it("lists no store when no listing is public or in a test", async () => {
     const text = await markdown(USER_AGENTS["Chrome on a computer"], NONE_SHOWN);
-    expect(text).toMatch(/\[Source code\]\(https:\/\/github\.com\/IIxauII\/boppin\)\n$/);
+    expect(text).toMatch(/\[Source code\]\(https:\/\/github\.com\/IIxauII\/boppin\)\n$/u);
   });
 });
 
@@ -170,15 +170,15 @@ function visit(userAgent: string | null, language: string, listings: readonly St
 
 /** The cards as a reader gets them from the page's HTML, and whether they are last, under Source code. */
 function cardsIn(html: string): { cards: Card[]; last: boolean } {
-  const found = /(?:<section class="app-card">[\s\S]*?<\/section>\s*)+<\/main>/.exec(html);
+  const found = /(?:<section class="app-card">[\s\S]*?<\/section>\s*)+<\/main>/u.exec(html);
   if (found === null) {
     expect(html).not.toContain(`<section class="app-card"`);
     return { cards: [], last: false };
   }
-  const cards = [...found[0].matchAll(/<section class="app-card">([\s\S]*?)<\/section>/g)].map(([, inside]) => ({
-    title: /<h2>([^<]*)<\/h2>/.exec(inside!)?.[1] ?? "",
-    line: /<p>([^<]*)<\/p>/.exec(inside!)?.[1] ?? "",
-    buttons: [...inside!.matchAll(/<a class="btn primary" href="([^"]*)">([^<]*)<svg[^>]*class="leaves"/g)].map(
+  const cards = [...found[0].matchAll(/<section class="app-card">([\s\S]*?)<\/section>/gu)].map(([, inside]) => ({
+    title: /<h2>([^<]*)<\/h2>/u.exec(inside!)?.[1] ?? "",
+    line: /<p>([^<]*)<\/p>/u.exec(inside!)?.[1] ?? "",
+    buttons: [...inside!.matchAll(/<a class="btn primary" href="([^"]*)">([^<]*)<svg[^>]*class="leaves"/gu)].map(
       ([, href, name]) => [name!, href!] as [string, string],
     ),
   }));
@@ -206,7 +206,7 @@ describe("the Settings page's card for the boppin app", () => {
 
   it("shows the boppin app's icon, served from boppin.de", async () => {
     expect(await visit(null, "en", ONE_PUBLIC).text()).toMatch(
-      /<section class="app-card"><img class="icon" src="\/apple-touch-icon\.png" alt=""/,
+      /<section class="app-card"><img class="icon" src="\/apple-touch-icon\.png" alt=""/u,
     );
   });
 

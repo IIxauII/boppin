@@ -58,9 +58,9 @@ const PASTE_ADDRESSES: ReadonlySet<string> = new Set([PASTE_ENDPOINT, "/api/past
 const SUGGESTION_ROWS_ADDRESSES: ReadonlySet<string> = new Set([SUGGESTION_ROWS_ENDPOINT, "/api/suggest"]);
 /** Both of the bop page's endpoints, `liveEndpoint` and `linksEndpoint` in `@boppin/website`. */
 const ENDPOINT_NAMES = BOP_PAGE_ENDPOINT_NAMES.join("|");
-const BOP_PAGE_ENDPOINTS = new RegExp(`^/api/v1/bop-pages/([^/]+)/(${ENDPOINT_NAMES})$`);
+const BOP_PAGE_ENDPOINTS = new RegExp(`^/api/v1/bop-pages/([^/]+)/(${ENDPOINT_NAMES})$`, "u");
 // A trailing slash is served too, though no claim takes it: the browser shows that bop page.
-const BOP_PAGE_ROUTE = new RegExp(`^/${BOP_PAGE_FOLDER}/([^/]+)(?:/(${ENDPOINT_NAMES}))?/?$`);
+const BOP_PAGE_ROUTE = new RegExp(`^/${BOP_PAGE_FOLDER}/([^/]+)(?:/(${ENDPOINT_NAMES}))?/?$`, "u");
 
 const PAGE_MISSING: Message = (language) => ({
   title: TEXTS[language].pageMissingTitle,

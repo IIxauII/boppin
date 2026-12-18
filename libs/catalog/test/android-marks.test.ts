@@ -15,10 +15,10 @@ const files = androidMarkFiles();
 
 describe("the music apps' marks for the Android boppin app", () => {
   it("are one vector drawable per music app in the Catalog, with a night one for a mark with shades", () => {
-    expect([...files.keys()].filter((path) => path.startsWith("drawable/")).sort()).toEqual(
-      CATALOG.map((musicApp) => `drawable/music_app_${musicApp.id}.xml`).sort(),
+    expect([...files.keys()].filter((path) => path.startsWith("drawable/")).toSorted()).toEqual(
+      CATALOG.map((musicApp) => `drawable/music_app_${musicApp.id}.xml`).toSorted(),
     );
-    expect([...files.keys()].filter((path) => !path.startsWith("drawable/")).sort()).toEqual([
+    expect([...files.keys()].filter((path) => !path.startsWith("drawable/")).toSorted()).toEqual([
       "drawable-night/music_app_amazon.xml",
       "drawable-night/music_app_qqmusic.xml",
     ]);

@@ -47,7 +47,7 @@ export async function compareScreens(folders: Folders, tolerance: Tolerance = TO
   const references = await pngsIn(folders.references);
   const captured = await pngsIn(folders.screens);
   const screens: ScreenReport[] = [];
-  for (const name of [...new Set([...references, ...captured])].sort()) {
+  for (const name of [...new Set([...references, ...captured])].toSorted()) {
     if (!captured.includes(name)) screens.push({ name, verdict: "missing" });
     else if (references.includes(name)) screens.push(await compareScreen(name, folders, tolerance));
     else screens.push({ name, verdict: "unreferenced" });
@@ -73,7 +73,7 @@ async function compareScreen(name: string, folders: Folders, tolerance: Toleranc
   const differingShare = differing / (reference.width * reference.height);
   if (differingShare <= tolerance.share) return { name, verdict: "same" };
   await mkdir(folders.out, { recursive: true });
-  const diffPath = join(folders.out, name.replace(/\.png$/, ".diff.png"));
+  const diffPath = join(folders.out, name.replace(/\.png$/u, ".diff.png"));
   await writeFile(diffPath, writePng(diff));
   return { name, verdict: "different", differingShare, diff: diffPath };
 }

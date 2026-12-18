@@ -50,8 +50,8 @@ const MUSIC_APPS = "/api/v1/music-apps";
 const CLAIM_FILE = "/.well-known/apple-app-site-association";
 
 // The form's address carries its endpoint's version, which a later version raises.
-const PASTE_FORM = /<form\b[^>]*\bmethod="post"[^>]*\baction="\/api\/v\d+\/paste"/;
-const PASTE_BOX = /<input\b[^>]*\bname="url"/;
+const PASTE_FORM = /<form\b[^>]*\bmethod="post"[^>]*\baction="\/api\/v\d+\/paste"/u;
+const PASTE_BOX = /<input\b[^>]*\bname="url"/u;
 
 async function check(get: Get, name: string, path: string, read: (answer: Answer) => Outcome): Promise<Check> {
   try {
@@ -83,8 +83,8 @@ function musicApps(expected: readonly string[]): (answer: Answer) => Outcome {
     }
     if (!Array.isArray(named)) return { passed: false, detail: "with no musicApps list" };
     const ids = named.map((musicApp: unknown) => String(field(musicApp, "id")));
-    const missing = expected.filter((id) => !ids.includes(id)).sort();
-    const unknown = ids.filter((id) => !expected.includes(id)).sort();
+    const missing = expected.filter((id) => !ids.includes(id)).toSorted();
+    const unknown = ids.filter((id) => !expected.includes(id)).toSorted();
     if (missing.length === 0 && unknown.length === 0)
       return { passed: true, detail: `naming the Catalog's ${expected.length} music apps` };
     const problems = [

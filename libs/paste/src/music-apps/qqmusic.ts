@@ -6,7 +6,7 @@ const OTHER_PAGES = new Set(["albumDetail", "singer", "playlist", "mv"]);
 
 /** A song's `mid`, not its numeric `songid`: the detail call takes the mid. */
 export function isQqMusicMid(value: string): boolean {
-  return /^[0-9A-Za-z]{14}$/.test(value);
+  return /^[0-9A-Za-z]{14}$/u.test(value);
 }
 
 function midIn({ host, segments, url }: LinkUrl): string | null {

@@ -26,7 +26,7 @@ function pasteInsteadText(
   const last = names.pop() ?? "";
   const musicApps = names.length === 0 ? last : texts.musicAppsOr({ musicApps: names.join(", "), musicApp: last });
   // English's "an Apple Music song link": each has a text for either article, the same text in German.
-  const an = /^[AEIOU]/.test(musicApps);
+  const an = /^[AEIOU]/u.test(musicApps);
   const text =
     pasteInstead === "songLink"
       ? an

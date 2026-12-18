@@ -12,18 +12,18 @@ export const deezerLinks: SourceMusicAppLinks = {
         : { kind: "no-path" };
     if (!HOSTS.has(host)) return null;
     // Optional language prefix: /de/track/…
-    const rest = segments[0] !== undefined && /^[a-z]{2}$/i.test(segments[0]) ? segments.slice(1) : segments;
+    const rest = segments[0] !== undefined && /^[A-Za-z]{2}$/u.test(segments[0]) ? segments.slice(1) : segments;
     const [type, id] = rest;
-    if (type === "track" && id !== undefined && /^\d+$/.test(id)) return { kind: "track", id };
+    if (type === "track" && id !== undefined && /^\d+$/u.test(id)) return { kind: "track", id };
     return type !== undefined && OTHER_PAGES.has(type) ? { kind: "other-page" } : { kind: "no-song" };
   },
   canonical: (id) => `https://www.deezer.com/track/${id}`,
   // Its short links stay on its own hosts.
   shortLinks: {
-    hops: /^(deezer\.page\.link|dzr\.page\.link|link\.deezer\.com|(www\.)?deezer\.com)$/,
+    hops: /^(deezer\.page\.link|dzr\.page\.link|link\.deezer\.com|(www\.)?deezer\.com)$/u,
     page: {
-      hosts: /^(deezer\.page\.link|dzr\.page\.link|link\.deezer\.com)$/,
-      trackUrl: /https:\/\/(?:www\.)?deezer\.com\/(?:[a-z]{2}\/)?track\/\d+/,
+      hosts: /^(deezer\.page\.link|dzr\.page\.link|link\.deezer\.com)$/u,
+      trackUrl: /https:\/\/(?:www\.)?deezer\.com\/(?:[a-z]{2}\/)?track\/\d+/u,
     },
   },
 };

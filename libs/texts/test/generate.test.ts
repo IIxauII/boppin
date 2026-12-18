@@ -17,8 +17,8 @@ describe("generate", () => {
   it("says which files it changed, rewriting a hand edit and removing a file no build has or a store field no text fills", async () => {
     const { root, paths } = await output();
     const changed = async () =>
-      (await generate({ from: FIXTURES, ...paths })).changed.map((path) => relative(root, path)).sort(byCodeUnit);
-    expect(await changed()).toEqual(Object.keys(await written(EXPECTED)).sort());
+      (await generate({ from: FIXTURES, ...paths })).changed.map((path) => relative(root, path)).toSorted(byCodeUnit);
+    expect(await changed()).toEqual(Object.keys(await written(EXPECTED)).toSorted());
     expect(await changed()).toEqual([]);
     await writeFile(join(root, "generated/worker.ts"), "// edited by hand\n");
     await writeFile(paths.stringCatalog, "{}\n");

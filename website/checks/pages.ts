@@ -217,7 +217,7 @@ export const appleState = (page: Page) =>
     go: Number(getComputedStyle(a.querySelector(".go")!).opacity),
     find: Number(getComputedStyle(a.querySelector(".find")!).opacity),
   }));
-export const appleTurnsReal = (page: Page) => expect(page.locator(APPLE_BUTTON)).not.toHaveClass(/is-search/);
+export const appleTurnsReal = (page: Page) => expect(page.locator(APPLE_BUTTON)).not.toHaveClass(/is-search/u);
 
 export const COPY_LINK = ".pass-on [data-copy]";
 export const SHARE = ".pass-on [data-share]";

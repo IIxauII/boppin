@@ -13,17 +13,17 @@ export const appleLinks: SourceMusicAppLinks = {
         : { kind: "no-path" };
     if (!HOSTS.has(host)) return null;
     const [first = ""] = segments;
-    const storefront = /^[a-z]{2}$/i.test(first) ? first.toLowerCase() : null;
+    const storefront = /^[A-Za-z]{2}$/u.test(first) ? first.toLowerCase() : null;
     const rest = storefront === null ? segments : segments.slice(1);
     const type = rest[0];
     const last = rest.at(-1);
     if (type === "album") {
       // Apple's own apple.co redirects can start their tracking with a second "?": "?i=123?app=music".
-      const track = /^\d+(?=\?|$)/.exec(url.searchParams.get("i") ?? "")?.[0];
+      const track = /^\d+(?=\?|$)/u.exec(url.searchParams.get("i") ?? "")?.[0];
       return track === undefined ? { kind: "other-page" } : { kind: "track", id: track, storefront };
     }
     if (type === "song" && last !== undefined && rest.length >= 2) {
-      const id = /^(?:id)?(\d+)$/.exec(last)?.[1];
+      const id = /^(?:id)?(\d+)$/u.exec(last)?.[1];
       if (id !== undefined) return { kind: "track", id, storefront };
     }
     return type !== undefined && OTHER_PAGES.has(type) ? { kind: "other-page" } : { kind: "no-song" };

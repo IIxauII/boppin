@@ -74,7 +74,7 @@ describe("Apple access: iTunes Search/Lookup API (recorded responses)", () => {
       album: "Whenever You Need Somebody",
       durationMs: 213_573,
     });
-    expect(meta.artworkUrl).toMatch(/\/600x600bb\.jpg$/);
+    expect(meta.artworkUrl).toMatch(/\/600x600bb\.jpg$/u);
     expect(link).toEqual({ musicApp: "apple", trackId: "1559885421", url: ALBUM_TRACK_URL, match: "source" });
     expect(fake.calls).toEqual(["https://itunes.apple.com/lookup?id=1559885421&country=de&entity=song"]);
   });
@@ -125,7 +125,7 @@ describe("Apple access: public pages, used when the iTunes API throttles (record
       artist: "Rick Astley",
       album: "3 Originals",
       durationMs: 214_000,
-      artworkUrl: textLike(/^https:\/\/is1-ssl\.mzstatic\.com\/.+\/600x600bb\.jpg$/),
+      artworkUrl: textLike(/^https:\/\/is1-ssl\.mzstatic\.com\/.+\/600x600bb\.jpg$/u),
       isrc: null,
     });
     expect(parseSongPage("<html><head></head></html>", "1", "de")).toBeNull();

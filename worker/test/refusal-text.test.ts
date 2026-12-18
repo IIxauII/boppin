@@ -27,7 +27,7 @@ const pasteInsteadOf = (pasteInstead: SentenceCase["pasteInstead"]) => ({
 
 describe(`the refusal sentences (libs/paste/cases/refusal-sentences.json): ${refusalSentences.rule}`, () => {
   it("has a case for every Refusal code", () => {
-    expect([...new Set(cases.map(({ code }) => code))].sort()).toEqual([...REFUSAL_CODES].sort());
+    expect([...new Set(cases.map(({ code }) => code))].toSorted()).toEqual([...REFUSAL_CODES].toSorted());
   });
 
   it.each(cases.map((one) => [said(one), one] as const))("%s", (_, { code, values, pasteInstead, en, de }) => {

@@ -157,7 +157,7 @@ test('the "Bop this ISRC" row is an option of the combobox, named by what it say
     active: await box.getAttribute("aria-activedescendant"),
   };
   const activeIsRow = await page.evaluate(
-    (id) => document.getElementById(id ?? "")?.getAttribute("role") === "option",
+    (id) => document.querySelector(`[id="${id ?? ""}"]`)?.getAttribute("role") === "option",
     reached.active,
   );
   await page.keyboard.press("Enter");

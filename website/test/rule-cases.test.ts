@@ -72,7 +72,7 @@ it("reads every rule case in the libraries that names the website", () => {
   const followed = Object.entries(files).filter(([, { cases }]) =>
     cases.some(({ builds }) => builds.includes("website")),
   );
-  expect(followed.map(([path]) => path).sort()).toEqual(READ);
+  expect(followed.map(([path]) => path).toSorted()).toEqual(READ);
 });
 
 const quoted = (value: unknown): string => JSON.stringify(value);
@@ -438,7 +438,7 @@ eachCase(
   ({ savedMusicApp, asked, then, ...holds }) => {
     let cookie = savedMusicApp ?? (asked ? "asked" : null);
     const keep = (response: Response): void => {
-      const set = /^saved-music-app=([^;]+)?/.exec(response.headers.get("Set-Cookie") ?? "");
+      const set = /^saved-music-app=([^;]+)?/u.exec(response.headers.get("Set-Cookie") ?? "");
       if (set) cookie = set[1] ?? null;
     };
     const open = (): BopPageView => {

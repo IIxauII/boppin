@@ -59,7 +59,7 @@ async function visit(id: string, open: ReturnType<typeof store>["open"], init?: 
 }
 
 const musicAppIds = (part: string) =>
-  [...part.matchAll(/<a class="music-app [^>]*data-music-app="(\w+)"/g)].map((match) => match[1] ?? "");
+  [...part.matchAll(/<a class="music-app [^>]*data-music-app="(\w+)"/gu)].map((match) => match[1] ?? "");
 
 /** A bop page's music apps top to bottom: the buttons that show, and the ones behind "More apps". */
 function musicApps(page: string): { shown: string[]; more: string[] } {
@@ -69,7 +69,7 @@ function musicApps(page: string): { shown: string[]; more: string[] } {
 
 /** One music app's button on a bop page, from its opening tag to its closing one. */
 function musicAppRow(page: string, musicApp: MusicAppId): string {
-  return new RegExp(`<a class="music-app [^>]*data-music-app="${musicApp}".*?</a>`, "s").exec(page)?.[0] ?? "";
+  return new RegExp(`<a class="music-app [^>]*data-music-app="${musicApp}".*?</a>`, "su").exec(page)?.[0] ?? "";
 }
 
 async function musicAppsFor(init: Visit, bop: Bop = FULL_BOP): Promise<{ shown: string[]; more: string[] }> {
@@ -80,8 +80,8 @@ async function musicAppsFor(init: Visit, bop: Bop = FULL_BOP): Promise<{ shown: 
 
 const stackedMarks = async (country: string) => {
   const page = await (await visit(ID, store(false, FULL_BOP).open, { query: "?show=1", country })).text();
-  const marks = matched(/<span class="stack">(.*?)<\/span>More apps/s, page);
-  return [...marks.matchAll(/<span class="music-app-(\w+)"><svg /g)].map((match) => match[1]);
+  const marks = matched(/<span class="stack">(.*?)<\/span>More apps/su, page);
+  return [...marks.matchAll(/<span class="music-app-(\w+)"><svg /gu)].map((match) => match[1]);
 };
 
 describe("bopPageRoute: the music apps of a bop page", () => {
@@ -133,9 +133,9 @@ describe("bopPageRoute: the music apps of a bop page", () => {
       shown: ["youtube", "spotify", "apple", "soundcloud", "audiomack"],
       more: ["bandcamp", "amazon", "deezer", "tidal", "qobuz", "qqmusic"],
     });
-    const classes = [...page.matchAll(/<a class="music-app music-app-(\w+)([^"]*)"/g)].map((match) => match[2]);
+    const classes = [...page.matchAll(/<a class="music-app music-app-(\w+)([^"]*)"/gu)].map((match) => match[2]);
     expect(new Set(classes)).toEqual(new Set(["", " is-search"]));
-    expect(page).not.toMatch(/Not in|South Korea/);
+    expect(page).not.toMatch(/Not in|South Korea/u);
   });
 
   it('has no "More apps" for five music apps or fewer', async () => {
@@ -147,7 +147,7 @@ describe("bopPageRoute: the music apps of a bop page", () => {
 
   it('says how many music apps are behind "More apps"', async () => {
     const page = await (await visit(ID, store(false, FULL_BOP).open, { country: "DE" })).text();
-    expect(page).toMatch(/<summary>.*More apps<span class="count">6<\/span>.*<\/summary>/s);
+    expect(page).toMatch(/<summary>.*More apps<span class="count">6<\/span>.*<\/summary>/su);
   });
 
   it("shows the marks of the music apps behind \"More apps\" on it, but never TIDAL's, whose diamond mustn't be overlapped", async () => {
@@ -183,7 +183,7 @@ describe("bopPageRoute: the music apps of a bop page", () => {
     );
     for (const row of rows)
       expect(row).toMatch(
-        /^<a [^>]*><svg class="ic" viewBox="0 0 24 24" [^>]*fill="currentColor" aria-hidden="true"[^>]*><path d="M12 4l-4 4/,
+        /^<a [^>]*><svg class="ic" viewBox="0 0 24 24" [^>]*fill="currentColor" aria-hidden="true"[^>]*><path d="M12 4l-4 4/u,
       );
     expect(rows[0]).toContain('<span class="name">Tidal<span class="sr-only"> search</span></span>');
     expect(rows[1]).toContain('<span class="name"><span class="sr-only">Open in </span>Tidal</span>');

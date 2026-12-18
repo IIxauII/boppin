@@ -8,7 +8,7 @@ import { ask } from "../lib/http";
 import { DURATION_TOLERANCE_MS, isFuzzyMatch, titleForSearch } from "../lib/normalize";
 import type { QueuedFinder } from "../real-links";
 import { type MusicAppId, onMusicAppHost } from "@boppin/catalog";
-import { linkUrl, readTrackLink, SOURCE_MUSIC_APP_IDS, type TrackRef } from "@boppin/paste";
+import { anyCase, linkUrl, readTrackLink, SOURCE_MUSIC_APP_IDS, type TrackRef } from "@boppin/paste";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../types";
 
@@ -65,12 +65,14 @@ interface FoundRecording {
   releases: number;
 }
 
+const LIVE = anyCase(/\blive\b/u);
+
 /** Among the fuzzy matches that aren't a live take: one with ISRCs, then the one on the most releases. */
 function pickByName(details: TrackMeta, recordings: readonly FoundRecording[]): FoundRecording | null {
   const rank = (recording: FoundRecording) => (recording.isrcs.length > 0 ? 1_000_000 : 0) + recording.releases;
   let best: FoundRecording | null = null;
   for (const recording of recordings) {
-    if (/\blive\b/i.test(recording.disambiguation) || !isFuzzyMatch(details, recording.meta)) continue;
+    if (LIVE.test(recording.disambiguation) || !isFuzzyMatch(details, recording.meta)) continue;
     if (best === null || rank(recording) > rank(best)) best = recording;
   }
   return best;
@@ -105,7 +107,7 @@ function readSearch(body: unknown): FoundRecording[] | null {
 function credit(names: unknown): string {
   if (!Array.isArray(names)) return "";
   return names
-    .filter(isObject)
+    .filter((one) => isObject(one))
     .map(
       (name) =>
         `${typeof name.name === "string" ? name.name : ""}${typeof name.joinphrase === "string" ? name.joinphrase : ""}`,
@@ -114,18 +116,20 @@ function credit(names: unknown): string {
     .trim();
 }
 
+const BETWEEN_NAMES = anyCase(/\s*(?:,|;|&|\+|\bfeat\b\.?|\bft\b\.?|\bfeaturing\b|\bwith\b|\bvs\b\.?)\s*/u);
+
 /**
  * The credit's first name, spelled as given: a phrase the full credit on MusicBrainz holds too.
  * Unlike `splitArtists`, it keeps "AC/DC" whole.
  */
 function firstArtist(artist: string): string {
-  const names = artist.split(/\s*(?:,|;|&|\+|\bfeat\b\.?|\bft\b\.?|\bfeaturing\b|\bwith\b|\bvs\b\.?)\s*/i);
+  const names = artist.split(BETWEEN_NAMES);
   return names.map((name) => name.trim()).find((name) => name.length > 0) ?? "";
 }
 
 /** Inside a quoted Lucene phrase only a quote and a backslash mean anything. */
 function phrase(text: string): string {
-  return text.replace(/["\\]/g, (c) => `\\${c}`);
+  return text.replaceAll(/["\\]/gu, (c) => `\\${c}`);
 }
 
 /**
@@ -191,7 +195,7 @@ const SOUNDCLOUD_ARTIST_PAGES = new Set([
 type Shape = { musicApp: MusicAppId; hosts: readonly string[]; id(url: URL): string | null; url(id: string): string };
 
 const segments = (url: URL) => url.pathname.split("/").filter((part) => part.length > 0);
-const ID = /^[A-Za-z0-9_-]+$/;
+const ID = /^[A-Za-z0-9_-]+$/u;
 const only = (value: string | null | undefined): string | null =>
   value !== undefined && value !== null && ID.test(value) ? value : null;
 
@@ -218,7 +222,7 @@ const TARGET_ONLY_SHAPES: readonly Shape[] = [
     hosts: ["open.qobuz.com"],
     id: (url) => {
       const [page, id, ...more] = segments(url);
-      return page === "track" && id !== undefined && /^\d+$/.test(id) && more.length === 0 ? id : null;
+      return page === "track" && id !== undefined && /^\d+$/u.test(id) && more.length === 0 ? id : null;
     },
     url: (id) => `https://open.qobuz.com/track/${id}`,
   },

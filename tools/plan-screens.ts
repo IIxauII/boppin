@@ -43,7 +43,7 @@ const isJob = (value: unknown): value is Job => {
     isName(field(value, "name")) &&
     (conclusion === null || isName(conclusion)) &&
     Array.isArray(failedSteps) &&
-    failedSteps.every(isName)
+    failedSteps.every((step) => isName(step))
   );
 };
 const isArtifact = (value: unknown): value is Artifact =>
@@ -52,7 +52,8 @@ const isArtifact = (value: unknown): value is Artifact =>
 /** A list of GitHub's as `jq` shapes it, each entry checked: one of another shape throws, and the plan is a full run. */
 function listed<T>(path: string, jq: string, fits: (entry: unknown) => entry is T): T[] {
   const answer = github(path, jq);
-  if (!Array.isArray(answer) || !answer.every(fits)) throw new Error(`GitHub's answer to ${path} has another shape`);
+  if (!Array.isArray(answer) || !answer.every((one) => fits(one)))
+    throw new Error(`GitHub's answer to ${path} has another shape`);
   return answer;
 }
 

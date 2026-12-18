@@ -32,7 +32,7 @@ describe("Deezer look: the pasted track (recorded responses)", () => {
       durationMs: 211_000,
       isrc: "GBARL0600786",
     });
-    expect(meta.artworkUrl).toMatch(/^https:\/\/cdn-images\.dzcdn\.net\/images\/cover\/.+1000x1000/);
+    expect(meta.artworkUrl).toMatch(/^https:\/\/cdn-images\.dzcdn\.net\/images\/cover\/.+1000x1000/u);
     expect(link).toEqual({
       musicApp: "deezer",
       trackId: "14408104",
@@ -170,7 +170,7 @@ describe("Deezer look: the real link (recorded responses)", () => {
         artist: "Rick Astley",
         album: "Reeling In The Decades",
         durationMs: 211_000,
-        artworkUrl: textLike(/^https:\/\/cdn-images\.dzcdn\.net\//),
+        artworkUrl: textLike(/^https:\/\/cdn-images\.dzcdn\.net\//u),
       },
     });
     expect(fake.calls).toEqual([ORIGINAL_ISRC_LOOK]);
@@ -291,6 +291,6 @@ describe("Deezer look: the real link (recorded responses)", () => {
 
   it("fails loudly on a quota error instead of treating it as no result", async () => {
     const { look } = deezer({ "https://api.deezer.com/": { body: quotaJson } });
-    await expect(look.findRealLink(FROM_SPOTIFY)).rejects.toThrow(/^Deezer error 4:/);
+    await expect(look.findRealLink(FROM_SPOTIFY)).rejects.toThrow(/^Deezer error 4:/u);
   });
 });

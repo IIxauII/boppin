@@ -11,7 +11,7 @@ export interface Rgba {
 }
 
 export function hex(value: string): Rgba {
-  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value);
+  const match = /^#([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})$/u.exec(value);
   if (match === null) throw new Error(`not a #rrggbb colour: ${value}`);
   return { r: parseInt(match[1] ?? "", 16), g: parseInt(match[2] ?? "", 16), b: parseInt(match[3] ?? "", 16), a: 1 };
 }

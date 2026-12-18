@@ -110,6 +110,8 @@ describe("titleForSearch", () => {
     expect(titleForSearch("Déjà Vu - 2011 Remaster")).toBe("Déjà Vu");
     expect(titleForSearch("Hotel California (Live)")).toBe("Hotel California (Live)");
     expect(titleForSearch("(Remastered)")).toBe("(Remastered)");
+    // A long s is no s here, though a pattern's `i` beside its `u` would read it as one.
+    expect(titleForSearch("Reise (Remaſter)")).toBe("Reise (Remaſter)");
   });
 });
 

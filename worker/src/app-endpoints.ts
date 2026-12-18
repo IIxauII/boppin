@@ -214,9 +214,12 @@ const ENDPOINTS: ReadonlyMap<string, Endpoint> = new Map<string, Endpoint>([
 
 const BOP_ENDPOINTS: readonly (readonly [RegExp, (id: string) => Endpoint])[] = [
   // GET alone: a read can start a re-check, which a HEAD from a link checker shouldn't.
-  [/^\/api\/v1\/bops\/([^/]+)$/, (id) => ({ methods: ["GET"], answer: (request, call) => readBop(request, call, id) })],
   [
-    /^\/api\/v1\/bops\/([^/]+)\/live$/,
+    /^\/api\/v1\/bops\/([^/]+)$/u,
+    (id) => ({ methods: ["GET"], answer: (request, call) => readBop(request, call, id) }),
+  ],
+  [
+    /^\/api\/v1\/bops\/([^/]+)\/live$/u,
     (id) => ({ methods: ["GET"], answer: (request, { parts }) => bopLive(request, parts, id) }),
   ],
 ];
@@ -256,7 +259,7 @@ async function bopLive(request: Request, parts: AppParts, id: string): Promise<R
 /** The ended versions, by address, as `/api/v1/bops`: every address under one answers "Update boppin". */
 export const ENDED_VERSIONS: ReadonlySet<string> = new Set();
 
-const ENDPOINT_VERSION = /^\/api\/v\d+\/[^/]+/;
+const ENDPOINT_VERSION = /^\/api\/v\d+\/[^/]+/u;
 
 /** Every address under `/api/` but the browser's endpoints: an address no endpoint answers is refused as JSON too. */
 export async function appEndpoint(

@@ -2,7 +2,7 @@
  * How boppin reaches Spotify: its public track page, and its embed page when that one fails, with
  * no API and no account. Spotify is only ever a source: boppin doesn't look for real links here.
  */
-import { type TrackOf, spotifyLinks } from "@boppin/paste";
+import { anyCase, type TrackOf, spotifyLinks } from "@boppin/paste";
 import { musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { ask, metaContent } from "../lib/http";
 import { field, list } from "../lib/json";
@@ -57,12 +57,14 @@ export function parseTrackPage(html: string): TrackMeta | null {
 // The embed page is about 10 kB, most of it its one data script at the end of `<body>`.
 const EMBED_LIMIT_BYTES = 64 * 1024;
 
+const DATA_SCRIPT = anyCase(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/u);
+
 /**
  * The embed page's details are in its Next.js data script: no album, no ISRC. For an ID no track
  * has, the page still answers 200 and says 404 inside that script.
  */
 function parseEmbedPage(html: string): TrackMeta | null {
-  const block = /<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i.exec(html)?.[1];
+  const block = DATA_SCRIPT.exec(html)?.[1];
   if (block === undefined) return null;
   let data: unknown;
   try {

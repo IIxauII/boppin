@@ -41,9 +41,9 @@ const BOPPIN_HOSTS = new Set(["boppin.de", "www.boppin.de"]);
 
 // Music apps boppin links *to* but can't read *from* yet.
 const TARGET_ONLY: ReadonlyArray<[RegExp, string]> = [
-  [/(^|\.)amazon\.[a-z.]+$/, "Amazon Music"],
-  [/(^|\.)soundcloud\.com$/, "SoundCloud"],
-  [/(^|\.)qobuz\.com$/, "Qobuz"],
+  [/(^|\.)amazon\.[a-z.]+$/u, "Amazon Music"],
+  [/(^|\.)soundcloud\.com$/u, "SoundCloud"],
+  [/(^|\.)qobuz\.com$/u, "Qobuz"],
 ];
 
 /** Also what `paste` answers words with, should they reach it: the router refuses words before calling `paste`. */
@@ -55,7 +55,7 @@ function unknownSite(): Refusal {
   return refused("unknownSite");
 }
 
-const BARE_DOMAIN = /^[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i;
+const BARE_DOMAIN = /^[A-Za-z0-9.-]+\.[A-Za-z]{2,}(\/\S*)?$/u;
 
 /** The longest text boppin takes, in UTF-16 code units counted before any trimming (`cases/longest-paste.json`). */
 export const LONGEST_PASTE = RULES.longestPaste.value;

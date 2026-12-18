@@ -1,5 +1,5 @@
-import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
-import { exports } from "cloudflare:workers";
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
+import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRouter } from "../src/router";
 import type { MusicAppLink } from "@boppin/bop";
@@ -115,7 +115,7 @@ function form(url: string): Request {
 async function bopPage(fetch: Fetch, location: string): Promise<Record<string, string>> {
   const page = await (await fetch(new Request(`https://boppin.test${location}`))).text();
   return Object.fromEntries(
-    [...page.matchAll(/<a class="music-app music-app-([\w-]+)( is-search)?"/g)].map((match) => [
+    [...page.matchAll(/<a class="music-app music-app-([\w-]+)( is-search)?"/gu)].map((match) => [
       match[1]!,
       match[2] === undefined ? "real" : "search",
     ]),

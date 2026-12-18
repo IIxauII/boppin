@@ -28,7 +28,7 @@ function asTrack(url: string, musicApp: SourceMusicAppId): TrackRef | null {
 
 function askHop(fetcher: Fetcher, url: string, route: ShortLinkRoute): Promise<Answer<string | null>> {
   const options = { label: "Short link", redirect: "manual" } as const;
-  return route.page?.hosts.test(new URL(url).hostname)
+  return route.page?.hosts.test(new URL(url).hostname) === true
     ? ask(fetcher, url, { ...options, read: { maxBytes: BODY_LIMIT_BYTES } })
     : ask(fetcher, url, { ...options, read: "none" });
 }
@@ -52,7 +52,7 @@ export async function expandShortLink(fetcher: Fetcher, short: ShortRef): Promis
       if (next.protocol !== "https:") throw gone;
       const track = asTrack(next.toString(), short.musicApp);
       if (track !== null) return track;
-      if (!route.hops?.test(next.hostname)) throw gone;
+      if (route.hops?.test(next.hostname) !== true) throw gone;
       url = next.toString();
       continue;
     }

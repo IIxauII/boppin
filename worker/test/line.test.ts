@@ -1,4 +1,5 @@
-import { env, runInDurableObject } from "cloudflare:test";
+import { runInDurableObject } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AnsweredError, NotAnswered } from "../src/lib/errors";
 import { lineOf } from "../src/line";
@@ -101,7 +102,7 @@ describe("the MusicBrainz finder's line", () => {
     const [rick, other] = await Promise.all([seed(RICK), seed(OTHER)]);
     await Promise.all([enqueue(rick.id), enqueue(other.id)]);
     await linesDrained();
-    expect(musicBrainzCalls.map((call) => call.isrc).sort()).toEqual(["GBARL0600786", "USQX91300809"]);
+    expect(musicBrainzCalls.map((call) => call.isrc).toSorted()).toEqual(["GBARL0600786", "USQX91300809"]);
     const [first, second] = musicBrainzCalls;
     expect(second!.at - first!.at).toBeGreaterThanOrEqual(GAP_MS);
   });

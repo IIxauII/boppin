@@ -1,3 +1,4 @@
+// ES2022, not the base's ES2023: the pages inline some of these functions, so a browser runs them.
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {

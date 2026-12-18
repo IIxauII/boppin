@@ -48,7 +48,7 @@ function caseBuilds(repo: Repo, subject: string, problems: string[]): Map<string
     const builds = new Set<Build>();
     casesOf(file, path, problems).forEach((one, index) => {
       const named = field(one, "builds");
-      if (!Array.isArray(named) || named.length === 0 || !named.every(isBuild)) {
+      if (!Array.isArray(named) || named.length === 0 || !named.every((build) => isBuild(build))) {
         problems.push(`${path}: case ${index + 1} names no builds, or one that isn't ${BUILDS.join(", ")}`);
         return;
       }
@@ -102,7 +102,7 @@ function checkList(
     const where = `libs/${subject}/scenarios.json, "${named ? said : `scenario ${index + 1}`}"`;
     if (!named) problems.push(`${where}: says no scenario`);
     const builds = field(entry, "builds");
-    if (!Array.isArray(builds) || builds.length === 0 || !builds.every(isBuild)) {
+    if (!Array.isArray(builds) || builds.length === 0 || !builds.every((build) => isBuild(build))) {
       problems.push(`${where}: names no builds, or one that isn't ${BUILDS.join(", ")}`);
       continue;
     }

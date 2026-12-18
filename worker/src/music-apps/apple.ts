@@ -1,6 +1,6 @@
 /** How boppin reaches Apple Music: the iTunes Search/Lookup API while it isn't throttling us, else Apple's public pages. */
 import { ThrottledError, noSongAt } from "../lib/errors";
-import type { TrackOf } from "@boppin/paste";
+import { anyCase, type TrackOf } from "@boppin/paste";
 import { ask, isoDurationMs, metaContent } from "../lib/http";
 import { field, list, text } from "../lib/json";
 import { describe } from "../lib/log";
@@ -162,10 +162,12 @@ export function applePagesOverBinding(binding: ApplePageCalls): ApplePages {
 const BACKOFF_SECONDS = 600;
 const GATE_KEY = "https://gate.boppin.invalid/itunes";
 
+const ARTWORK_SIZE = anyCase(/\/[^/]*\.(?:jpe?g|png|webp)$/u);
+
 /** Any Apple artwork URL ends in a size segment (`100x100bb.jpg`, `1200x630wp-60.jpg`) that sets the size served. */
 export function artwork600(url: unknown): string | null {
   if (typeof url !== "string" || url.length === 0) return null;
-  return url.replace(/\/[^/]*\.(?:jpe?g|png|webp)$/i, "/600x600bb.jpg");
+  return url.replace(ARTWORK_SIZE, "/600x600bb.jpg");
 }
 
 function fromItunes(song: unknown): Candidate | null {
@@ -206,8 +208,10 @@ function itunesSearch(fetcher: Fetcher, term: string, storefront: string): Promi
   return itunes(fetcher, `/search?term=${encodeURIComponent(term)}&entity=song&country=${storefront}&limit=15`);
 }
 
+const JSON_LD = anyCase(/<script[^>]*type="?application\/ld\+json"?[^>]*>([\s\S]*?)<\/script>/u);
+
 export function parseSongPage(html: string, id: string, storefront: string): Candidate | null {
-  const block = /<script[^>]*type="?application\/ld\+json"?[^>]*>([\s\S]*?)<\/script>/i.exec(html)?.[1];
+  const block = JSON_LD.exec(html)?.[1];
   if (block === undefined) return null;
   let data: unknown;
   try {
@@ -249,7 +253,7 @@ export async function fetchSongPage(fetcher: Fetcher, id: string, storefront: st
   return parseSongPage(answer.body, id, storefront);
 }
 
-const OTHER_SECTION = /\{"id":"(?!track-section)[a-z-]+-section - [a-z_]+"/g;
+const OTHER_SECTION = /\{"id":"(?!track-section)[a-z-]+-section - [a-z_]+"/gu;
 
 /**
  * The whole blob is about 400 kB of JSON, the song section a quarter of that, so the section is cut
@@ -271,7 +275,7 @@ function songSection(html: string, start: number, end: number): unknown {
   }
   try {
     const sections = list(field(JSON.parse(html.slice(start, end)), "data", "0", "data", "sections"));
-    return sections.find((section) => text(field(section, "id"))?.startsWith("track-section"));
+    return sections.find((section) => text(field(section, "id"))?.startsWith("track-section") === true);
   } catch {
     return undefined;
   }

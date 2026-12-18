@@ -23,8 +23,8 @@ const ART_TRACK = "MUSIC_VIDEO_TYPE_ATV";
 /** Answers measured 98 to 300 kB. */
 const READ_LIMIT_BYTES = 1024 * 1024;
 const BLOCKED = [403, 429];
-const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
-const LENGTH = /^(?:(\d+):)?(\d{1,2}):(\d{2})$/;
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/u;
+const LENGTH = /^(?:(\d+):)?(\d{1,2}):(\d{2})$/u;
 
 type Unusable = { kind: "unusable"; reason: string };
 type SongsRead = { kind: "songs"; songs: Candidate[] } | Unusable;
@@ -89,7 +89,8 @@ function readSongs(text: string): SongsRead {
   );
   if (!Array.isArray(sections)) return unusable("no section list");
   const items = sections.flatMap((section) => list(field(section, "musicShelfRenderer", "contents")));
-  if (items.length === 0) return sections.some(isNoResults) ? { kind: "songs", songs: [] } : unusable("no song shelf");
+  if (items.length === 0)
+    return sections.some((section) => isNoResults(section)) ? { kind: "songs", songs: [] } : unusable("no song shelf");
   const read = items.map((item) => readItem(field(item, "musicResponsiveListItemRenderer")));
   // One odd item mustn't hide a good one further down; only a list with none readable has changed.
   if (read.every((item) => item.kind === "unreadable")) return unusable("no readable song");

@@ -2,7 +2,7 @@ import searchNoneJson from "./fixtures/bandcamp-search-none.json?raw";
 import { recordedResponse, type Recorded } from "./recorded";
 
 const SEARCH = "https://bandcamp.com/api/bcsearch_public_api/1/autocomplete_elastic";
-const TRACK_PAGE = /^https:\/\/[a-z0-9-]+\.bandcamp\.com\/track\//;
+const TRACK_PAGE = /^https:\/\/[a-z0-9-]+\.bandcamp\.com\/track\//u;
 
 export interface BandcampAnswers {
   search: Recorded;

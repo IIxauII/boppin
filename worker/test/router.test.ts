@@ -1,4 +1,5 @@
-import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CATALOG } from "@boppin/catalog";
 import { SOURCE_MUSIC_APPS } from "../src/source-music-apps";
@@ -85,7 +86,7 @@ async function paste(request: Requester, url: string): Promise<string> {
 
 /** Each music app button's music app, whether it is a search link, and its href, in page order. */
 function buttons(page: string): Array<{ musicApp: string; search: boolean; href: string }> {
-  return [...page.matchAll(/<a class="music-app music-app-([\w-]+)( is-search)?" href="([^"]+)"/g)].map((match) => ({
+  return [...page.matchAll(/<a class="music-app music-app-([\w-]+)( is-search)?" href="([^"]+)"/gu)].map((match) => ({
     musicApp: match[1]!,
     search: match[2] !== undefined,
     href: match[3]!,
@@ -117,7 +118,7 @@ describe("POST /api/paste", () => {
     const { request } = setup();
     const response = await postForm(request, `${SPOTIFY_LINK}?si=abc`);
     expect(response.status).toBe(303);
-    expect(response.headers.get("Location")).toMatch(/^\/s\/[0-9A-Za-z]{8}\?made=1$/);
+    expect(response.headers.get("Location")).toMatch(/^\/s\/[0-9A-Za-z]{8}\?made=1$/u);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(response.headers.get("X-Boppin-Cache")).toBe("MISS");
     expect(response.headers.get("X-Boppin-Upstream-Calls")).toBe("2");
@@ -340,7 +341,7 @@ describe("landing page", () => {
   it("invites a song link or a typed song, with a phone's normal keyboard and no autocorrect", async () => {
     const { request } = setup();
     const page = await (await request("/")).text();
-    const box = matched(/<input id="url"[^>]*>/, page);
+    const box = matched(/<input id="url"[^>]*>/u, page);
     expect(page).toContain('<label class="sr-only" for="url">Song link or name</label>');
     expect(box).toContain('placeholder="Paste a link or search"');
     expect(box).not.toContain("inputmode");
@@ -595,11 +596,13 @@ describe("GET /s/<id>", () => {
     expect(page).toContain('<span class="name"><span class="sr-only">Open in </span>Apple Music</span>');
     expect(page).toContain('<span class="name">YouTube Music<span class="sr-only"> search</span></span>');
     const ends = [
-      ...page.matchAll(/<a class="music-app [^>]*>.*?<\/span>(<span class="end" aria-hidden="true">.*?<\/span>)<\/a>/g),
+      ...page.matchAll(
+        /<a class="music-app [^>]*>.*?<\/span>(<span class="end" aria-hidden="true">.*?<\/span>)<\/a>/gu,
+      ),
     ].map((match) => match[1]);
     expect(ends).toHaveLength(11);
     expect(new Set(ends).size).toBe(1);
-    expect(ends[0]).toMatch(/<svg class="go" .*<svg class="find" /);
+    expect(ends[0]).toMatch(/<svg class="go" .*<svg class="find" /u);
     expect(page).not.toContain('class="tag"');
   });
 
@@ -630,11 +633,11 @@ describe("GET /s/<id>", () => {
   it("starts every music app button with that music app's mark, hidden from screen readers and styled without inline style", async () => {
     const { id, request } = await seeded();
     const page = await (await request(`/s/${id}`)).text();
-    const marked = [...page.matchAll(/<a class="music-app music-app-([\w-]+)[^>]*>(.*?)<\/a>/g)];
+    const marked = [...page.matchAll(/<a class="music-app music-app-([\w-]+)[^>]*>(.*?)<\/a>/gu)];
     expect(marked).toHaveLength(11);
     for (const [, musicApp, inside] of marked) {
       expect(inside, musicApp).toMatch(
-        /^<svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="[^"]+" aria-hidden="true" focusable="false">.+?<\/svg><span class="name">/,
+        /^<svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="[^"]+" aria-hidden="true" focusable="false">.+?<\/svg><span class="name">/u,
       );
     }
     expect(page).not.toContain(" style=");
@@ -661,19 +664,20 @@ describe("GET /s/<id>", () => {
     expect(page).toMatch(
       new RegExp(
         `<a class="music-app music-app-deezer" [^>]*data-music-app="deezer" data-name="Deezer" data-save="/s/${id}\\?music-app=deezer">`,
+        "u",
       ),
     );
     expect(page).toContain(
       "<p>Go straight to <span data-save-offer-name></span> next time? boppin links will skip this page.</p>",
     );
-    expect(page).toMatch(/<a class="btn yes" data-save-offer-yes [^>]*>Yes, skip it<\/a>/);
-    expect(page).toMatch(/<button class="btn no" [^>]*data-save-offer-no>Not now<\/button>/);
+    expect(page).toMatch(/<a class="btn yes" data-save-offer-yes [^>]*>Yes, skip it<\/a>/u);
+    expect(page).toMatch(/<button class="btn no" [^>]*data-save-offer-no>Not now<\/button>/u);
   });
 
   it("saving a music app through the bar keeps it a year, confirms it with Undo, and Undo says it stopped", async () => {
     const { id, request } = await seeded();
     const page = await (await request(`/s/${id}`)).text();
-    const save = new RegExp(`data-music-app="deezer" [^>]*data-save="([^"]+)"`).exec(page)?.[1];
+    const save = new RegExp(`data-music-app="deezer" [^>]*data-save="([^"]+)"`, "u").exec(page)?.[1];
     expect(save).toBeDefined();
 
     const saving = await request(save!);
@@ -817,7 +821,7 @@ describe("a bop page while a look runs", () => {
     expect(buttons(after).find((button) => button.musicApp === "apple")).toEqual({
       musicApp: "apple",
       search: false,
-      href: APPLE_LINK.replace(/&/g, "&amp;"),
+      href: APPLE_LINK.replaceAll("&", "&amp;"),
     });
   });
 
@@ -935,7 +939,7 @@ describe("a bop page while a look runs", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     const { links } = await response.json<LinksAnswer>();
-    expect(links.map((link) => link.musicApp).sort()).toEqual(["apple", "deezer", "spotify"]);
+    expect(links.map((link) => link.musicApp).toSorted()).toEqual(["apple", "deezer", "spotify"]);
     expect((await request("/s/AAAAAAAA/links")).status).toBe(404);
   });
 
@@ -964,7 +968,7 @@ describe("the browser's endpoints at their versioned addresses", () => {
 
     const form = await request("/api/v1/paste", { method: "POST", headers: FORM, body });
     expect(form.status).toBe(303);
-    expect(form.headers.get("Location")).toMatch(/^\/s\/[0-9A-Za-z]{8}\?made=1$/);
+    expect(form.headers.get("Location")).toMatch(/^\/s\/[0-9A-Za-z]{8}\?made=1$/u);
     expect(form.headers.get("Cache-Control")).toBe("private, no-store");
 
     const script = await request("/api/v1/paste", {
@@ -1033,7 +1037,7 @@ describe("the browser's endpoints at their versioned addresses", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     const { links } = await response.json<LinksAnswer>();
-    expect(links.map((link) => link.musicApp).sort()).toEqual(["apple", "deezer", "spotify"]);
+    expect(links.map((link) => link.musicApp).toSorted()).toEqual(["apple", "deezer", "spotify"]);
 
     const missing = await request("/api/v1/bop-pages/AAAAAAAA/links");
     expect(missing.status).toBe(404);
@@ -1116,10 +1120,10 @@ describe("GET /change", () => {
 
 /** The Settings page's "Open links in" list: each entry's name, its link, and whether it is ticked. */
 function openLinksIn(page: string): Array<{ name: string; href: string; ticked: boolean }> {
-  const list = matched(/<details class="open-links">([\s\S]*?)<\/details>/, page);
+  const list = matched(/<details class="open-links">([\s\S]*?)<\/details>/u, page);
   return [
     ...list.matchAll(
-      /<a class="row[^"]*" href="([^"]+)" rel="nofollow"( aria-current="true")?>[\s\S]*?<span class="name">([^<]+)<\/span>([\s\S]*?)<\/a>/g,
+      /<a class="row[^"]*" href="([^"]+)" rel="nofollow"( aria-current="true")?>[\s\S]*?<span class="name">([^<]+)<\/span>([\s\S]*?)<\/a>/gu,
     ),
   ].map((match) => ({
     name: match[3]!,
@@ -1130,7 +1134,7 @@ function openLinksIn(page: string): Array<{ name: string; href: string; ticked: 
 
 /** What the folded "Open links in" row names at its right. */
 function openLinksInSays(page: string): string | undefined {
-  return /<summary class="row"><span class="name">[^<]+<\/span><span class="value">([^<]+)<\/span>/.exec(page)?.[1];
+  return /<summary class="row"><span class="name">[^<]+<\/span><span class="value">([^<]+)<\/span>/u.exec(page)?.[1];
 }
 
 describe("GET /settings", () => {
@@ -1154,7 +1158,7 @@ describe("GET /settings", () => {
     const { request } = setup();
     const page = await (await request("/settings")).text();
     const rows = [
-      ...page.matchAll(/<(?:summary|a) class="row"(?: href="([^"]+)")?><span class="name">([^<]+)<\/span>/g),
+      ...page.matchAll(/<(?:summary|a) class="row"(?: href="([^"]+)")?><span class="name">([^<]+)<\/span>/gu),
     ].map((match) => [match[2], match[1]]);
     expect(rows).toEqual([
       ["Open links in", undefined],
@@ -1162,7 +1166,7 @@ describe("GET /settings", () => {
       ["Source code", "https://github.com/IIxauII/boppin"],
     ]);
     expect(page).toMatch(
-      /<a class="row" href="https:\/\/github\.com\/IIxauII\/boppin"><span class="name">Source code<\/span><svg class="end leaves"/,
+      /<a class="row" href="https:\/\/github\.com\/IIxauII\/boppin"><span class="name">Source code<\/span><svg class="end leaves"/u,
     );
   });
 
@@ -1217,7 +1221,7 @@ describe("GET /settings", () => {
   it("gives each music app its mark, and Ask each time none", async () => {
     const { request } = setup();
     const page = await (await request("/settings")).text();
-    const list = matched(/<details class="open-links">([\s\S]*?)<\/details>/, page);
+    const list = matched(/<details class="open-links">([\s\S]*?)<\/details>/u, page);
     expect(list).toContain(
       '<a class="row" href="/change" rel="nofollow" aria-current="true"><span class="name">Ask each time</span>',
     );
@@ -1282,12 +1286,12 @@ describe("GET /settings", () => {
     [
       "an iPhone",
       "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
-      /<section class="app-card">.*<h2>boppin for iPhone<\/h2>.*<a class="btn primary" href="https:\/\/apps\.apple\.com\/app\/id6841894901">App Store<svg/s,
+      /<section class="app-card">.*<h2>boppin for iPhone<\/h2>.*<a class="btn primary" href="https:\/\/apps\.apple\.com\/app\/id6841894901">App Store<svg/su,
     ],
     [
       "an Android phone, while Google Play's listing is in a test",
       "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36",
-      /<section class="app-card">.*<h2>boppin for Android<\/h2>.*<a class="btn primary" href="https:\/\/groups\.google\.com\/g\/bopping-test">Test group<svg.*<a class="btn primary" href="https:\/\/play\.google\.com\/apps\/testing\/de\.boppin">Google Play \(test\)<svg/s,
+      /<section class="app-card">.*<h2>boppin for Android<\/h2>.*<a class="btn primary" href="https:\/\/groups\.google\.com\/g\/bopping-test">Test group<svg.*<a class="btn primary" href="https:\/\/play\.google\.com\/apps\/testing\/de\.boppin">Google Play \(test\)<svg/su,
     ],
   ] as const)("ends on the card for the boppin app as %s sees it", async (_, userAgent, card) => {
     const { request } = setup();
@@ -1443,7 +1447,7 @@ describe("GET /privacy", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
     expect(response.headers.get("Content-Security-Policy")).toMatch(
-      /^default-src 'none'; style-src 'nonce-[^']+'; script-src 'nonce-[^']+'; img-src /,
+      /^default-src 'none'; style-src 'nonce-[^']+'; script-src 'nonce-[^']+'; img-src /u,
     );
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
     const page = await response.text();
@@ -1465,7 +1469,7 @@ describe("GET /privacy", () => {
   it("names what boppin reads and keeps about its reader, and how long it is kept", async () => {
     const { request } = setup();
     const page = await (await request("/privacy")).text();
-    const sections = [...page.matchAll(/<h3 id="([^"]+)">/g)].map((match) => match[1]);
+    const sections = [...page.matchAll(/<h3 id="([^"]+)">/gu)].map((match) => match[1]);
     expect(sections).toEqual(["logs", "country", "saved-music-app", "pasted", "cover-art"]);
     expect(page).toContain(
       "legitimate interest in running the service you use and keeping it working (Art. 6(1)(f) GDPR)",
@@ -1511,7 +1515,7 @@ describe("GET /privacy", () => {
     const { request } = setup();
     for (const language of ["en", "de"]) {
       const page = await (await request("/privacy", { headers: { "Accept-Language": language } })).text();
-      const main = matched(/<main[\s\S]*<\/main>/, page);
+      const main = matched(/<main[\s\S]*<\/main>/u, page);
       for (const detail of [
         "ISRC",
         "album",
@@ -1537,17 +1541,17 @@ describe("GET /privacy", () => {
     expect(page).toContain(
       'To use them, or to ask for data about you or a bop to be deleted, write to <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>.',
     );
-    expect(new Set([...page.matchAll(/mailto:([^"]+)/g)].map((match) => match[1]))).toEqual(
+    expect(new Set([...page.matchAll(/mailto:([^"]+)/gu)].map((match) => match[1]))).toEqual(
       new Set(["boppin@boppin.de"]),
     );
     expect(page.toLowerCase()).not.toContain("gmail");
-    expect(page).not.toMatch(/\[[A-Z ]+\]/);
+    expect(page).not.toMatch(/\[[A-Z ]+\]/u);
   });
 
   it("gives boppin's address as the contact and the public issue list as a second route for bugs, before what boppin keeps", async () => {
     const { request } = setup();
     const page = await (await request("/privacy")).text();
-    const contact = matched(/<h2 id="contact">Contact<\/h2>([\s\S]*?)<h2 /, page);
+    const contact = matched(/<h2 id="contact">Contact<\/h2>([\s\S]*?)<h2 /u, page);
     expect(contact).toContain(
       'Write to <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>. Bugs can also go to <a href="https://github.com/IIxauII/boppin/issues">boppin&#39;s public issue list on GitHub</a>.',
     );
@@ -1559,16 +1563,16 @@ describe("GET /privacy", () => {
     const { request } = setup();
     for (const language of ["en", "de"]) {
       const page = await (await request("/privacy", { headers: { "Accept-Language": language } })).text();
-      const main = matched(/<main[\s\S]*<\/main>/, page);
+      const main = matched(/<main[\s\S]*<\/main>/u, page);
       expect(main).not.toMatch(
-        /collects? nothing|nothing is collected|collects? no data|no data is collected|sammelt (nichts|keine Daten)|erhebt (nichts|keine Daten)|keine Daten (gesammelt|erhoben)/i,
+        /collects? nothing|nothing is collected|collects? no data|no data is collected|sammelt (nichts|keine Daten)|erhebt (nichts|keine Daten)|keine Daten (gesammelt|erhoben)/iu,
       );
     }
     expect(await (await request("/privacy")).text()).toContain("This page covers boppin.de and the boppin apps.");
   });
 });
 
-const sectionIds = (page: string) => [...page.matchAll(/<h[23] id="([^"]+)">/g)].map((match) => match[1]);
+const sectionIds = (page: string) => [...page.matchAll(/<h[23] id="([^"]+)">/gu)].map((match) => match[1]);
 
 describe("the privacy page's language", () => {
   const GERMAN = [
@@ -1638,7 +1642,7 @@ describe("the privacy page's language", () => {
     const english = await (await request("/privacy")).text();
     const german = await (await request("/privacy", { headers: { "Accept-Language": "de" } })).text();
     expect(sectionIds(german)).toEqual(sectionIds(english));
-    for (const page of [english, german]) expect(page).not.toMatch(/binding|prevail|maßgeblich|verbindlich|Vorrang/i);
+    for (const page of [english, german]) expect(page).not.toMatch(/binding|prevail|maßgeblich|verbindlich|Vorrang/iu);
   });
 
   it("keeps the markdown English for a reader who asks for German", async () => {
@@ -1831,7 +1835,7 @@ describe("the landing page's language", () => {
 });
 
 function bodyTag(page: string): string {
-  return matched(/<body[^>]*>/, page);
+  return matched(/<body[^>]*>/u, page);
 }
 
 describe("the Paste box's language", () => {
@@ -1908,10 +1912,10 @@ describe("the Paste box's language", () => {
     const { request } = setup();
     for (const language of ["de", null]) {
       const page = await (await request("/", asking(language))).text();
-      const script = matched(/<script[^>]*>([\s\S]*?)<\/script>/, page);
+      const script = matched(/<script[^>]*>([\s\S]*?)<\/script>/u, page);
       expect(script).not.toBe("");
       const texts = [...ENGLISH.scripts, ...GERMAN.scripts]
-        .map((text) => text.replace(/^[^"]*"|"$/g, "").replaceAll("&#39;", "'"))
+        .map((text) => text.replaceAll(/^[^"]*"|"$/gu, "").replaceAll("&#39;", "'"))
         .filter((text) => !["bopping", "Songs"].includes(text));
       for (const text of texts) expect(script).not.toContain(text);
       expect(script).not.toContain('aria-label="Songs"');
@@ -2058,7 +2062,7 @@ describe("markdown for agents", () => {
       `## Make a link\n\nPost the form field \`url\` (\`application/x-www-form-urlencoded\`) to ${ORIGIN}/api/v1/paste`,
     );
     expect(text).toContain(`[Privacy policy and terms](${ORIGIN}/privacy)`);
-    expect(text).not.toMatch(/<[a-z]/);
+    expect(text).not.toMatch(/<[a-z]/u);
   });
 
   it("keeps HTML for a browser and a request without Accept, and says the answer depends on Accept and the language", async () => {
@@ -2084,7 +2088,7 @@ describe("markdown for agents", () => {
     expect(text).toContain('image: "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"');
     expect(text).toContain(`# Never Gonna Give You Up\n\n- Artist: Rick Astley\n`);
     expect(text).toContain(`- Short link: ${ORIGIN}/s/${id}\n\n## Listen on\n\n`);
-    const listed = [...text.matchAll(/^- \[([^\]]+)\]\(([^)]+)\)( \(search\))?$/gm)].map((match) => ({
+    const listed = [...text.matchAll(/^- \[([^\]]+)\]\(([^)]+)\)( \(search\))?$/gmu)].map((match) => ({
       href: match[2],
       search: match[3] !== undefined,
     }));
@@ -2156,7 +2160,7 @@ describe("markdown for agents", () => {
     const text = await markdownOf(await request("/privacy", { headers: MARKDOWN }));
     expect(text).toContain('title: "Privacy policy and terms · boppin"');
     expect(text).toContain("# Privacy policy and terms\n\nLast updated ");
-    const headings = [...html.matchAll(/<h([23]) id="[^"]+">([^<]+)<\/h\1>/g)];
+    const headings = [...html.matchAll(/<h([23]) id="[^"]+">([^<]+)<\/h\1>/gu)];
     expect(headings.length).toBeGreaterThan(5);
     for (const [, level, heading] of headings) expect(text).toContain(`\n${"#".repeat(Number(level))} ${heading}\n`);
     expect(text).toContain("[YouTube Terms of Service](https://www.youtube.com/t/terms)");
@@ -2168,13 +2172,13 @@ describe("markdown for agents", () => {
   it("builds Privacy policy and terms only of the elements its markdown is read from", async () => {
     const { request } = setup();
     const html = await (await request("/privacy")).text();
-    const main = matched(/<main class="doc-wrap">[\s\S]*<\/main>/, html);
+    const main = matched(/<main class="doc-wrap">[\s\S]*<\/main>/u, html);
     // The wordmark's link and logo carry no text; every other element is one docMarkdown knows.
-    const tags = new Set([...main.matchAll(/<([a-z][a-z0-9]*)\b/g)].map((match) => match[1]!));
+    const tags = new Set([...main.matchAll(/<([a-z][a-z0-9]*)\b/gu)].map((match) => match[1]!));
     expect(
       [...tags].filter((tag) => !["main", "a", "svg", "path", "h1", "h2", "h3", "p", "ul", "li", "code"].includes(tag)),
     ).toEqual([]);
-    expect(main).not.toMatch(/&(?!amp;|lt;|gt;|quot;|#39;)[a-z#0-9]+;/);
+    expect(main).not.toMatch(/&(?!amp;|lt;|gt;|quot;|#39;)[a-z#0-9]+;/u);
   });
 
   it("answers a missing page and a missing bop in markdown, with their 404", async () => {
@@ -2213,7 +2217,7 @@ describe("GET /support", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
     expect(response.headers.get("Content-Security-Policy")).toMatch(
-      /^default-src 'none'; style-src 'nonce-[^']+'; script-src 'nonce-[^']+'; img-src /,
+      /^default-src 'none'; style-src 'nonce-[^']+'; script-src 'nonce-[^']+'; img-src /u,
     );
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
     const page = await response.text();
@@ -2228,12 +2232,12 @@ describe("GET /support", () => {
     const page = await (await request("/support")).text();
     expect(page).toContain('<a href="mailto:boppin@boppin.de">boppin@boppin.de</a>');
     expect(page).toContain('<a href="https://github.com/IIxauII/boppin/issues">');
-    expect([...page.matchAll(/mailto:([^"]+)/g)].map((match) => match[1])).toEqual(["boppin@boppin.de"]);
-    expect([...page.matchAll(/href="(https?:[^"]+)"/g)].map((match) => match[1])).toEqual([
+    expect([...page.matchAll(/mailto:([^"]+)/gu)].map((match) => match[1])).toEqual(["boppin@boppin.de"]);
+    expect([...page.matchAll(/href="(https?:[^"]+)"/gu)].map((match) => match[1])).toEqual([
       "https://github.com/IIxauII/boppin/issues",
     ]);
     expect(page.toLowerCase()).not.toContain("gmail");
-    expect(page).not.toMatch(/\[[A-Z ]+\]/);
+    expect(page).not.toMatch(/\[[A-Z ]+\]/u);
   });
 });
 

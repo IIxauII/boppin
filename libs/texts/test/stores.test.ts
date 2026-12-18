@@ -54,7 +54,7 @@ describe("the real store texts", () => {
     expect(
       Object.keys(await written(root))
         .filter((file) => file.startsWith("appStore/en-US/"))
-        .sort(),
+        .toSorted(),
     ).toEqual(
       ["description", "keywords", "name", "privacy_url", "release_notes", "subtitle", "support_url"].map(
         (field) => `appStore/en-US/${field}.txt`,
@@ -63,7 +63,7 @@ describe("the real store texts", () => {
     expect(
       Object.keys(await written(root))
         .filter((file) => file.startsWith("googlePlay/de-DE/"))
-        .sort(),
+        .toSorted(),
     ).toEqual(
       ["changelogs/default", "full_description", "short_description", "title"].map(
         (field) => `googlePlay/de-DE/${field}.txt`,

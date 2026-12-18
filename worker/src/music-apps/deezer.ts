@@ -21,7 +21,7 @@ export function deezerLook(fetcher: Fetcher): DeezerLook {
       const song = (await getByIsrc(fetcher, isrc))?.song ?? null;
       if (song === null) throw refused("isrcNotFound", { isrc });
       // The ID becomes part of a link and a database key, so a malformed answer is Deezer's failure, not a miss.
-      if (!/^\d+$/.test(song.trackId))
+      if (!/^\d+$/u.test(song.trackId))
         throw new Error(`Deezer answered ISRC ${isrc} with track ID ${JSON.stringify(song.trackId)}`);
       const track: TrackOf<"deezer"> = {
         kind: "track",
@@ -252,7 +252,7 @@ export async function searchSongs(fetcher: Fetcher, words: string, limit: number
   // The ID becomes the link a pick posts back, so only a plain number makes a hit.
   return (await searchTracks(fetcher, words, limit)).flatMap((track) => {
     const song = toCandidate(track);
-    if (song === null || !/^\d+$/.test(song.trackId)) return [];
+    if (song === null || !/^\d+$/u.test(song.trackId)) return [];
     const { trackId, isrc, title, artist, album } = song;
     const cover = text(field(track, "album", "cover_medium"));
     return [{ link: deezerLinks.canonical(trackId), isrc, title, artist, album, cover }];

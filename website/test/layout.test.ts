@@ -21,10 +21,10 @@ async function nonces(
   const policy = response.headers.get("Content-Security-Policy") ?? "";
   const page = await response.text();
   return {
-    style: /style-src 'nonce-([^']+)'/.exec(policy)?.[1] ?? "",
-    script: /script-src 'nonce-([^']+)'/.exec(policy)?.[1] ?? "",
-    styleTag: /<style nonce="([^"]+)">/.exec(page)?.[1] ?? "",
-    scriptTag: /<script nonce="([^"]+)">/.exec(page)?.[1] ?? "",
+    style: /style-src 'nonce-([^']+)'/u.exec(policy)?.[1] ?? "",
+    script: /script-src 'nonce-([^']+)'/u.exec(policy)?.[1] ?? "",
+    styleTag: /<style nonce="([^"]+)">/u.exec(page)?.[1] ?? "",
+    scriptTag: /<script nonce="([^"]+)">/u.exec(page)?.[1] ?? "",
   };
 }
 
@@ -76,10 +76,10 @@ describe("pageResponse", () => {
 
   it("opts a page into view transitions only without Reduce Motion, with its head script under the page's nonce, and a page that doesn't ask has none", async () => {
     const page = await pageResponse({ ...OPTIONS, viewTransition: { script: "void 1;", awaits: "sleeve" } }).text();
-    const nonce = /<style nonce="([^"]+)">/.exec(page)?.[1];
+    const nonce = /<style nonce="([^"]+)">/u.exec(page)?.[1];
     const head = page.slice(0, page.indexOf("</head>"));
     expect({
-      optIn: page.match(/@view-transition\{[^}]*\}/g),
+      optIn: page.match(/@view-transition\{[^}]*\}/gu),
       onlyWithoutReduceMotion: head.includes(
         "@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}",
       ),

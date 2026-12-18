@@ -61,6 +61,7 @@ export function localLookups(
     try {
       if (finder === undefined) throw new Error(`unknown finder: ${name}`);
       if (!finder.canRun(details)) return foundNothing(false);
+      // oxlint-disable-next-line unicorn/no-array-callback-reference -- no array's `find`, and what it takes is no callback.
       const found = await finder.find(details, {
         deezer: deezerLook(counter.fetcher),
         apple: options.apple.forLook(counter.fetcher, counter.count),
@@ -91,6 +92,7 @@ export function localLookups(
     const source = options.isrcSources.find((candidate) => candidate.name === name);
     try {
       if (source === undefined) throw new Error(`unknown ISRC source: ${name}`);
+      // oxlint-disable-next-line unicorn/no-array-callback-reference -- no array's `find`, and what it takes is no callback.
       const found = await source.find(ask, {
         deezer: deezerLook(counter.fetcher),
         tidal: options.tidal.forLook(counter.fetcher),

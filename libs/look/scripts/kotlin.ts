@@ -35,7 +35,8 @@ function literal(value: Value): string {
 const constants = (entries: Record<string, Value>) =>
   declared(entries, "android", "        ", "/**", (name, value) => `val ${name} = ${literal(value)}`);
 
-const ring = ({ fadeIn, from, to, fadeOut }: Ring) => `Ring(${[fadeIn, from, to, fadeOut].map(float).join(", ")})`;
+const ring = ({ fadeIn, from, to, fadeOut }: Ring) =>
+  `Ring(${[fadeIn, from, to, fadeOut].map((number) => float(number)).join(", ")})`;
 
 function color({ r, g, b, a }: Rgba): string {
   const opaque = `Color(0xFF${[r, g, b].map((channel) => channel.toString(16).padStart(2, "0").toUpperCase()).join("")})`;
@@ -108,7 +109,7 @@ function curves(): string[] {
     "    object Curves {",
     ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]) => [
       ...doc(about, "        ", "/**"),
-      `        val ${name} = CubicBezierEasing(${[x1, y1, x2, y2].map(float).join(", ")})`,
+      `        val ${name} = CubicBezierEasing(${[x1, y1, x2, y2].map((number) => float(number)).join(", ")})`,
     ]),
     "    }",
     "",

@@ -35,7 +35,7 @@ const places = async (page: Page) => ({
   ...(await page.evaluate(() => ({
     height: innerHeight,
     scrolled: Math.round(scrollY),
-    focused: document.activeElement === document.getElementById("url"),
+    focused: document.activeElement === document.querySelector("#url"),
   }))),
 });
 

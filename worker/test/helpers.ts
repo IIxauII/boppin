@@ -154,7 +154,7 @@ export function trackedBody(parts: string[] = [], options: { failWith?: Error } 
 
 /** A route that throws makes the request reject, as a timeout or a network error does. */
 export function recordedFetcher(routes: Record<string, Recorded | (() => Recorded)>): FakeFetcher {
-  const prefixes = Object.keys(routes).sort((a, b) => b.length - a.length);
+  const prefixes = Object.keys(routes).toSorted((a, b) => b.length - a.length);
   const calls: string[] = [];
   return {
     calls,
@@ -191,7 +191,7 @@ export function matched(pattern: RegExp, text: string): string {
 
 /** The share ID of the bop page a paste was answered with. */
 export function madeId(answer: Response): string {
-  return matched(/^\/s\/([0-9A-Za-z]{8})\?made=1$/, answer.headers.get("Location")!);
+  return matched(/^\/s\/([0-9A-Za-z]{8})\?made=1$/u, answer.headers.get("Location")!);
 }
 
 /** A request's context whose `kept` holds what it was asked to keep running after its answer, for a test to await. */
@@ -227,8 +227,8 @@ export function pastedSong<A extends SourceMusicAppId>(musicApp: A, url: string)
 
 /** The data attributes of a page's `<body>`, which its script reads. */
 export function bodyData(page: string): Record<string, string> {
-  const body = /<body ([^>]*)>/.exec(page)?.[1] ?? "";
-  return Object.fromEntries([...body.matchAll(/data-([\w-]+)="([^"]*)"/g)].map((match) => [match[1]!, match[2]!]));
+  const body = /<body ([^>]*)>/u.exec(page)?.[1] ?? "";
+  return Object.fromEntries([...body.matchAll(/data-([\w-]+)="([^"]*)"/gu)].map((match) => [match[1]!, match[2]!]));
 }
 
 /** `fetch`, but a request under `prefix` waits for what `until` gives as it is made. */

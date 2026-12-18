@@ -19,7 +19,7 @@ function grain(ink: string, strength: number): string {
     `<feTurbulence type='fractalNoise' baseFrequency='${GRAIN.baseFrequency}' numOctaves='${GRAIN.octaves}' stitchTiles='stitch'/>` +
     `<feColorMatrix values='0 0 0 0 ${channel} 0 0 0 0 ${channel} 0 0 0 0 ${channel} ${strength} 0 0 0 -${(strength / GRAIN.offsetDivisor).toFixed(3)}'/></filter>` +
     `<rect width='${GRAIN.tile}' height='${GRAIN.tile}' filter='url(#n)'/></svg>`;
-  return `url("data:image/svg+xml,${svg.replace(/</g, "%3C").replace(/>/g, "%3E").replace(/#/g, "%23")}")`;
+  return `url("data:image/svg+xml,${svg.replaceAll("<", "%3C").replaceAll(">", "%3E").replaceAll("#", "%23")}")`;
 }
 
 /** The record's vinyl: plain inside each band's fade in, grooves from its from to its to, plain again after its fade out. */
