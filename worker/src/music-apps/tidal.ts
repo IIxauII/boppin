@@ -21,9 +21,9 @@ const MAX_WAIT_SECONDS = 5;
 const MAX_QUERY_LENGTH = 256;
 
 export interface TidalAccessDeps {
-  now(): number;
-  sharedCache(): Cache | null;
-  sleep?(ms: number): Promise<void>;
+  now: () => number;
+  sharedCache: () => Cache | null;
+  sleep?: (ms: number) => Promise<void>;
 }
 
 /** Built once per isolate, so its token outlives the invocation that fetched it. */
@@ -80,7 +80,7 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
     );
     const body = answered as { access_token?: unknown; expires_in?: unknown };
     if (typeof body.access_token !== "string" || typeof body.expires_in !== "number")
-      throw new Error("TIDAL token answer has no token");
+      throw new TypeError("TIDAL token answer has no token");
     held = { clientId, value: body.access_token, expiresAt: deps.now() + body.expires_in * 1000 - TOKEN_MARGIN_MS };
     await writeMirror(held);
     return { value: held.value, fetchedNow: true };
@@ -108,7 +108,7 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
     try {
       const cached = await deps.sharedCache()?.match(mirrorKey(clientId));
       if (cached === undefined) return null;
-      const { value, expiresAt } = (await cached.json()) as Partial<Token>;
+      const { value, expiresAt } = await cached.json<Partial<Token>>();
       return typeof value === "string" && typeof expiresAt === "number" && expiresAt > deps.now()
         ? { clientId, value, expiresAt }
         : null;
@@ -134,7 +134,7 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
     secrets: SecretValues,
     url: string,
     label: string,
-    { patient } = { patient: true },
+    { patient = true }: { patient?: boolean } = {},
   ): Promise<unknown> {
     const send = (bearer: string) =>
       waitingOutOneRefusal(
@@ -218,7 +218,7 @@ interface TidalTrack {
 /** One ISRC is on the original and on every compilation that carries it: the original is by far the most popular (#88). */
 function mostPopular(body: unknown, isrc: string): MusicAppLink | null {
   const data = (body as { data?: unknown } | null)?.data;
-  if (!Array.isArray(data)) throw new Error("TIDAL tracks answer has no data");
+  if (!Array.isArray(data)) throw new TypeError("TIDAL tracks answer has no data");
   let best: { link: MusicAppLink; popularity: number } | null = null;
   for (const track of data as TidalTrack[]) {
     const { attributes } = track;
@@ -263,7 +263,7 @@ function listed(included: unknown): Resource[] {
 /** The search's track hits in TIDAL's order. A hit without an ISRC is left out: the ISRC is all the search is for. */
 function searchHits(body: unknown): Candidate[] {
   const { data, included } = (body ?? {}) as Document<Resource[]>;
-  if (!Array.isArray(data)) throw new Error("TIDAL search answer has no data");
+  if (!Array.isArray(data)) throw new TypeError("TIDAL search answer has no data");
   const resources = listed(included);
   const names = artistNames(resources);
   const tracks = new Map(resources.filter((item) => item.type === "tracks").map((item) => [item.id, item]));

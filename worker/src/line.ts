@@ -36,7 +36,7 @@ export interface LineBase extends Omit<LookBase, "now"> {
 interface Turn {
   parts: LookParts;
   fetcher: Fetcher;
-  log(entry: Record<string, unknown>): void;
+  log: (entry: Record<string, unknown>) => void;
 }
 
 function queuedFinder(parts: LookParts, name: string): QueuedFinder | undefined {
@@ -67,7 +67,7 @@ export class Line extends DurableObject<Env> {
 
   /**
    * The runtime hands only `ctx` and `env`, so it builds a subclass that hands `base`: the Worker's
-   * main module exports one over its isolate's parts (`src/index.ts`), the tests' main module one
+   * main module exports one over its isolate's parts (`src/isolate.ts`), the tests' main module one
    * over the tests' (`test/worker.ts`).
    */
   constructor(
@@ -110,7 +110,7 @@ export class Line extends DurableObject<Env> {
   async askFirst(source: string, details: TrackMeta, until: number): Promise<WaitedAnswer> {
     this.waited++;
     const turn = this.waitedTurns.then(() => this.waitedCall(source, details, until));
-    this.waitedTurns = turn.catch(() => undefined);
+    this.waitedTurns = turn.catch(() => {});
     try {
       return await turn;
     } catch (error) {

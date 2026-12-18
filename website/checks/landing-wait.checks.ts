@@ -53,7 +53,7 @@ const boppingInSight = (page: Page) =>
       Array.from(document.querySelectorAll("body *"))
         .filter((element) =>
           Array.from(element.childNodes).some(
-            (node) => node.nodeType === Node.TEXT_NODE && /bopping/.test(node.textContent ?? ""),
+            (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").includes("bopping"),
           ),
         )
         .filter((element) => {
@@ -273,7 +273,7 @@ test("a refusal's note fades in, with Reduce Motion too, and never shows with th
       const { animationName, animationDuration } = getComputedStyle(shown);
       // Run again, as the note's own may have ended before the check looks.
       shown.style.animation = "none";
-      void shown.offsetWidth;
+      shown.getBoundingClientRect();
       shown.style.animation = "";
       const [fade] = shown.getAnimations();
       if (!fade) return null;

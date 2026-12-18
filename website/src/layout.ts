@@ -16,7 +16,7 @@ const IMG_SRC = ["img-src", "'self'", "data:", ...ARTWORK_SOURCES].join(" ");
 
 function newNonce(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return btoa(String.fromCharCode(...bytes));
+  return btoa(String.fromCodePoint(...bytes));
 }
 
 export interface OpenGraph {

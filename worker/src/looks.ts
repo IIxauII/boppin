@@ -58,7 +58,7 @@ export interface LooksOptions {
   sourceMusicApps: readonly Pick<SourceMusicApp, "id">[];
   /** How long a paste waits for its ISRC sources. `ISRC_WAIT_MS` unless given. */
   isrcWaitMs?: number | undefined;
-  log(entry: Record<string, unknown>): void;
+  log: (entry: Record<string, unknown>) => void;
 }
 
 export interface Pasted {

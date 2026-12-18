@@ -7,6 +7,7 @@
 // and not counted.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { stderrOf } from "./stderr.ts";
 import { countJob, type JobCount, tableLines } from "./ui-test-failures.ts";
 
 const WORKFLOWS = ["ios-screens.yml", "ios-devices.yml", "android-screens.yml", "android-devices.yml"];
@@ -72,7 +73,7 @@ for (const workflow of WORKFLOWS) {
       // A log GitHub has deleted, after the repo's retention time. Anything else, such as a rate limit,
       // ends the count: a table from the logs that happened to arrive would understate every test. The
       // status is read off gh's error text, the only place gh gives it.
-      if (!/HTTP (404|410)/.test(String((error as { stderr?: unknown }).stderr ?? ""))) throw error;
+      if (!/HTTP (404|410)/.test(stderrOf(error))) throw error;
       gone += 1;
       return;
     }

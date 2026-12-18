@@ -492,8 +492,8 @@ for (const screen of SCREENS) {
     // In real time, as the page's styles move things in it: anything the panel moves has moved within this.
     await page.waitForTimeout(700);
     const panel = await page.locator(".suggest").evaluate((element) => {
-      const r = element.getBoundingClientRect(),
-        field = document.querySelector(".field")!.getBoundingClientRect();
+      const r = element.getBoundingClientRect();
+      const field = document.querySelector(".field")!.getBoundingClientRect();
       const middle = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
       return {
         gap: Math.round(r.top > field.bottom ? r.top - field.bottom : field.top - r.bottom),

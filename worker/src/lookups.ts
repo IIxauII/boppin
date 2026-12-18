@@ -15,7 +15,7 @@ import type { Fetcher, TrackMeta } from "./types";
 
 export interface LocalLookupOptions {
   fetcher: Fetcher;
-  log(entry: Record<string, unknown>): void;
+  log: (entry: Record<string, unknown>) => void;
   apple: AppleAccess;
   /** Kept for the isolate's life, as the iTunes gate is: it holds the TIDAL token. */
   tidal: TidalAccess;
@@ -38,7 +38,9 @@ export function localLookups(
   /** `count` is for requests made elsewhere on this lookup's behalf. */
   function counting(): { fetcher: Fetcher; count: () => void; calls: () => number } {
     let calls = 0;
-    const count = () => void calls++;
+    const count = () => {
+      calls++;
+    };
     return { fetcher: (url, init) => (count(), options.fetcher(url, init)), count, calls: () => calls };
   }
 

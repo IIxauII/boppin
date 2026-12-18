@@ -400,7 +400,7 @@ describe("small parsers", () => {
     expect(isoDurationMs("PT45S")).toBe(45_000);
     expect(isoDurationMs("3:34")).toBeNull();
     expect(isoDurationMs("PT")).toBeNull();
-    expect(isoDurationMs(undefined)).toBeNull();
+    expect(isoDurationMs()).toBeNull();
   });
 
   it("reads Retry-After with a fallback and a ceiling", () => {

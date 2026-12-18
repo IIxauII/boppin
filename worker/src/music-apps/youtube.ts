@@ -59,10 +59,10 @@ export async function findYouTubeLink(
     maxResults: String(SEARCH_RESULTS),
     q: `${details.artist} ${titleForSearch(details.title)}`,
   });
-  const ids = topicVideoIds(await call(SEARCH_LABEL, `${API}/search?${query}`));
+  const ids = topicVideoIds(await call(SEARCH_LABEL, `${API}/search?${query.toString()}`));
   if (ids.length === 0) return null;
   const videos = new URLSearchParams({ part: "snippet,contentDetails", id: ids.join(",") });
-  const best = pickBestMatch(details, candidates(await call("YouTube videos", `${API}/videos?${videos}`)));
+  const best = pickBestMatch(details, candidates(await call("YouTube videos", `${API}/videos?${videos.toString()}`)));
   return best === null ? null : { musicApp: "youtube", trackId: best.trackId, url: best.url, match: "fuzzy" };
 }
 
@@ -92,10 +92,8 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, log: Log): 
       const call = dataApi(fetcher, secrets, (entry) => log({ ...entry, source: "youtube" }));
       let videos: unknown;
       try {
-        videos = await call(
-          "YouTube videos",
-          `${API}/videos?${new URLSearchParams({ part: "contentDetails", id: track.id })}`,
-        );
+        const query = new URLSearchParams({ part: "contentDetails", id: track.id });
+        videos = await call("YouTube videos", `${API}/videos?${query.toString()}`);
       } catch (error) {
         if (error instanceof NotAnswered) throw musicAppNotAnswering();
         throw error;

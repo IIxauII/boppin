@@ -174,7 +174,9 @@ describe("reading a bop", () => {
       (musicApp) =>
         [SPOTIFY, DEEZER, APPLE].find((link) => link.musicApp === musicApp.id) ?? searchLink(musicApp.id, RICK),
     );
-    await storeRows(stored(), [...rows].reverse());
+    const backwards = [...rows];
+    backwards.reverse();
+    await storeRows(stored(), backwards);
     expect(await testBopStore().find({ id: stored().id })).toEqual({ recording: stored(), links: rows });
   });
 
@@ -351,7 +353,7 @@ describe("two pastes of one song at once", () => {
     );
     for (const [[fromSpotify, fromDeezer], song] of pairs.map((pair, n) => [pair, songs[n]!] as const)) {
       expect(fromSpotify.bop.recording.id).toBe(fromDeezer.bop.recording.id);
-      expect([fromSpotify.joined, fromDeezer.joined].sort()).toEqual([false, true]);
+      expect(fromSpotify.joined).toBe(!fromDeezer.joined);
       const bop = await store.find({ isrcs: [song.meta.isrc] });
       expect(matches(bop!)).toMatchObject({ spotify: "source", deezer: "source" });
     }

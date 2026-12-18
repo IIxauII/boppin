@@ -29,7 +29,10 @@ const RICK: TrackMeta = {
 };
 const noLog = () => {};
 
-function youtube(search: Recorded, videos: Recorded = { body: videosRickJson }) {
+const VIDEOS_RICK: Recorded = { body: videosRickJson };
+const VIDEOS_RICK_TOPIC: Recorded = { body: videosRickTopicJson };
+
+function youtube(search: Recorded, videos = VIDEOS_RICK) {
   return recordedFetcher({ [SEARCH]: search, [VIDEOS]: videos });
 }
 
@@ -150,7 +153,7 @@ function pasted(url: string) {
   return parseLink(url) as TrackRef & { musicApp: "youtube" };
 }
 
-function pastedFrom(oembed: Recorded, videos: Recorded = { body: videosRickTopicJson }) {
+function pastedFrom(oembed: Recorded, videos = VIDEOS_RICK_TOPIC) {
   const fake = recordedFetcher({ [OEMBED]: oembed, [VIDEOS]: videos });
   const events: Record<string, unknown>[] = [];
   const look = youTubeLook(fake.fetch, SECRETS, (entry) => void events.push(entry));

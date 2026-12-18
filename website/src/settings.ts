@@ -33,7 +33,7 @@ const LEAVES_BUTTON = icon(LEAVES_PATH, "leaves", 18);
 function readerPhone(userAgent: string | null): StoreListing["phone"] | null {
   if (userAgent === null) return null;
   if (/iPhone|iPod|iPad/.test(userAgent)) return "iPhone";
-  if (/Android/.test(userAgent)) return "Android";
+  if (userAgent.includes("Android")) return "Android";
   return null;
 }
 
