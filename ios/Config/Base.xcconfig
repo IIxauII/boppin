@@ -1,16 +1,13 @@
 // Every setting lives here or in Debug/Release, not in the project file, so no release step edits it.
 
-// Registered in Apple's developer portal (#94). The Share entry's ID is this plus `.share`, Share boppin link's
-// plus `.share-link` (#283), Open in boppin's plus `.open` (#287).
+// Registered in Apple's developer portal (#94), so it can't change here alone.
 BOPPIN_BUNDLE_ID = boppin
 
-// Read through BuildSettings in BoppinKit. The iOS Screens workflow passes the stand-in server's address
-// and YES on the command line; every other build talks to boppin.de with the record turning.
 // `$()` keeps `//` from starting a comment.
 BOPPIN_API_BASE = https:/$()/boppin.de
 BOPPIN_SCREENS_RUN = NO
 
-// A release passes both on the command line (#52); these are what every other build carries.
+// A release passes both on the command line, so they never change here.
 MARKETING_VERSION = 0.0.0
 CURRENT_PROJECT_VERSION = 1
 
@@ -19,7 +16,6 @@ IPHONEOS_DEPLOYMENT_TARGET = 26.0
 // iPhone only: on an iPad it runs in compatibility mode.
 TARGETED_DEVICE_FAMILY = 1
 
-// The icon set ../tools/icons.ts draws, never edited by hand: `mise run //tools:icons`.
 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
 
 SWIFT_VERSION = 6.0

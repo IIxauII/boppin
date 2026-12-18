@@ -3,13 +3,9 @@ import Foundation
 import Synchronization
 import Testing
 
-// A paste's and a Claimed link's wait on the first screen, and a share's on the Share card, by the test's own clock
-// (`Moments`), against the saved answers.
-
 private let english = Locale(identifier: "en_US")
 private let german = Locale(identifier: "de_DE")
 
-/// Each request a wait sends, held until the test answers it, whether or not anyone still waits for it.
 private final class Requests: Sendable {
     private struct Held {
         var texts: [String] = []
@@ -34,7 +30,6 @@ private final class Requests: Sendable {
         }
     }
 
-    /// Answers request `number`, counted from 1.
     func answer(_ number: Int, with outcome: PasteOutcome) {
         let waiting = held.withLock { held -> CheckedContinuation<PasteOutcome, Never>? in
             if let waiting = held.waiting.removeValue(forKey: number) { return waiting }
@@ -44,7 +39,6 @@ private final class Requests: Sendable {
         waiting?.resume(returning: outcome)
     }
 
-    /// Answers every request still held, so none is left hanging when the test ends.
     func answerAll(with outcome: PasteOutcome) {
         let waiting = held.withLock { held in
             defer { held.waiting = [:] }
@@ -58,7 +52,6 @@ private final class Requests: Sendable {
     }
 }
 
-/// Each read of a Claimed link's bop, or each request of a share, held at the transport until the test answers it.
 private final class Reads: Sendable {
     typealias Answer = Result<(Data, URLResponse), any Error>
 
@@ -85,7 +78,6 @@ private final class Reads: Sendable {
         }
     }
 
-    /// Answers read `number`, counted from 1.
     func answer(_ number: Int, with answer: Answer) {
         let waiting = held.withLock { held -> CheckedContinuation<(Data, URLResponse), any Error>? in
             if let waiting = held.waiting.removeValue(forKey: number) { return waiting }
@@ -95,7 +87,6 @@ private final class Reads: Sendable {
         waiting?.resume(with: answer)
     }
 
-    /// Answers every read still held, so none is left hanging when the test ends.
     func answerAll() {
         let waiting = held.withLock { held in
             defer { held.waiting = [:] }
@@ -108,7 +99,6 @@ private final class Reads: Sendable {
         held.withLock { $0.count }
     }
 
-    /// The saved answer at `path`, as the Worker sent it.
     static func saved(_ path: String) throws -> Answer {
         let (status, body) = try Answers.answer(path)
         return .success(
@@ -118,13 +108,11 @@ private final class Reads: Sendable {
             ))
     }
 
-    /// No connection, which can be tried again.
     static var offline: Answer {
         .failure(URLError(.notConnectedToInternet))
     }
 }
 
-/// A Claimed link to the saved known bop, read through `reads`, with Deezer as the Saved music app or none.
 @MainActor private func claimedLink(_ reads: Reads, saved: Bool) -> ClaimedLinkOpening {
     ClaimedLinkOpening(
         ClaimedLink(URL(string: "https://boppin.de/s/Ab3dE9xZ")!)!,
@@ -146,12 +134,10 @@ private func at(_ seconds: Double) -> Duration {
     .milliseconds(Int((seconds * 1000).rounded()))
 }
 
-/// A Paste box on the test's clock, each request held by `requests`.
 @MainActor private func pasteBox(_ requests: Requests, _ moments: Moments) -> PasteBox {
     PasteBox(makeBop: requests.makeBop, pause: .zero, sleep: moments.sleep)
 }
 
-/// Waits for wait number `number` to have sent its request and set its clock at `start`.
 @MainActor private func started(_ number: Int, at start: Duration, _ requests: Requests, _ moments: Moments) async
     -> Bool
 {
@@ -165,8 +151,7 @@ private func at(_ seconds: Double) -> Duration {
     }
 }
 
-/// Lets time pass to `time` one clock at a time, each telling the screen reader one thing (that it takes a while,
-/// or the give-up), so two that fall due together come in their order.
+/// One clock at a time, so what falls due by `time` is told in its order.
 @MainActor private func pass(to time: Duration, _ box: PasteBox, _ moments: Moments) async {
     await pass(to: time, told: { box.told.count }, moments)
 }
@@ -218,7 +203,6 @@ private struct WaitCase: Decodable {
     }
 }
 
-/// What holds at a moment, in the rule cases' words.
 private struct Holds: Equatable, CustomStringConvertible {
     let `is`: String
     let box: String?
@@ -240,14 +224,12 @@ private struct Holds: Equatable, CustomStringConvertible {
     }
 }
 
-/// The texts a case's words stand for.
 private enum Words {
     static let paste = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
     static let newerPaste = "https://www.deezer.com/track/908604612"
     static let typedWords = "never gonna"
     static let pick = "https://music.apple.com/de/album/x/1559885420?i=1559885421"
     static let pickCover = URL(string: "https://cdn-images.dzcdn.net/images/cover/pick/250x250.jpg")!
-    /// The paste with its last letter taken away, as a person types.
     static let changedText = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQ"
 
     static func named(_ text: String) -> String {
@@ -258,12 +240,10 @@ private enum Words {
     }
 }
 
-/// A refusal in the rule cases' words: the give-up's, or any other's own reason. No answer has no sentence.
 private func noted(_ refusal: Refusal) -> String? {
     refusal.isNoAnswer ? nil : refusal == .notBoppinsAnswer ? "musicAppNotAnswering" : "the reason"
 }
 
-/// What a screen reader was told, in the rule cases' words.
 private func named(_ told: PasteBox.Told) -> String {
     switch told {
     case .bopping: "pasteBoxBopping"
@@ -275,15 +255,10 @@ private func named(_ told: PasteBox.Told) -> String {
     }
 }
 
-/// The cases the iOS boppin app follows: a paste's or a pick's Back during its wait is boppin.de's and Android's
-/// alone, since only a Claimed link's wait has a Back here.
 private func waitCases() throws -> [WaitCase] {
     try Answers.ruleCases("paste/cases/the-wait.json")
 }
 
-/// The rule cases boppin.de's wait is tested against, run through the Paste box with its requests answered by the
-/// saved answers at the cases' moments: a paste's and a pick's, and a Claimed link's, which the Paste box runs under
-/// the link's screen.
 @MainActor @Test(.timeLimit(.minutes(2))) func theFirstScreensWaitsFollowTheWaitsRuleCases() async throws {
     let cases = try waitCases().filter { $0.starts != "share" }
     #expect(cases.count > 40)
@@ -361,7 +336,6 @@ private func waitCases() throws -> [WaitCase] {
                 if live {
                     #expect(await eventually { box.state != .bopping }, "\(rule.says): the answer didn't end the wait")
                 } else {
-                    // Given the time to show, were it taken.
                     try await Task.sleep(for: .milliseconds(20))
                 }
             case "Try again":
@@ -422,11 +396,8 @@ private func waitCases() throws -> [WaitCase] {
     }
 }
 
-/// A refusal that trying again can help, as the Worker gives it to any request.
 private let lookFailedAnswer = "paste/answers/saved/v1/bops/look-failed.json"
 
-/// The rule cases' share: the Share card's wait, which has no box and shows no record once it has ended, its requests
-/// answered by the saved answers at the cases' moments.
 @MainActor @Test(.timeLimit(.minutes(2))) func theShareCardsWaitFollowsTheWaitsRuleCases() async throws {
     let cases = try waitCases().filter { $0.starts == "share" }
     #expect(cases.count >= 10)
@@ -498,7 +469,6 @@ private let lookFailedAnswer = "paste/answers/saved/v1/bops/look-failed.json"
     }
 }
 
-/// Answers each request with the saved answer at `path`, `after` that long on `moments`.
 private func api(answering path: String, after delay: Duration, on moments: Moments) throws -> BoppinAPI {
     let (status, body) = try Answers.answer(path)
     return BoppinAPI(base: BuildSettings.boppinDe) { request in
@@ -535,7 +505,6 @@ private func api(answering path: String, after delay: Duration, on moments: Mome
         Texts.says(.notBoppinsAnswer, locale: english)
             == "A music service isn't answering right now. Try again in a minute.")
 
-    // The request's own limit is longer: its bop at 20 s is dropped.
     moments.pass(to: .seconds(20))
     try await Task.sleep(for: .milliseconds(20))
     #expect(box.state == .refused(.notBoppinsAnswer))
@@ -671,7 +640,6 @@ func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, op
         Texts.says(.notBoppinsAnswer, locale: english)
             == "A music service isn't answering right now. Try again in a minute.")
 
-    // The read's own limit is longer: its bop at 20 s is dropped.
     moments.pass(to: .seconds(20))
     try await Task.sleep(for: .milliseconds(20))
     #expect(box.state == .refused(.notBoppinsAnswer))
@@ -738,8 +706,6 @@ func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, op
     #expect(opening.state.bopPage?.bop.title == "Never Gonna Give You Up")
     #expect(box.told == [.bopping, .openingIn("Deezer")])
 
-    // A screen that isn't shown any more changes nothing; Back from the Receiver's Bop page leads to the first screen at
-    // rest with an empty box.
     box.closedClaimedLink(claimedLink(reads, saved: false))
     #expect(box.state == .received)
     box.closedClaimedLink(opening)

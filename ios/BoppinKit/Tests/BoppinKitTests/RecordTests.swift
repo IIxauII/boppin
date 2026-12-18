@@ -2,8 +2,7 @@ import BoppinKit
 import Foundation
 import Testing
 
-// The expected numbers are what boppin.de's drawDust (../website/src/scripts.ts) places for a 438-pixel record,
-// run in Node.
+// The numbers are what boppin.de's drawDust (../website/src/scripts.ts) places for a 438-pixel record, run in Node.
 @Test func theDustLiesWhereBoppinDesDoesOnARecordOfTheSameSize() throws {
     let dust = Dust(diameter: 438)
     #expect(abs(dust.scratch.radius - 118.5584025103692) < 1e-9)
@@ -20,7 +19,6 @@ import Testing
     #expect(abs(last.y - -166.20660829202913) < 1e-9)
 }
 
-/// Frames a sixtieth of a second apart, for `seconds`, returning the last angle.
 private func turn(_ turntable: Turntable, from start: Date, for seconds: Double, goal: Double) -> (
     angle: Double, end: Date
 ) {
@@ -46,7 +44,6 @@ private func turn(_ turntable: Turntable, from start: Date, for seconds: Double,
     #expect(abs(degreesASecond - 96) < 1)
 }
 
-// The speeds are pinned by ../libs/paste/cases/the-wait.json, whose tests read them through `turnsPerMinute`.
 @Test(arguments: [(false, false, 2.0), (false, true, 16.0), (true, false, 25.0), (true, true, 25.0)])
 func theRecordTurnsTwiceAMinuteAtRest16TimesAfterATapAnd25WhileItWaits(waiting: Bool, tapped: Bool, turns: Double) {
     #expect(Turntable.turnsPerMinute(waiting: waiting, tapped: tapped) == turns)

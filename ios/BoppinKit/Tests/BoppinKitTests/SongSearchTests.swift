@@ -8,8 +8,6 @@ private actor Calls {
     func add(_ text: String) { texts.append(text) }
 }
 
-/// A Paste box with no pause before asking, whose Suggestions are the saved answer `suggestions/<file>` and whose
-/// pastes all make the new song's bop, counting the words it asks for and the texts it pastes.
 @MainActor private func songSearch(suggesting file: String, asked: Calls = Calls(), pasted: Calls = Calls()) throws
     -> PasteBox
 {
@@ -79,7 +77,6 @@ private actor Calls {
     #expect(box.panel == .note(.noneFound))
 }
 
-// Until the box holds a link, its start is words and is asked for, as on boppin.de.
 @MainActor @Test func aTypedLinkGetsTheBopThisLinkRowAndPickingItLandsOnTheBopPage() async throws {
     let link = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
     let (asked, pasted) = (Calls(), Calls())
@@ -87,6 +84,7 @@ private actor Calls {
     await type(link, into: box)
     #expect(box.panel == .linkRow(link, isrc: false))
     #expect(box.state == .ready)
+    // Until the box holds a link, its start is searched for as words.
     #expect(await asked.texts.last == "https://")
     await box.pick(link)
     #expect(box.state == .made(try await Answers.bop("bop/answers/saved/v1/bops/new-song.json"), looking: true))
@@ -221,8 +219,6 @@ private actor Calls {
     #expect(box.text == "")
 }
 
-// MARK: The Suggestions' rule cases
-
 private struct SuggestionsCase: Decodable {
     struct Step: Decodable {
         let comes: String
@@ -240,12 +236,10 @@ private struct SuggestionsCase: Decodable {
     }
 }
 
-/// How many texts the Paste box is still taking in, each on a task of its own.
 @MainActor private final class Typing {
     var inFlight = 0
 }
 
-/// Each Song search, held until the test answers it.
 private final class Asks: Sendable {
     private struct Held {
         var words: [String] = []
@@ -267,7 +261,6 @@ private final class Asks: Sendable {
         held.withLock { $0.waiting.popLast() }?.resume(returning: outcome)
     }
 
-    /// Answers every search still held, so none is left hanging when the test ends.
     func answerAll() {
         let waiting = held.withLock { held in
             defer { held.waiting = [] }
@@ -285,8 +278,6 @@ private final class Asks: Sendable {
     }
 }
 
-/// What the Suggestions show, in the rule cases' words: nothing while a refusal's note shows, as the first screen shows
-/// that note in their place.
 @MainActor private func shown(_ box: PasteBox) -> String {
     if box.state.refusal != nil { return "nothing" }
     switch box.panel {
@@ -301,13 +292,10 @@ private final class Asks: Sendable {
     }
 }
 
-/// Given the time to show what a step does.
 private func settled() async throws {
     try await Task.sleep(for: .milliseconds(20))
 }
 
-/// The rule cases boppin.de's Suggestions are tested against, step by step, through the Paste box on the test's clock:
-/// typed text arrives as at its last keystroke, and the pause in typing is boppin.de's.
 @MainActor @Test(.timeLimit(.minutes(1))) func theSuggestionsFollowTheirRuleCases() async throws {
     let cases: [SuggestionsCase] = try Answers.ruleCases("paste/cases/suggestions.json")
     #expect(cases.count > 15)
@@ -342,9 +330,8 @@ private func settled() async throws {
                     typing.inFlight -= 1
                 }
             case "the pause", "most of the pause":
-                // The pause passes once the box has started it, or has taken the text in with none: passed before, it
-                // started after on a busy runner and never ended (iOS Build runs 49708953976 and 49711898701). Text whose
-                // search is out starts none, and is in flight until the answer.
+                // On a busy runner a pause passed before the box had started it never ended (iOS Build runs 49708953976
+                // and 49711898701), so this waits until the box has started it, or needs none.
                 _ = await eventually {
                     typing.inFlight == 0 || moments.waiting.contains(typed.at + pause)
                         || (asks.pending > 0 && asks.words.last == typed.words)
@@ -363,7 +350,6 @@ private func settled() async throws {
                 case .none, .note: Issue.record("\(rule.says): nothing to pick")
                 }
             case "a refusal":
-                // The Paste box's every wait here is refused at once.
                 #expect(await eventually { box.state.refusal != nil }, "\(rule.says): no refusal")
             case "Enter":
                 Task { await box.submit() }
@@ -376,8 +362,7 @@ private func settled() async throws {
             try await settled()
         }
 
-        // The box's tasks run beside the test, so their last effects are waited for: slept for, an ask came after the
-        // check on a busy runner (iOS Build run 49708953976).
+        // After a fixed sleep instead, an ask came later than the check on a busy runner (iOS Build run 49708953976).
         #expect(await eventually { shown(box) == rule.shows }, "\(rule.says)")
         #expect(await eventually { (box.state.refusal != nil ? "the reason" : nil) == rule.note }, "\(rule.says)")
         #expect(await eventually { box.text == rule.box }, "\(rule.says)")

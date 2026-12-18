@@ -8,7 +8,6 @@ private let rickAstley =
     "Never Gonna Give You Up by Rick Astley\nhttps://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"
 private let cover = URL(string: "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673")!
 private let coverBytes = Data([0xFF, 0xD8, 0xFF, 0xE0])
-/// What the saved answer `new-song.json` hands over.
 private let made = ShareCard.HandOver(
     link: URL(string: "https://boppin.de/s/Ab3dE9xZ")!, title: "Never Gonna Give You Up", artist: "Rick Astley",
     cover: cover)
@@ -24,8 +23,6 @@ private actor Sent {
     }
 }
 
-/// Answers each request with the next of `paths`, the last one again once they run out, `after` that long on
-/// `moments` when given.
 private func api(
     answering paths: [String], sent: Sent = Sent(), after delay: Duration = .zero, on moments: Moments? = nil
 ) throws -> BoppinAPI {
@@ -77,8 +74,6 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     #expect(handOver.cover == cover)
 }
 
-// Messages sends the Second share sheet's link metadata as it is, never boppin.de's preview: the cover goes only if
-// it is in there.
 @Test @MainActor func theSecondShareSheetGetsACoverThatArrivesInTime() async throws {
     let moments = Moments()
     let card = ShareCard(
@@ -122,7 +117,7 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
         fetchCover: { _ in
             throw URLError(.cannotConnectToHost)
         })
-    // Moments never passes: waiting out `coverWait` would never end.
+    // The test's clock never moves, so waiting out `coverWait` would never end.
     #expect(await card.cover(of: made) == nil)
 }
 
@@ -177,11 +172,10 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     #expect(card.canTryAgain)
     #expect(card.words(locale: english) == "A music service isn't answering right now. Try again in a minute.")
     #expect(card.told == [.bopping, .takingAWhile, .refused(notAnswering)])
-    // The request is given up with the wait, not left to answer later.
     #expect(await eventually { moments.waiting.isEmpty })
 }
 
-// A request can take its time to stop once cancelled, as on iOS 26's simulator: giving up never waits for it.
+// On iOS 26's simulator a cancelled request can take its time to stop.
 @Test(.timeLimit(.minutes(1))) @MainActor func givingUpAt10sDoesntWaitForTheRequestToStop() async throws {
     let moments = Moments()
     let (status, body) = try Answers.answer("bop/answers/saved/v1/bops/new-song.json")
@@ -290,8 +284,6 @@ func longestPasteCases(via: String) throws -> [LongestPasteCase] {
     return cases.filter { $0.via == via }
 }
 
-/// A share that is empty, white space alone or longer than the Paste box takes ends with no Share card and no message;
-/// one the box takes starts the card's wait.
 @MainActor @Test func aShareFollowsTheLongestPastesRuleCases() async throws {
     let cases = try longestPasteCases(via: "share")
     #expect(cases.count >= 4)
@@ -346,7 +338,6 @@ func longestPasteCases(via: String) throws -> [LongestPasteCase] {
                 "\(file): \(said)")
         }
     }
-    // The saved answers do hold hints to leave out.
     #expect(hinted > 0)
 }
 
@@ -378,7 +369,7 @@ func closeIsInTheDevicesLanguage(locale: String, expected: String) {
     #expect(String(localized: text) == expected)
 }
 
-// What music apps hand a share sheet (#53): most a text with one link in it, some the link alone, some both.
+// Most music apps share a text with one link in it, some the link alone, some both (#53).
 @Test(arguments: [
     (
         ["Never Gonna Give You Up by Rick Astley https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"], [],

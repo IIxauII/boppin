@@ -1,9 +1,8 @@
 import XCTest
 
 extension XCTestCase {
-    /// Waits up to `timeout` for `answer`, what a paste ends in, tapping Try again whenever the paste's wait gives up
-    /// at 10 s, as a person would: the first request from a simulator just booted has taken over 10 s on GitHub's
-    /// runners.
+    /// A paste's wait gives up at 10 s, and the first request from a simulator just booted has taken longer on GitHub's
+    /// runners, so this taps Try again.
     @MainActor func waitForAnswer(_ answer: XCUIElement, in app: XCUIApplication, timeout: TimeInterval) -> Bool {
         let tryAgain = app.buttons.matching(NSPredicate(format: "label IN %@", ["Try again", "Noch mal versuchen"]))
             .firstMatch

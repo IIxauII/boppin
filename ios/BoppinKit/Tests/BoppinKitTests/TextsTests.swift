@@ -14,7 +14,6 @@ func aTextIsGermanForAGermanLocaleAndEnglishForAnyOther(locale: String, expected
     #expect(String(localized: text) == expected)
 }
 
-// The expected lines are boppin.de's notes under its Paste box (`suggestionsData` in ../website/src/suggestions.ts).
 @Test(arguments: [
     (PasteBox.Note.finding, "Finding songs", "Songs werden gesucht"),
     (
@@ -81,8 +80,6 @@ func boppinTakingAWhileIsInTheDevicesLanguage(locale: String, expected: String) 
     #expect(String(localized: text) == expected)
 }
 
-/// How to share is a picture of the share sheet: its rows name the actions as the share sheet does, and two lines
-/// go under it.
 @Test(arguments: [
     (
         "en_US", "Share boppin link", "Open in boppin", "Share a song, then tap boppin.", "Don't see boppin? Tap More.",
@@ -109,7 +106,6 @@ func howToShareIsInTheDevicesLanguage(
     }
 }
 
-// The catalog the boppin app ships, up from BoppinKit/Tests/BoppinKitTests/ to its source.
 @Test func howToShareHoldsNoStepsAndNothingAboutPinning() throws {
     let catalog = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()

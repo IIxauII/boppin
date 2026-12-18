@@ -8,13 +8,12 @@
 	<string>$(BOPPIN_SCREENS_RUN)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
-	<!-- As in the app's: the texts are in the BoppinKit bundle, so without this list the Share entry is English only. -->
+	<!-- The texts are in the BoppinKit bundle, so without this list iOS shows them in English only. -->
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>
 		<string>de</string>
 	</array>
-	<!-- The name in the share sheet. The icon there is the boppin app's own. -->
 	<key>CFBundleDisplayName</key>
 	<string>boppin</string>
 	<key>CFBundleExecutable</key>
@@ -36,9 +35,8 @@
 		<!-- Text as well as links: most music apps share a text with one link in it (#53). -->
 		<key>NSExtensionAttributes</key>
 		<dict>
-			<!-- Full screen and see-through, so the Share card sits over the music app's share sheet. Not documented by
-			     Apple; Firefox's share extension ships it, here, and iOS 26 and 27 held to it (#242). Where iOS
-			     ignores it the card shows at the foot of the system's opaque sheet. -->
+			<!-- Full screen and see-through, so the Share card sits over the music app's share sheet: not documented by
+			     Apple, but Firefox's share extension has it here, and iOS 26 and 27 follow it (#242). -->
 			<key>NSExtensionShareWantsFullScreenPresentation</key>
 			<true/>
 			<key>NSExtensionActivationRule</key>
