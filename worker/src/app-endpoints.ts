@@ -1,4 +1,3 @@
-// The endpoints the boppin apps call, each versioned on its own (../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
 import { SHARE_ID_PATTERN } from "@boppin/bop";
 import { notALink, readPasteBox, Refusal, refused, SUGGEST_MIN_CHARS, type SourceMusicAppId } from "@boppin/paste";
 import { readerCountry } from "@boppin/website";
@@ -10,11 +9,9 @@ import type { Looks } from "./looks";
 import { pasteAndOpen, type PasteAndOpen } from "./paste-and-open";
 import type { SongSuggest } from "./song-search";
 
-/** What an app endpoint is answered with, put together for each request as the router does. */
 export interface AppParts {
   readonly looks: Looks;
   readonly store: Pick<BopStore, "open" | "connect">;
-  /** The switched-on ones, which a Refusal's `pasteInstead` names. */
   readonly sourceMusicApps: readonly { readonly id: SourceMusicAppId }[];
 }
 
@@ -22,13 +19,11 @@ interface AppCall {
   readonly url: URL;
   readonly bops: PasteAndOpen;
   readonly parts: AppParts;
-  /** The browser's song search, under the same Visitor limit: boppin apps and browsers are treated alike. */
   readonly suggest: SongSuggest;
 }
 
 interface Endpoint {
   readonly methods: readonly string[];
-  /** Throws a Refusal to refuse. */
   readonly answer: (request: Request, call: AppCall) => Response | Promise<Response>;
 }
 
@@ -43,29 +38,21 @@ async function suggestions(request: Request, { url, suggest }: AppCall): Promise
   return { kind: "words", songs };
 }
 
-/** A body that is too long counts as an empty Paste box. */
 async function bodyText(request: Request): Promise<string> {
   return textIn((await readSmall(request.body, MAX_BODY_BYTES)) ?? "");
 }
 
-/**
- * The `text` of a body `{ "text": … }`, empty for a body that isn't one. JSON.parse's error quotes the
- * body, which may hold the typed words, so it never reaches a log.
- */
 function textIn(body: string): string {
   try {
     return text(field(JSON.parse(body), "text")) ?? "";
   } catch {
+    // JSON.parse's error quotes the body, which may hold the typed words, so it must not reach a log.
     return "";
   }
 }
 
 const MAX_BODY_BYTES = 8 * 1024;
 
-/**
- * The text as it came: a link shared to the share entry, or the Paste box's link or picked Suggestion,
- * read by the Worker's one link reader. A body that isn't `{text}` is nothing pasted.
- */
 async function pastedText(request: Request): Promise<string> {
   const body = await readSmall(request.body, MAX_BODY_BYTES);
   if (body === null) throw refused("pasteTooLong");
@@ -101,7 +88,7 @@ const ENDPOINTS: ReadonlyMap<string, Endpoint> = new Map<string, Endpoint>([
 ]);
 
 const BOP_ENDPOINTS: readonly (readonly [RegExp, (id: string) => Endpoint])[] = [
-  // GET alone: a read can start a re-check, which a HEAD from a link checker shouldn't.
+  // A read can start a re-check, which a HEAD from a link checker shouldn't.
   [
     /^\/api\/v1\/bops\/([^/]+)$/u,
     (id) => ({ methods: ["GET"], answer: (request, call) => readBop(request, call, id) }),
@@ -112,7 +99,6 @@ const BOP_ENDPOINTS: readonly (readonly [RegExp, (id: string) => Endpoint])[] = 
   ],
 ];
 
-/** Opens the bop as its page does, so a Claimed link starts the same re-check boppin.de would. */
 async function readBop(request: Request, { url, bops }: AppCall, id: string): Promise<Response> {
   const opened = await bops.open(request, id);
   if (opened instanceof Refusal) throw opened;
@@ -129,7 +115,6 @@ function endpointAt(pathname: string): Endpoint | null {
   return null;
 }
 
-/** Live links, each message naming the music app by `id` as a bop answer does (`src/live-messages.ts`). */
 async function bopLive(request: Request, parts: AppParts, id: string): Promise<Response> {
   const noSuchBop = () => refusalAnswer(refused("noSuchBop"), parts.sourceMusicApps);
   if (!SHARE_ID_PATTERN.test(id)) return noSuchBop();
@@ -140,16 +125,14 @@ async function bopLive(request: Request, parts: AppParts, id: string): Promise<R
     });
   }
   const response = await parts.store.connect(id, request, "boppinApp");
-  // The bop's object answers a missing bop 404 before it looks at the upgrade.
   return response.status === 404 ? noSuchBop() : response;
 }
 
-/** The ended versions, by address, as `/api/v1/bops`: every address under one answers "Update boppin". */
+/** By address, such as `/api/v1/bops`. */
 export const ENDED_VERSIONS: ReadonlySet<string> = new Set();
 
 const ENDPOINT_VERSION = /^\/api\/v\d+\/[^/]+/u;
 
-/** Every address under `/api/` but the browser's endpoints: an address no endpoint answers is refused as JSON too. */
 export async function appEndpoint(
   request: Request,
   pathname: string,

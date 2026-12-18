@@ -13,25 +13,15 @@ export interface BopLinesDeps {
   readonly object: (id: string) => DurableObjectStub<BopsObject>;
   readonly index: BopIndex;
   readonly lines: DurableObjectNamespace<Line>;
-  /** The ones switched on. */
   readonly finders: readonly QueuedFinder[];
   readonly now: () => number;
   readonly log: Log;
 }
 
-/** The bop store's side of the lines: which bops wait in them, what a line asks, and what its answer does to the bop. */
 export interface BopLines {
-  /** The finders that can run on `details` and follow no other: the ones a look's end queues. */
   readonly first: (details: TrackMeta) => QueuedPlan[];
-  /**
-   * The bop's wait for each of `names` was set first, so an answer can't come before it. No answer
-   * coming ends it: with the followers when the line answered for this bop a moment ago, without
-   * them when the finder wasn't asked at all. A line that couldn't be reached marks the look failed.
-   */
   readonly enqueue: (id: string, details: TrackMeta, names: readonly string[]) => Promise<void>;
-  /** As the bop store's `queuedAsk`. */
   readonly ask: (id: string, finder: string) => Promise<TrackMeta | null>;
-  /** As the bop store's `recordQueued`. */
   readonly record: (id: string, finder: string, answer: QueuedAnswer) => Promise<void>;
 }
 
@@ -66,13 +56,12 @@ async function enqueue(deps: BopLinesDeps, id: string, details: TrackMeta, names
         followers: outcome === "answered" ? followersOf(deps, name) : [],
       });
     } catch (error) {
-      // The other finders are still queued; this one's wait runs out with the lock.
+      // The other finders still have to be queued, and this one's wait runs out with the lock.
       deps.log({ event: "line_settle_failed", finder: name, id, error: describe(error) });
     }
   }
 }
 
-/** `answered` when the line answered for this bop a moment ago, `unasked` when the finder can't run on it. */
 async function intoLine(
   deps: BopLinesDeps,
   id: string,
@@ -88,7 +77,6 @@ async function intoLine(
   }
 }
 
-/** Ends the bop's wait for `finder` with what came of it, and queues the `followers` the bop still wants. */
 async function settle(
   deps: BopLinesDeps,
   id: string,
@@ -125,7 +113,6 @@ async function record(deps: BopLinesDeps, id: string, finder: string, answer: Qu
     const links = [...realLinksByMusicApp(answer.links.filter(onMusicAppHost)).values()];
     await settle(deps, id, { finder, links, checkedAtMost: null, followers: followersOf(deps, finder) });
   } else {
-    // A failed answer only ever moves the check back: the look itself may have failed sooner.
     const checkedAtMost = answer.kind === "failed" ? checkedAt(true, deps.now()) : null;
     await settle(deps, id, { finder, links: [], checkedAtMost, followers: [] });
   }

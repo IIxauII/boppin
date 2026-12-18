@@ -4,23 +4,19 @@ import { liveLinks, SHARE_ID_PATTERN, type LinksAnswer } from "@boppin/bop";
 import type { OpenedBop } from "./paste-and-open";
 import type { FindBop } from "./types";
 
-/** The bop's object answers a bop page's socket (`src/bop-object.ts`). */
 export type ConnectBop = (id: string, request: Request) => Promise<Response>;
 
-/** `opened` is null when there is no such bop (`src/paste-and-open.ts`). */
 export function bopPageRoute(request: Request, url: URL, opened: OpenedBop | null): Response {
   if (opened === null) return messagePage(readerLanguage(request.headers.get("Accept-Language")), BOP_MISSING, 404);
   const outcome = bopPageOutcome(request, url, opened.bop, opened.looking);
   return outcome instanceof Response ? outcome : pageResponse(outcome);
 }
 
-/** A bop page's socket, open while a look for the bop runs. */
 export function liveRoute(request: Request, id: string, connect: ConnectBop): Promise<Response> {
   if (!SHARE_ID_PATTERN.test(id)) return Promise.resolve(new Response("No such bop", { status: 404 }));
   return connect(id, request);
 }
 
-/** The bop's real links, for a bop page coming back from the background while it listened. */
 export async function linksRoute(id: string, find: FindBop): Promise<Response> {
   const bop = SHARE_ID_PATTERN.test(id) ? await find(id) : null;
   if (bop === null)
