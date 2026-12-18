@@ -1,0 +1,11 @@
+root = true
+
+[*.{kt,kts}]
+ktlint_code_style = android_studio
+max_line_length = 120
+# A composable is named like what it draws: PasteBox.
+ktlint_function_naming_ignore_when_annotated_with = Composable
+
+# Written by scripts, each of which says so at its file's head: formatting one here would make it stale.
+[app/src/main/kotlin/de/boppin/{BoppinLinkAddresses,Look,RefusalTexts}.kt]
+ktlint = disabled
