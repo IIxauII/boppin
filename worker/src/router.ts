@@ -44,6 +44,8 @@ export interface RouterOptions {
   readonly endedVersions?: ReadonlySet<string> | undefined;
 }
 
+type RequestParts = ReturnType<RouterOptions["looksFor"]>;
+
 // A form writes each UTF-16 code unit as at most three bytes of UTF-8, and each byte as %XX.
 const FORM_BYTES_PER_CODE_UNIT = 3 * 3;
 const TOO_LONG = Symbol("a body longer than the longest paste fills");
@@ -165,7 +167,7 @@ async function handlePaste(call: Call): Promise<Response> {
   const { sourceMusicApps } = parts;
   // The page's script asks for JSON, as its fetch would follow the 303 and load the bop page a second time.
   const json = asksForJson(request.headers.get("Accept"));
-  const result = await pasteField(call, parts, field);
+  const result = await bopFromField(call, parts, field);
   if (result instanceof Refusal) {
     const message = (language: Language) => refusalText(result, language, sourceMusicApps);
     if (json) return pasteAnswer({ error: message(languageOf(request)), canRetry: result.tryAgain }, result.status);
@@ -177,9 +179,9 @@ async function handlePaste(call: Call): Promise<Response> {
   return redirect(to, 303, result.headers);
 }
 
-async function pasteField(
+async function bopFromField(
   { request, env, ctx, url, options }: Call,
-  parts: ReturnType<RouterOptions["looksFor"]>,
+  parts: RequestParts,
   field: string | typeof TOO_LONG,
 ): Promise<PastedBop | Refusal> {
   if (!(await options.pasteAllowed(env, request))) return refused("pasteLimit");
@@ -224,7 +226,7 @@ function readPage(call: Call): Response | Promise<Response> {
 
 async function readBopPage(
   { request, ctx, url }: Call,
-  parts: ReturnType<RouterOptions["looksFor"]>,
+  parts: RequestParts,
   id: string,
   endpoint: string | undefined,
 ): Promise<Response> {
