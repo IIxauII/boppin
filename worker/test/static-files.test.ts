@@ -1,11 +1,7 @@
-import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { matched } from "./helpers";
-import { ORIGIN, setup } from "./router-setup";
-
-function fetchStaticFile(path: string): Promise<Response> {
-  return env.TEST_ASSETS.fetch(`${ORIGIN}${path}`, { redirect: "manual" });
-}
+import { setup } from "./router-setup";
+import { fetchStaticFile } from "./static-files";
 
 describe("robots.txt", () => {
   it("lets search engines in, keeps them off /api/, says AI may use the pages, and points them at boppin.de's sitemap", async () => {

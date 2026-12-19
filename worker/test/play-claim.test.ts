@@ -1,8 +1,7 @@
-import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { textLike } from "./matchers";
+import { fetchStaticFile } from "./static-files";
 
-const ORIGIN = "https://boppin.test";
 const CLAIM_FILE = "/.well-known/assetlinks.json";
 
 const PACKAGE_NAME = "de.boppin";
@@ -20,17 +19,13 @@ interface Statement {
   };
 }
 
-function fetchClaimFile(): Promise<Response> {
-  return env.TEST_ASSETS.fetch(`${ORIGIN}${CLAIM_FILE}`, { redirect: "manual" });
-}
-
 function readStatements(): Promise<Statement[]> {
-  return fetchClaimFile().then((response) => response.json<Statement[]>());
+  return fetchStaticFile(CLAIM_FILE).then((response) => response.json<Statement[]>());
 }
 
 describe("Play's claim file", () => {
   it("is answered 200 as JSON, with no redirect", async () => {
-    const response = await fetchClaimFile();
+    const response = await fetchStaticFile(CLAIM_FILE);
     expect(response.status).toBe(200);
     expect(response.headers.get("Location")).toBeNull();
     expect(response.headers.get("Content-Type")).toMatch(/^application\/json\b/u);

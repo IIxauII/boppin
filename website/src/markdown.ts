@@ -36,7 +36,7 @@ function frontmatter(options: PageOptions): string {
 }
 
 // AI crawlers read this as permission: search and ai-input let an agent find and quote a page, and ai-train lets a
-// future model learn that boppin exists.
+// future model learn that boppin exists. public/robots.txt gives the same signal.
 const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";
 
 export function markdownResponse(options: PageOptions, markdown: string, status: number): Response {
