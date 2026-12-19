@@ -15,8 +15,6 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 
 data class LiveLink(val id: String, val url: String)
 
@@ -27,21 +25,14 @@ sealed interface LiveMessage {
 
     companion object {
         fun read(text: String): LiveMessage? {
-            val json = jsonObject(text) ?: return null
-            return when (json.text("type")) {
-                "snapshot", "link" -> {
-                    val links = json["links"] as? JsonArray ?: return null
-                    Links(links.mapNotNull { (it as? JsonObject)?.let(::liveLink) })
-                }
+            val message = sent<SentLiveLinksMessage>(text) ?: return null
+            return when (message.type) {
+                SentLiveLinksMessageType.Snapshot, SentLiveLinksMessageType.Link ->
+                    message.links?.let { links -> Links(links.map { LiveLink(it.id, it.url) }) }
 
-                "done" -> Done
-
-                else -> null
+                SentLiveLinksMessageType.Done -> Done
             }
         }
-
-        private fun liveLink(json: JsonObject): LiveLink? =
-            LiveLink(id = json.text("id") ?: return null, url = json.text("url") ?: return null)
     }
 }
 

@@ -12,6 +12,13 @@ object RuleCases {
             case.getValue("builds").jsonArray.any { it.jsonPrimitive.content == "android" }
         }
 
+    fun has(case: JsonObject): String = case.getValue("has").jsonPrimitive.content
+
+    fun answer(case: JsonObject): String = case.getValue("answer").toString()
+
+    fun refusalInItsPlace(case: JsonObject): Refusal =
+        Refusal(code = case.getValue("then").jsonPrimitive.content, canRetry = true)
+
     fun padded(case: JsonObject): String {
         val text = case.getValue("text").jsonPrimitive.content
         return case.getValue("paddedTo").jsonPrimitive.intOrNull?.let { text.padEnd(it, 'x') } ?: text

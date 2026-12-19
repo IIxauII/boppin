@@ -4,13 +4,13 @@ import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -78,15 +78,6 @@ class BopsTest {
     }
 
     @Test
-    fun fieldsANewerWorkerAddsArePassedBy() {
-        val bop = Answers.bop("bop/answers/by-hand/v1/bops/unknown-field.json")
-        assertEquals("Never Gonna Give You Up", bop.title)
-        assertNull(bop.album)
-        assertNull(bop.cover)
-        assertEquals(listOf("spotify", "deezer"), bop.musicApps.map { it.id })
-    }
-
-    @Test
     fun everySavedRefusalIsReadByItsCodeAndOffersTryAgainOnlyWhereItCanHelp() {
         val files = Answers.files("paste/answers/saved/v1/bops")
         assertEquals(16, files.size)
@@ -107,29 +98,6 @@ class BopsTest {
         assertEquals(
             listOf("Spotify", "Apple Music", "Deezer", "Audiomack", "QQ Music", "Bandcamp"),
             refusal.pasteInstead?.musicApps?.map { it.name }
-        )
-    }
-
-    @Test
-    fun aCodeNoBoppinAppKnowsIsKeptAsItComesWithItsTryAgain() {
-        val refusal = Answers.refusal("paste/answers/by-hand/v1/unknown-code.json")
-        assertEquals(
-            Refusal(code = "aCodeNoAppKnows", values = mapOf("musicApp" to "Spotify"), canRetry = true),
-            refusal
-        )
-    }
-
-    @Test
-    fun aValueThatIsntTextIsDroppedAndTheRefusalKept() {
-        val body =
-            """{"refusal":{"code":"isrcNotFound","values":{"isrc":7,"musicApp":"Spotify"},""" +
-                """"canRetry":false,"pasteInstead":null}}"""
-        val paste = Answers.serving(Answers.response(404, body)) { api, _ -> api.makeBop("USXXX2600001") }
-        assertEquals(
-            PasteOutcome.Refused(
-                Refusal(code = "isrcNotFound", values = mapOf("musicApp" to "Spotify"), canRetry = false)
-            ),
-            paste
         )
     }
 
@@ -203,38 +171,55 @@ class BopsTest {
     }
 
     @Test
-    fun oneUnreadableLinkOrCoverCostsThatAloneAsTheRuleCasesSay() {
-        val saved = Answers.file("bop/answers/saved/v1/bops/new-song.json").getValue("body").jsonObject
+    fun aBopsAnswerIsReadWholeOrNotAtAllAsTheRuleCasesSay() {
         val cases = RuleCases.android("bop/cases/reading-a-bop.json")
-        assertTrue(cases.size >= 15)
+        assertTrue(cases.size >= 36)
         for (case in cases) {
-            val bop =
-                JsonObject(
-                    saved.getValue("bop").jsonObject +
-                        mapOf("musicApps" to case.getValue("musicApps"), "cover" to case.getValue("cover"))
-                )
-            val outcome = pasteOutcome(JsonObject(saved + ("bop" to bop)).toString())
-            val name = case.toString()
-            when (val then = case.getValue("then").jsonPrimitive.content) {
-                "the bop" -> {
-                    val made = (outcome as? PasteOutcome.Made ?: error("$name: $outcome")).bop
+            val has = RuleCases.has(case)
+            when (val outcome = pasteOutcome(RuleCases.answer(case))) {
+                is PasteOutcome.Made -> {
+                    assertEquals(has, case.getValue("then").jsonPrimitive.content, "the bop")
                     assertEquals(
-                        name,
+                        has,
                         case.getValue("reads").jsonArray.map { it.jsonPrimitive.content },
-                        made.musicApps.map { it.id }
+                        outcome.bop.musicApps.map { it.id }
                     )
-                    assertEquals(name, case.getValue("coverRead").jsonPrimitive.contentOrNull, made.cover)
+                    assertEquals(has, case.getValue("album").jsonPrimitive.contentOrNull, outcome.bop.album)
+                    assertEquals(has, case.getValue("cover").jsonPrimitive.contentOrNull, outcome.bop.cover)
                 }
 
-                else -> assertEquals(
-                    name,
-                    then,
-                    (outcome as? PasteOutcome.Refused ?: error("$name: $outcome")).refusal.code
-                )
+                is PasteOutcome.Refused -> assertEquals(has, RuleCases.refusalInItsPlace(case), outcome.refusal)
             }
         }
     }
+
+    @Test
+    fun aRefusalIsReadWholeOrNotAtAllAsTheRuleCasesSay() {
+        val cases = RuleCases.android("paste/cases/reading-a-refusal.json")
+        assertTrue(cases.size >= 20)
+        for (case in cases) {
+            val refusal = (case.getValue("reads") as? JsonObject)?.let(::refusal) ?: RuleCases.refusalInItsPlace(case)
+            assertEquals(RuleCases.has(case), PasteOutcome.Refused(refusal), pasteOutcome(RuleCases.answer(case)))
+        }
+    }
 }
+
+private fun refusal(reads: JsonObject): Refusal = Refusal(
+    code = reads.getValue("code").jsonPrimitive.content,
+    values = reads.getValue("values").jsonObject.mapValues { it.value.jsonPrimitive.content },
+    canRetry = reads.getValue("canRetry").jsonPrimitive.boolean,
+    pasteInstead = (reads.getValue("pasteInstead") as? JsonObject)?.let { hint ->
+        Refusal.PasteInstead(
+            kind = hint.getValue("kind").jsonPrimitive.content,
+            musicApps = hint.getValue("musicApps").jsonArray.map { it.jsonObject }.map {
+                Refusal.SourceMusicApp(
+                    it.getValue("id").jsonPrimitive.content,
+                    it.getValue("name").jsonPrimitive.content
+                )
+            }
+        )
+    }
+)
 
 private fun code(ofFile: String): String = ofFile.substringAfterLast('/').removeSuffix(".json").split('-')
     .mapIndexed { index, word -> if (index == 0) word else word.replaceFirstChar(Char::uppercaseChar) }

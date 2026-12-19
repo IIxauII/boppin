@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -25,6 +26,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
@@ -223,23 +225,40 @@ class LiveLinksTest {
     }
 
     @Test
-    fun aMessageNoBoppinAppKnowsIsPassedBy() {
-        for (text in listOf(
-            """{"type":"aTypeNoBoppinAppKnows","links":[]}""",
-            """{"links":[{"id":"tidal","url":"https://tidal.com/track/1"}]}""",
-            """{"type":"link"}""",
-            "not JSON"
-        )) {
-            assertNull(text, LiveMessage.read(text))
-        }
+    fun aMessageThatIsntJsonIsPassedBy() {
+        assertNull(LiveMessage.read("not JSON"))
     }
 
     @Test
-    fun aLinkThatIsntReadableIsDroppedAndTheRestKept() {
-        val text =
-            """{"type":"link","links":[{"id":7,"url":"https://tidal.com/track/1"},""" +
-                """{"id":"tidal","url":"https://tidal.com/track/2"},{"id":"youtube"}]}"""
-        assertEquals(LiveMessage.Links(listOf(LiveLink("tidal", "https://tidal.com/track/2"))), LiveMessage.read(text))
+    fun aLiveLinksMessageIsReadWholeOrSkippedAsTheRuleCasesSay() {
+        val cases = RuleCases.android("bop/cases/reading-a-live-links-message.json")
+        assertTrue(cases.size >= 18)
+        for (case in cases) readsTheLiveLinksMessagesOf(case)
+    }
+
+    private fun readsTheLiveLinksMessagesOf(case: JsonObject) = runTest {
+        val has = RuleCases.has(case)
+        var shown =
+            bop("deezer", "search link").copy(
+                musicApps = listOf("deezer", "tidal").map {
+                    MusicAppLink(it, it, "https://example.com/search?q=rick", real = false)
+                }
+            )
+        val messages = case.getValue("messages").jsonArray
+        val socket = FakeSocket(messages.map { Duration.ZERO to it.toString() }, holdsOpen = true)
+        val page =
+            launch {
+                liveBop(shown, { socket.messages }, testScheduler.timeSource.markNow()).collect { shown = it }
+            }
+        runCurrent()
+        assertEquals(
+            has,
+            case.getValue("reads").jsonArray.map { it.jsonPrimitive.content },
+            shown.musicApps.filter { it.real }.map { it.id }
+        )
+        assertEquals(has, case.getValue("listening").jsonPrimitive.boolean, page.isActive)
+        assertEquals(has, page.isActive, !socket.closed)
+        page.cancel()
     }
 
     @Test
