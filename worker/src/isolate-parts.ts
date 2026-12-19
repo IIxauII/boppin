@@ -1,11 +1,11 @@
 import type { RouterOptions } from "./router";
 import type { Log } from "./lib/log";
-import { itunesGate, type ItunesGate } from "./music-apps/itunes";
+import { itunesGate, type ItunesGate } from "./music-apps/apple/itunes";
 import { deezerGate, watchDeezer } from "./music-apps/deezer";
-import { tidalAccess, type TidalAccess } from "./music-apps/tidal";
-import { songSuggest } from "./song-search";
-import type { Fetcher, SharedCache } from "./types";
-import { visitorAllowed } from "./visitor-limit";
+import { tidalAccess, type TidalAccess } from "./music-apps/tidal/tidal";
+import { songSuggest } from "./suggestions/song-search";
+import type { Fetcher, SharedCache } from "./lib/types";
+import { visitorAllowed } from "./suggestions/visitor-limit";
 
 export interface IsolateBase {
   readonly fetcher: Fetcher;

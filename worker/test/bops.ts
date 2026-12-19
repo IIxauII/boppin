@@ -1,12 +1,12 @@
 import { listDurableObjectIds, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { bopStore, type BopStore } from "../src/bop-store";
+import { bopStore, type BopStore } from "../src/bops/bop-store";
 import type { Log } from "../src/lib/log";
-import { lookParts } from "../src/look-parts";
-import type { AnyFinder } from "../src/real-links";
+import { lookParts } from "../src/looks/look-parts";
+import type { AnyFinder } from "../src/music-apps/finder-types";
 import type { Bop, MusicAppLink, Recording } from "@boppin/bop";
 import type { MusicAppId } from "@boppin/catalog";
-import type { TrackMeta } from "../src/types";
+import type { TrackMeta } from "../src/lib/types";
 import { linesBase, linesWaiting, resetLines } from "./lines";
 
 let began = Date.now();

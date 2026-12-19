@@ -1,4 +1,4 @@
--- Each bop now lives in its own Durable Object (src/bop-object.ts), named by its share ID. D1 keeps
+-- Each bop now lives in its own Durable Object (src/bops/bop-object.ts), named by its share ID. D1 keeps
 -- only the ways in: what leads from an ISRC, a track or a pasted link to a share ID. Today's bops
 -- are deleted, not moved (no real users yet): an old share link now finds no bop.
 DROP INDEX provider_link_by_track;

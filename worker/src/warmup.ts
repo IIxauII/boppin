@@ -1,12 +1,12 @@
-import { artistsMatch, normalizeTitle, pickBestMatch, titleForSearch } from "./lib/normalize";
+import { artistsMatch, normalizeTitle, pickBestMatch, titleForSearch } from "./matching/normalize";
 import { parseLink } from "@boppin/paste";
-import { parseSearchPage, parseSongPage } from "./music-apps/apple-pages";
+import { parseSearchPage, parseSongPage } from "./music-apps/apple/apple-pages";
 import { searchLink } from "./music-apps/music-app-links";
 import { parseTrackPage } from "./music-apps/spotify";
 import { arrivalUrl, landingContext, landingPageOptions, renderPage, bopPageOutcome } from "@boppin/website";
-import { SOURCE_MUSIC_APPS } from "./source-music-apps";
+import { SOURCE_MUSIC_APPS } from "./music-apps/source-music-apps";
 import type { Bop } from "@boppin/bop";
-import type { Candidate } from "./types";
+import type { Candidate } from "./lib/types";
 
 const SAMPLE: Candidate = {
   trackId: "1",

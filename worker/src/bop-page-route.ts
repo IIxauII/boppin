@@ -1,8 +1,8 @@
 import { messagePage, pageResponse, bopPageOutcome, readerLanguage, type Message } from "@boppin/website";
 import { TEXTS } from "@boppin/texts/worker";
 import { liveLinks, SHARE_ID_PATTERN, type LinksAnswer } from "@boppin/bop";
-import type { OpenedBop } from "./paste-and-open";
-import type { FindBop } from "./types";
+import type { OpenedBop } from "./looks/paste-and-open";
+import type { FindBop } from "./lib/types";
 
 export type ConnectBop = (id: string, request: Request) => Promise<Response>;
 

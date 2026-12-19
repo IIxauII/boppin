@@ -1,14 +1,14 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { Bop, MusicAppLink } from "@boppin/bop";
 import type { ShortRef, TrackRef } from "@boppin/paste";
-import type { LookResult, PasteLook, PasteRecorded } from "./bop-store";
+import type { LookResult, PasteLook, PasteRecorded } from "./bops/bop-store";
 import { base, fetcher, itunesGate, tidal } from "./isolate";
-import type { IsrcAsk } from "./isrc-sources";
-import { lookParts } from "./look-parts";
-import type { Steps } from "./look-steps";
-import { appleAccess } from "./music-apps/apple";
-import * as applePages from "./music-apps/apple-pages";
-import type { Candidate, TrackMeta } from "./types";
+import type { IsrcAsk } from "./isrc-sources/isrc-sources";
+import { lookParts } from "./looks/look-parts";
+import type { Steps } from "./look-steps/look-steps";
+import { appleAccess } from "./music-apps/apple/apple";
+import * as applePages from "./music-apps/apple/apple-pages";
+import type { Candidate, TrackMeta } from "./lib/types";
 
 /**
  * The Worker binds to this entrypoint of itself, so each call is an invocation with its own CPU budget: the free plan

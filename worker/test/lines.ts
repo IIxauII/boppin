@@ -1,12 +1,14 @@
 import { listDurableObjectIds, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { ISRC_SOURCES, type IsrcSource, type QueuedIsrcSource } from "../src/isrc-sources";
+import { ISRC_SOURCES, type IsrcSource, type QueuedIsrcSource } from "../src/isrc-sources/isrc-sources";
 import { log } from "../src/lib/log";
-import type { LineBase } from "../src/line";
-import { FINDERS, queuedFinders, type AnyFinder, type QueuedFinder } from "../src/real-links";
-import { secretsFor, type SecretValues } from "../src/secrets";
+import type { LineTurn } from "../src/lines/line";
+import type { LookBase } from "../src/looks/look-parts";
+import { FINDERS, queuedFinders } from "../src/finders/real-links";
+import type { AnyFinder, QueuedFinder } from "../src/music-apps/finder-types";
+import { secretsFor, type SecretValues } from "../src/lib/secrets";
 import type { MusicAppLink } from "@boppin/bop";
-import type { Fetcher, TrackMeta } from "../src/types";
+import type { Fetcher, TrackMeta } from "../src/lib/types";
 import { bandcampFetch, forgetBandcamp } from "./bandcamp";
 import { forgetMusicBrainz, musicBrainzFetch } from "./musicbrainz";
 import { forgetQqMusic, qqMusicFetch } from "./qqmusic";
@@ -60,8 +62,9 @@ function allFinders(): AnyFinder[] {
   return [...FINDERS.map((finder) => withShortGap(finder)), ...added];
 }
 
-export function linesBase(workerEnv: object): LineBase {
+export function linesBase(workerEnv: object): LookBase & Pick<LineTurn, "fetcher"> {
   return {
+    now: () => Date.now(),
     log,
     fetcher: (url) =>
       musicBrainzFetch(url) ??

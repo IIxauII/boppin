@@ -1,6 +1,6 @@
 import { asIsrc, linkIn, type TrackOf, bandcampLinks } from "@boppin/paste";
-import { musicAppNotAnswering, noSongAt } from "../lib/errors";
-import { ask, isoDurationMs } from "../lib/http";
+import { musicAppNotAnswering, noSongAt } from "../http/errors";
+import { ask, isoDurationMs } from "../http/http";
 import { field } from "../lib/json";
 import { log, type Log } from "../lib/log";
 import {
@@ -11,10 +11,10 @@ import {
   sameLiteralTitle,
   titleForSearch,
   titlesMatch,
-} from "../lib/normalize";
-import type { QueuedFinder } from "../real-links";
+} from "../matching/normalize";
+import type { QueuedFinder } from "./finder-types";
 import type { MusicAppLink } from "@boppin/bop";
-import type { Fetcher, TrackMeta } from "../types";
+import type { Fetcher, TrackMeta } from "../lib/types";
 
 export function bandcampLook(fetcher: Fetcher): BandcampLook {
   return {

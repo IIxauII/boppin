@@ -1,6 +1,6 @@
 import { type TrackOf, qqMusicLinks, isQqMusicMid } from "@boppin/paste";
-import { musicAppNotAnswering, noSongAt } from "../lib/errors";
-import { ask } from "../lib/http";
+import { musicAppNotAnswering, noSongAt } from "../http/errors";
+import { ask } from "../http/http";
 import { field, text } from "../lib/json";
 import { describe, log, type Log } from "../lib/log";
 import {
@@ -10,10 +10,10 @@ import {
   sameLiteralTitle,
   titleForSearch,
   titlesMatch,
-} from "../lib/normalize";
-import type { QueuedFinder } from "../real-links";
+} from "../matching/normalize";
+import type { QueuedFinder } from "./finder-types";
 import type { MusicAppLink } from "@boppin/bop";
-import type { Candidate, Fetcher, TrackMeta } from "../types";
+import type { Candidate, Fetcher, TrackMeta } from "../lib/types";
 
 export function qqMusicLook(fetcher: Fetcher, logTo: Log): QqMusicLook {
   return {

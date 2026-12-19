@@ -1,7 +1,7 @@
 import { CATALOG, onMusicAppHost, type MusicAppId } from "@boppin/catalog";
-import { titleForSearch } from "../lib/normalize";
+import { titleForSearch } from "../matching/normalize";
 import type { MatchKind, MusicAppLink } from "@boppin/bop";
-import type { Candidate, TrackMeta } from "../types";
+import type { Candidate, TrackMeta } from "../lib/types";
 
 export function searchLink(musicApp: MusicAppId, track: Pick<TrackMeta, "title" | "artist">): MusicAppLink {
   const info = CATALOG.find((entry) => entry.id === musicApp);

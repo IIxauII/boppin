@@ -1,9 +1,9 @@
 import { linkIn, type TrackOf, audiomackLinks } from "@boppin/paste";
-import { noSongAt } from "../lib/errors";
-import { ask } from "../lib/http";
+import { noSongAt } from "../http/errors";
+import { ask } from "../http/http";
 import { field, text } from "../lib/json";
 import type { MusicAppLink } from "@boppin/bop";
-import type { Fetcher, TrackMeta } from "../types";
+import type { Fetcher, TrackMeta } from "../lib/types";
 import { onMusicAppHost } from "@boppin/catalog";
 
 /** Pasted songs only: a finder would need the Data API, and Audiomack publishes no terms or limits for it. */

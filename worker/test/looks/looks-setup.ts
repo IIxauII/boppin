@@ -1,0 +1,72 @@
+import { env } from "cloudflare:workers";
+import { afterAll } from "vitest";
+import type { BopStore } from "../../src/bops/bop-store";
+import type { LogEntry } from "../../src/lib/log";
+import { SOURCE_MUSIC_APPS, type SourceMusicApp } from "../../src/music-apps/source-music-apps";
+import { itunesGate } from "../../src/music-apps/apple/itunes";
+import type { Opened, Pasted } from "../../src/looks/looks";
+import type { Steps } from "../../src/look-steps/look-steps";
+import type { Bop } from "@boppin/bop";
+import type { Fetcher } from "../../src/lib/types";
+import { looksEnded } from "../bops";
+import { HEALTHY, recordedFetcher, testLooksFor, type Routes, type TestLooksOptions } from "../helpers";
+import { linesDrained } from "../lines";
+
+afterAll(() => looksEnded());
+
+export const OWN_HOST = "boppin.test";
+
+export const NO_DEEZER_MATCH = JSON.stringify({ data: [], total: 0 });
+
+export const NO_APPLE_MATCH = JSON.stringify({ resultCount: 0, results: [] });
+
+export const OUTCOMES = new Set<unknown>(["made", "joined", "looked", "look_failed", "rechecked", "recheck_failed"]);
+
+export function setup(
+  routes: Routes = HEALTHY,
+  options: {
+    readonly now?: () => number;
+    readonly steps?: (inProcess: Steps) => Steps;
+    readonly fetcher?: Fetcher;
+  } & Pick<TestLooksOptions, "finders" | "sourceMusicApps" | "secrets"> = {},
+) {
+  const fake = recordedFetcher(routes);
+  const logged: LogEntry[] = [];
+  const { looks, store } = testLooksFor(env, options.fetcher ?? fake.fetch, {
+    now: options.now ?? (() => Date.now()),
+    log: (entry) => void logged.push(entry),
+    itunesGate: itunesGate(() => null),
+    steps: options.steps,
+    finders: options.finders,
+    sourceMusicApps: options.sourceMusicApps,
+    secrets: options.secrets,
+  });
+  return {
+    fake,
+    logged,
+    store,
+    paste: (input: string): Promise<Pasted> => looks.paste(input, OWN_HOST),
+    open: (id: string, byPerson = true): Promise<Opened | null> => looks.open(id, byPerson),
+  };
+}
+
+export async function afterLook(
+  store: BopStore,
+  result: { readonly bop: Bop; readonly look: Promise<void> | null },
+): Promise<Bop> {
+  await result.look;
+  await linesDrained();
+  return (await store.find({ id: result.bop.recording.id }))!;
+}
+
+export function outcomes(logged: readonly LogEntry[]): LogEntry[] {
+  return logged.filter((entry) => OUTCOMES.has(entry.event));
+}
+
+export function sourceMusicAppsWithSpotify(entry: (spotify: SourceMusicApp) => SourceMusicApp): SourceMusicApp[] {
+  return SOURCE_MUSIC_APPS.map((musicApp) => (musicApp.id === "spotify" ? entry(musicApp) : musicApp));
+}
+
+export const TIDAL_SECRETS = { TIDAL_CLIENT_ID: "client-id", TIDAL_CLIENT_SECRET: "client-secret" };
+
+export const toTidal = (calls: readonly string[]) => calls.filter((url) => url.includes("tidal.com/"));

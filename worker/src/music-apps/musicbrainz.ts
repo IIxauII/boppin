@@ -1,10 +1,10 @@
-import { ask } from "../lib/http";
-import { DURATION_TOLERANCE_MS, isFuzzyMatch, titleForSearch } from "../lib/normalize";
-import type { QueuedFinder } from "../real-links";
+import { ask } from "../http/http";
+import { DURATION_TOLERANCE_MS, isFuzzyMatch, titleForSearch } from "../matching/normalize";
+import type { QueuedFinder } from "./finder-types";
 import { type MusicAppId, onMusicAppHost } from "@boppin/catalog";
 import { anyCase, linkUrl, readTrackLink, SOURCE_MUSIC_APP_IDS, type TrackRef } from "@boppin/paste";
 import type { MusicAppLink } from "@boppin/bop";
-import type { Fetcher, TrackMeta } from "../types";
+import type { Fetcher, TrackMeta } from "../lib/types";
 
 export interface MusicBrainzRecording {
   readonly lengthMs: number | null;

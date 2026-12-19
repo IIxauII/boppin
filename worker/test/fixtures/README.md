@@ -128,7 +128,7 @@ build machine, which the search answers without a challenge. They are unedited.
 Bandcamp answers the build machine's address with a client challenge (`bandcamp-challenge.html`)
 for every track page, so the two track pages were fetched from another address.
 
-The Spotify and Deezer short-link responses in `test/short-links.test.ts` are written by hand from
+The Spotify and Deezer short-link responses in `test/http/short-links.test.ts` are written by hand from
 the services' documented behaviour; no real short link was available to record.
 
 The `apple.co` redirects there are real, recorded 2026-11-24. Only the status and the `Location`
