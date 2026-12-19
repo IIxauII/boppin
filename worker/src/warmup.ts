@@ -5,7 +5,9 @@ import { searchLink } from "./music-apps/music-app-links";
 import { parseTrackPage } from "./music-apps/spotify";
 import { arrivalUrl, landingContext, landingPageOptions, renderPage, bopPageOutcome } from "@boppin/website";
 import { SOURCE_MUSIC_APPS } from "./music-apps/source-music-apps";
-import type { Bop } from "@boppin/bop";
+import { BOP_ANSWER, type Bop } from "@boppin/bop";
+import { bopAnswer } from "./app-answers";
+import { answerText } from "./lib/answers";
 import type { Candidate } from "./lib/types";
 
 const SAMPLE: Candidate = {
@@ -92,8 +94,8 @@ function warmPages(bop: Bop): boolean {
   );
   const url = new URL(`https://boppin.de${arrivalUrl(bop.recording.id)}&stopped=tidal`);
   const request = new Request(url);
-  JSON.stringify(bop);
   const looking = true;
+  answerText("/api/v1/bops", BOP_ANSWER, bopAnswer(bop, looking, url.origin, null));
   const outcome = bopPageOutcome(request, url, bop, looking);
   if (outcome instanceof Response) return false;
   renderPage(outcome, "warm");

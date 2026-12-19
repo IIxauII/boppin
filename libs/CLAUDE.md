@@ -1,3 +1,3 @@
 - `*/answers/saved/` is written by the Worker's tests, never by hand. To change it on purpose: `mise run //worker:test -- -u`.
-- `*/answers/by-hand/` is only for answers those tests can't produce. Nothing compares them with the Worker, so check them yourself. Each says why it exists in `"byHand"`.
+- `*/answers/by-hand/` is only for answers those tests can't produce. The Worker's tests only check that its schema can read each, so compare them with the Worker yourself. Each says why it exists in `"byHand"`.
 - A new answer version goes beside the old one. Keep the old one and its saved answers, and open one issue per boppin app.

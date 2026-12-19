@@ -20,7 +20,8 @@
     "@boppin/bop": "workspace:*",
     "@boppin/catalog": "workspace:*",
     "@boppin/look": "workspace:*",
-    "@boppin/texts": "workspace:*"
+    "@boppin/texts": "workspace:*",
+    "valibot": "^1.6.0"
   },
   "devDependencies": {
     "@vitest/coverage-istanbul": "^4.1.12",

@@ -15,6 +15,9 @@
     "lint": "oxlint",
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "valibot": "^1.6.0"
+  },
   "devDependencies": {
     "@boppin/look": "workspace:*",
     "@types/node": "^26.6.11",

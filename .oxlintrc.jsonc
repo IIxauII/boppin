@@ -78,6 +78,8 @@
           "Env",
           // node-html-parser's HTMLElement, by the name it is exported under.
           { "from": "package", "name": "default", "package": "node-html-parser" },
+          // Readonly but for its methods.
+          { "from": "package", "name": "GenericSchema", "package": "valibot" },
           // By file, counted from `worker/`, so no other type of the name is let through.
           { "from": "file", "name": "BopsObject", "path": "src/bops/bop-object.ts" },
           { "from": "file", "name": "Line", "path": "src/lines/line.ts" },

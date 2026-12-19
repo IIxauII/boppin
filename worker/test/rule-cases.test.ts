@@ -1,12 +1,12 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { LONGEST_PASTE, REFUSAL_CODES, type RefusalCode } from "@boppin/paste";
+import { LONGEST_PASTE, REFUSAL_CODES, type RefusalAnswer, type RefusalCode } from "@boppin/paste";
 import longestPaste from "@boppin/paste/cases/longest-paste.json";
 import songSearchLetters from "@boppin/paste/cases/song-search-letters.json";
 import theWait from "@boppin/paste/cases/the-wait.json";
 import { TEXTS } from "@boppin/texts/worker";
-import type { BopAnswer, RefusalAnswer } from "../src/app-answers";
+import type { BopAnswer } from "@boppin/bop";
 import { resetBops } from "./bops";
 import { forWorker, HEALTHY, held, keptContext, recordedFetcher, refusalOf, testRouter, type Routes } from "./helpers";
 
