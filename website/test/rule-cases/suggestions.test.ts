@@ -39,7 +39,8 @@ function pick(at: At): At {
 }
 
 function after(at: At, { suggestions: shown, ask, bops }: Step): At {
-  const next = { ...at, shown, asked: ask === null ? at.asked : [...at.asked, ask] };
+  const wait = bops === "the box" ? at.wait : WAIT_RULES.changed(at.wait, shown.box);
+  const next = { ...at, shown, wait, asked: ask === null ? at.asked : [...at.asked, ask] };
   if (bops === "the row") return pick(next);
   return bops === "the box" ? bop(next, shown.box) : next;
 }

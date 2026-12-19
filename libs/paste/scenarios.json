@@ -79,6 +79,16 @@
       }
     },
     {
+      "scenario": "Enter on words under a refusal's note takes the note away and asks for their Suggestions again",
+      "builds": ["website", "ios", "android"],
+      "cases": ["suggestions.json"],
+      "tests": {
+        "website": "website/checks/landing-refusal.checks.ts#Enter on the words a refused pick leaves",
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/SongSearchTests.swift#theSuggestionsFollowTheirRuleCases",
+        "android": "android/app/src/test/kotlin/de/boppin/SongSearchTest.kt#theSuggestionsFollowTheirRuleCases"
+      }
+    },
+    {
       "scenario": "Text over 2,048 characters is a paste boppin does not take",
       "builds": ["worker", "website", "ios", "android"],
       "cases": ["longest-paste.json"],

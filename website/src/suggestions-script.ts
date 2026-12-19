@@ -180,6 +180,7 @@ function submitTyped(form, noteShows) {
   if (suggested.box !== input.value) suggested = suggestionRules.closed(input.value);
   var before = form.querySelector(".suggest-status").textContent;
   var step = suggestionRules.enter(suggested, noteShows);
+  if (noteShows && step.bops !== "the box") moveWait(form, waitRules.changed(wait, input.value));
   move(step.suggestions);
   sayNoteAgain(before);
   if (step.ask !== null) askForSuggestions(step.ask);

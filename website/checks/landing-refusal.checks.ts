@@ -8,6 +8,8 @@ import {
   expect,
   held,
   paste,
+  rowsShow,
+  shownRows,
   test,
   type,
   typeUntilSuggested,
@@ -182,6 +184,28 @@ test("a refused pick leaves the typed words in the box, and Try again asks for t
     refused: { box: "blinding lig", ink: "full", told: "", note: NOT_ANSWERING, tryAgain: "Try again", focused: false },
     again: { box: "blinding lig", ink: "grey", told: "bopping", note: null, tryAgain: null, focused: false },
     asked: [link, link],
+    problems: [],
+  });
+});
+
+test("Enter on the words a refused pick leaves takes the note away and shows their Suggestions again", async ({
+  openLanding,
+  site,
+}) => {
+  const { page, submits, suggests, problems } = await openLanding({ answer: "refused, can be tried again" });
+  await typeUntilSuggested(page, "blinding lig");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#error")).toHaveText(NOT_ANSWERING);
+  await page.locator("#url").press("Enter");
+  await rowsShow(page);
+  const again = await holds(page);
+  const [first] = await shownRows(page);
+  const link = site.SUGGESTED_ROWS[0]!.link;
+  expect({ again, first, submits, suggests, problems }).toEqual({
+    again: { box: "blinding lig", ink: "full", told: "", note: null, tryAgain: null, focused: true },
+    first: { link, on: true },
+    submits: [link],
+    suggests: ["blinding lig", "blinding lig"],
     problems: [],
   });
 });

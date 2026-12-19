@@ -106,7 +106,7 @@ function suggestionEnter(pasteBox: PasteBoxRules): Pick<SuggestionRules, "enter"
       const text = suggestions.box;
       if (!pasteBox.takes(text)) return { suggestions, ask: null, bops: null };
       const trimmed = text.trim();
-      if (noteShows) return { suggestions, ask: null, bops: pasteBox.isLink(trimmed) ? "the box" : null };
+      if (noteShows && pasteBox.isLink(trimmed)) return { suggestions, ask: null, bops: "the box" };
       const words = pasteBox.songsAskedFor(text);
       const key = pasteBox.isLink(trimmed) ? trimmed : words;
       const rows =

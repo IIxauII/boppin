@@ -1,5 +1,5 @@
 {
-  "rule": "The Suggestions under (or above) the Paste box, step by step. `then` lists what comes, in order: text `typed` or `pasted` into the box, which then holds `text` (typed text arrives typed, as at its last keystroke, so a typed link gets its row by link-row.json); `the pause` in typing passing, or `most of the pause`, two thirds of it; the answer to a search, the latest unless `to` names another, counted from 1: `songs`, `no songs`, `a link` or `an ISRC` (the Worker reads the words as one), `the Visitor limit`, `a Song search that is down` or `no answer` (no connection); `a pick` of what the Suggestions show first; `a refusal` of the wait that started; `Enter`; `Escape`; `the clear button` (×); and the box `losing the focus` or `getting the focus`. What holds after the last step: `shows` is what the Suggestions show, \"nothing\", \"songs\", \"link row\", \"isrc row\" or a note by its text's name; `note` is the refusal's note under the box, \"the reason\" or null; `box` is the box's text; `asked` lists the words Suggestions were asked for, in order; `bops` lists what a bop was asked for, in order, \"the first song\" for a picked Suggestion. A text edited into words loses the link's row at once. Added white space asks nothing and keeps what shows, since the words asked for are trimmed: while the words' search is out it goes on, with its note, and its answer still shows. White space typed during the pause starts the pause again, as any key does, and one search is sent once it has passed. Text that comes back to the words the songs or none found are for keeps what shows, and an answer for the words typed meanwhile is dropped. No answer shows nothing. The answer to an older search is dropped once a newer one was sent. Text the Worker reads as a link or an ISRC gets its row; boppin.de hears of a link alone, as it knows every ISRC itself. The Visitor limit's note, and the one for a Song search that is down, stay while typing on, until the next answer. Fewer than 3 letters close the songs. Enter makes the bop of a link or an ISRC, also of one boppin just refused, whether or not trying again can help. On other text under a refusal's note, such as the words a refused pick leaves, Enter does nothing on boppin.de and asks for Suggestions in the boppin apps. On an empty box or fewer than 3 letters it shows its note and asks nothing, and typing on takes that note away. On words with no refusal's note it asks for their songs at once, unless they are being asked for or none were found, whose note stays. While songs show, boppin.de picks the highlighted one, and the boppin apps do nothing, as they highlight none. A refusal's note never shows together with the link's row. The clear button empties the box, closes the Suggestions and drops a search the pause holds back. On boppin.de the Suggestions stay open while the box holds text, when the box loses the focus too; Escape closes them. `builds` names the builds that follow a case.",
+  "rule": "The Suggestions under (or above) the Paste box, step by step. `then` lists what comes, in order: text `typed` or `pasted` into the box, which then holds `text` (typed text arrives typed, as at its last keystroke, so a typed link gets its row by link-row.json); `the pause` in typing passing, or `most of the pause`, two thirds of it; the answer to a search, the latest unless `to` names another, counted from 1: `songs`, `no songs`, `a link` or `an ISRC` (the Worker reads the words as one), `the Visitor limit`, `a Song search that is down` or `no answer` (no connection); `a pick` of what the Suggestions show first; `a refusal` of the wait that started; `Enter`; `Escape`; `the clear button` (×); and the box `losing the focus` or `getting the focus`. What holds after the last step: `shows` is what the Suggestions show, \"nothing\", \"songs\", \"link row\", \"isrc row\" or a note by its text's name; `note` is the refusal's note under the box, \"the reason\" or null; `box` is the box's text; `asked` lists the words Suggestions were asked for, in order; `bops` lists what a bop was asked for, in order, \"the first song\" for a picked Suggestion. A text edited into words loses the link's row at once. Added white space asks nothing and keeps what shows, since the words asked for are trimmed: while the words' search is out it goes on, with its note, and its answer still shows. White space typed during the pause starts the pause again, as any key does, and one search is sent once it has passed. Text that comes back to the words the songs or none found are for keeps what shows, and an answer for the words typed meanwhile is dropped. No answer shows nothing. The answer to an older search is dropped once a newer one was sent. Text the Worker reads as a link or an ISRC gets its row; boppin.de hears of a link alone, as it knows every ISRC itself. The Visitor limit's note, and the one for a Song search that is down, stay while typing on, until the next answer. Fewer than 3 letters close the songs. Enter makes the bop of a link or an ISRC, also of one boppin just refused, whether or not trying again can help. On an empty box or fewer than 3 letters it shows its note and asks nothing, and typing on takes that note away. On words it asks for their songs at once, unless they are being asked for or none were found, whose note stays. A refusal's note over words, such as those a refused pick leaves, goes away as Enter asks for them again. While songs show, boppin.de picks the highlighted one, and the boppin apps do nothing, as they highlight none. A refusal's note never shows together with the link's row. The clear button empties the box, closes the Suggestions and drops a search the pause holds back. On boppin.de the Suggestions stay open while the box holds text, when the box loses the focus too; Escape closes them. `builds` names the builds that follow a case.",
   "cases": [
     {
       "builds": ["website", "ios", "android"],
@@ -487,6 +487,74 @@
       "box": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC/",
       "asked": [],
       "bops": ["https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"]
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "then": [
+        { "comes": "typed", "text": "never gonna" },
+        { "comes": "the pause" },
+        { "comes": "songs" },
+        { "comes": "a pick" },
+        { "comes": "a refusal" },
+        { "comes": "Enter" }
+      ],
+      "shows": "songSearchFinding",
+      "note": null,
+      "box": "never gonna",
+      "asked": ["never gonna", "never gonna"],
+      "bops": ["the first song"]
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "then": [
+        { "comes": "typed", "text": "never gonna" },
+        { "comes": "the pause" },
+        { "comes": "songs" },
+        { "comes": "a pick" },
+        { "comes": "a refusal" },
+        { "comes": "Enter" },
+        { "comes": "songs" }
+      ],
+      "shows": "songs",
+      "note": null,
+      "box": "never gonna",
+      "asked": ["never gonna", "never gonna"],
+      "bops": ["the first song"]
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "then": [
+        { "comes": "typed", "text": "deezer.com/track/908604612" },
+        { "comes": "the pause" },
+        { "comes": "a link" },
+        { "comes": "a pick" },
+        { "comes": "a refusal" },
+        { "comes": "Enter" },
+        { "comes": "a link" }
+      ],
+      "shows": "link row",
+      "note": null,
+      "box": "deezer.com/track/908604612",
+      "asked": ["deezer.com/track/908604612", "deezer.com/track/908604612"],
+      "bops": ["deezer.com/track/908604612"]
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "then": [
+        { "comes": "typed", "text": "deezer.com/track/908604612" },
+        { "comes": "the pause" },
+        { "comes": "a link" },
+        { "comes": "a pick" },
+        { "comes": "a refusal" },
+        { "comes": "Enter" },
+        { "comes": "a link" },
+        { "comes": "Enter" }
+      ],
+      "shows": "nothing",
+      "note": null,
+      "box": "deezer.com/track/908604612",
+      "asked": ["deezer.com/track/908604612", "deezer.com/track/908604612"],
+      "bops": ["deezer.com/track/908604612", "deezer.com/track/908604612"]
     },
     {
       "builds": ["website"],
