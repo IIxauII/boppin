@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { STORE_LISTINGS, type StoreListing } from "../src/contact";
 import { inAskedFormat } from "../src/layout";
 import { settingsPage } from "../src/settings";
+import type { HTMLElement } from "node-html-parser";
+import { pageOf, says, textOf, the } from "./page";
 
 const ORIGIN = "https://boppin.test";
 
@@ -179,21 +181,20 @@ function visit(userAgent: string | null, language: string, listings: readonly St
   return settingsPage(new Request(`${ORIGIN}/settings`, { headers }), listings);
 }
 
-function cardsIn(html: string): { cards: Card[]; last: boolean } {
-  const found = /(?:<section class="app-card">[\s\S]*?<\/section>\s*)+<\/main>/u.exec(html);
-  if (found === null) {
-    expect(html).not.toContain(`<section class="app-card"`);
-    return { cards: [], last: false };
-  }
-  const cards = [...found[0].matchAll(/<section class="app-card">([\s\S]*?)<\/section>/gu)].map(([, inside]) => ({
-    title: /<h2>([^<]*)<\/h2>/u.exec(inside!)?.[1] ?? "",
-    line: /<p>([^<]*)<\/p>/u.exec(inside!)?.[1] ?? "",
-    buttons: [...inside!.matchAll(/<a class="btn primary" href="([^"]*)">([^<]*)<svg[^>]*class="leaves"/gu)].map(
-      ([, href, name]) => [name!, href!] as [string, string],
-    ),
-  }));
-  expect(html.split(`<section class="app-card"`).length - 1).toBe(cards.length);
-  return { cards, last: html.lastIndexOf("https://github.com/IIxauII/boppin") < found.index };
+function cardsIn(page: HTMLElement): { cards: Card[]; last: boolean } {
+  const cards = page.querySelectorAll("section.app-card");
+  const main = the(page, "main").children;
+  return {
+    cards: cards.map((card) => ({
+      title: says(card, "h2"),
+      line: says(card, "p"),
+      buttons: card
+        .querySelectorAll("a.btn.primary")
+        .filter((button) => button.querySelector("svg.leaves") !== null)
+        .map((button) => [textOf(button), button.getAttribute("href") ?? ""] as const),
+    })),
+    last: main.slice(-cards.length).every((element) => cards.includes(element)),
+  };
 }
 
 describe("the Settings page's card for the boppin app", () => {
@@ -207,7 +208,7 @@ describe("the Settings page's card for the boppin app", () => {
         const response = visit(USER_AGENTS[reader], language, listings);
         expect(response.headers.get("Vary")).toBe("Accept, Accept-Language, User-Agent");
         expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-        const { cards, last } = cardsIn(await response.text());
+        const { cards, last } = cardsIn(await pageOf(response));
         expect(cards).toEqual(due);
         expect(last).toBe(true);
       },
@@ -215,14 +216,17 @@ describe("the Settings page's card for the boppin app", () => {
   });
 
   it("shows the boppin app's icon, served from boppin.de", async () => {
-    expect(await visit(null, "en", ONE_PUBLIC).text()).toMatch(
-      /<section class="app-card"><img class="icon" src="\/apple-touch-icon\.png" alt=""/u,
+    const icons = (await pageOf(visit(null, "en", ONE_PUBLIC))).querySelectorAll(
+      "section.app-card > img.icon:first-child",
     );
+    expect(icons.map((icon) => [icon.getAttribute("src"), icon.getAttribute("alt")])).toEqual([
+      ["/apple-touch-icon.png", ""],
+      ["/apple-touch-icon.png", ""],
+    ]);
   });
 
   it("shows no card when no store listing is public or in a test", async () => {
-    expect(await visit(USER_AGENTS["Chrome on a computer"], "en", NONE_SHOWN).text()).not.toContain(
-      `<section class="app-card"`,
-    );
+    const page = await pageOf(visit(USER_AGENTS["Chrome on a computer"], "en", NONE_SHOWN));
+    expect(page.querySelectorAll(".app-card")).toEqual([]);
   });
 });

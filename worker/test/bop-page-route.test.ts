@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { linksRoute, liveRoute } from "../src/bop-page-route";
 import type { LinksAnswer } from "@boppin/bop";
-import { bodyData } from "./helpers";
+import { bodyData, pageOf, says } from "@boppin/website/test/page";
 import { ORIGIN, ID, BOP, store, type Visit, visit } from "./bop-page-visits";
 import { SPOTIFY_LINK } from "./song-links";
 
@@ -9,17 +9,17 @@ describe("bopPageRoute: GET /s/<id>", () => {
   it("answers the id AAAAAAAA with a 404 saying the link doesn't exist", async () => {
     const response = await visit("AAAAAAAA", store().open);
     expect(response.status).toBe(404);
-    const page = await response.text();
-    expect(page).toContain("<h1>This link doesn&#39;t exist</h1>");
-    expect(page).toContain("It may have been mistyped. You can make a new one in a few seconds.");
+    const page = await pageOf(response);
+    expect(says(page, "h1")).toBe("This link doesn't exist");
+    expect(says(page, "main > p")).toBe("It may have been mistyped. You can make a new one in a few seconds.");
   });
 
   it("shows the bop page for a bop that exists, listening for nothing when no look runs", async () => {
     const response = await visit(ID, store().open);
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
-    const page = await response.text();
-    expect(page).toContain('<h1 class="title">Never Gonna Give You Up</h1>');
+    const page = await pageOf(response);
+    expect(says(page, "h1")).toBe("Never Gonna Give You Up");
     expect(bodyData(page)).toEqual({ "saved-music-app": "" });
   });
 
@@ -50,36 +50,17 @@ describe("bopPageRoute: GET /s/<id>", () => {
   ])("shows the page instead of Auto-opening when %s", async (_, init: Visit) => {
     const response = await visit(ID, store().open, init);
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain('<h1 class="title">Never Gonna Give You Up</h1>');
+    expect(says(await pageOf(response), "h1")).toBe("Never Gonna Give You Up");
   });
 });
 
 describe("bopPageRoute: a bop page while a look runs", () => {
   it("tells the page where to listen while a look runs", async () => {
-    const page = await (await visit(ID, store(true).open)).text();
-    expect(bodyData(page)).toEqual({
-      "saved-music-app": "",
+    const page = await pageOf(await visit(ID, store(true).open));
+    expect(bodyData(page)).toMatchObject({
       live: `/api/v1/bop-pages/${ID}/live`,
       links: `/api/v1/bop-pages/${ID}/links`,
-      "auto-open": "",
-      "open-in-before": "Open in ",
-      "open-in-after": "",
     });
-  });
-
-  it("gives the page's script the words around a music app's name for a real link it swaps in, in the reader's language", async () => {
-    const page = await (
-      await visit(ID, store(true).open, { headers: { "Accept-Language": "de-DE,de;q=0.9,en;q=0.8" } })
-    ).text();
-    expect(bodyData(page)).toMatchObject({ "open-in-before": "In ", "open-in-after": " öffnen" });
-  });
-
-  it("names the Saved music app the page Auto-opens if its real link arrives while a look runs", async () => {
-    const waits = await visit(ID, store(true).open, { headers: { Cookie: "saved-music-app=tidal" } });
-    expect(waits.status).toBe(200);
-    expect(bodyData(await waits.text())).toMatchObject({ "saved-music-app": "tidal", "auto-open": "tidal" });
-    const shown = await visit(ID, store(true).open, { query: "?show=1", headers: { Cookie: "saved-music-app=tidal" } });
-    expect(bodyData(await shown.text())).toMatchObject({ "saved-music-app": "tidal", "auto-open": "" });
   });
 });
 

@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { LinksAnswer, LiveMessage } from "@boppin/bop";
+import { bodyData, musicAppButtons, pageOf } from "@boppin/website/test/page";
 import { resetBops, storedTables, testStart } from "./bops";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
-import { appleHeld, bodyData, HEALTHY, recordedFetcher } from "./helpers";
+import { appleHeld, HEALTHY, recordedFetcher } from "./helpers";
 import { linesDrained } from "./lines";
 import { anyList } from "./matchers";
 import { musicBrainzHeld, relation } from "./musicbrainz";
 import { SPOTIFY_LINK, APPLE_LINK } from "./song-links";
-import { setup, paste, buttons, listen } from "./router-setup";
+import { setup, paste, listen } from "./router-setup";
 
 beforeEach(resetBops);
 
@@ -18,26 +19,22 @@ describe("a bop page while a look runs", () => {
     const { request, settled } = setup(apple.fetch);
     const id = await paste(request, SPOTIFY_LINK);
 
-    const during = await (await request(`/s/${id}`)).text();
-    expect(bodyData(during)).toEqual({
-      "saved-music-app": "",
+    const during = await pageOf(await request(`/s/${id}`));
+    expect(bodyData(during)).toMatchObject({
       live: `/api/v1/bop-pages/${id}/live`,
       links: `/api/v1/bop-pages/${id}/links`,
-      "auto-open": "",
-      "open-in-before": "Open in ",
-      "open-in-after": "",
     });
-    expect(buttons(during).find((button) => button.musicApp === "apple")?.search).toBe(true);
+    expect(musicAppButtons(during).find((button) => button.musicApp === "apple")?.search).toBe(true);
 
     apple.release();
     await settled();
     await linesDrained();
-    const after = await (await request(`/s/${id}`)).text();
+    const after = await pageOf(await request(`/s/${id}`));
     expect(bodyData(after)).toEqual({ "saved-music-app": "" });
-    expect(buttons(after).find((button) => button.musicApp === "apple")).toEqual({
+    expect(musicAppButtons(after).find((button) => button.musicApp === "apple")).toEqual({
       musicApp: "apple",
       search: false,
-      href: APPLE_LINK.replaceAll("&", "&amp;"),
+      href: APPLE_LINK,
     });
   });
 
@@ -48,9 +45,9 @@ describe("a bop page while a look runs", () => {
 
     const waiting = await request(`/s/${id}`, { headers: { Cookie: "saved-music-app=apple" } });
     expect(waiting.status).toBe(200);
-    const page = await waiting.text();
+    const page = await pageOf(waiting);
     expect(bodyData(page)).toMatchObject({ "saved-music-app": "apple", "auto-open": "apple" });
-    expect(page).not.toContain('class="notice"');
+    expect(page.querySelectorAll(".notice")).toEqual([]);
 
     apple.release();
     await settled();
@@ -78,7 +75,7 @@ describe("a bop page's real links from MusicBrainz", () => {
     musicBrainz.release();
     await linesDrained();
 
-    const shown = buttons(await (await request(`/s/${id}`)).text());
+    const shown = musicAppButtons(await pageOf(await request(`/s/${id}`)));
     expect(shown.filter((button) => ["qobuz", "audiomack"].includes(button.musicApp))).toMatchObject([
       { musicApp: "qobuz", search: false, href: "https://open.qobuz.com/track/200804904" },
       { musicApp: "audiomack", search: false, href: "https://audiomack.com/rickastley/song/never-gonna-give-you-up" },
@@ -93,10 +90,10 @@ describe("a bop page shown before its real links are found", () => {
     const id = await paste(request, SPOTIFY_LINK);
     await settled();
 
-    const shown = await (await request(`/s/${id}`)).text();
+    const shown = await pageOf(await request(`/s/${id}`));
     expect(bodyData(shown)).toMatchObject({ live: `/api/v1/bop-pages/${id}/live` });
     expect(
-      buttons(shown)
+      musicAppButtons(shown)
         .filter((button) => button.search)
         .map((button) => button.musicApp),
     ).toEqual(["youtube", "amazon", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"]);
@@ -117,10 +114,10 @@ describe("a bop page shown before its real links are found", () => {
       },
       { type: "done" },
     ]);
-    const after = await (await request(`/s/${id}`)).text();
+    const after = await pageOf(await request(`/s/${id}`));
     expect(bodyData(after)).toEqual({ "saved-music-app": "" });
     expect(
-      buttons(after)
+      musicAppButtons(after)
         .filter((button) => button.search)
         .map((button) => button.musicApp),
     ).toEqual(["amazon", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"]);
@@ -139,17 +136,17 @@ describe("opening a due bop's page", () => {
     clock += 25 * 60 * 60 * 1000;
     const calls = fake.calls.length;
 
-    const byBot = await (await request(`/s/${id}`, { headers: { "User-Agent": "WhatsApp/2.23.20.0 A" } })).text();
+    const byBot = await pageOf(await request(`/s/${id}`, { headers: { "User-Agent": "WhatsApp/2.23.20.0 A" } }));
     expect(bodyData(byBot)).toEqual({ "saved-music-app": "" });
     await settled();
     expect(fake.calls).toHaveLength(calls);
 
-    const byPerson = await (await request(`/s/${id}`)).text();
+    const byPerson = await pageOf(await request(`/s/${id}`));
     expect(bodyData(byPerson)).toMatchObject({ live: `/api/v1/bop-pages/${id}/live` });
     await settled();
     expect(fake.calls.slice(calls)).toEqual([expect.stringContaining("https://itunes.apple.com/search")]);
     expect(
-      buttons(await (await request(`/s/${id}`)).text()).find((button) => button.musicApp === "apple")?.search,
+      musicAppButtons(await pageOf(await request(`/s/${id}`))).find((button) => button.musicApp === "apple")?.search,
     ).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { pageOf, says, the } from "@boppin/website/test/page";
 import { resetBops } from "./bops";
 import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
 import deezerTrack from "./fixtures/deezer-track.json";
@@ -132,9 +133,9 @@ describe("a paste POST /api/paste gets no song for", () => {
     const response = await postForm(request, SPOTIFY_LINK);
     expect(musicBrainzSearches).toHaveLength(1);
     expect(response.status).toBe(404);
-    const page = await response.text();
-    expect(page).toContain('<p class="error" id="error" role="alert">boppin couldn&#39;t find this song.</p>');
-    expect(page).toContain(`value="${SPOTIFY_LINK}"`);
+    const page = await pageOf(response);
+    expect(says(page, '[role="alert"]')).toBe("boppin couldn't find this song.");
+    expect(the(page, "input#url").getAttribute("value")).toBe(SPOTIFY_LINK);
   });
 });
 
@@ -173,9 +174,7 @@ describe("a Refusal in the reader's language", () => {
       const { request } = setup();
       const response = await postUnknownSite(request, "text/html", language);
       expect(response.status).toBe(422);
-      expect(await response.text()).toContain(
-        `<p class="error" id="error" role="alert">${message.replaceAll("'", "&#39;")}</p>`,
-      );
+      expect(says(await pageOf(response), 'form.convert [role="alert"]')).toBe(message);
     },
   );
 });

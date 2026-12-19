@@ -218,11 +218,6 @@ export function pastedSong<A extends SourceMusicAppId>(musicApp: A, url: string)
   return { ...link, musicApp };
 }
 
-export function bodyData(page: string): Record<string, string> {
-  const body = /<body ([^>]*)>/u.exec(page)?.[1] ?? "";
-  return Object.fromEntries([...body.matchAll(/data-([\w-]+)="([^"]*)"/gu)].map((match) => [match[1]!, match[2]!]));
-}
-
 export function holding(prefix: string, until: () => Promise<void>, fetch: Fetcher): Fetcher {
   return async (url, init) => {
     if (url.startsWith(prefix)) await until();

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LONGEST_PASTE } from "@boppin/paste";
 import { landingRoute, pasteFailedPage } from "../src/landing-route";
+import { pageOf, the } from "./page";
 import { SOURCE_MUSIC_APPS } from "./source-music-apps";
 
 const ORIGIN = "https://boppin.test";
@@ -26,35 +27,37 @@ describe("landingRoute: GET /", () => {
     async (path) => {
       const response = visit(path);
       expect(response.status).toBe(200);
-      expect(await response.text()).toContain('<form class="convert"');
+      const page = await pageOf(response);
+      expect(page.querySelectorAll("form.convert")).toHaveLength(1);
+      expect(page.querySelectorAll('[role="alert"]')).toEqual([]);
     },
   );
 
   it(`takes at most ${LONGEST_PASTE} characters in the box without the page's script, and the script lifts that`, async () => {
-    const page = await visit("/").text();
-    expect(page).toContain(`maxlength="${LONGEST_PASTE}"`);
-    expect(page).toContain('form.elements.url.removeAttribute("maxlength")');
+    const page = await pageOf(visit("/"));
+    expect(the(page, "input#url").getAttribute("maxlength")).toBe(String(LONGEST_PASTE));
+    expect(the(page, "body script").rawText).toContain('form.elements.url.removeAttribute("maxlength")');
   });
 });
 
-function failed(pasted: string): Promise<string> {
+async function boxAfter(pasted: string): Promise<string | undefined> {
   const request = new Request(`${ORIGIN}/api/paste`, { method: "POST" });
-  return pasteFailedPage(request, new URL(request.url), {
+  const response = pasteFailedPage(request, new URL(request.url), {
     pasted,
     message: () => "No.",
     status: 400,
     sourceMusicApps: SOURCE_MUSIC_APPS,
-  }).text();
+  });
+  return the(await pageOf(response), "input#url").getAttribute("value");
 }
 
 describe("pasteFailedPage", () => {
   it("puts a paste of up to 2048 characters back whole, spaces and all", async () => {
     const pasted = ` ${"a".repeat(2046)} `;
-    expect(await failed(pasted)).toContain(`value="${pasted}"`);
+    expect(await boxAfter(pasted)).toBe(pasted);
   });
 
   it("puts back only the first 2048 characters of a longer paste", async () => {
-    const page = await failed("a".repeat(5000));
-    expect(page).toContain(`value="${"a".repeat(2048)}"`);
+    expect(await boxAfter("a".repeat(5000))).toBe("a".repeat(2048));
   });
 });

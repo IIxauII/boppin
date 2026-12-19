@@ -76,6 +76,8 @@
           "TemplateStringsArray",
           // Written by wrangler.
           "Env",
+          // node-html-parser's HTMLElement, by the name it is exported under.
+          { "from": "package", "name": "default", "package": "node-html-parser" },
           // By file, counted from `worker/`, so no other type of the name is let through.
           { "from": "file", "name": "BopsObject", "path": "src/bop-object.ts" },
           { "from": "file", "name": "Line", "path": "src/line.ts" },

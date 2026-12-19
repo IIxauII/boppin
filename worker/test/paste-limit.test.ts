@@ -1,6 +1,7 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { pageOf, says, the } from "@boppin/website/test/page";
 import { bopsRequest, ORIGIN, textBody } from "./app-bops-setup";
 import { resetBops } from "./bops";
 import { HEALTHY, recordedFetcher, testRouter } from "./helpers";
@@ -77,8 +78,8 @@ describe("the Visitor limit on pastes", () => {
 
     const form = await fromBrowser(SPOTIFY_LINK, visitor, "/api/v1/paste", "text/html");
     expect(form.status).toBe(429);
-    const page = await form.text();
-    expect(page).toContain("Hold your horses. Try again in a minute.");
-    expect(page).toContain(`value="${SPOTIFY_LINK}"`);
+    const page = await pageOf(form);
+    expect(says(page, '[role="alert"]')).toBe("Hold your horses. Try again in a minute.");
+    expect(the(page, "input#url").getAttribute("value")).toBe(SPOTIFY_LINK);
   });
 });
