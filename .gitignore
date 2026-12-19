@@ -5,6 +5,7 @@ node_modules/
 .env
 .review-receipts/
 website/checks/results/
+.compare-pages/
 coverage/
 *.log
 __pycache__/
