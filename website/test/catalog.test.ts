@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "@boppin/catalog";
 import { musicAppIcon } from "../src/music-app-icons";
 import { MUSIC_APP_ID_PATTERN } from "../src/bop-page-rules";
+import { readPage, the } from "./page";
 
 describe.each(CATALOG.map((musicApp) => [musicApp.id] as const))("the catalog's %s", (id) => {
   it("has a mark", () => {
-    expect(musicAppIcon(id).value).toMatch(/<svg[^>]*>.*<(path|circle)/u);
+    const mark = the(readPage(musicAppIcon(id).value), "svg");
+    expect(mark.querySelectorAll("path, circle").length).toBeGreaterThan(0);
   });
 
   it("has an id the bop page's script accepts", () => {

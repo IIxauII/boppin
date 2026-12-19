@@ -1,6 +1,7 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { musicAppButtons, pageOf, says } from "@boppin/website/test/page";
 import { createRouter } from "../src/router";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Log } from "../src/lib/log";
@@ -97,7 +98,7 @@ describe("binding adapter: a lookup whose call is refused or cut off", () => {
   });
 });
 
-const PASTE_FAILED = "A music service didn&#39;t answer. Try again in a minute.";
+const PASTE_FAILED = "A music service didn't answer. Try again in a minute.";
 
 type Fetch = (request: Request) => Promise<Response>;
 
@@ -111,12 +112,9 @@ function form(url: string): Request {
 }
 
 async function bopPage(fetch: Fetch, location: string): Promise<Record<string, string>> {
-  const page = await (await fetch(new Request(`https://boppin.test${location}`))).text();
+  const page = await pageOf(await fetch(new Request(`https://boppin.test${location}`)));
   return Object.fromEntries(
-    [...page.matchAll(/<a class="music-app music-app-([\w-]+)( is-search)?"/gu)].map((match) => [
-      match[1]!,
-      match[2] === undefined ? "real" : "search",
-    ]),
+    musicAppButtons(page).map(({ musicApp, search }) => [musicApp, search ? "search" : "real"] as const),
   );
 }
 
@@ -176,7 +174,7 @@ describe("binding adapter in a paste", () => {
     const { fetch, logged } = musicAppOverBinding(() => ({ source: cpu }));
     const response = await fetch(form(SPOTIFY_LINK));
     expect(response.status).toBe(502);
-    expect(await response.text()).toContain(PASTE_FAILED);
+    expect(says(await pageOf(response), '[role="alert"]')).toBe(PASTE_FAILED);
     expect(logged).toContainEqual({ event: "step_failed", step: "source", error: "Worker exceeded CPU time limit." });
   });
 
@@ -184,7 +182,7 @@ describe("binding adapter in a paste", () => {
     const { fetch } = musicAppOverBinding(() => ({ recordPaste: cpu }));
     const response = await fetch(form(SPOTIFY_LINK));
     expect(response.status).toBe(502);
-    expect(await response.text()).toContain(PASTE_FAILED);
+    expect(says(await pageOf(response), '[role="alert"]')).toBe(PASTE_FAILED);
   });
 
   it("keeps the paste's answer when the look's record steps are cut off after it", async () => {
