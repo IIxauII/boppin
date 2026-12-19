@@ -131,7 +131,7 @@ public final class PasteBox {
             if new == fromOutside { return }
         }
         guard state != .bopping, old != new else { return }
-        takeNoteAway()
+        takeRefusalAway()
         guard PasteBoxRules.fits(new) else {
             show(.none)
             return
@@ -183,7 +183,7 @@ public final class PasteBox {
             return
         }
         if words == answeredWords { return }
-        takeNoteAway()
+        takeRefusalAway()
         show(.note(.finding), keepAsking: words)
         if let asking, asking.words == words, askSent == words {
             await asking.task.value
@@ -262,7 +262,7 @@ public final class PasteBox {
         guard showsClearButton else { return }
         textFromOutside = ""
         text = ""
-        takeNoteAway()
+        takeRefusalAway()
         show(.none)
     }
 
@@ -308,7 +308,7 @@ public final class PasteBox {
         show(.none)
     }
 
-    private func takeNoteAway() {
+    private func takeRefusalAway() {
         if state.refusal != nil { state = .ready }
     }
 

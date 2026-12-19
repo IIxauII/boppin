@@ -140,7 +140,7 @@ class PasteBox(
         val old = text
         if (current.value is State.Waiting || old == new) return
         text = new
-        takeNoteAway()
+        takeRefusalAway()
         if (PasteBoxRules.tooLong(new)) return show(Panel.None)
         val trimmed = new.trim()
         when (PasteBoxRules.onArrival(new, pasted = PasteBoxRules.arrivedPasted(old, new))) {
@@ -184,7 +184,7 @@ class PasteBox(
             PasteBoxRules.songsAskedFor(text)
                 ?: return show(Panel.Note(if (trimmed.isEmpty()) Note.EmptyBox else Note.KeepTyping))
         if (words == answeredWords) return
-        takeNoteAway()
+        takeRefusalAway()
         show(Panel.Note(Note.Finding), keepAsking = words)
         if (!awaitsAnswer(words)) ask(words, Duration.ZERO)
     }
@@ -243,7 +243,7 @@ class PasteBox(
         show(Panel.None)
     }
 
-    private fun takeNoteAway() {
+    private fun takeRefusalAway() {
         if (current.value is State.Refused) current.value = State.Ready
     }
 
