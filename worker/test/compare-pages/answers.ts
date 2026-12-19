@@ -5,7 +5,7 @@ import { env } from "cloudflare:workers";
 import { afterAll, beforeEach, it } from "vitest";
 import type { Recording } from "@boppin/bop";
 import { looksEnded, resetBops, storeRows, testBopStore } from "../bops";
-import { APPLE, DEEZER, RICK, SPOTIFY } from "../bop-store-setup";
+import { APPLE, DEEZER, RICK, SPOTIFY } from "../bops/bop-store-setup";
 import deezerNotFoundJson from "../fixtures/deezer-notfound.json?raw";
 import { HEALTHY, recordedFetcher, storelessRouter, testRouter } from "../helpers";
 import { ASKS, ID, NO_SUCH_SONG, type Ask, type StoredBop } from "./requests";
