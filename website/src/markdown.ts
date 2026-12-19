@@ -37,7 +37,7 @@ function frontmatter(options: PageOptions): string {
 
 // AI crawlers read this as permission: search and ai-input let an agent find and quote a page, and ai-train lets a
 // future model learn that boppin exists.
-export const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";
+const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";
 
 export function markdownResponse(options: PageOptions, markdown: string, status: number): Response {
   const text = `${frontmatter(options)}${markdown.trimEnd()}\n`;

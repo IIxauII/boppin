@@ -1,9 +1,9 @@
-import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import boppinLinkAddresses from "@boppin/bop/cases/boppin-link-addresses.json";
 import { forWorker, type DeepReadonly } from "./helpers";
+import { ORIGIN } from "./router-setup";
+import { fetchStaticFile } from "./static-files";
 
-const ORIGIN = "https://boppin.test";
 const CLAIM_FILE = "/.well-known/apple-app-site-association";
 
 const APP_ID = "UH6472V43Q.boppin";
@@ -20,10 +20,6 @@ interface ClaimFile {
   readonly applinks: {
     readonly details: ReadonlyArray<{ readonly appIDs: readonly string[]; readonly components: readonly Component[] }>;
   };
-}
-
-function fetchClaimFile(): Promise<Response> {
-  return env.TEST_ASSETS.fetch(`${ORIGIN}${CLAIM_FILE}`, { redirect: "manual" });
 }
 
 function matches(pattern: string | undefined, value: string): boolean {
@@ -62,14 +58,14 @@ function claims(file: ClaimFile, address: string): boolean {
 }
 
 function readClaimFile(): Promise<ClaimFile> {
-  return fetchClaimFile().then((response) => response.json<ClaimFile>());
+  return fetchStaticFile(CLAIM_FILE).then((response) => response.json<ClaimFile>());
 }
 
 const said = ({ address, is }: (typeof cases)[number]) => [`${address} → ${is}`, address] as const;
 
 describe("Apple's claim file", () => {
   it("is answered 200 as JSON, with no redirect", async () => {
-    const response = await fetchClaimFile();
+    const response = await fetchStaticFile(CLAIM_FILE);
     expect(response.status).toBe(200);
     expect(response.headers.get("Location")).toBeNull();
     expect(response.headers.get("Content-Type")).toMatch(/^application\/json\b/u);

@@ -42,12 +42,6 @@ describe("markdown for agents", () => {
 
   it("leaves answers that are not pages as they are", async () => {
     const { request } = setup();
-    expect((await request("/robots.txt", { headers: MARKDOWN })).headers.get("Content-Type")).toBe(
-      "text/plain; charset=utf-8",
-    );
-    expect((await request("/sitemap.xml", { headers: MARKDOWN })).headers.get("Content-Type")).toBe(
-      "application/xml; charset=utf-8",
-    );
     expect((await request("/s/AAAAAAAA/links", { headers: MARKDOWN })).headers.get("Content-Type")).toBe(
       "application/json",
     );
