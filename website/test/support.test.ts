@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { HTMLElement } from "node-html-parser";
 import type { Language } from "@boppin/texts/website";
 import { supportPage } from "../src/support";
+import { FOOTERS } from "./footers";
 import { links, pageOf, says, the } from "./page";
 import { askedInMarkdown } from "./requests";
 
@@ -24,11 +25,7 @@ const GERMAN = {
     ["boppin@boppin.de", "mailto:boppin@boppin.de"],
     ["boppins öffentlichem Tracker auf GitHub", TRACKER],
   ],
-  footer: [
-    ["", "/"],
-    ["Bop teilen", "/"],
-    ["Datenschutzerklärung und Nutzungsbedingungen", "/privacy"],
-  ],
+  footer: FOOTERS.de,
 } as const;
 const ENGLISH = {
   language: "en",
@@ -45,11 +42,7 @@ const ENGLISH = {
     ["boppin@boppin.de", "mailto:boppin@boppin.de"],
     ["boppin's public tracker on GitHub", TRACKER],
   ],
-  footer: [
-    ["", "/"],
-    ["Share a bop", "/"],
-    ["Privacy policy and terms", "/privacy"],
-  ],
+  footer: FOOTERS.en,
 } as const;
 
 describe("the Support page", () => {

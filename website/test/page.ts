@@ -26,7 +26,6 @@ export const says = (within: HTMLElement, selector: string): string => textOf(th
 export const eachSays = (within: HTMLElement, selector: string): string[] =>
   within.querySelectorAll(selector).map((element) => textOf(element));
 
-/** Every address linked to, with what its link says. */
 export const links = (within: HTMLElement): Array<readonly [says: string, href: string | undefined]> =>
   within.querySelectorAll("a").map((link) => [textOf(link), link.getAttribute("href")] as const);
 
@@ -35,7 +34,6 @@ export function meta(page: HTMLElement, name: string): string | undefined {
   return the(page, `meta[name="${name}"], meta[property="${name}"]`).getAttribute("content");
 }
 
-/** The `data-` attributes the page's script reads. */
 export function bodyData(page: HTMLElement): Record<string, string> {
   return Object.fromEntries(
     Object.entries(the(page, "body").attributes)

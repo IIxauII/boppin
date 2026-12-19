@@ -56,9 +56,10 @@ const REAL_LINKS: readonly MusicAppLink[] = [
   DEEZERS_REAL_LINK,
 ];
 
-/** A bop with a link for every music app, real ones for Spotify, Apple Music and Deezer. */
+export const COVER = "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673";
+
 export const FULL_BOP: Bop = {
-  recording: { ...RECORDING, artworkUrl: "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673" },
+  recording: { ...RECORDING, artworkUrl: COVER },
   links: CATALOG.map(({ id }) => REAL_LINKS.find(({ musicApp }) => musicApp === id) ?? searchLink(id, RECORDING)),
 };
 

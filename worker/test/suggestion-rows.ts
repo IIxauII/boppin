@@ -53,7 +53,7 @@ export function fromNewVisitor(): RequestInit {
 
 export function rows(fragment: string): Row[] {
   return readPage(fragment)
-    .querySelectorAll('li.song[role="option"][aria-selected="false"]')
+    .querySelectorAll('li.song[id^="suggest-"][role="option"][aria-selected="false"]')
     .map((row) => ({
       link: row.attributes["data-link"] ?? "",
       title: says(row, ".song-title"),

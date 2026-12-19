@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HTMLElement } from "node-html-parser";
 import { bopPage, FULL_BOP, RECORDING } from "./bops";
+import { FOOTERS } from "./footers";
 import { links, meta, says, textOf, the } from "./page";
 import { PREVIEW_BOT } from "./requests";
 
@@ -24,11 +25,7 @@ const GERMAN = {
       "Jetzt nicht",
     ],
     home: "boppin, Startseite",
-    footer: [
-      ["", "/"],
-      ["Bop teilen", "/"],
-      ["Datenschutzerklärung und Nutzungsbedingungen", "/privacy"],
-    ],
+    footer: FOOTERS.de,
   },
   moreApps: "Weitere Apps",
   saved: "Erledigt. In diesem Browser führen boppin-Links jetzt direkt zu Deezer. Rückgängig",
@@ -55,11 +52,7 @@ const ENGLISH = {
       "Not now",
     ],
     home: "boppin, home",
-    footer: [
-      ["", "/"],
-      ["Share a bop", "/"],
-      ["Privacy policy and terms", "/privacy"],
-    ],
+    footer: FOOTERS.en,
   },
   moreApps: "More apps",
   saved: "Done. In this browser, boppin links now go straight to Deezer. Undo",

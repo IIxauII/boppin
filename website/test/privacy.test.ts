@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { HTMLElement } from "node-html-parser";
 import type { Language } from "@boppin/texts/website";
 import { privacyPage } from "../src/privacy";
+import { FOOTERS } from "./footers";
 import { eachSays, links, pageOf, says, textOf, the } from "./page";
 import { askedInMarkdown } from "./requests";
 
@@ -166,11 +167,7 @@ const GERMAN = {
     ["Nutzungsbedingungen von YouTube", YOUTUBE],
   ],
   home: "boppin, Startseite",
-  footer: [
-    ["", "/"],
-    ["Bop teilen", "/"],
-    ["Datenschutzerklärung und Nutzungsbedingungen", "/privacy"],
-  ],
+  footer: FOOTERS.de,
 } as const;
 const ENGLISH = {
   language: "en",
@@ -194,11 +191,7 @@ const ENGLISH = {
     ["YouTube Terms of Service", YOUTUBE],
   ],
   home: "boppin, home",
-  footer: [
-    ["", "/"],
-    ["Share a bop", "/"],
-    ["Privacy policy and terms", "/privacy"],
-  ],
+  footer: FOOTERS.en,
 } as const;
 
 describe("the privacy page's language", () => {

@@ -78,6 +78,10 @@ describe("pageResponse", () => {
     expect(pageResponse(OPTIONS).status).toBe(200);
   });
 
+  it("opens with the doctype, which keeps browsers out of quirks mode", async () => {
+    expect(await pageResponse(OPTIONS).text()).toMatch(/^<!doctype html>/iu);
+  });
+
   it("opts a page into view transitions only without Reduce Motion, with its head script under the page's nonce, and a page that doesn't ask has none", async () => {
     const page = await pageOf(pageResponse({ ...OPTIONS, viewTransition: { script: "void 1;", awaits: "sleeve" } }));
     const style = the(page, "head style");

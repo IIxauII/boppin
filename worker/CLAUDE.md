@@ -1,2 +1,2 @@
 - No test waits out a real gap or timeout: measure a line's spacing against `lineGapMs`, and hand a wait in shorter, as with `isrcWaitMs`.
-- What a page holds is tested in the website's tests. Here, a test of a page covers its status, its headers and which page answers.
+- What a page holds is tested in the website's tests. Here, a test of a page covers its status, its headers, which page answers, and that what the request says reaches it.

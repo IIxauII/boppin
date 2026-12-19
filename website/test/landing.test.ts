@@ -1,35 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { HTMLElement } from "node-html-parser";
-import type { SourceMusicAppsOnPage } from "../src/landing";
-import { landingRoute, pasteFailedPage } from "../src/landing-route";
+import { landingPage, refusedPaste } from "./landing-pages";
 import { bodyData, eachSays, meta, pageOf, says, textOf, the } from "./page";
-import { ORIGIN, PREVIEW_BOT, requestTo } from "./requests";
+import { PREVIEW_BOT } from "./requests";
 import { SOURCE_MUSIC_APPS } from "./source-music-apps";
 
-type Headers = Readonly<Record<string, string>>;
+const landing = (...asked: Readonly<Parameters<typeof landingPage>>): Promise<HTMLElement> =>
+  pageOf(landingPage(...asked));
 
-const SWITCHED_ON = SOURCE_MUSIC_APPS.filter(({ id }) => id !== "tidal" && id !== "youtube");
-
-function landing(
-  path = "/",
-  headers: Headers = {},
-  sourceMusicApps: SourceMusicAppsOnPage = SWITCHED_ON,
-): Promise<HTMLElement> {
-  const request = requestTo(`${ORIGIN}${path}`, { headers });
-  return pageOf(landingRoute(request, new URL(request.url), sourceMusicApps));
-}
-
-function failed(pasted: string, path = "/api/v1/paste", headers: Headers = {}): Promise<HTMLElement> {
-  const request = requestTo(`${ORIGIN}${path}`, { headers });
-  return pageOf(
-    pasteFailedPage(request, new URL(request.url), {
-      pasted,
-      message: () => "boppin doesn't know that site.",
-      status: 422,
-      sourceMusicApps: SWITCHED_ON,
-    }),
-  );
-}
+const failed = (...asked: Readonly<Parameters<typeof refusedPaste>>): Promise<HTMLElement> =>
+  pageOf(refusedPaste(...asked));
 
 describe("the Paste box on the landing page", () => {
   it("posts what is in its one field, with the bop button", async () => {
@@ -95,7 +75,7 @@ describe("the landing page's Settings button and no footer", () => {
   it("has the Settings button, a link to Settings named Settings, in every state", async () => {
     for (const page of [
       await landing(),
-      await landing("/", { Cookie: "saved-music-app=deezer" }),
+      await landing("/", { headers: { Cookie: "saved-music-app=deezer" } }),
       await failed("not a link"),
     ]) {
       expect(the(page, "a.settings-button.round").attributes).toMatchObject({
@@ -108,9 +88,9 @@ describe("the landing page's Settings button and no footer", () => {
 
   it("has no footer, no Saved music app, no notice and no link to Privacy policy and terms, whatever the address says", async () => {
     for (const path of ["/", "/?stopped=tidal", "/?switched=apple"]) {
-      const page = await landing(path, { Cookie: "saved-music-app=apple" });
+      const page = await landing(path, { headers: { Cookie: "saved-music-app=apple" } });
       expect(page.querySelectorAll('footer, .notice, a[href^="/change"], a[href="/privacy"]'), path).toEqual([]);
-      expect(eachSays(page, "span"), path).not.toContain("Apple Music");
+      expect(eachSays(page, "span").join(), path).not.toContain("Apple Music");
       expect(textOf(the(page, "body")), path).not.toContain("Links won't open in Tidal automatically any more.");
     }
     const refused = await failed("not a link");
@@ -193,7 +173,7 @@ const previewOf = (page: HTMLElement) => ({
 describe.each([GERMAN, ENGLISH])(
   "the landing page in $language",
   ({ language, page: expected, preview, box, script }) => {
-    const asked = { "Accept-Language": language };
+    const asked = { headers: { "Accept-Language": language } };
 
     it("says everything in its language, its link preview for a Preview bot too", async () => {
       const page = await landing("/", asked);
@@ -205,7 +185,9 @@ describe.each([GERMAN, ENGLISH])(
         settings: [settings.getAttribute("aria-label"), settings.getAttribute("title")],
       }).toEqual(expected);
       expect(previewOf(page)).toEqual(preview);
-      expect(previewOf(await landing("/", { ...asked, "User-Agent": PREVIEW_BOT }))).toEqual(preview);
+      expect(previewOf(await landing("/", { headers: { ...asked.headers, "User-Agent": PREVIEW_BOT } }))).toEqual(
+        preview,
+      );
     });
 
     it("gives the Paste box and its scripts their texts, after a refused form post too", async () => {

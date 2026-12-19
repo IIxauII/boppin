@@ -58,20 +58,7 @@ describe("a form post the landing page refuses", () => {
     expect(the(page, "input#url").getAttribute("value")).toBe('https://example.com/"><script>alert(1)</script>');
   });
 
-  it("shows a failed form paste without the stopped notice, even when the address asks for one", async () => {
-    const { request } = setup();
-    const response = await request("/api/paste?stopped=tidal", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ url: "https://example.com/x" }).toString(),
-    });
-    expect(response.status).toBe(422);
-    const page = await pageOf(response);
-    expect(says(page, ALERT)).toContain("boppin doesn't know that site.");
-    expect(page.querySelectorAll(".notice")).toEqual([]);
-  });
-
-  it("puts back only the first 2048 characters of a long failed paste", async () => {
+  it("refuses a paste longer than 2048 characters", async () => {
     const { request } = setup();
     const response = await request("/api/paste", {
       method: "POST",
@@ -79,7 +66,7 @@ describe("a form post the landing page refuses", () => {
       body: new URLSearchParams({ url: "a".repeat(3000) }).toString(),
     });
     expect(response.status).toBe(400);
-    expect(the(await pageOf(response), "input#url").getAttribute("value")).toBe("a".repeat(2048));
+    expect(says(await pageOf(response), ALERT)).not.toBe("");
   });
 });
 

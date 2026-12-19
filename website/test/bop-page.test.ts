@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { HTMLElement } from "node-html-parser";
 import type { Bop } from "@boppin/bop";
-import { BOP_WITH_DEEZERS_REAL_LINK, bopPage, DEEZER_TRACK, FULL_BOP, RECORDING, searchLink } from "./bops";
+import { BOP_WITH_DEEZERS_REAL_LINK, bopPage, COVER, DEEZER_TRACK, FULL_BOP, RECORDING, searchLink } from "./bops";
 import { bodyData, eachSays, links, meta, musicAppButtons, says, textOf, the } from "./page";
 import { ORIGIN, PREVIEW_BOT } from "./requests";
 
 const SHORT_LINK = `${ORIGIN}/s/${RECORDING.id}`;
-const COVER = "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673";
 
 const ONLY_DEEZERS_REAL_LINK: Bop = {
   ...FULL_BOP,
@@ -102,7 +101,7 @@ describe("a music app button's mark and data", () => {
         "aria-hidden": "true",
         focusable: "false",
       });
-      expect(mark.getAttribute("fill")).not.toBe("");
+      expect(mark.getAttribute("fill")).toBeTruthy();
       expect(mark.childNodes.length).toBeGreaterThan(0);
       expect(mark.nextElementSibling?.classList.contains("name")).toBe(true);
     }
@@ -153,7 +152,7 @@ describe("a bop page's Copy and Share", () => {
       "aria-label": "Share",
       title: "Share",
     });
-    expect(page.querySelectorAll("nav.music-apps button")).toEqual([]);
+    expect(page.querySelectorAll("main nav.music-apps button, main nav.music-apps ~ *")).toEqual([]);
   });
 
   it("fills Copy for the Maker alone, whose address bar gets the plain short link", async () => {

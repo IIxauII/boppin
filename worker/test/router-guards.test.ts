@@ -45,8 +45,12 @@ describe("a HEAD of a bop's two reads, as a link checker sends", () => {
 describe("a method an address doesn't take", () => {
   it.each([
     ["GET, HEAD", ["POST", "PUT", "DELETE", "OPTIONS"], ["/", "/settings", "/privacy", "/support", "/change"]],
-    ["GET, HEAD", ["POST", "DELETE"], ["/s/AAAAAAAA", "/s/AAAAAAAA/links", "/robots.txt", "/sitemap.xml"]],
-    ["GET, HEAD", ["POST", "DELETE"], ["/nothing-here", "/api/v1/bop-pages/AAAAAAAA/links"]],
+    ["GET, HEAD", ["POST", "DELETE"], ["/s/AAAAAAAA", "/s/AAAAAAAA/links", "/s/AAAAAAAA/live", "/robots.txt"]],
+    [
+      "GET, HEAD",
+      ["POST", "DELETE"],
+      ["/sitemap.xml", "/nothing-here", "/api/v1/bop-pages/AAAAAAAA/links", "/api/v1/bop-pages/AAAAAAAA/live"],
+    ],
     ["GET, HEAD", ["POST", "DELETE", "OPTIONS"], ["/api/v1/music-apps"]],
     ["POST", ["GET", "HEAD", "PUT", "OPTIONS"], ["/api/v1/paste", "/api/paste"]],
     ["POST", ["GET", "HEAD", "PUT", "OPTIONS"], ["/api/v1/suggestion-rows", "/api/suggest"]],
@@ -83,6 +87,7 @@ describe("a slash at the end of an address", () => {
     ["GET", "/api/v1/bops/AAAAAAAA/"],
     ["GET", "/api/v1/bops/AAAAAAAA/live/"],
     ["GET", "/api/v1/bop-pages/AAAAAAAA/links/"],
+    ["GET", "/api/v1/bop-pages/AAAAAAAA/live/"],
     ["POST", "/api/v1/bops/"],
     ["POST", "/api/v1/suggestions/"],
     ["POST", "/api/v1/paste/"],

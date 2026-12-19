@@ -70,9 +70,7 @@ describe("Auto-open on a bop page", () => {
       headers: { "User-Agent": userAgent, Cookie: "saved-music-app=deezer" },
     });
     expect(response.status).toBe(200);
-    const page = await pageOf(response);
-    expect(meta(page, "og:title")).toBe("Never Gonna Give You Up – Rick Astley");
-    expect(meta(page, "og:image")).toBe("https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673");
+    expect(meta(await pageOf(response), "og:title")).toBe("Never Gonna Give You Up – Rick Astley");
   });
 });
 
