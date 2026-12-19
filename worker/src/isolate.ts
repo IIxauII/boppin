@@ -1,6 +1,6 @@
 import { isolateParts } from "./isolate-parts";
 import { log } from "./lib/log";
-import type { LookBase } from "./look-parts";
+import type { LookBase } from "./looks/look-parts";
 
 const now = () => Date.now();
 export const {

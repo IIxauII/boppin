@@ -1,5 +1,5 @@
-import { INNERTUBE_SWITCH } from "../src/music-apps/innertube";
-import type { SecretValues } from "../src/secrets";
+import { INNERTUBE_SWITCH } from "../src/music-apps/youtube/innertube";
+import type { SecretValues } from "../src/lib/secrets";
 import searchNoneJson from "./fixtures/youtube-search-none.json?raw";
 import { recordedResponse, type Recorded } from "./recorded";
 

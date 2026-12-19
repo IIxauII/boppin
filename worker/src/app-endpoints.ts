@@ -2,12 +2,12 @@ import { SHARE_ID_PATTERN } from "@boppin/bop";
 import { notALink, readPasteBox, Refusal, refused, SUGGEST_MIN_CHARS, type SourceMusicAppId } from "@boppin/paste";
 import { readerCountry } from "@boppin/website";
 import { bopAnswer, musicApps, PRIVATE, refusalAnswer, type SuggestionsAnswer } from "./app-answers";
-import type { BopStore } from "./bop-store";
-import { readSmall } from "./lib/http";
+import type { BopStore } from "./bops/bop-store";
+import { readSmall } from "./http/http";
 import { field, text } from "./lib/json";
-import type { Looks } from "./looks";
-import { pasteAndOpen, type PasteAndOpen } from "./paste-and-open";
-import type { SongSuggest } from "./song-search";
+import type { Looks } from "./looks/looks";
+import { pasteAndOpen, type PasteAndOpen } from "./looks/paste-and-open";
+import type { SongSuggest } from "./suggestions/song-search";
 
 export interface AppParts {
   readonly looks: Looks;

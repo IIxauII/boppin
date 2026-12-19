@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { USER_AGENT } from "../../src/lib/http";
+import { USER_AGENT } from "../../src/http/http";
 import { qqMusicLook, readQqMusicSong } from "../../src/music-apps/qqmusic";
-import type { Fetcher } from "../../src/types";
+import type { Fetcher } from "../../src/lib/types";
 import detailJson from "../fixtures/qqmusic-detail.json?raw";
 import notFoundJson from "../fixtures/qqmusic-detail-notfound.json?raw";
 import twoSingersJson from "../fixtures/qqmusic-detail-two-singers.json?raw";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import isrcJson from "../fixtures/deezer-isrc.json?raw";
 import unreadableJson from "../fixtures/deezer-isrc-unreadable.json?raw";
-import type { TrackMeta } from "../../src/types";
+import type { TrackMeta } from "../../src/lib/types";
 import notFoundJson from "../fixtures/deezer-notfound.json?raw";
 import quotaJson from "../fixtures/deezer-quota.json?raw";
 import search from "../fixtures/deezer-search.json";

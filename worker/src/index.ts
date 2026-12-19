@@ -1,18 +1,18 @@
 import { createRouter } from "./router";
-export { BopsObject } from "./bop-object";
+export { BopsObject } from "./bops/bop-object";
 export { LookSteps } from "./look-steps-entrypoint";
-import { Line as LineObject } from "./line";
+import { Line as LineObject } from "./lines/line";
 import { log, logError } from "./lib/log";
 import { base, fetcher, routerOptions } from "./isolate";
-import { lookParts } from "./look-parts";
-import { bindingSteps } from "./look-steps";
+import { lookParts } from "./looks/look-parts";
+import { bindingSteps } from "./look-steps/look-steps";
 import { warmUp } from "./warmup";
 
 if (!warmUp()) logError({ event: "warmup_failed" });
 
 export class Line extends LineObject {
   constructor(ctx: DurableObjectState, env: Env) {
-    super(ctx, env, () => ({ log, fetcher }));
+    super(ctx, env, () => ({ parts: lookParts(env, base), fetcher, log }));
   }
 }
 

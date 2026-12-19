@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findQqMusicLink } from "../../src/music-apps/qqmusic";
-import type { TrackMeta } from "../../src/types";
+import type { TrackMeta } from "../../src/lib/types";
 import detailJson from "../fixtures/qqmusic-detail.json?raw";
 import notFoundJson from "../fixtures/qqmusic-detail-notfound.json?raw";
 import twoSingersJson from "../fixtures/qqmusic-detail-two-singers.json?raw";

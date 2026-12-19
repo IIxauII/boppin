@@ -1,9 +1,9 @@
 import { anyCase, type TrackOf, spotifyLinks } from "@boppin/paste";
-import { musicAppNotAnswering, noSongAt } from "../lib/errors";
-import { ask, metaContent } from "../lib/http";
+import { musicAppNotAnswering, noSongAt } from "../http/errors";
+import { ask, metaContent } from "../http/http";
 import { field, list } from "../lib/json";
 import type { MusicAppLink } from "@boppin/bop";
-import type { Fetcher, TrackMeta } from "../types";
+import type { Fetcher, TrackMeta } from "../lib/types";
 
 export function spotifyLook(fetcher: Fetcher): SpotifyLook {
   return {

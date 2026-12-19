@@ -77,8 +77,8 @@
           // Written by wrangler.
           "Env",
           // By file, counted from `worker/`, so no other type of the name is let through.
-          { "from": "file", "name": "BopsObject", "path": "src/bop-object.ts" },
-          { "from": "file", "name": "Line", "path": "src/line.ts" },
+          { "from": "file", "name": "BopsObject", "path": "src/bops/bop-object.ts" },
+          { "from": "file", "name": "Line", "path": "src/lines/line.ts" },
           { "from": "file", "name": "Line", "path": "src/index.ts" }
         ]
       }
@@ -97,6 +97,256 @@
     {
       "files": ["**/test/**", "website/checks/**"],
       "rules": { "typescript/no-non-null-assertion": "off" }
+    },
+    // The Worker's folders from the top down: a new one gets an entry in its place, and its name in each entry above.
+    {
+      "files": ["worker/src/suggestions/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../**",
+                  "!../looks/**",
+                  "!../look-steps/**",
+                  "!../bops/**",
+                  "!../lines/**",
+                  "!../isrc-sources/**",
+                  "!../finders/**",
+                  "!../music-apps/**",
+                  "!../matching/**",
+                  "!../http/**",
+                  "!../lib/**"
+                ],
+                "message": "suggestions/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["worker/src/looks/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../**",
+                  "!../look-steps/**",
+                  "!../bops/**",
+                  "!../lines/**",
+                  "!../isrc-sources/**",
+                  "!../finders/**",
+                  "!../music-apps/**",
+                  "!../matching/**",
+                  "!../http/**",
+                  "!../lib/**"
+                ],
+                "message": "looks/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["worker/src/look-steps/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../**",
+                  "!../bops/**",
+                  "!../lines/**",
+                  "!../isrc-sources/**",
+                  "!../finders/**",
+                  "!../music-apps/**",
+                  "!../matching/**",
+                  "!../http/**",
+                  "!../lib/**"
+                ],
+                "message": "look-steps/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["worker/src/bops/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../**",
+                  "!../lines/**",
+                  "!../isrc-sources/**",
+                  "!../finders/**",
+                  "!../music-apps/**",
+                  "!../matching/**",
+                  "!../http/**",
+                  "!../lib/**"
+                ],
+                "message": "bops/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["worker/src/lines/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../**",
+                  "!../isrc-sources/**",
+                  "!../finders/**",
+                  "!../music-apps/**",
+                  "!../matching/**",
+                  "!../http/**",
+                  "!../lib/**"
+                ],
+                "message": "lines/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["worker/src/isrc-sources/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../**",
+                  "!../finders/**",
+                  "!../music-apps/**",
+                  "!../matching/**",
+                  "!../http/**",
+                  "!../lib/**"
+                ],
+                "message": "isrc-sources/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["worker/src/finders/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../**", "!../music-apps/**", "!../matching/**", "!../http/**", "!../lib/**"],
+                "message": "finders/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["worker/src/music-apps/*.ts"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../**", "!../matching/**", "!../http/**", "!../lib/**"],
+                "message": "music-apps/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["worker/src/music-apps/*/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../../**", "!../../matching/**", "!../../http/**", "!../../lib/**"],
+                "message": "music-apps/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["worker/src/matching/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../**", "!../http/**", "!../lib/**"],
+                "message": "matching/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["worker/src/http/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../**", "!../lib/**"],
+                "message": "http/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["worker/src/lib/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../**"],
+                "message": "lib/ imports no other folder of the Worker: they import one way, so each works without those above it."
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "ignorePatterns": [

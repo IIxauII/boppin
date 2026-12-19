@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deezerGate, watchDeezer, type DeezerGate } from "../../src/music-apps/deezer";
-import type { SharedCache } from "../../src/types";
+import type { SharedCache } from "../../src/lib/types";
 import notFoundJson from "../fixtures/deezer-notfound.json?raw";
 import quotaJson from "../fixtures/deezer-quota.json?raw";
 import trackJson from "../fixtures/deezer-track.json?raw";

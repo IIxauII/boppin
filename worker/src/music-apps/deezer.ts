@@ -1,13 +1,13 @@
 import { refused, type TrackOf, deezerLinks } from "@boppin/paste";
-import { noSongAt } from "../lib/errors";
-import { ask, bodyOf, retryAfterSeconds } from "../lib/http";
+import { noSongAt } from "../http/errors";
+import { ask, bodyOf, retryAfterSeconds } from "../http/http";
 import { field, list, text } from "../lib/json";
 import type { Log } from "../lib/log";
-import { ThrottleGate } from "../lib/throttle-gate";
-import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../lib/normalize";
-import type { Finder, FoundDetails } from "../real-links";
+import { ThrottleGate } from "../http/throttle-gate";
+import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../matching/normalize";
+import type { Finder, FoundDetails } from "./finder-types";
 import type { MusicAppLink } from "@boppin/bop";
-import type { Candidate, Fetcher, SharedCache, TrackMeta } from "../types";
+import type { Candidate, Fetcher, SharedCache, TrackMeta } from "../lib/types";
 import { asLink } from "./music-app-links";
 
 export function deezerLook(fetcher: Fetcher): DeezerLook {
@@ -108,7 +108,7 @@ export function watchDeezer(
   deps: { readonly now: () => number; readonly log: Log },
 ): Fetcher {
   return async (url, init) => {
-    // Nothing may be awaited before this: a line stamps its gap from when the request goes out (`LineBase`).
+    // Nothing may be awaited before this: a line stamps its gap from when the request goes out (`LineTurn`).
     const response = await fetcher(url, init);
     if (!url.startsWith(`${API}/`)) return response;
     const refusal = response.status === 429 ? "429" : response.ok && (await isQuotaError(response)) ? "quota" : null;

@@ -1,8 +1,8 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterAll, expect } from "vitest";
-import { SOURCE_MUSIC_APPS } from "../src/source-music-apps";
-import type { Fetcher } from "../src/types";
+import { SOURCE_MUSIC_APPS } from "../src/music-apps/source-music-apps";
+import type { Fetcher } from "../src/lib/types";
 import { listenTo, looksEnded } from "./bops";
 import { HEALTHY, madeId, recordedFetcher, testRouter } from "./helpers";
 import { SPOTIFY_LINK } from "./song-links";

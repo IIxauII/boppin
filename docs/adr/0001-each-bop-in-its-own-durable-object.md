@@ -14,7 +14,7 @@ day.
 
 ## Decision
 
-Each bop lives in a SQLite-backed Durable Object of its own, `BopObject` (`worker/src/bop-object.ts`),
+Each bop lives in a SQLite-backed Durable Object of its own, `BopObject` (`worker/src/bops/bop-object.ts`),
 named by its share ID. It holds a one-row `bop` table (the song's details, `created_at`,
 `checked_at`) and a `link` table (one real link per App). Opening a share page goes straight to
 the bop's object, with no D1 read.
@@ -28,13 +28,13 @@ ISRC.
 
 KV is gone. The bops that existed before were deleted, not moved: there were no real users yet.
 
-The bop rules stay in the bop store (`worker/src/bop-store.ts`), those that need nothing but the bop in
-`worker/src/bop-rules.ts`. The object only keeps the rows (`worker/src/bop-rows.ts`), and runs each write in one
+The bop rules stay in the bop store (`worker/src/bops/bop-store.ts`), those that need nothing but the bop in
+`worker/src/bops/bop-rules.ts`. The object only keeps the rows (`worker/src/bops/bop-rows.ts`), and runs each write in one
 transaction.
 
 One number sits outside it: the look lock's length (`LOOK_LOCK_MS`), exported from `libs/bop/src/live-links.ts` with
 its value from `liveLinksFor` in `libs/look/src/rules.ts`, because the bop page listens for exactly that long and
-page code can't import the bop store, which pulls in `cloudflare:workers` through `worker/src/bop-object.ts`. The rule
+page code can't import the bop store, which pulls in `cloudflare:workers` through `worker/src/bops/bop-object.ts`. The rule
 that uses the number (`lookLock`) stays in the bop store.
 
 ## Rejected: D1 as the store, Durable Objects for coordination
@@ -57,7 +57,7 @@ What the choice gives up: ad-hoc SQL across every bop's details and links. Only 
 ## Storage ceiling
 
 A bop's object is mostly its two tables' pages, not its data. Measured locally in
-`worker/test/bop-store.test.ts` ("stores a bop with real details and a link for every App in under 24 KB"):
+`worker/test/bops/bop-store.test.ts` ("stores a bop with real details and a link for every App in under 24 KB"):
 a bop with 11 links stores **12,288 bytes** (12 KB), as it did with 7, 9 and 10. The same bop with plain tables stores 20 KB, which is why both tables
 are `WITHOUT ROWID`.
 

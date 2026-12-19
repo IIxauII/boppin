@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findBandcampLink } from "../../src/music-apps/bandcamp";
-import type { Fetcher, TrackMeta } from "../../src/types";
+import type { Fetcher, TrackMeta } from "../../src/lib/types";
 import challengeHtml from "../fixtures/bandcamp-challenge.html?raw";
 import searchBeSweetJson from "../fixtures/bandcamp-search-be-sweet.json?raw";
 import searchNoneJson from "../fixtures/bandcamp-search-none.json?raw";
