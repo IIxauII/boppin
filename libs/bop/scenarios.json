@@ -137,6 +137,13 @@
       }
     },
     {
+      "scenario": "A sleeve's cover that failed before the page's script looked at it is tried once more",
+      "builds": ["website"],
+      "tests": {
+        "website": "website/checks/bop-page-cover.checks.ts#a sleeve's cover that failed before the page's script looked at it is tried once more"
+      }
+    },
+    {
       "scenario": "A failed cover is tried again by the next Suggestions or Bop page that shows it, not by the one it failed for",
       "builds": ["ios"],
       "tests": {
