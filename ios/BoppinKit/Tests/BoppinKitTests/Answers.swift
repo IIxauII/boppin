@@ -39,6 +39,19 @@ enum Answers {
         try JSONDecoder().decode([Rule].self, from: JSONSerialization.data(withJSONObject: ruleCaseObjects(path)))
     }
 
+    static func readingCases<Rule: Decodable>(_ path: String) throws -> [(api: BoppinAPI, rule: Rule)] {
+        let rules: [Rule] = try ruleCases(path)
+        return try zip(ruleCaseObjects(path), rules).map { object, rule in
+            guard let answer = object["answer"] else { throw Unreadable(path: path) }
+            return (api(status: 200, body: try JSONSerialization.data(withJSONObject: answer)), rule)
+        }
+    }
+
+    struct NamedMusicApp: Decodable {
+        let id: String
+        let name: String
+    }
+
     static func liveMessage(_ path: String) throws -> LiveMessage {
         guard let read = LiveMessage(json: try liveMessageText(path)) else { throw Unreadable(path: path) }
         return read

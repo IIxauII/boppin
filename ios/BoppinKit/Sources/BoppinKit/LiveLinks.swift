@@ -1,13 +1,17 @@
 import Foundation
 import Observation
 
-public struct LiveLink: Decodable, Equatable, Hashable, Sendable {
+public struct LiveLink: Equatable, Hashable, Sendable {
     public let id: String
-    public let url: String
+    public let url: URL
 
-    public init(id: String, url: String) {
+    public init(id: String, url: URL) {
         self.id = id
         self.url = url
+    }
+
+    init(_ sent: SentLiveLink) throws {
+        self.init(id: sent.id, url: try URL(sent: sent.url))
     }
 }
 
@@ -16,29 +20,13 @@ public enum LiveMessage: Equatable, Sendable {
     case done
 
     public init?(json: Data) {
-        guard let read = try? JSONDecoder().decode(Read.self, from: json) else { return nil }
-        switch read.type {
-        case "snapshot", "link":
-            guard let links = read.links else { return nil }
-            self = .links(links.compactMap(\.link))
-        case "done":
+        guard let sent = try? JSONDecoder().decode(SentLiveLinksMessage.self, from: json) else { return nil }
+        switch sent.type {
+        case .snapshot, .link:
+            guard let links = try? sent.links?.map(LiveLink.init) else { return nil }
+            self = .links(links)
+        case .done:
             self = .done
-        default:
-            return nil
-        }
-    }
-
-    private struct Read: Decodable {
-        let type: String
-        let links: [LinkOrNot]?
-    }
-
-    // A newer Worker may write a link differently: that costs the link alone, not the message.
-    private struct LinkOrNot: Decodable {
-        let link: LiveLink?
-
-        init(from decoder: any Decoder) throws {
-            link = try? LiveLink(from: decoder)
         }
     }
 }
@@ -67,7 +55,7 @@ public struct LiveLinks: Equatable, Sendable {
 
     @discardableResult
     public mutating func caughtUp(with musicApps: [MusicAppLink], at time: TimeInterval) -> [MusicAppLink] {
-        receive(.links(musicApps.filter(\.real).map { LiveLink(id: $0.id, url: $0.url.absoluteString) }), at: time)
+        receive(.links(musicApps.filter(\.real).map { LiveLink(id: $0.id, url: $0.url) }), at: time)
     }
 
     @discardableResult
@@ -83,10 +71,10 @@ public struct LiveLinks: Equatable, Sendable {
     }
 
     private mutating func replaceSearchLink(with link: LiveLink) -> MusicAppLink? {
-        guard link.url.hasPrefix("https://"), let url = URL(string: link.url),
+        guard link.url.absoluteString.hasPrefix("https://"),
             let index = bop.musicApps.firstIndex(where: { $0.id == link.id }), !bop.musicApps[index].real
         else { return nil }
-        let real = MusicAppLink(id: link.id, name: bop.musicApps[index].name, url: url, real: true)
+        let real = MusicAppLink(id: link.id, name: bop.musicApps[index].name, url: link.url, real: true)
         bop.musicApps[index] = real
         return real
     }

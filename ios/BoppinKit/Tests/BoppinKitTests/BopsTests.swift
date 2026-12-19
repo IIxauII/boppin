@@ -62,14 +62,6 @@ private let rickAstley = URL(string: "https://open.spotify.com/track/4uLU6hMCjMI
     #expect(bop.musicApps.count == 12)
 }
 
-@Test func fieldsANewerWorkerAddsArePassedBy() async throws {
-    let bop = try await Answers.bop("bop/answers/by-hand/v1/bops/unknown-field.json")
-    #expect(bop.title == "Never Gonna Give You Up")
-    #expect(bop.album == nil)
-    #expect(bop.cover == nil)
-    #expect(bop.musicApps.map(\.id) == ["spotify", "deezer"])
-}
-
 private func code(ofFile file: String) -> String {
     let name = URL(fileURLWithPath: file).deletingPathExtension().lastPathComponent
     var code = ""
@@ -99,18 +91,6 @@ private func code(ofFile file: String) -> String {
         refusal.pasteInstead?.musicApps.map(\.name) == [
             "Spotify", "Apple Music", "Deezer", "Audiomack", "QQ Music", "Bandcamp",
         ])
-}
-
-@Test func aCodeNoBoppinAppKnowsIsKeptAsItComesWithItsTryAgain() async throws {
-    let refusal = try await Answers.refusal("paste/answers/by-hand/v1/unknown-code.json")
-    #expect(refusal == Refusal(code: "aCodeNoAppKnows", values: ["musicApp": "Spotify"], canRetry: true))
-}
-
-@Test func aValueThatIsntTextIsDroppedAndTheRefusalKept() async {
-    let body =
-        #"{"refusal":{"code":"isrcNotFound","values":{"isrc":7,"musicApp":"Spotify"},"canRetry":false,"pasteInstead":null}}"#
-    let paste = await Answers.api(status: 404, body: Data(body.utf8)).makeBop(from: "USXXX2600001")
-    #expect(paste == .refused(Refusal(code: "isrcNotFound", values: ["musicApp": "Spotify"], canRetry: false)))
 }
 
 @Test func updateBoppinIsARefusalWithoutTryAgain() async throws {
@@ -190,26 +170,65 @@ struct SongLineCase: Decodable {
     }
 }
 
-@Test func oneUnreadableLinkOrCoverCostsThatAloneAsTheRuleCasesSay() async throws {
-    let cases = try Answers.ruleCaseObjects("bop/cases/reading-a-bop.json")
-    #expect(cases.count >= 15)
-    let (status, body) = try Answers.answer("bop/answers/saved/v1/bops/new-song.json")
-    for rule in cases {
-        var answer = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
-        var bop = try #require(answer["bop"] as? [String: Any])
-        bop["musicApps"] = rule["musicApps"]
-        bop["cover"] = rule["cover"]
-        answer["bop"] = bop
-        let paste = await Answers.api(status: status, body: try JSONSerialization.data(withJSONObject: answer)).makeBop(
-            from: rickAstley.absoluteString)
-        let said = "musicApps \(String(describing: rule["musicApps"])), cover \(String(describing: rule["cover"]))"
-        switch paste {
-        case .made(let made, _):
-            #expect(rule["then"] as? String == "the bop", "\(said)")
-            #expect(made.musicApps.map(\.id) == rule["reads"] as? [String], "\(said)")
-            #expect(made.cover?.absoluteString == rule["coverRead"] as? String, "\(said)")
+private struct BopReadingCase: Decodable {
+    let has: String
+    let then: String
+    let reads: [String]?
+    let album: String?
+    let cover: String?
+}
+
+@Test func aBopsAnswerIsReadWholeOrNotAtAllAsTheRuleCasesSay() async throws {
+    let cases: [(api: BoppinAPI, rule: BopReadingCase)] = try Answers.readingCases("bop/cases/reading-a-bop.json")
+    #expect(cases.count >= 39)
+    for (api, rule) in cases {
+        switch await api.makeBop(from: rickAstley.absoluteString) {
+        case .made(let bop, _):
+            #expect(rule.then == "the bop", "\(rule.has)")
+            #expect(bop.musicApps.map(\.id) == rule.reads, "\(rule.has)")
+            #expect(bop.album == rule.album, "\(rule.has)")
+            #expect(bop.cover?.absoluteString == rule.cover, "\(rule.has)")
         case .refused(let refusal):
-            #expect(refusal.code == rule["then"] as? String, "\(said)")
+            #expect(refusal == Refusal(code: rule.then, canRetry: true), "\(rule.has)")
         }
+    }
+}
+
+private struct RefusalReadingCase: Decodable {
+    let has: String
+    let then: String
+    let reads: Reads?
+
+    struct Reads: Decodable {
+        let code: String
+        let values: [String: String]
+        let canRetry: Bool
+        let pasteInstead: PasteInstead?
+    }
+
+    struct PasteInstead: Decodable {
+        let kind: String
+        let musicApps: [Answers.NamedMusicApp]
+    }
+
+    var shown: Refusal {
+        guard let reads else { return Refusal(code: then, canRetry: true) }
+        return Refusal(
+            code: reads.code, values: reads.values, canRetry: reads.canRetry,
+            pasteInstead: reads.pasteInstead.map { hint in
+                Refusal.PasteInstead(
+                    kind: hint.kind,
+                    musicApps: hint.musicApps.map { Refusal.SourceMusicApp(id: $0.id, name: $0.name) })
+            })
+    }
+}
+
+@Test func aRefusalIsReadWholeOrNotAtAllAsTheRuleCasesSay() async throws {
+    let cases: [(api: BoppinAPI, rule: RefusalReadingCase)] = try Answers.readingCases(
+        "paste/cases/reading-a-refusal.json")
+    #expect(cases.count >= 20)
+    for (api, rule) in cases {
+        #expect((rule.then == "the refusal") == (rule.reads != nil), "\(rule.has)")
+        #expect(await api.makeBop(from: rickAstley.absoluteString) == .refused(rule.shown), "\(rule.has)")
     }
 }

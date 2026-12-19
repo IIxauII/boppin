@@ -161,8 +161,8 @@ private enum Comes: Int {
     #expect(
         try Answers.liveMessage("\(folder)/link.json")
             == .links([
-                LiveLink(id: "youtube", url: "https://music.youtube.com/watch?v=Om61naQC8is"),
-                LiveLink(id: "tidal", url: "https://tidal.com/track/490851477"),
+                LiveLink(id: "youtube", url: URL(string: "https://music.youtube.com/watch?v=Om61naQC8is")!),
+                LiveLink(id: "tidal", url: URL(string: "https://tidal.com/track/490851477")!),
             ]))
     guard case .links(let snapshot) = try Answers.liveMessage("\(folder)/snapshot.json") else {
         Issue.record("the snapshot holds no links")
@@ -171,27 +171,16 @@ private enum Comes: Int {
     #expect(snapshot.map(\.id) == ["apple", "deezer", "spotify"])
 }
 
-@Test func theSavedRefusalForNoSuchBopIsNoSuchBop() throws {
-    let (status, body) = try Answers.answer("bop/answers/saved/v1/bops/live/no-such-bop.json")
-    #expect(status == 404)
-    let refusal = try JSONDecoder().decode([String: Refusal].self, from: body)["refusal"]
-    #expect(refusal?.code == "noSuchBop")
-    #expect(refusal?.canRetry == false)
+@Test func theSavedRefusalForNoSuchBopIsNoSuchBop() async throws {
+    let refused = "bop/answers/saved/v1/bops/live/no-such-bop.json"
+    #expect(try Answers.answer(refused).status == 404)
+    let refusal = try await Answers.refusal(refused)
+    #expect(refusal.code == "noSuchBop")
+    #expect(!refusal.canRetry)
 }
 
-@Test(arguments: [
-    #"{"type":"aTypeNoBoppinAppKnows","links":[]}"#,
-    #"{"links":[{"id":"tidal","url":"https://tidal.com/track/1"}]}"#,
-    "not JSON",
-])
-func aMessageNoBoppinAppKnowsIsPassedBy(text: String) {
-    #expect(LiveMessage(json: Data(text.utf8)) == nil)
-}
-
-@Test func aLinkThatIsntReadableIsDroppedAndTheRestKept() throws {
-    let text =
-        #"{"type":"link","links":[{"id":7,"url":"https://tidal.com/track/1"},{"id":"tidal","url":"https://tidal.com/track/2"},{"id":"youtube"}]}"#
-    #expect(LiveMessage(json: Data(text.utf8)) == .links([LiveLink(id: "tidal", url: "https://tidal.com/track/2")]))
+@Test func aMessageThatIsntJSONIsPassedBy() {
+    #expect(LiveMessage(json: Data("not JSON".utf8)) == nil)
 }
 
 private final class FakeSocket: Sendable {
@@ -277,6 +266,39 @@ private func saved(_ name: String) throws -> Data {
     #expect(page.bop.musicApps.map(\.name) == before.musicApps.map(\.name))
     #expect(!page.listening)
     #expect(socket.closed)
+}
+
+private struct LiveMessagesCase: Decodable {
+    let has: String
+    let reads: [String]
+    let listening: Bool
+}
+
+@MainActor @Test(.timeLimit(.minutes(1))) func aLiveLinksMessageIsReadWholeOrSkippedAsTheRuleCasesSay() async throws {
+    let path = "bop/cases/reading-a-live-links-message.json"
+    let cases: [LiveMessagesCase] = try Answers.ruleCases(path)
+    #expect(cases.count >= 19)
+    let searchLinks = try bopRead(
+        musicApps: [("deezer", "Deezer"), ("tidal", "TIDAL")].map { id, name in
+            ["id": id, "name": name, "url": "https://example.com/search?q=rick", "real": false]
+        })
+    let api = Answers.api(status: 200, body: searchLinks)
+    let bop = try await api.readBop("Ab3dE9xZ").get().bop
+    for (object, rule) in zip(try Answers.ruleCaseObjects(path), cases) {
+        let messages = try #require(object["messages"] as? [Any], "\(rule.has)")
+        let socket = FakeSocket(
+            try messages.map { try JSONSerialization.data(withJSONObject: $0, options: .fragmentsAllowed) },
+            holdsOpen: true)
+        let page = LiveBop(bop, looking: true, api: api, socket: socket.open, clock: fakeClock())
+        let listening = Task { await page.listen() }
+        defer { listening.cancel() }
+        let real = { page.bop.musicApps.filter(\.real).map(\.id) }
+        #expect(
+            await eventually { real() == rule.reads && page.listening == rule.listening },
+            "\(rule.has): shows \(real()), \(page.listening ? "listening" : "not listening")")
+        #expect(socket.closed == !rule.listening, "\(rule.has)")
+        #expect(socket.requests.count == 1, "\(rule.has)")
+    }
 }
 
 @MainActor @Test func theBoppinAppListensOnlyWhileALookRuns() async throws {

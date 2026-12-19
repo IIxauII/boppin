@@ -82,3 +82,42 @@ private actor Sent {
     let sentBody = try JSONSerialization.jsonObject(with: try #require(request.httpBody)) as? [String: String]
     #expect(sentBody == ["text": "blinding lights"])
 }
+
+private struct SuggestionsReadingCase: Decodable {
+    let has: String
+    let then: String
+    let reads: [Song]?
+
+    struct Song: Decodable {
+        let title: String
+        let artist: String
+        let album: String?
+        let cover: String?
+        let link: String
+    }
+
+    var outcome: SuggestionsOutcome {
+        switch then {
+        case "songs":
+            .songs(
+                (reads ?? []).map { song in
+                    Suggestion(
+                        link: song.link, title: song.title, artist: song.artist, album: song.album,
+                        cover: song.cover.flatMap(URL.init(string:)))
+                })
+        case "link": .link
+        case "isrc": .isrc
+        default: .refused(Refusal(code: then, canRetry: true))
+        }
+    }
+}
+
+@Test func aSongSearchsAnswerIsReadWholeOrNotAtAllAsTheRuleCasesSay() async throws {
+    let cases: [(api: BoppinAPI, rule: SuggestionsReadingCase)] = try Answers.readingCases(
+        "paste/cases/reading-suggestions.json")
+    #expect(cases.count >= 20)
+    for (api, rule) in cases {
+        #expect((rule.then == "songs") == (rule.reads != nil), "\(rule.has)")
+        #expect(await api.suggestions(for: "blinding lights") == rule.outcome, "\(rule.has)")
+    }
+}
