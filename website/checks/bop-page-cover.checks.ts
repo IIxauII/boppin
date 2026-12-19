@@ -1,10 +1,11 @@
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext, Page, Request } from "@playwright/test";
 import { RULES } from "../src/look";
 import { expect, serveCover, test } from "./pages";
 
 declare global {
   interface Window {
     coverShown: boolean[];
+    coverRetries: number;
   }
 }
 
@@ -24,6 +25,7 @@ const watchTheCover = (context: BrowserContext) =>
   context.addInitScript(() => {
     const shown: boolean[] = [];
     window.coverShown = shown;
+    window.coverRetries = 0;
     document.addEventListener("DOMContentLoaded", () => {
       const cover = document.querySelector("#sleeve .art img");
       if (cover === null) return;
@@ -33,10 +35,28 @@ const watchTheCover = (context: BrowserContext) =>
       };
       look();
       new MutationObserver(look).observe(cover, { attributes: true, attributeFilter: ["class"] });
+      new MutationObserver((changes: readonly unknown[]) => {
+        window.coverRetries += changes.length;
+      }).observe(cover, { attributes: true, attributeFilter: ["src"] });
     });
   });
 
+// The browser asks for the cover ahead of parsing. A failure before the label and the sleeve's image are both in the page
+// goes to the label alone, and the image then asks for itself: a request more, but no try more.
+const bothImagesAreThere = (request: Request) =>
+  request.frame().locator("#sleeve .art img").waitFor({ state: "attached" });
+
 const APART = RULES.sleeveCoverApart;
+
+async function triesRunOut(page: Page, tries: () => number | Promise<number>) {
+  const most = RULES.sleeveCoverTries;
+  await expect.poll(tries, { timeout: APART * most + 3000 }).toBeGreaterThanOrEqual(most);
+  await page.waitForTimeout(APART + 1000);
+  expect({ tries: await tries(), sleeve: await sleeve(page) }).toEqual({
+    tries: most,
+    sleeve: { cover: false, drawn: true },
+  });
+}
 
 test(`a sleeve's cover that fails is tried once more ${APART / 1000} s later, and shows when that try loads`, async ({
   openBopPage,
@@ -46,7 +66,7 @@ test(`a sleeve's cover that fails is tried once more ${APART / 1000} s later, an
     looking: false,
     song: { artworkUrl: COVER },
     beforeLoad: async (context) => {
-      served = await serveCover(context, COVER, (tryNumber) => tryNumber === 1);
+      served = await serveCover(context, COVER, (tryNumber) => tryNumber === 1, bothImagesAreThere);
       await watchTheCover(context);
     },
   });
@@ -67,14 +87,19 @@ test("a sleeve's cover that fails each of its tries is tried no more, and the dr
   const { page } = await openBopPage({
     looking: false,
     song: { artworkUrl: COVER },
-    beforeLoad: async (context) => void (served = await serveCover(context, COVER, () => true)),
+    beforeLoad: async (context) => void (served = await serveCover(context, COVER, () => true, bothImagesAreThere)),
   });
-  await expect
-    .poll(() => served.tries, { timeout: APART * RULES.sleeveCoverTries + 3000 })
-    .toBeGreaterThanOrEqual(RULES.sleeveCoverTries);
-  await page.waitForTimeout(APART + 1000);
-  expect({ tries: served.tries, sleeve: await sleeve(page) }).toEqual({
-    tries: RULES.sleeveCoverTries,
-    sleeve: { cover: false, drawn: true },
+  await triesRunOut(page, () => served.tries);
+});
+
+test("a sleeve's cover that failed before the page's script looked at it is tried once more, not twice", async ({
+  openBopPage,
+}) => {
+  const { page } = await openBopPage({
+    looking: false,
+    // Chromium fails it as it parses the image, so the error event always comes after the script.
+    song: { artworkUrl: "data:image/png;base64,AAAA" },
+    beforeLoad: watchTheCover,
   });
+  await triesRunOut(page, () => page.evaluate(() => 1 + window.coverRetries));
 });

@@ -114,7 +114,9 @@ function tryTheCover(cover) {
   var address = cover.getAttribute("src"), label = document.querySelector("#sleeve img.disc-label");
   var tried = coverRules.start("sleeve", true);
   function draw() { cover.classList.toggle("not-there", tried.shows !== "the cover"); }
+  // A cover that failed before this script ran is complete, and its error event can still come.
   function failed() {
+    if (tried.nextTryAt !== null) return;
     tried = coverRules.failed(tried, performance.now());
     draw();
     tryTheCoverAgain(tried, function (again) {
