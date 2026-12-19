@@ -1,2 +1,1 @@
 - After changing a page or its scripts, also run `mise run page-checks`: `mise run check` never runs the scripts.
-- A test reads a page's elements with `test/page.ts`, never its markup by its spelling.
