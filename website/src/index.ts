@@ -3,7 +3,6 @@ export { isPreviewBot } from "./bots";
 export { landingContext, landingPageOptions, type SourceMusicAppsOnPage } from "./landing";
 export { landingRoute, pasteFailedPage } from "./landing-route";
 export { inAskedFormat, messagePage, pageResponse, renderPage, type Message } from "./layout";
-export { CONTENT_SIGNAL } from "./markdown";
 export { PASTE_ENDPOINT, SUGGESTION_ROWS_ENDPOINT } from "./endpoints";
 export type { PasteAnswer } from "./paste-box";
 export { privacyPage } from "./privacy";

@@ -26,7 +26,6 @@ import { describe, logError } from "./lib/log";
 import type { Looks } from "./looks/looks";
 import { pasteAndOpen, type PastedBop } from "./looks/paste-and-open";
 import type { SongSuggest } from "./suggestions/song-search";
-import { robotsTxt, sitemapXml } from "./robots-and-sitemap";
 import { linksRoute, liveRoute, bopPageRoute } from "./bop-page-route";
 import type { SourceMusicApp } from "./music-apps/source-music-apps";
 import { refusalAnswer } from "./app-answers";
@@ -217,8 +216,6 @@ function readPage(call: Call): Response | Promise<Response> {
   if (pathname === "/settings") return settingsPage(request);
   if (pathname === "/privacy") return privacyPage(languageOf(request));
   if (pathname === "/support") return supportPage(languageOf(request));
-  if (pathname === "/robots.txt") return robotsTxt(url.origin);
-  if (pathname === "/sitemap.xml") return sitemapXml(url.origin);
   const [, id, endpoint] = BOP_PAGE_ROUTE.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname) ?? [];
   if (id !== undefined) return readBopPage(call, parts, id, endpoint);
   return messagePage(languageOf(request), PAGE_MISSING, 404);

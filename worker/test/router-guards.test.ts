@@ -45,11 +45,11 @@ describe("a HEAD of a bop's two reads, as a link checker sends", () => {
 describe("a method an address doesn't take", () => {
   it.each([
     ["GET, HEAD", ["POST", "PUT", "DELETE", "OPTIONS"], ["/", "/settings", "/privacy", "/support", "/change"]],
-    ["GET, HEAD", ["POST", "DELETE"], ["/s/AAAAAAAA", "/s/AAAAAAAA/links", "/s/AAAAAAAA/live", "/robots.txt"]],
+    ["GET, HEAD", ["POST", "DELETE"], ["/s/AAAAAAAA", "/s/AAAAAAAA/links", "/s/AAAAAAAA/live"]],
     [
       "GET, HEAD",
       ["POST", "DELETE"],
-      ["/sitemap.xml", "/nothing-here", "/api/v1/bop-pages/AAAAAAAA/links", "/api/v1/bop-pages/AAAAAAAA/live"],
+      ["/nothing-here", "/api/v1/bop-pages/AAAAAAAA/links", "/api/v1/bop-pages/AAAAAAAA/live"],
     ],
     ["GET, HEAD", ["POST", "DELETE", "OPTIONS"], ["/api/v1/music-apps"]],
     ["POST", ["GET", "HEAD", "PUT", "OPTIONS"], ["/api/v1/paste", "/api/paste"]],
