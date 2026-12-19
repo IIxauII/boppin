@@ -7,7 +7,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./wordmark": "./src/wordmark.ts"
+    "./wordmark": "./src/wordmark.ts",
+    "./test/page": "./test/page.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -26,6 +27,7 @@
     "@types/node": "^26.6.11",
     "@vitest/coverage-istanbul": "^4.1.12",
     "esbuild": "^0.28.1",
+    "node-html-parser": "^9.0.22",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
     "typescript": "^7.0.2",

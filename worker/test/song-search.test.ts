@@ -1,6 +1,7 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { pageOf, says, the } from "@boppin/website/test/page";
 import { looksEnded, resetBops } from "./bops";
 import { HEALTHY, recordedFetcher, testRouter } from "./helpers";
 
@@ -31,10 +32,6 @@ function setup() {
   return { submit, settled, calls: fake.calls, logged };
 }
 
-function boxValue(page: string): string | null {
-  return /<input id="url"[^>]*value="([^"]*)"/u.exec(page)?.[1] ?? null;
-}
-
 beforeEach(async () => {
   await resetBops();
 });
@@ -48,10 +45,10 @@ describe("words posted to the paste box's form", () => {
       const response = await submit(words);
 
       expect(response.status).toBe(400);
-      const page = await response.text();
-      expect(page).toContain(`<p class="error" id="error" role="alert">${NEEDS_SCRIPT}</p>`);
-      expect(boxValue(page)).toBe(words);
-      expect(page).not.toContain('class="songs"');
+      const page = await pageOf(response);
+      expect(says(page, '[role="alert"]')).toBe(NEEDS_SCRIPT);
+      expect(the(page, "input#url").getAttribute("value")).toBe(words);
+      expect(page.querySelectorAll(".songs")).toEqual([]);
       expect(calls).toEqual([]);
     },
   );

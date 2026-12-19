@@ -172,6 +172,8 @@ describe("an address under /api/ that no endpoint answers", () => {
     for (const [path, method] of [
       ["/api/v1/no-such-endpoint", "POST"],
       ["/api/no-such-endpoint", "GET"],
+      ["/api/", "GET"],
+      ["/api/v1/bop-pages/AAAAAAAA/no-such-endpoint", "GET"],
       ["/api/v9/music-apps", "GET"],
     ] as const) {
       const response = await request(path, { method });

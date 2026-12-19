@@ -1,5 +1,6 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
+import { eachSays, readPage, says } from "@boppin/website/test/page";
 import { recordedFetcher, testRouter, type Routes } from "../helpers";
 
 export const ORIGIN = "https://boppin.test";
@@ -51,18 +52,13 @@ export function fromNewVisitor(): RequestInit {
 }
 
 export function rows(fragment: string): Row[] {
-  return [
-    ...fragment.matchAll(
-      /<li class="song" role="option" id="suggest-\d+" aria-selected="false" data-link="([^"]+)">([\s\S]*?)<\/li>/gu,
-    ),
-  ].map((match) => {
-    const inner = match[2]!;
-    return {
-      link: match[1]!,
-      title: /<span class="song-title">([^<]*)<\/span>/u.exec(inner)?.[1] ?? "",
-      artist: /<span class="song-artist">([^<]*)<\/span>/u.exec(inner)?.[1] ?? "",
-      album: /<span class="song-album">([^<]*)<\/span>/u.exec(inner)?.[1] ?? null,
-      cover: /<img [^>]*src="([^"]+)"/u.exec(inner)?.[1] ?? null,
-    };
-  });
+  return readPage(fragment)
+    .querySelectorAll('li.song[id^="suggest-"][role="option"][aria-selected="false"]')
+    .map((row) => ({
+      link: row.attributes["data-link"] ?? "",
+      title: says(row, ".song-title"),
+      artist: says(row, ".song-artist"),
+      album: eachSays(row, ".song-album")[0] ?? null,
+      cover: row.querySelector("img")?.getAttribute("src") ?? null,
+    }));
 }

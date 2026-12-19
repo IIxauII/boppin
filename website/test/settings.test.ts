@@ -1,228 +1,169 @@
 import { describe, expect, it } from "vitest";
-import { STORE_LISTINGS, type StoreListing } from "../src/contact";
-import { inAskedFormat } from "../src/layout";
+import type { HTMLElement } from "node-html-parser";
+import { CATALOG } from "@boppin/catalog";
 import { settingsPage } from "../src/settings";
+import { meta, pageOf, says, textOf, the } from "./page";
+import { askedInMarkdown, ORIGIN, requestTo, type Visit } from "./requests";
 
-const ORIGIN = "https://boppin.test";
+const settings = (visit: Visit = {}): Promise<HTMLElement> =>
+  pageOf(settingsPage(requestTo(`${ORIGIN}/settings`, visit)));
 
-const USER_AGENTS = {
-  "Safari on an iPhone":
-    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
-  "Chrome on an iPhone":
-    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/137.0.7151.79 Mobile/15E148 Safari/604.1",
-  "an in-app browser on an iPhone":
-    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22F76 Instagram 385.0.0.25.84 (iPhone15,3; iOS 18_5; en_US; en; scale=3.00; 1290x2796; 731826390)",
-  "Safari on an iPad calling itself a Mac":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15",
-  "an iPad naming itself":
-    "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
-  "Chrome on Android":
-    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36",
-  "Samsung Internet on Android":
-    "Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36",
-  "an Android tablet":
-    "Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
-  "Chrome on a computer":
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
-  "Firefox on a computer": "Mozilla/5.0 (X11; Linux x86_64; rv:139.0) Gecko/20100101 Firefox/139.0",
-  "Safari on a Mac":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15",
-  "no user agent": null,
-} as const;
+const openLinksInSays = (page: HTMLElement) => says(page, "details.open-links > summary.row .value");
 
-const GROUP = "https://groups.google.com/g/bopping-test";
-const OPT_IN = "https://play.google.com/apps/testing/de.boppin";
-const ONE_PUBLIC: readonly StoreListing[] = STORE_LISTINGS;
-const NONE_SHOWN: readonly StoreListing[] = STORE_LISTINGS.map(({ name, phone, url }) => ({
-  name,
-  phone,
-  url,
-  public: false,
-}));
-const TWO_PUBLIC: readonly StoreListing[] = STORE_LISTINGS.map((listing) => ({ ...listing, public: true }));
-
-function markdown(userAgent: string | null, listings: readonly StoreListing[], language = "en"): Promise<string> {
-  const headers = new Headers({ Accept: "text/markdown", "Accept-Language": language });
-  if (userAgent !== null) headers.set("User-Agent", userAgent);
-  const request = new Request(`${ORIGIN}/settings`, { headers });
-  return inAskedFormat(request, settingsPage(request, listings)).text();
+interface Choice {
+  readonly name: string;
+  readonly href: string | undefined;
+  readonly ticked: boolean;
 }
 
-describe("the Settings page's markdown", () => {
-  describe.each(Object.entries(USER_AGENTS))("for %s", (_, userAgent) => {
-    it("lists the App Store under iPhone, while it is the one public store listing, then Google Play's test group and test under Android, after Source code", async () => {
-      expect(
-        (await markdown(userAgent, ONE_PUBLIC)).split("[Source code](https://github.com/IIxauII/boppin)\n\n")[1],
-      ).toBe(
-        "## boppin for iPhone\n\n- [App Store](https://apps.apple.com/app/id6841894901)\n\n" +
-          `## boppin for Android\n\n- [Test group](${GROUP})\n- [Google Play (test)](${OPT_IN})\n`,
-      );
-    });
-
-    it("lists each store listing under its phone once Google Play's is public, the App Store first", async () => {
-      expect(
-        (await markdown(userAgent, TWO_PUBLIC)).split("[Source code](https://github.com/IIxauII/boppin)\n\n")[1],
-      ).toBe(
-        "## boppin for iPhone\n\n- [App Store](https://apps.apple.com/app/id6841894901)\n\n" +
-          "## boppin for Android\n\n- [Google Play](https://play.google.com/store/apps/details?id=de.boppin)\n",
-      );
-    });
-  });
-
-  it("stays English, English addresses included, for a German reader", async () => {
-    const text = await markdown(USER_AGENTS["Chrome on a computer"], TWO_PUBLIC, "de");
-    expect(text).toContain("## boppin for Android");
-    expect(text).toContain("- [App Store](https://apps.apple.com/app/id6841894901)");
-  });
-
-  it("lists no store when no listing is public or in a test", async () => {
-    const text = await markdown(USER_AGENTS["Chrome on a computer"], NONE_SHOWN);
-    expect(text).toMatch(/\[Source code\]\(https:\/\/github\.com\/IIxauII\/boppin\)\n$/u);
-  });
-});
-
-describe("the store listings", () => {
-  it("are the App Store, public, then Google Play, not public yet", () => {
-    expect(STORE_LISTINGS.map(({ name, phone, public: isPublic }) => ({ name, phone, public: isPublic }))).toEqual([
-      { name: "App Store", phone: "iPhone", public: true },
-      { name: "Google Play", phone: "Android", public: false },
-    ]);
-  });
-
-  it("give Google Play, while it isn't public, a test: its Google Group, then Play's opt-in page", () => {
-    expect(STORE_LISTINGS.map((listing) => listing.test)).toEqual([undefined, { group: GROUP, optIn: OPT_IN }]);
-  });
-
-  it("send a German reader to Apple's German page and Google Play's one address", () => {
-    expect(STORE_LISTINGS.map((listing) => listing.url.de)).toEqual([
-      "https://apps.apple.com/de/app/id6841894901",
-      "https://play.google.com/store/apps/details?id=de.boppin",
-    ]);
-  });
-});
-
-const APP_STORE = { en: "https://apps.apple.com/app/id6841894901", de: "https://apps.apple.com/de/app/id6841894901" };
-const GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=de.boppin";
-type Card = {
-  readonly title: string;
-  readonly line: string;
-  readonly buttons: ReadonlyArray<readonly [string, string]>;
-};
-const LINE = { en: "Share a song straight from your music app.", de: "Teile einen Song direkt aus deiner Musik-App." };
-const TEST_BUTTONS = {
-  en: [
-    ["Test group", GROUP],
-    ["Google Play (test)", OPT_IN],
-  ],
-  de: [
-    ["Testgruppe", GROUP],
-    ["Google Play (Test)", OPT_IN],
-  ],
-} satisfies Record<string, Card["buttons"]>;
-const iPhoneCard = (language: "en" | "de"): Card => ({
-  title: language === "en" ? "boppin for iPhone" : "boppin für iPhone",
-  line: LINE[language],
-  buttons: [["App Store", APP_STORE[language]]],
-});
-const androidCard = (language: "en" | "de"): Card => ({
-  title: language === "en" ? "boppin for Android" : "boppin für Android",
-  line: LINE[language],
-  buttons: [["Google Play", GOOGLE_PLAY]],
-});
-const androidTestCard = (language: "en" | "de"): Card => ({
-  ...androidCard(language),
-  buttons: TEST_BUTTONS[language],
-});
-const bothCards = (language: "en" | "de"): Card[] => [iPhoneCard(language), androidCard(language)];
-const bothTestCards = (language: "en" | "de"): Card[] => [iPhoneCard(language), androidTestCard(language)];
-
-interface Reader {
-  readonly reader: keyof typeof USER_AGENTS;
-  readonly language: "en" | "de";
-  readonly onePublic: readonly Card[];
-  readonly twoPublic: readonly Card[];
-}
-
-const READERS: readonly Reader[] = [
-  { reader: "Safari on an iPhone", language: "en", onePublic: [iPhoneCard("en")], twoPublic: [iPhoneCard("en")] },
-  { reader: "Chrome on an iPhone", language: "de", onePublic: [iPhoneCard("de")], twoPublic: [iPhoneCard("de")] },
-  {
-    reader: "an in-app browser on an iPhone",
-    language: "en",
-    onePublic: [iPhoneCard("en")],
-    twoPublic: [iPhoneCard("en")],
-  },
-  { reader: "an iPad naming itself", language: "de", onePublic: [iPhoneCard("de")], twoPublic: [iPhoneCard("de")] },
-  {
-    reader: "Safari on an iPad calling itself a Mac",
-    language: "en",
-    onePublic: bothTestCards("en"),
-    twoPublic: bothCards("en"),
-  },
-  { reader: "Chrome on Android", language: "en", onePublic: [androidTestCard("en")], twoPublic: [androidCard("en")] },
-  {
-    reader: "Samsung Internet on Android",
-    language: "de",
-    onePublic: [androidTestCard("de")],
-    twoPublic: [androidCard("de")],
-  },
-  { reader: "an Android tablet", language: "en", onePublic: [androidTestCard("en")], twoPublic: [androidCard("en")] },
-  { reader: "Chrome on a computer", language: "de", onePublic: bothTestCards("de"), twoPublic: bothCards("de") },
-  { reader: "Firefox on a computer", language: "en", onePublic: bothTestCards("en"), twoPublic: bothCards("en") },
-  { reader: "Safari on a Mac", language: "de", onePublic: bothTestCards("de"), twoPublic: bothCards("de") },
-  { reader: "no user agent", language: "en", onePublic: bothTestCards("en"), twoPublic: bothCards("en") },
-];
-
-function visit(userAgent: string | null, language: string, listings: readonly StoreListing[]): Response {
-  const headers = new Headers({ "Accept-Language": language });
-  if (userAgent !== null) headers.set("User-Agent", userAgent);
-  return settingsPage(new Request(`${ORIGIN}/settings`, { headers }), listings);
-}
-
-function cardsIn(html: string): { cards: Card[]; last: boolean } {
-  const found = /(?:<section class="app-card">[\s\S]*?<\/section>\s*)+<\/main>/u.exec(html);
-  if (found === null) {
-    expect(html).not.toContain(`<section class="app-card"`);
-    return { cards: [], last: false };
-  }
-  const cards = [...found[0].matchAll(/<section class="app-card">([\s\S]*?)<\/section>/gu)].map(([, inside]) => ({
-    title: /<h2>([^<]*)<\/h2>/u.exec(inside!)?.[1] ?? "",
-    line: /<p>([^<]*)<\/p>/u.exec(inside!)?.[1] ?? "",
-    buttons: [...inside!.matchAll(/<a class="btn primary" href="([^"]*)">([^<]*)<svg[^>]*class="leaves"/gu)].map(
-      ([, href, name]) => [name!, href!] as [string, string],
-    ),
+function openLinksIn(page: HTMLElement): Choice[] {
+  return page.querySelectorAll("details.open-links li > a.row").map((row) => ({
+    name: says(row, ".name"),
+    href: row.getAttribute("href"),
+    ticked: row.getAttribute("aria-current") === "true" && row.querySelector("svg.tick") !== null,
   }));
-  expect(html.split(`<section class="app-card"`).length - 1).toBe(cards.length);
-  return { cards, last: html.lastIndexOf("https://github.com/IIxauII/boppin") < found.index };
 }
 
-describe("the Settings page's card for the boppin app", () => {
-  describe.each(READERS)("for $reader, in $language", ({ reader, language, onePublic, twoPublic }) => {
-    it.each([
-      ["only the App Store public, Google Play in a test", ONE_PUBLIC, onePublic],
-      ["both stores public", TWO_PUBLIC, twoPublic],
-    ] as const)(
-      "with %s, shows the cards due, one per phone, last under Source code, and varies on the user agent",
-      async (_, listings, due) => {
-        const response = visit(USER_AGENTS[reader], language, listings);
-        expect(response.headers.get("Vary")).toBe("Accept, Accept-Language, User-Agent");
-        expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-        const { cards, last } = cardsIn(await response.text());
-        expect(cards).toEqual(due);
-        expect(last).toBe(true);
+describe("the Settings page", () => {
+  it("has no record, no script and no footer, and stays out of search results", async () => {
+    const page = await settings();
+    expect(says(page, "title")).toBe("Settings · boppin");
+    expect(says(page, "h1.sr-only")).toBe("Settings");
+    expect(meta(page, "robots")).toBe("noindex");
+    expect(page.querySelectorAll(".deck, script, footer, .notice")).toEqual([]);
+  });
+
+  it("has three rows: Open links in, Privacy and terms, and Source code, which leaves for GitHub", async () => {
+    const page = await settings();
+    const rows = page.querySelectorAll("summary.row, .group > a.row");
+    expect(rows.map((row) => [says(row, ".name"), row.getAttribute("href")])).toEqual([
+      ["Open links in", undefined],
+      ["Privacy and terms", "/privacy"],
+      ["Source code", "https://github.com/IIxauII/boppin"],
+    ]);
+    expect(rows.map((row) => row.querySelector("svg.end.leaves") !== null)).toEqual([false, false, true]);
+  });
+
+  it("leads back to the landing page with a ‹ named Back, also when opened by its address", async () => {
+    const back = the(await settings(), "a.back.round");
+    expect(back.attributes).toMatchObject({ href: "/", "aria-label": "Back", title: "Back" });
+  });
+});
+
+describe("what Open links in names and ticks", () => {
+  it("without a Saved music app, names Ask each time and ticks it, then lists every music app in the Worker's order", async () => {
+    const page = await settings();
+    expect(openLinksInSays(page)).toBe("Ask each time");
+    expect(openLinksIn(page)).toEqual([
+      { name: "Ask each time", href: "/change", ticked: true },
+      ...[
+        "Spotify",
+        "YouTube Music",
+        "Apple Music",
+        "Amazon Music",
+        "Deezer",
+        "Tidal",
+        "SoundCloud",
+        "Qobuz",
+        "Audiomack",
+        "Bandcamp",
+        "QQ Music",
+      ].map((name) => ({
+        name,
+        href: `/change?music-app=${CATALOG.find((musicApp) => musicApp.name === name)?.id}`,
+        ticked: false,
+      })),
+    ]);
+  });
+
+  it("with a Saved music app, names it on the first row and ticks it where it falls in the list", async () => {
+    const page = await settings({ headers: { Cookie: "saved-music-app=deezer" } });
+    expect(openLinksInSays(page)).toBe("Deezer");
+    const listed = openLinksIn(page);
+    expect(listed.filter((entry) => entry.ticked).map((entry) => entry.name)).toEqual(["Deezer"]);
+    expect(listed[5]?.name).toBe("Deezer");
+  });
+});
+
+describe("the list under Open links in", () => {
+  it("gives each music app its mark, and Ask each time none", async () => {
+    const rows = (await settings()).querySelectorAll("details.open-links li > a.row");
+    expect(rows).toHaveLength(12);
+    expect(rows.map((row) => row.querySelector("svg.ic:first-child") !== null)).toEqual([
+      false,
+      ...Array.from({ length: 11 }, () => true),
+    ]);
+    expect(rows[0]!.getAttribute("class")).toBe("row");
+    expect(rows[1]!.getAttribute("class")).toBe("row music-app-spotify");
+    for (const row of rows) expect(row.getAttribute("rel")).toBe("nofollow");
+  });
+
+  it("orders the music apps for the reader's country", async () => {
+    const listed = openLinksIn(await settings({ country: "CN" }));
+    expect(listed.slice(0, 3).map((entry) => entry.name)).toEqual(["Ask each time", "QQ Music", "Apple Music"]);
+  });
+
+  it("is a folded list in a <details>, which opens without a script", async () => {
+    const page = await settings({ headers: { Cookie: "saved-music-app=deezer" } });
+    const list = the(page, "details.open-links");
+    expect(list.hasAttribute("open")).toBe(false);
+    expect(the(list, "ul").getAttribute("aria-label")).toBe("Open links in");
+  });
+});
+
+describe("Settings' language", () => {
+  it.each([
+    [
+      "de",
+      {
+        title: "Einstellungen · boppin",
+        heading: "Einstellungen",
+        back: ["Zurück", "Zurück"],
+        openLinksIn: ["Links öffnen in", "Jedes Mal fragen"],
+        rows: [
+          ["Datenschutz und Nutzungsbedingungen", "/privacy"],
+          ["Quellcode", "https://github.com/IIxauII/boppin"],
+        ],
       },
-    );
+    ],
+    [
+      "en",
+      {
+        title: "Settings · boppin",
+        heading: "Settings",
+        back: ["Back", "Back"],
+        openLinksIn: ["Open links in", "Ask each time"],
+        rows: [
+          ["Privacy and terms", "/privacy"],
+          ["Source code", "https://github.com/IIxauII/boppin"],
+        ],
+      },
+    ],
+  ] as const)("says everything in %s", async (language, expected) => {
+    const page = await settings({ headers: { "Accept-Language": language } });
+    expect(the(page, "html").getAttribute("lang")).toBe(language);
+    const back = the(page, "a.back");
+    expect({
+      title: says(page, "title"),
+      heading: says(page, "h1"),
+      back: [back.getAttribute("aria-label"), back.getAttribute("title")],
+      openLinksIn: [says(page, "summary .name"), openLinksInSays(page)],
+      rows: page.querySelectorAll(".group > a.row").map((row) => [textOf(row), row.getAttribute("href")]),
+    }).toEqual(expected);
   });
 
-  it("shows the boppin app's icon, served from boppin.de", async () => {
-    expect(await visit(null, "en", ONE_PUBLIC).text()).toMatch(
-      /<section class="app-card"><img class="icon" src="\/apple-touch-icon\.png" alt=""/u,
-    );
+  it("names the Saved music app in German too", async () => {
+    const headers = { "Accept-Language": "de", Cookie: "saved-music-app=apple" };
+    expect(openLinksInSays(await settings({ headers }))).toBe("Apple Music");
   });
+});
 
-  it("shows no card when no store listing is public or in a test", async () => {
-    expect(await visit(USER_AGENTS["Chrome on a computer"], "en", NONE_SHOWN).text()).not.toContain(
-      `<section class="app-card"`,
-    );
+describe("Settings in markdown", () => {
+  it("gives an agent its rows in English markdown", async () => {
+    const headers = { "Accept-Language": "de", Cookie: "saved-music-app=apple" };
+    const asked = await askedInMarkdown(settingsPage(requestTo(`${ORIGIN}/settings`, { headers })), headers);
+    expect(asked).toContain("# Settings\n\nOpen links in: Apple Music");
+    expect(asked).toContain(`[Privacy and terms](${ORIGIN}/privacy)`);
+    expect(asked).toContain("[Source code](https://github.com/IIxauII/boppin)");
   });
 });

@@ -8,18 +8,13 @@ import { settingsPage } from "../src/settings";
 import type { StoreListing } from "../src/contact";
 import { pasteFailedPage } from "../src/landing-route";
 import type { PasteAnswer } from "../src/paste-box";
-import { CATALOG, type MusicAppId, type MusicAppInfo } from "@boppin/catalog";
-import { liveLinks, type MusicAppLink, type Bop, type LinksAnswer, type LiveLink, type LiveMessage } from "@boppin/bop";
+import { CATALOG, type MusicAppInfo } from "@boppin/catalog";
+import { liveLinks, type Bop, type LinksAnswer, type LiveLink, type LiveMessage } from "@boppin/bop";
+import { searchLink } from "../test/bops";
+import { requestTo } from "../test/requests";
 import { SOURCE_MUSIC_APPS } from "../test/source-music-apps";
 import musicAppNotAnswering from "@boppin/paste/answers/saved/v1/paste/music-app-not-answering.json";
 import unknownSite from "@boppin/paste/answers/saved/v1/paste/unknown-site.json";
-
-// The Worker's search cuts parts of some titles, which this doesn't, so a title here has none of them.
-function searchLink(musicApp: MusicAppId, song: { readonly title: string; readonly artist: string }): MusicAppLink {
-  const info = CATALOG.find((entry) => entry.id === musicApp);
-  if (info === undefined) throw new Error(`unknown music app: ${musicApp}`);
-  return { musicApp, trackId: null, url: info.searchUrl(`${song.artist} ${song.title}`), match: "search" };
-}
 
 function exampleLinks(musicApp: MusicAppInfo): LiveLink[] {
   return (musicApp.linkHosts ?? []).map((host) => ({
@@ -91,9 +86,7 @@ export function render(
   everyMusicAppASearch = false,
   song: Song = {},
 ): Promise<Fulfilment> {
-  const request = new Request(url, { headers: cookie === null ? {} : { Cookie: cookie } });
-  // Node's Request drops the `cf` a Worker's request carries.
-  Object.defineProperty(request, "cf", { value: { country } });
+  const request = requestTo(url, { headers: cookie === null ? {} : { Cookie: cookie }, country });
   const bop = everyMusicAppASearch ? EVERY_MUSIC_APP_A_SEARCH : BOP;
   const outcome = bopPageOutcome(
     request,

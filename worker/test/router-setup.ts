@@ -67,16 +67,6 @@ export async function paste(request: Requester, url: string): Promise<string> {
   return madeId(response);
 }
 
-export function buttons(
-  page: string,
-): Array<{ readonly musicApp: string; readonly search: boolean; readonly href: string }> {
-  return [...page.matchAll(/<a class="music-app music-app-([\w-]+)( is-search)?" href="([^"]+)"/gu)].map((match) => ({
-    musicApp: match[1]!,
-    search: match[2] !== undefined,
-    href: match[3]!,
-  }));
-}
-
 export async function listen(request: Requester, id: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
   const response = await request(`/s/${id}/live`, { headers: { Upgrade: "websocket" } });
   expect(response.status).toBe(101);
@@ -89,8 +79,6 @@ export async function seeded(): Promise<{ id: string; request: Requester }> {
   await settled();
   return { id, request };
 }
-
-export const sectionIds = (page: string) => [...page.matchAll(/<h[23] id="([^"]+)">/gu)].map((match) => match[1]);
 
 export async function markdownOf(response: Response): Promise<string> {
   expect(response.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
