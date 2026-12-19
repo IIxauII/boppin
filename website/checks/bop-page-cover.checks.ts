@@ -92,7 +92,7 @@ test("a sleeve's cover that fails each of its tries is tried no more, and the dr
   await triesRunOut(page, () => served.tries);
 });
 
-test("a sleeve's cover that failed before the page's script looked at it is tried once more, not twice", async ({
+test("a sleeve's cover that failed before the page's script looked at it is tried once more", async ({
   openBopPage,
 }) => {
   const { page } = await openBopPage({
