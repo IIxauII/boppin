@@ -20,6 +20,7 @@ import deezerTrackJson from "./fixtures/deezer-track.json?raw";
 import itunesLookupJson from "./fixtures/itunes-lookup.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import spotifyHtml from "./fixtures/spotify-track.html?raw";
+import { withAnswersChecked } from "./answer-schemas";
 import { linesBase } from "./lines";
 import { recordedResponse, type Recorded, type Routes } from "./recorded";
 
@@ -89,7 +90,7 @@ export function testRouter(
       secrets,
       sourceMusicApps,
     });
-  return createRouter({ ...parts.routerOptions(looksFor), endedVersions });
+  return withAnswersChecked(createRouter({ ...parts.routerOptions(looksFor), endedVersions }));
 }
 
 const noStore = (): never => {
@@ -97,7 +98,7 @@ const noStore = (): never => {
 };
 
 export function storelessRouter(): ReturnType<typeof createRouter> {
-  return createRouter({ looksFor: noStore, suggestFor: noStore, pasteAllowed: noStore });
+  return withAnswersChecked(createRouter({ looksFor: noStore, suggestFor: noStore, pasteAllowed: noStore }));
 }
 
 interface TidalSearch {

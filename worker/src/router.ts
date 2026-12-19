@@ -29,7 +29,7 @@ import type { SongSuggest } from "./suggestions/song-search";
 import { linksRoute, liveRoute, bopPageRoute } from "./bop-page-route";
 import type { SourceMusicApp } from "./music-apps/source-music-apps";
 import { refusalAnswer } from "./app-answers";
-import { appEndpoint, ENDED_VERSIONS } from "./app-endpoints";
+import { appEndpoint, ENDED_VERSIONS, endpointName } from "./app-endpoints";
 import { refusalText } from "./refusal-text";
 
 export interface RouterOptions {
@@ -128,7 +128,7 @@ async function route(call: Call): Promise<Response> {
     return await readPage(call);
   } catch (error) {
     logError({ event: "unhandled", path: pathname, error: describe(error) });
-    if (forBoppinApp(pathname)) return refusalAnswer(refused("lookFailed"), []);
+    if (forBoppinApp(pathname)) return refusalAnswer(endpointName(pathname), refused("lookFailed"), []);
     return messagePage(languageOf(request), FAILED, 500);
   }
 }

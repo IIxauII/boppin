@@ -1,10 +1,22 @@
-import { SHARE_ID_PATTERN } from "@boppin/bop";
-import { notALink, readPasteBox, Refusal, refused, SUGGEST_MIN_CHARS, type SourceMusicAppId } from "@boppin/paste";
+import { BOP_ANSWER, SHARE_ID_PATTERN } from "@boppin/bop";
+import { MUSIC_APPS_ANSWER } from "@boppin/catalog";
+import {
+  notALink,
+  readPasteBox,
+  Refusal,
+  refused,
+  SUGGEST_MIN_CHARS,
+  SUGGESTIONS_ANSWER,
+  TEXT_REQUEST,
+  type SourceMusicAppId,
+  type SuggestionsAnswer,
+} from "@boppin/paste";
 import { readerCountry } from "@boppin/website";
-import { bopAnswer, musicApps, PRIVATE, refusalAnswer, type SuggestionsAnswer } from "./app-answers";
+import * as v from "valibot";
+import { appAnswer, bopAnswer, musicApps, refusalAnswer } from "./app-answers";
 import type { BopStore } from "./bops/bop-store";
+import { LIVE_ENDPOINT } from "./bops/live-messages";
 import { readSmall } from "./http/http";
-import { field, text } from "./lib/json";
 import type { Looks } from "./looks/looks";
 import { pasteAndOpen, type PasteAndOpen } from "./looks/paste-and-open";
 import type { SongSuggest } from "./suggestions/song-search";
@@ -16,6 +28,7 @@ export interface AppParts {
 }
 
 interface AppCall {
+  readonly endpoint: string;
   readonly url: URL;
   readonly bops: PasteAndOpen;
   readonly parts: AppParts;
@@ -24,6 +37,8 @@ interface AppCall {
 }
 
 interface Endpoint {
+  /** Its address as the log names it, without the share ID, which is a value. */
+  readonly name: string;
   readonly methods: readonly string[];
   readonly answer: (request: Request, call: AppCall) => Response | Promise<Response>;
 }
@@ -43,13 +58,12 @@ async function bodyText(request: Request): Promise<string> {
   return textIn((await readSmall(request.body, MAX_BODY_BYTES)) ?? "");
 }
 
+const TEXT_BODY = v.pipe(v.string(), v.parseJson(), TEXT_REQUEST);
+
+/** Why a body can't be read stays unsaid: the issues quote it, and it may hold the typed words. */
 function textIn(body: string): string {
-  try {
-    return text(field(JSON.parse(body), "text")) ?? "";
-  } catch {
-    // JSON.parse's error quotes the body, which may hold the typed words, so it must not reach a log.
-    return "";
-  }
+  const read = v.safeParse(TEXT_BODY, body);
+  return read.success ? read.output.text : "";
 }
 
 const MAX_BODY_BYTES = 8 * 1024;
@@ -60,74 +74,69 @@ async function pastedText(request: Request): Promise<string> {
   return textIn(body);
 }
 
-async function makeBop(request: Request, { url, bops, pasteAllowed }: AppCall): Promise<Response> {
+async function makeBop(request: Request, { endpoint, url, bops, pasteAllowed }: AppCall): Promise<Response> {
   if (!(await pasteAllowed())) throw refused("pasteLimit");
   const pasted = await bops.paste(await pastedText(request), url.hostname, notALink());
   if (pasted instanceof Refusal) throw pasted;
-  return Response.json(bopAnswer(pasted.bop, await pasted.looking(), url.origin, readerCountry(request)), {
-    headers: { ...PRIVATE, ...pasted.headers },
-  });
+  const answer = bopAnswer(pasted.bop, await pasted.looking(), url.origin, readerCountry(request));
+  return appAnswer(endpoint, BOP_ANSWER, answer, { headers: pasted.headers });
 }
 
 const READ = ["GET", "HEAD"];
 
-const ENDPOINTS: ReadonlyMap<string, Endpoint> = new Map<string, Endpoint>([
-  [
-    "/api/v1/music-apps",
-    {
-      methods: READ,
-      answer: (request) => Response.json(musicApps(readerCountry(request)), { headers: PRIVATE }),
-    },
-  ],
-  ["/api/v1/bops", { methods: ["POST"], answer: makeBop }],
-  [
-    "/api/v1/suggestions",
-    {
-      methods: ["POST"],
-      answer: async (request, call) => Response.json(await suggestions(request, call), { headers: PRIVATE }),
-    },
-  ],
-]);
-
-const BOP_ENDPOINTS: readonly (readonly [RegExp, (id: string) => Endpoint])[] = [
-  // A read can start a re-check, which a HEAD from a link checker shouldn't.
-  [
-    /^\/api\/v1\/bops\/([^/]+)$/u,
-    (id) => ({ methods: ["GET"], answer: (request, call) => readBop(request, call, id) }),
-  ],
-  [
-    /^\/api\/v1\/bops\/([^/]+)\/live$/u,
-    (id) => ({ methods: ["GET"], answer: (request, { parts }) => bopLive(request, parts, id) }),
-  ],
+const ENDPOINTS: readonly Endpoint[] = [
+  {
+    name: "/api/v1/music-apps",
+    methods: READ,
+    answer: (request, { endpoint }) => appAnswer(endpoint, MUSIC_APPS_ANSWER, musicApps(readerCountry(request))),
+  },
+  { name: "/api/v1/bops", methods: ["POST"], answer: makeBop },
+  {
+    name: "/api/v1/suggestions",
+    methods: ["POST"],
+    answer: async (request, call) => appAnswer(call.endpoint, SUGGESTIONS_ANSWER, await suggestions(request, call)),
+  },
 ];
 
-async function readBop(request: Request, { url, bops }: AppCall, id: string): Promise<Response> {
+// A read can start a re-check, which a HEAD from a link checker shouldn't.
+const BOP_READS = [bopRead("/api/v1/bops/<id>", readBop), bopRead(LIVE_ENDPOINT, bopLive)];
+
+function bopRead(name: string, answer: (request: Request, call: AppCall, id: string) => Promise<Response>) {
+  return { name, answer, address: new RegExp(`^${name.replace("<id>", "([^/]+)")}$`, "u") };
+}
+
+async function readBop(request: Request, { endpoint, url, bops }: AppCall, id: string): Promise<Response> {
   const opened = await bops.open(request, id);
   if (opened instanceof Refusal) throw opened;
-  return Response.json(bopAnswer(opened.bop, opened.looking, url.origin, readerCountry(request)), { headers: PRIVATE });
+  return appAnswer(endpoint, BOP_ANSWER, bopAnswer(opened.bop, opened.looking, url.origin, readerCountry(request)));
 }
 
 function endpointAt(pathname: string): Endpoint | null {
-  const endpoint = ENDPOINTS.get(pathname);
+  const endpoint = ENDPOINTS.find(({ name }) => name === pathname);
   if (endpoint !== undefined) return endpoint;
-  for (const [pattern, forBop] of BOP_ENDPOINTS) {
-    const id = pattern.exec(pathname)?.[1];
-    if (id !== undefined) return forBop(id);
+  for (const { name, answer, address } of BOP_READS) {
+    const id = address.exec(pathname)?.[1];
+    if (id !== undefined) return { name, methods: ["GET"], answer: (request, call) => answer(request, call, id) };
   }
   return null;
 }
 
-async function bopLive(request: Request, parts: AppParts, id: string): Promise<Response> {
-  const noSuchBop = () => refusalAnswer(refused("noSuchBop"), parts.sourceMusicApps);
-  if (!SHARE_ID_PATTERN.test(id)) return noSuchBop();
+/** An address no endpoint answers may hold anything, so the log names them all alike. */
+export function endpointName(pathname: string): string {
+  return endpointAt(pathname)?.name ?? "/api/";
+}
+
+async function bopLive(request: Request, { endpoint, parts }: AppCall, id: string): Promise<Response> {
+  if (!SHARE_ID_PATTERN.test(id)) throw refused("noSuchBop");
   if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
-    return refusalAnswer(refused("noSuchEndpoint"), parts.sourceMusicApps, {
+    return refusalAnswer(endpoint, refused("noSuchEndpoint"), parts.sourceMusicApps, {
       status: 426,
       headers: { Upgrade: "websocket" },
     });
   }
   const response = await parts.store.connect(id, request, "boppinApp");
-  return response.status === 404 ? noSuchBop() : response;
+  if (response.status === 404) throw refused("noSuchBop");
+  return response;
 }
 
 /** By address, such as `/api/v1/bops`. */
@@ -154,17 +163,19 @@ export async function appEndpoint(
 ): Promise<Response> {
   const { sourceMusicApps } = parts;
   const version = ENDPOINT_VERSION.exec(pathname)?.[0];
-  if (version !== undefined && endedVersions.has(version)) return refusalAnswer(refused("appTooOld"), sourceMusicApps);
+  if (version !== undefined && endedVersions.has(version))
+    return refusalAnswer(version, refused("appTooOld"), sourceMusicApps);
   const endpoint = endpointAt(pathname);
-  if (endpoint === null) return refusalAnswer(refused("noSuchEndpoint"), sourceMusicApps);
+  if (endpoint === null) return refusalAnswer(endpointName(pathname), refused("noSuchEndpoint"), sourceMusicApps);
   if (!endpoint.methods.includes(request.method)) {
-    return refusalAnswer(refused("noSuchEndpoint"), sourceMusicApps, {
+    return refusalAnswer(endpoint.name, refused("noSuchEndpoint"), sourceMusicApps, {
       status: 405,
       headers: { Allow: endpoint.methods.join(", ") },
     });
   }
   try {
     return await endpoint.answer(request, {
+      endpoint: endpoint.name,
       url: new URL(request.url),
       bops: pasteAndOpen(parts, ctx),
       parts,
@@ -172,7 +183,7 @@ export async function appEndpoint(
       pasteAllowed,
     });
   } catch (error) {
-    if (error instanceof Refusal) return refusalAnswer(error, sourceMusicApps);
+    if (error instanceof Refusal) return refusalAnswer(endpoint.name, error, sourceMusicApps);
     throw error;
   }
 }

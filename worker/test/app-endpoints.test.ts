@@ -2,10 +2,12 @@ import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { HEALTHY, madeId, recordedFetcher, testRouter } from "./helpers";
+import { expectExact, schemaOf } from "./answer-schemas";
 import { listWith } from "./matchers";
 import { expectSavedAnswer, expectSavedMessage } from "./saved-answers";
-import { refused } from "@boppin/paste";
-import { refusalAnswer, type MusicAppsAnswer } from "../src/app-answers";
+import { REFUSAL_ANSWER, refused } from "@boppin/paste";
+import type { MusicAppsAnswer } from "@boppin/catalog";
+import { refusalAnswer } from "../src/app-answers";
 import { listenTo, resetBops, storedTables } from "./bops";
 import { linesDrained } from "./lines";
 import { musicBrainzHeld } from "./musicbrainz";
@@ -98,11 +100,12 @@ describe("GET /api/v1/music-apps from France", () => {
 
 describe("a refusal from an app endpoint", () => {
   it("is the code, the values its text needs, whether trying again can help, and the music apps the Paste box hint names: no text", async () => {
-    const response = refusalAnswer(refused("notASourceMusicApp", { musicApp: "Amazon Music" }), [
+    const response = refusalAnswer("/api/v1/bops", refused("notASourceMusicApp", { musicApp: "Amazon Music" }), [
       { id: "spotify" },
       { id: "apple" },
     ]);
     expect(response.status).toBe(422);
+    expectExact(REFUSAL_ANSWER, await response.clone().json(), "notASourceMusicApp");
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.json()).toEqual({
       refusal: {
@@ -121,8 +124,9 @@ describe("a refusal from an app endpoint", () => {
   });
 
   it("says when trying again can help", async () => {
-    const response = refusalAnswer(refused("musicAppNotAnswering"), []);
+    const response = refusalAnswer("/api/v1/bops", refused("musicAppNotAnswering"), []);
     expect(response.status).toBe(502);
+    expectExact(REFUSAL_ANSWER, await response.clone().json(), "musicAppNotAnswering");
     expect(await response.json()).toEqual({
       refusal: { code: "musicAppNotAnswering", values: {}, canRetry: true, pasteInstead: null },
     });
@@ -195,7 +199,13 @@ async function paste(link: string): Promise<string> {
 async function listen(path: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
   const response = await request(path, { headers: { Upgrade: "websocket" } });
   expect(response.status).toBe(101);
-  return listenTo(response.webSocket!);
+  const { messages, closed } = listenTo(response.webSocket!);
+  const schema = schemaOf(path, response.status);
+  const checked = async () => {
+    await closed;
+    if (schema !== null) for (const message of messages) expectExact(schema, message, path);
+  };
+  return { messages, closed: checked() };
 }
 
 describe("GET /api/v1/bops/<id>/live", () => {

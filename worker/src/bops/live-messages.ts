@@ -1,11 +1,9 @@
-import type { MusicAppId } from "@boppin/catalog";
-import type { LiveMessage } from "@boppin/bop";
+import { BOPPIN_APP_LIVE_MESSAGE, type BoppinAppLiveMessage, type LiveMessage } from "@boppin/bop";
+import { answerText } from "../lib/answers";
 
 export type LiveListener = "website" | "boppinApp";
 
-export type BoppinAppLiveMessage =
-  | { readonly type: "snapshot" | "link"; readonly links: readonly { readonly id: MusicAppId; readonly url: string }[] }
-  | { readonly type: "done" };
+export const LIVE_ENDPOINT = "/api/v1/bops/<id>/live";
 
 export const LIVE_LISTENER_HEADER = "X-Boppin-Live-Listener";
 
@@ -24,10 +22,12 @@ export function listenerTagged(tags: readonly string[]): LiveListener {
 }
 
 export function liveMessageText(message: LiveMessage, listener: LiveListener): string {
-  if (listener === "website" || message.type === "done") return JSON.stringify(message);
-  const forBoppinApp: BoppinAppLiveMessage = {
-    type: message.type,
-    links: message.links.map(({ musicApp, url }) => ({ id: musicApp, url })),
-  };
-  return JSON.stringify(forBoppinApp);
+  return listener === "website"
+    ? JSON.stringify(message)
+    : answerText(LIVE_ENDPOINT, BOPPIN_APP_LIVE_MESSAGE, forBoppinApp(message));
+}
+
+function forBoppinApp(message: LiveMessage): BoppinAppLiveMessage {
+  if (message.type === "done") return message;
+  return { type: message.type, links: message.links.map(({ musicApp, url }) => ({ id: musicApp, url })) };
 }
