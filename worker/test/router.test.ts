@@ -2,8 +2,9 @@ import { createExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { LinksAnswer } from "@boppin/bop";
+import { bodyData, pageOf } from "@boppin/website/test/page";
 import { resetBops, storedTables } from "./bops";
-import { appleHeld, bodyData, recordedFetcher, testRouter } from "./helpers";
+import { appleHeld, recordedFetcher, testRouter } from "./helpers";
 import { linesDrained } from "./lines";
 import { expectSavedAnswer } from "./saved-answers";
 import { SPOTIFY_LINK } from "./song-links";
@@ -138,7 +139,7 @@ describe("the bop page's endpoints at their versioned addresses", () => {
     const apple = appleHeld();
     const { request, settled } = setup(apple.fetch);
     const id = await paste(request, SPOTIFY_LINK);
-    const data = bodyData(await (await request(`/s/${id}`)).text());
+    const data = bodyData(await pageOf(await request(`/s/${id}`)));
 
     const live = await request(data.live!, { headers: { Upgrade: "websocket" } });
     expect(live.status).toBe(101);

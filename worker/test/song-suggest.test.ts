@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { pageOf, says } from "@boppin/website/test/page";
 import { looksEnded, resetBops } from "./bops";
 import blindingLig from "./fixtures/deezer-suggest-blinding-lig.json";
 import blindingLigJson from "./fixtures/deezer-suggest-blinding-lig.json?raw";
@@ -157,9 +158,8 @@ describe("a picked Suggestion", () => {
     const picked = await submit(weeknd!.link);
 
     expect(picked.status).toBe(303);
-    const bopPage = await (await request(picked.headers.get("Location")!)).text();
-    expect(bopPage).toContain('<h1 class="title">Blinding Lights</h1>');
-    expect(bopPage).toContain('<p class="artist">The Weeknd</p>');
+    const bopPage = await pageOf(await request(picked.headers.get("Location")!));
+    expect([says(bopPage, "h1"), says(bopPage, ".artist")]).toEqual(["Blinding Lights", "The Weeknd"]);
     await settled();
     await looksEnded();
   });
