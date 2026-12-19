@@ -33,9 +33,32 @@ const titled = ({ valibotSchema, jsonSchema }: { readonly valibotSchema: unknown
     ? { ...jsonSchema, title: "SentLiveLinksMessageType" }
     : undefined;
 
-const SCHEMA = JSON.stringify({
-  $defs: toJsonSchemaDefs(TYPES, { typeMode: "input", ignoreActions: ["readonly"], overrideSchema: titled }),
-});
+const DEFS = toJsonSchemaDefs(TYPES, { typeMode: "input", ignoreActions: ["readonly"], overrideSchema: titled });
+const SCHEMA = JSON.stringify({ $defs: DEFS });
+
+const canBeNull = (schema: unknown): boolean =>
+  typeof schema === "object" &&
+  schema !== null &&
+  "anyOf" in schema &&
+  Array.isArray(schema.anyOf) &&
+  schema.anyOf.some((one: unknown) => JSON.stringify(one) === '{"type":"null"}');
+
+interface Def {
+  readonly properties?: Readonly<Record<string, unknown>> | undefined;
+  readonly required?: readonly string[] | undefined;
+}
+
+const REQUIRED_BUT_NULLABLE = Object.values(DEFS).flatMap(({ properties = {}, required = [] }: Def) =>
+  required.filter((name) => canBeNull(properties[name])),
+);
+
+// quicktype writes a field that may be null like one that may be missing, which would read without it.
+const requiring = (types: string, optional: (name: string) => RegExp, required: string): string =>
+  REQUIRED_BUT_NULLABLE.reduce((written, name) => {
+    const strict = written.replace(optional(name), required);
+    if (strict === written) throw new Error(`No ${name} to make required: quicktype writes it differently now`);
+    return strict;
+  }, types);
 
 async function typesIn<Lang extends LanguageName>(
   lang: Lang,
@@ -57,10 +80,22 @@ async function typesIn<Lang extends LanguageName>(
 }
 
 export async function answerTypeFiles(): Promise<ReadonlyMap<string, string>> {
-  const swift = await typesIn("swift", { initializers: false }, "import Foundation");
-  const kotlin = await typesIn("kotlin", { framework: "kotlinx", package: "de.boppin" }, "package de.boppin");
+  const swift = requiring(
+    await typesIn("swift", { initializers: false }, "import Foundation"),
+    (name) => new RegExp(`let (${name}: .+\\?)$`, "mu"),
+    "@SentNullable var $1",
+  ).replaceAll("Codable {", "Decodable {");
+  const kotlin = requiring(
+    await typesIn("kotlin", { framework: "kotlinx", package: "de.boppin" }, "package de.boppin"),
+    (name) => new RegExp(`(val ${name}: .+\\?) = null`, "u"),
+    "$1",
+  );
   return new Map([
     ["ios/BoppinKit/Sources/BoppinKit/SentAnswers.swift", `${WRITTEN_BY}// swift-format-ignore-file\n\n${swift}`],
-    ["android/app/src/main/kotlin/de/boppin/SentAnswers.kt", WRITTEN_BY + kotlin],
+    // Kotlin's JSON takes "5" for 5 and "true" for true, unless a serializer of the app's own reads them.
+    [
+      "android/app/src/main/kotlin/de/boppin/SentAnswers.kt",
+      `${WRITTEN_BY}@file:UseSerializers(SentLong::class, SentBoolean::class)\n\n${kotlin}`,
+    ],
   ]);
 }

@@ -1,4 +1,6 @@
 // Written by `mise run //tools:answer-types` from libs/<subject>/src/answers.ts: a change goes there.
+@file:UseSerializers(SentLong::class, SentBoolean::class)
+
 package de.boppin
 
 import kotlinx.serialization.*
@@ -87,7 +89,7 @@ data class SentRefusalAnswer (
 data class SentRefusal (
     val canRetry: Boolean,
     val code: String,
-    val pasteInstead: SentPasteInstead? = null,
+    val pasteInstead: SentPasteInstead?,
     val values: Map<String, String>
 )
 

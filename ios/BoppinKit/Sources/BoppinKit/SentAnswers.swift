@@ -4,7 +4,7 @@
 import Foundation
 
 // MARK: - SentBopAnswer
-struct SentBopAnswer: Codable {
+struct SentBopAnswer: Decodable {
     let bop: SentBop
     let looking: Bool
 
@@ -15,7 +15,7 @@ struct SentBopAnswer: Codable {
 }
 
 // MARK: - SentBop
-struct SentBop: Codable {
+struct SentBop: Decodable {
     let album: String?
     let artist: String
     let cover: String?
@@ -38,7 +38,7 @@ struct SentBop: Codable {
 }
 
 // MARK: - SentMusicAppLink
-struct SentMusicAppLink: Codable {
+struct SentMusicAppLink: Decodable {
     let id: String
     let name: String
     let real: Bool
@@ -53,7 +53,7 @@ struct SentMusicAppLink: Codable {
 }
 
 // MARK: - SentLiveLinksMessage
-struct SentLiveLinksMessage: Codable {
+struct SentLiveLinksMessage: Decodable {
     let links: [SentLiveLink]?
     let type: SentLiveLinksMessageType
 
@@ -64,7 +64,7 @@ struct SentLiveLinksMessage: Codable {
 }
 
 // MARK: - SentLiveLink
-struct SentLiveLink: Codable {
+struct SentLiveLink: Decodable {
     let id: String
     let url: String
 
@@ -74,14 +74,14 @@ struct SentLiveLink: Codable {
     }
 }
 
-enum SentLiveLinksMessageType: String, Codable {
+enum SentLiveLinksMessageType: String, Decodable {
     case done = "done"
     case link = "link"
     case snapshot = "snapshot"
 }
 
 // MARK: - SentMusicAppsAnswer
-struct SentMusicAppsAnswer: Codable {
+struct SentMusicAppsAnswer: Decodable {
     let musicApps: [SentMusicApp]
     let shown: Int
 
@@ -92,7 +92,7 @@ struct SentMusicAppsAnswer: Codable {
 }
 
 // MARK: - SentMusicApp
-struct SentMusicApp: Codable {
+struct SentMusicApp: Decodable {
     let id: String
     let name: String
 
@@ -103,7 +103,7 @@ struct SentMusicApp: Codable {
 }
 
 // MARK: - SentSuggestionsAnswer
-struct SentSuggestionsAnswer: Codable {
+struct SentSuggestionsAnswer: Decodable {
     let kind: String
     let songs: [SentSuggestion]
 
@@ -114,7 +114,7 @@ struct SentSuggestionsAnswer: Codable {
 }
 
 // MARK: - SentSuggestion
-struct SentSuggestion: Codable {
+struct SentSuggestion: Decodable {
     let album: String?
     let artist: String
     let cover: String?
@@ -131,7 +131,7 @@ struct SentSuggestion: Codable {
 }
 
 // MARK: - SentRefusalAnswer
-struct SentRefusalAnswer: Codable {
+struct SentRefusalAnswer: Decodable {
     let refusal: SentRefusal
 
     enum CodingKeys: String, CodingKey {
@@ -140,10 +140,10 @@ struct SentRefusalAnswer: Codable {
 }
 
 // MARK: - SentRefusal
-struct SentRefusal: Codable {
+struct SentRefusal: Decodable {
     let canRetry: Bool
     let code: String
-    let pasteInstead: SentPasteInstead?
+    @SentNullable var pasteInstead: SentPasteInstead?
     let values: [String: String]
 
     enum CodingKeys: String, CodingKey {
@@ -155,7 +155,7 @@ struct SentRefusal: Codable {
 }
 
 // MARK: - SentPasteInstead
-struct SentPasteInstead: Codable {
+struct SentPasteInstead: Decodable {
     let kind: String
     let musicApps: [SentMusicApp]
 

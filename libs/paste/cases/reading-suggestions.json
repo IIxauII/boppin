@@ -1,0 +1,381 @@
+{
+  "rule": "The answer to a Song search is read whole or not at all: one song or other field that can't be read makes the whole answer unreadable, and it counts as musicAppNotAnswering. Every field of libs/paste/src/answers.ts has to be there and of its type. These stay open: unknown fields are passed by, and an answer of a kind the boppin app doesn't know shows its songs. A song's missing or null album or cover reads as none. Text that is no address is unreadable too where the build holds an address: the iOS boppin app holds a cover as one. `has` says what is special about the case's `answer`. `then` is \"songs\", \"link\", \"isrc\" or the refusal's code; `reads` lists the songs as read, null where `then` isn't \"songs\". `builds` names the builds that follow a case.",
+  "cases": [
+    {
+      "builds": ["ios", "android"],
+      "has": "nothing unusual",
+      "answer": {
+        "kind": "words",
+        "songs": [
+          {
+            "title": "Blinding Lights",
+            "artist": "The Weeknd",
+            "album": "After Hours",
+            "cover": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg",
+            "link": "https://www.deezer.com/track/908604612"
+          },
+          {
+            "title": "Blinding Lights",
+            "artist": "Loi",
+            "album": null,
+            "cover": null,
+            "link": "https://www.deezer.com/track/1124841682"
+          }
+        ]
+      },
+      "then": "songs",
+      "reads": [
+        {
+          "title": "Blinding Lights",
+          "artist": "The Weeknd",
+          "album": "After Hours",
+          "cover": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg",
+          "link": "https://www.deezer.com/track/908604612"
+        },
+        {
+          "title": "Blinding Lights",
+          "artist": "Loi",
+          "album": null,
+          "cover": null,
+          "link": "https://www.deezer.com/track/1124841682"
+        }
+      ]
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "no songs",
+      "answer": {
+        "kind": "words",
+        "songs": []
+      },
+      "then": "songs",
+      "reads": []
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link for words",
+      "answer": {
+        "kind": "link",
+        "songs": []
+      },
+      "then": "link",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "an ISRC for words",
+      "answer": {
+        "kind": "isrc",
+        "songs": []
+      },
+      "then": "isrc",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a kind the boppin app doesn't know",
+      "answer": {
+        "kind": "aKindNoAppKnows",
+        "songs": [
+          {
+            "title": "Blinding Lights",
+            "artist": "The Weeknd",
+            "album": "After Hours",
+            "cover": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg",
+            "link": "https://www.deezer.com/track/908604612"
+          }
+        ]
+      },
+      "then": "songs",
+      "reads": [
+        {
+          "title": "Blinding Lights",
+          "artist": "The Weeknd",
+          "album": "After Hours",
+          "cover": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg",
+          "link": "https://www.deezer.com/track/908604612"
+        }
+      ]
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "fields the boppin app doesn't know",
+      "answer": {
+        "kind": "words",
+        "songs": [
+          {
+            "title": "Blinding Lights",
+            "artist": "The Weeknd",
+            "album": "After Hours",
+            "cover": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg",
+            "link": "https://www.deezer.com/track/908604612",
+            "year": 2019
+          }
+        ],
+        "served": "Frankfurt"
+      },
+      "then": "songs",
+      "reads": [
+        {
+          "title": "Blinding Lights",
+          "artist": "The Weeknd",
+          "album": "After Hours",
+          "cover": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg",
+          "link": "https://www.deezer.com/track/908604612"
+        }
+      ]
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a song without its album and cover",
+      "answer": {
+        "kind": "words",
+        "songs": [
+          {
+            "title": "Blinding Lights",
+            "artist": "The Weeknd",
+            "link": "https://www.deezer.com/track/908604612"
+          }
+        ]
+      },
+      "then": "songs",
+      "reads": [
+        {
+          "title": "Blinding Lights",
+          "artist": "The Weeknd",
+          "album": null,
+          "cover": null,
+          "link": "https://www.deezer.com/track/908604612"
+        }
+      ]
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a song without its title",
+      "answer": {
+        "kind": "words",
+        "songs": [
+          {
+            "title": "Blinding Lights",
+            "artist": "The Weeknd",
+            "album": "After Hours",
+            "cover": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg",
+            "link": "https://www.deezer.com/track/908604612"
+          },
+          {
+            "artist": "Loi",
+            "album": null,
+            "cover": null,
+            "link": "https://www.deezer.com/track/1124841682"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a song without its artist",
+      "answer": {
+        "kind": "words",
+        "songs": [
+          {
+            "title": "Blinding Lights",
+            "artist": "The Weeknd",
+            "album": "After Hours",
+            "cover": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg",
+            "link": "https://www.deezer.com/track/908604612"
+          },
+          {
+            "title": "Blinding Lights",
+            "album": null,
+            "cover": null,
+            "link": "https://www.deezer.com/track/1124841682"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a song without its link",
+      "answer": {
+        "kind": "words",
+        "songs": [
+          {
+            "title": "Blinding Lights",
+            "artist": "The Weeknd",
+            "album": "After Hours",
+            "cover": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg",
+            "link": "https://www.deezer.com/track/908604612"
+          },
+          {
+            "title": "Blinding Lights",
+            "artist": "Loi",
+            "album": null,
+            "cover": null
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a title that is a number",
+      "answer": {
+        "kind": "words",
+        "songs": [
+          {
+            "title": 1999,
+            "artist": "The Weeknd",
+            "album": "After Hours",
+            "cover": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg",
+            "link": "https://www.deezer.com/track/908604612"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "an album that is a number",
+      "answer": {
+        "kind": "words",
+        "songs": [
+          {
+            "title": "Blinding Lights",
+            "artist": "The Weeknd",
+            "album": 42,
+            "cover": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg",
+            "link": "https://www.deezer.com/track/908604612"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a cover that is an object",
+      "answer": {
+        "kind": "words",
+        "songs": [
+          {
+            "title": "Blinding Lights",
+            "artist": "The Weeknd",
+            "album": "After Hours",
+            "cover": {
+              "url": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg"
+            },
+            "link": "https://www.deezer.com/track/908604612"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a song that is null",
+      "answer": {
+        "kind": "words",
+        "songs": [
+          {
+            "title": "Blinding Lights",
+            "artist": "The Weeknd",
+            "album": "After Hours",
+            "cover": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg",
+            "link": "https://www.deezer.com/track/908604612"
+          },
+          null
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "no kind",
+      "answer": {
+        "songs": [
+          {
+            "title": "Blinding Lights",
+            "artist": "The Weeknd",
+            "album": "After Hours",
+            "cover": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg",
+            "link": "https://www.deezer.com/track/908604612"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a kind that is null",
+      "answer": {
+        "kind": null,
+        "songs": [
+          {
+            "title": "Blinding Lights",
+            "artist": "The Weeknd",
+            "album": "After Hours",
+            "cover": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg",
+            "link": "https://www.deezer.com/track/908604612"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "no songs field",
+      "answer": {
+        "kind": "words"
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link's row without songs",
+      "answer": {
+        "kind": "link"
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "songs that are null",
+      "answer": {
+        "kind": "words",
+        "songs": null
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios"],
+      "has": "a cover that is no address",
+      "answer": {
+        "kind": "words",
+        "songs": [
+          {
+            "title": "Blinding Lights",
+            "artist": "The Weeknd",
+            "album": "After Hours",
+            "cover": "",
+            "link": "https://www.deezer.com/track/908604612"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    }
+  ]
+}

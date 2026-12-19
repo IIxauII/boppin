@@ -1,0 +1,473 @@
+{
+  "rule": "A Live links message is read whole or not at all: one link or other field that can't be read makes the bop page skip the whole message, and listening goes on. A `snapshot` or `link` message has to have its links, each with an id and a url that are text; a `done` message has none. Unknown fields are passed by, a message of an unknown type is skipped, and a link for a music app the bop has no link for changes nothing. Text that is no address is unreadable too where the build holds an address, as the iOS boppin app does. `has` says what is special about the case's `messages`, which reach one open socket in order, on a bop page that shows search links for Deezer and TIDAL alone. `reads` lists the ids of the music apps that show a real link after them, in the bop's order, and `listening` is whether the page still listens. How long a page listens is live-links.json's. `builds` names the builds that follow a case.",
+  "cases": [
+    {
+      "builds": ["ios", "android"],
+      "has": "nothing unusual",
+      "messages": [
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            }
+          ]
+        }
+      ],
+      "reads": ["deezer"],
+      "listening": true
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a snapshot, then a link",
+      "messages": [
+        {
+          "type": "snapshot",
+          "links": [
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            }
+          ]
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["deezer", "tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "no links",
+      "messages": [
+        {
+          "type": "link",
+          "links": []
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "the look's end",
+      "messages": [
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            }
+          ]
+        },
+        {
+          "type": "done"
+        }
+      ],
+      "reads": ["deezer"],
+      "listening": false
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "fields the boppin app doesn't know",
+      "messages": [
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "foundAfterMs": 900
+            }
+          ],
+          "served": "Frankfurt"
+        },
+        {
+          "type": "done",
+          "after": 3
+        }
+      ],
+      "reads": ["deezer"],
+      "listening": false
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a music app the bop has no link for",
+      "messages": [
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "a-new-music-app",
+              "url": "https://a-new-music-app.example/track/1"
+            },
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            }
+          ]
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["deezer", "tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link without its url",
+      "messages": [
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            },
+            {
+              "id": "tidal"
+            }
+          ]
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link without its id",
+      "messages": [
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            },
+            {
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link whose url is a number",
+      "messages": [
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            },
+            {
+              "id": "tidal",
+              "url": 42
+            }
+          ]
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link whose id is a number, in a snapshot",
+      "messages": [
+        {
+          "type": "snapshot",
+          "links": [
+            {
+              "id": 7,
+              "url": "https://tidal.com/track/490851477"
+            },
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            }
+          ]
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link that is null",
+      "messages": [
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            },
+            null
+          ]
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "no links field in a link message",
+      "messages": [
+        {
+          "type": "link"
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "no links field in a snapshot",
+      "messages": [
+        {
+          "type": "snapshot"
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "links that are text",
+      "messages": [
+        {
+          "type": "link",
+          "links": "https://www.deezer.com/track/14408104"
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "no type",
+      "messages": [
+        {
+          "links": [
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            }
+          ]
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a type that is null",
+      "messages": [
+        {
+          "type": null,
+          "links": [
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            }
+          ]
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a type the boppin app doesn't know",
+      "messages": [
+        {
+          "type": "a-new-type",
+          "links": [
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            }
+          ]
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "text in place of an object",
+      "messages": [
+        "done",
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios"],
+      "has": "a link whose url is no address",
+      "messages": [
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            },
+            {
+              "id": "tidal",
+              "url": ""
+            }
+          ]
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["tidal"],
+      "listening": true
+    }
+  ]
+}

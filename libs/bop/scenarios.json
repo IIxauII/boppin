@@ -68,12 +68,21 @@
       }
     },
     {
-      "scenario": "One unreadable link or cover in an answer costs that link or cover alone",
+      "scenario": "One link or cover that can't be read makes a bop's whole answer unreadable, and a missing album or cover reads as none",
       "builds": ["ios", "android"],
       "cases": ["reading-a-bop.json"],
       "tests": {
-        "ios": "ios/BoppinKit/Tests/BoppinKitTests/BopsTests.swift#oneUnreadableLinkOrCoverCostsThatAloneAsTheRuleCasesSay",
-        "android": "android/app/src/test/kotlin/de/boppin/BopsTest.kt#oneUnreadableLinkOrCoverCostsThatAloneAsTheRuleCasesSay"
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/BopsTests.swift#aBopsAnswerIsReadWholeOrNotAtAllAsTheRuleCasesSay",
+        "android": "android/app/src/test/kotlin/de/boppin/BopsTest.kt#aBopsAnswerIsReadWholeOrNotAtAllAsTheRuleCasesSay"
+      }
+    },
+    {
+      "scenario": "A Live links message with a link that can't be read is skipped whole, and listening goes on",
+      "builds": ["ios", "android"],
+      "cases": ["reading-a-live-links-message.json"],
+      "tests": {
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/LiveLinksTests.swift#aLiveLinksMessageIsReadWholeOrSkippedAsTheRuleCasesSay",
+        "android": "android/app/src/test/kotlin/de/boppin/LiveLinksTest.kt#aLiveLinksMessageIsReadWholeOrSkippedAsTheRuleCasesSay"
       }
     },
     {
