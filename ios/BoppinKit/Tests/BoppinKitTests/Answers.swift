@@ -11,7 +11,7 @@ enum Answers {
         .deletingLastPathComponent()
         .appending(path: "libs")
 
-    private static func object(at path: String) throws -> [String: Any] {
+    static func object(at path: String) throws -> [String: Any] {
         let read = try JSONSerialization.jsonObject(with: Data(contentsOf: libs.appending(path: path)))
         guard let object = read as? [String: Any] else { throw Unreadable(path: path) }
         return object
