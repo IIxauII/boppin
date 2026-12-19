@@ -15,7 +15,6 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 ## Rules
 
 - Node and pnpm come from mise: prefix with `mise x --` if they aren't on PATH. `mise tasks --all` lists every task. Run `mise run check` before a PR.
-- For the move to Hono 5 (#505) alone, and removed by its last ticket: a PR that can change a page also runs `mise run //tools:compare-pages`, which neither `mise run check` nor CI runs, and names every difference it means to make.
 - Always follow DRY.
 - No comment by default. Write one only for a why the code can't show, in one sentence, three lines at most.
 - No documentation by default. What a session can look up in the code or work out on the fly stays unwritten. Only what it would get wrong without being told gets a line, in the nearest `CLAUDE.md`. An ADR is only for an architecture decision we stand by.

@@ -2,7 +2,7 @@
   "name": "@boppin/tools",
   "version": "1.0.0",
   "private": true,
-  "description": "Scripts that are no build of their own: the Site checks, the deploy's smoke check, the PR title check, the icon script, the store listing images' tool, the Screens workflows' picture comparison and stand-in server, the Android UI tests' second try, the check of the scenario lists beside the rule cases, and, for the move to Hono 5 alone, the comparison of a tree's pages with main's.",
+  "description": "Scripts that are no build of their own: the Site checks, the deploy's smoke check, the PR title check, the icon script, the store listing images' tool, the Screens workflows' picture comparison and stand-in server, the Android UI tests' second try, the check of the scenario lists beside the rule cases, and, for the move to Hono 5 (#505) alone, the comparison of a tree's pages with main's.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
