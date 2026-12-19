@@ -35,6 +35,7 @@ const BOP_PAGES: readonly Ask[] = [
     ];
   }),
   bopPage("Saved music app with a Search link", "", { headers: saved("qobuz") }),
+  bopPage("look running, Saved music app with a Search link", "", { looking: true, headers: saved("qobuz") }),
   bopPage("just saved, with Undo", "?show=1&saved=spotify", { headers: saved("spotify") }),
   bopPage("just stopped", "?stopped=tidal"),
   bopPage("save question answered", "", { headers: saved("asked") }),

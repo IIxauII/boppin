@@ -31,6 +31,11 @@ const withCookies = (second: string): Answer => ({
   ],
 });
 
+const withPolicy = (images: string, frames: string): Answer => ({
+  ...REDIRECT,
+  headers: [["content-security-policy", `${images}; script-src ${"https://example.com ".repeat(20)}; ${frames}`]],
+});
+
 const longScript = (word: string) => `${"a".repeat(5000)}${word}${"b".repeat(5000)}`;
 
 describe("reading a version's answers", () => {
@@ -102,6 +107,14 @@ describe("what differs between two answers", () => {
     const page: Answer = { ...REDIRECT, headers: [["content-type", "text/html"]], body: "<p>" };
     expect(answerDifferences(page, { ...page, body: "<P>" })).toEqual([]);
   });
+});
+
+it("names each directive of the policy that changed, however far apart", () => {
+  const main = withPolicy("img-src 'self'", "frame-ancestors 'none'");
+  expect(answerDifferences(main, withPolicy("img-src data:", "frame-ancestors 'self'"))).toEqual([
+    "header: content-security-policy: img-src 'self' → content-security-policy: img-src data:",
+    expect.stringContaining("frame-ancestors 'self'"),
+  ]);
 });
 
 describe("what differs between two lists of lines", () => {

@@ -20,7 +20,12 @@ function headerNames(...answers: readonly Answer[]): string[] {
 }
 
 function headersNamed(name: string, answer: Answer): string[] {
-  return answer.headers.filter(([one]: readonly [string, string]) => one === name).map((header) => header.join(": "));
+  return answer.headers
+    .filter(([one]: readonly [string, string]) => one === name)
+    .flatMap(([, value]: readonly [string, string]) =>
+      name === "content-security-policy" ? value.split("; ") : [value],
+    )
+    .map((value) => `${name}: ${value}`);
 }
 
 export function lineDifferences(kind: string, main: readonly string[], here: readonly string[]): string[] {

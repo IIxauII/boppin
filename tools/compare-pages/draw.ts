@@ -17,14 +17,9 @@ export interface Pair {
   readonly here: Version;
 }
 
-type Looks = Readonly<Record<string, { readonly width: number; readonly colorScheme: "light" | "dark" }>>;
-
-const LOOKS: Looks = {
-  "390 px wide, light": { width: 390, colorScheme: "light" },
-  "390 px wide, dark": { width: 390, colorScheme: "dark" },
-  "1280 px wide, light": { width: 1280, colorScheme: "light" },
-  "1280 px wide, dark": { width: 1280, colorScheme: "dark" },
-};
+const SCREENS = [390, 1280].flatMap((width) =>
+  (["light", "dark"] as const).map((colorScheme) => ({ width, colorScheme })),
+);
 const HEIGHT = 900;
 const PAIRS_AT_ONCE = 4;
 const DRAWINGS = 3;
@@ -46,10 +41,10 @@ export async function pageDifferences(pairs: readonly Pair[], pictures: string):
   }
 }
 
-/** A tab for each look, as a page resized after it loaded doesn't always draw the same. */
+/** A tab for each screen, as a page resized after it loaded doesn't always draw the same. */
 async function openTabs(browser: Browser): Promise<ReadonlyMap<string, Page>> {
   const tabs = new Map<string, Page>();
-  for (const [look, { width, colorScheme }] of Object.entries(LOOKS)) {
+  for (const { width, colorScheme } of SCREENS) {
     const viewport = { width, height: HEIGHT };
     // What the scripts do is the page checks' to judge, and their motion would never draw the same twice.
     const context = await browser.newContext({
@@ -58,7 +53,7 @@ async function openTabs(browser: Browser): Promise<ReadonlyMap<string, Page>> {
       viewport,
       colorScheme,
     });
-    tabs.set(look, await context.newPage());
+    tabs.set(`${width} px wide, ${colorScheme}`, await context.newPage());
   }
   return tabs;
 }
@@ -72,9 +67,9 @@ async function differencesOf(
   const [narrow] = tabs.values();
   if (narrow !== undefined)
     found.push(...lineDifferences("element", await elementsOf(narrow, main), await elementsOf(narrow, here)));
-  for (const [look, tab] of tabs) {
-    const folder = join(pictures, `${here.answer.name}, ${look}`.replaceAll(/\W+/gu, "-"));
-    if (await drawnApart(tab, { main, here }, folder)) found.push(`picture: ${look}`);
+  for (const [screen, tab] of tabs) {
+    const folder = join(pictures, `${here.answer.name}, ${screen}`.replaceAll(/\W+/gu, "-"));
+    if (await drawnApart(tab, { main, here }, folder)) found.push(`picture: ${screen}`);
   }
   return found;
 }
@@ -86,6 +81,7 @@ async function elementsOf(tab: Page, version: Version): Promise<string[]> {
 
 async function picture(tab: Page, version: Version): Promise<Buffer> {
   await open(tab, version);
+  await unfold(tab);
   return tab.screenshot({ fullPage: true, animations: "disabled" });
 }
 
@@ -114,7 +110,6 @@ async function open(tab: Page, version: Version): Promise<void> {
   await tab.unrouteAll();
   await tab.route("**/*", (route) => serve(route, version));
   await tab.goto(version.answer.url);
-  await unfold(tab);
 }
 
 async function unfold(page: Page): Promise<void> {

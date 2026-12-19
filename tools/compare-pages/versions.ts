@@ -7,8 +7,8 @@ import { type Answer, answersIn } from "./answer.ts";
 const ASKING = "worker/test/compare-pages";
 
 /** What `main` was when this branch last met it, so nothing merged since shows as the branch's own difference. */
-export async function metMain(repo: string, main: string): Promise<string> {
-  return (await run("git", ["merge-base", main, "HEAD"], { cwd: repo })).stdout.trim();
+export async function mergeBase(repo: string): Promise<string> {
+  return (await run("git", ["merge-base", "origin/main", "HEAD"], { cwd: repo })).stdout.trim();
 }
 
 /** A copy with its own packages, as the two versions may build on different ones. */

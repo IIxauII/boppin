@@ -83,7 +83,7 @@ async function answerTo(ask: Ask): Promise<Answer> {
   };
 }
 
-// oxlint-disable-next-line vitest/expect-expect, typescript/prefer-readonly-parameter-types -- it only asks, and the answer leaves through the test's own meta: tools/compare-pages judges it.
+// oxlint-disable-next-line vitest/expect-expect, typescript/prefer-readonly-parameter-types -- it only asks, and leaves the answer in the test's own meta for ../tools/compare-pages to judge.
 it.for(ASKS)("$name", async (ask, { task }) => {
   task.meta.answer = await answerTo(ask);
 });

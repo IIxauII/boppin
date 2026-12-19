@@ -16,7 +16,7 @@ function text(value: unknown, key: string): string {
   return found;
 }
 
-/** Reads vitest's JSON report, where `worker/test/compare-pages/answers.ts` leaves each answer with its test. */
+/** The report is vitest's, as `worker/test/compare-pages/answers.ts` can write no file from the Workers runtime. */
 export function answersIn(report: unknown): Map<string, Answer> {
   const tests = list(field(report, "testResults")).flatMap((file) => list(field(file, "assertionResults")));
   if (tests.length === 0) throw new Error("the report holds no answers");
