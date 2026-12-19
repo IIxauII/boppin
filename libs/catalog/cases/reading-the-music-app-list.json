@@ -1,0 +1,299 @@
+{
+  "rule": "The list of music apps is read whole or not at all: one music app or other field that can't be read makes the whole answer unreadable, and it counts as musicAppNotAnswering. Every field of libs/catalog/src/answers.ts has to be there and of its type, `shown` as a whole number without quotes. These stay open: unknown fields are passed by, and a music app's id may be one the boppin app doesn't know, which is listed as it comes. `has` says what is special about the case's `answer`. `then` is \"the list\" or the refusal's code; `reads` is the list as read, null where none is. `builds` names the builds that follow a case.",
+  "cases": [
+    {
+      "builds": ["ios", "android"],
+      "has": "nothing unusual",
+      "answer": {
+        "shown": 5,
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer"
+          }
+        ]
+      },
+      "then": "the list",
+      "reads": {
+        "shown": 5,
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer"
+          }
+        ]
+      }
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "no music apps",
+      "answer": {
+        "shown": 5,
+        "musicApps": []
+      },
+      "then": "the list",
+      "reads": {
+        "shown": 5,
+        "musicApps": []
+      }
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a music app the boppin app doesn't know",
+      "answer": {
+        "shown": 5,
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer"
+          },
+          {
+            "id": "a-new-music-app",
+            "name": "A New Music App"
+          }
+        ]
+      },
+      "then": "the list",
+      "reads": {
+        "shown": 5,
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer"
+          },
+          {
+            "id": "a-new-music-app",
+            "name": "A New Music App"
+          }
+        ]
+      }
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "fields the boppin app doesn't know",
+      "answer": {
+        "shown": 5,
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify",
+            "new": true
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer"
+          }
+        ],
+        "country": "DE"
+      },
+      "then": "the list",
+      "reads": {
+        "shown": 5,
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer"
+          }
+        ]
+      }
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "no shown",
+      "answer": {
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "no musicApps",
+      "answer": {
+        "shown": 5
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a shown that is \"5\", in quotes",
+      "answer": {
+        "shown": "5",
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a shown that is no whole number",
+      "answer": {
+        "shown": 5.5,
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a shown that is a list",
+      "answer": {
+        "shown": [5],
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a shown that is null",
+      "answer": {
+        "shown": null,
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "music apps that are text",
+      "answer": {
+        "shown": 5,
+        "musicApps": "spotify"
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a music app without its id",
+      "answer": {
+        "shown": 5,
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "name": "Deezer"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a music app without its name",
+      "answer": {
+        "shown": 5,
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "id": "deezer"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a music app whose name is a number",
+      "answer": {
+        "shown": 5,
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "id": "deezer",
+            "name": 42
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a music app that is text",
+      "answer": {
+        "shown": 5,
+        "musicApps": ["spotify"]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    }
+  ]
+}

@@ -2,6 +2,11 @@ package de.boppin
 
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -43,16 +48,25 @@ class MusicAppsTest {
     }
 
     @Test
-    fun aMusicAppANewerWorkerAddsIsListedAsItComes() {
-        val body =
-            """{"shown":5,"musicApps":[{"id":"spotify","name":"Spotify"},""" +
-                """{"id":"napster","name":"Napster","new":true}],"new":1}"""
-        val listed = Answers.serving(Answers.response(200, body)) { api, _ -> api.musicApps() }
-        assertEquals(
-            listOf("spotify", "napster"),
-            (listed as MusicAppsOutcome.Listed).musicApps.musicApps.map { it.id }
-        )
+    fun theMusicAppListIsReadWholeOrNotAtAllAsTheRuleCasesSay() {
+        val cases = RuleCases.android("catalog/cases/reading-the-music-app-list.json")
+        assertTrue(cases.size >= 15)
+        for (case in cases) {
+            val expected =
+                when (case.getValue("then").jsonPrimitive.content) {
+                    "the list" -> MusicAppsOutcome.Listed(musicApps(case.getValue("reads").jsonObject))
+                    else -> MusicAppsOutcome.Refused(RuleCases.refusalInItsPlace(case))
+                }
+            assertEquals(RuleCases.has(case), expected, musicAppsOutcome(RuleCases.answer(case)))
+        }
     }
+
+    private fun musicApps(reads: JsonObject): MusicApps = MusicApps(
+        shown = reads.getValue("shown").jsonPrimitive.int,
+        musicApps = reads.getValue("musicApps").jsonArray.map { it.jsonObject }.map {
+            MusicApp(it.getValue("id").jsonPrimitive.content, it.getValue("name").jsonPrimitive.content)
+        }
+    )
 
     @Test
     fun noConnectionIsRefusedAsNoConnection() {

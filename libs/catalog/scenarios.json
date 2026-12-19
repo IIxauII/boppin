@@ -59,6 +59,15 @@
       }
     },
     {
+      "scenario": "One music app that can't be read makes the whole list unreadable",
+      "builds": ["ios", "android"],
+      "cases": ["reading-the-music-app-list.json"],
+      "tests": {
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/MusicAppsTests.swift#theMusicAppListIsReadWholeOrNotAtAllAsTheRuleCasesSay",
+        "android": "android/app/src/test/kotlin/de/boppin/MusicAppsTest.kt#theMusicAppListIsReadWholeOrNotAtAllAsTheRuleCasesSay"
+      }
+    },
+    {
       "scenario": "Settings reads the list of music apps anew each time it opens",
       "builds": ["ios", "android"],
       "cases": ["music-app-list.json"],

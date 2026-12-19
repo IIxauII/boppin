@@ -6,9 +6,14 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private fun suggestions(file: String): SuggestionsOutcome = Answers.suggestions(file)
@@ -72,21 +77,36 @@ class SuggestionsTest {
             SuggestionsOutcome.Refused(Refusal.notBoppinsAnswer),
             Answers.serving(challenge) { api, _ -> api.suggestions("blinding lights") }
         )
-        val brokenSong = Answers.response(200, """{"kind":"words","songs":[{"title":"Blinding Lights"}]}""")
-        assertEquals(
-            SuggestionsOutcome.Refused(Refusal.notBoppinsAnswer),
-            Answers.serving(brokenSong) { api, _ -> api.suggestions("blinding lights") }
-        )
     }
 
     @Test
-    fun aKindANewerWorkerAddsShowsItsSongs() {
-        val answer = Answers.response(200, """{"kind":"lyrics","songs":[]}""")
-        assertEquals(
-            SuggestionsOutcome.Songs(emptyList()),
-            Answers.serving(answer) { api, _ -> api.suggestions("never gonna") }
-        )
+    fun aSongSearchsAnswerIsReadWholeOrNotAtAllAsTheRuleCasesSay() {
+        val cases = RuleCases.android("paste/cases/reading-suggestions.json")
+        assertTrue(cases.size >= 19)
+        for (case in cases) {
+            val expected =
+                when (case.getValue("then").jsonPrimitive.content) {
+                    "songs" -> SuggestionsOutcome.Songs(
+                        case.getValue("reads").jsonArray.map { suggestion(it.jsonObject) }
+                    )
+
+                    "link" -> SuggestionsOutcome.Link
+
+                    "isrc" -> SuggestionsOutcome.Isrc
+
+                    else -> SuggestionsOutcome.Refused(RuleCases.refusalInItsPlace(case))
+                }
+            assertEquals(RuleCases.has(case), expected, suggestionsOutcome(RuleCases.answer(case)))
+        }
     }
+
+    private fun suggestion(reads: JsonObject): Suggestion = Suggestion(
+        link = reads.getValue("link").jsonPrimitive.content,
+        title = reads.getValue("title").jsonPrimitive.content,
+        artist = reads.getValue("artist").jsonPrimitive.content,
+        album = reads.getValue("album").jsonPrimitive.contentOrNull,
+        cover = reads.getValue("cover").jsonPrimitive.contentOrNull
+    )
 
     @Test
     fun noAnswerAtAllIsNoConnection() {

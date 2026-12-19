@@ -16,7 +16,9 @@ const TYPES = {
   SentBopAnswer: BOP_ANSWER,
   SentBop: BOP,
   SentMusicAppLink: BOP.entries.musicApps.item,
-  SentLiveLinksMessage: BOPPIN_APP_LIVE_MESSAGE,
+  // One type each: quicktype would merge a message's two shapes into one whose links may be missing.
+  SentLiveLinksMessage: LINKS_MESSAGE,
+  SentLiveLinksDone: DONE_MESSAGE,
   SentLiveLink: LINKS_MESSAGE.entries.links.item,
   SentMusicAppsAnswer: MUSIC_APPS_ANSWER,
   SentMusicApp: NAMED_MUSIC_APP,
@@ -27,15 +29,50 @@ const TYPES = {
   SentPasteInstead: REFUSAL.entries.pasteInstead.wrapped,
 };
 
-// quicktype makes one type of a message's two shapes, so the two `type`s become one enum, which only a title names.
-const titled = ({ valibotSchema, jsonSchema }: { readonly valibotSchema: unknown; readonly jsonSchema: object }) =>
-  valibotSchema === LINKS_MESSAGE.entries.type || valibotSchema === DONE_MESSAGE.entries.type
-    ? { ...jsonSchema, title: "SentLiveLinksMessageType" }
-    : undefined;
+const TITLES = new Map<unknown, string>([
+  [LINKS_MESSAGE.entries.type, "SentLiveLinksMessageType"],
+  [DONE_MESSAGE.entries.type, "SentLiveLinksDoneType"],
+]);
 
-const SCHEMA = JSON.stringify({
-  $defs: toJsonSchemaDefs(TYPES, { typeMode: "input", ignoreActions: ["readonly"], overrideSchema: titled }),
-});
+const titled = ({ valibotSchema, jsonSchema }: { readonly valibotSchema: unknown; readonly jsonSchema: object }) => {
+  const title = TITLES.get(valibotSchema);
+  return title === undefined ? undefined : { ...jsonSchema, title };
+};
+
+const DEFS = toJsonSchemaDefs(TYPES, { typeMode: "input", ignoreActions: ["readonly"], overrideSchema: titled });
+const SCHEMA = JSON.stringify({ $defs: DEFS });
+
+const canBeNull = (schema: unknown): boolean =>
+  typeof schema === "object" &&
+  schema !== null &&
+  "anyOf" in schema &&
+  Array.isArray(schema.anyOf) &&
+  schema.anyOf.some((one: unknown) => JSON.stringify(one) === '{"type":"null"}');
+
+interface Field {
+  readonly type: string;
+  readonly name: string;
+}
+
+interface Def {
+  readonly properties?: Readonly<Record<string, unknown>> | undefined;
+  readonly required?: readonly string[] | undefined;
+}
+
+const requiredButNullable = ({ properties = {}, required = [] }: Def): string[] =>
+  required.filter((name) => canBeNull(properties[name]));
+
+const REQUIRED_BUT_NULLABLE = Object.entries(DEFS).flatMap(([type, def]: readonly [string, Def]): Field[] =>
+  requiredButNullable(def).map((name) => ({ type, name })),
+);
+
+// quicktype writes a field that may be null like one that may be missing, which would read without it.
+const requiring = (types: string, optional: (name: string) => string, required: string): string =>
+  REQUIRED_BUT_NULLABLE.reduce((written, { type, name }: Field) => {
+    const strict = written.replace(new RegExp(`((?:struct|class) ${type}\\b[^}]*?)${optional(name)}`, "u"), required);
+    if (strict === written) throw new Error(`No ${type}.${name} to make required: quicktype writes it differently now`);
+    return strict;
+  }, types);
 
 async function typesIn<Lang extends LanguageName>(
   lang: Lang,
@@ -57,10 +94,21 @@ async function typesIn<Lang extends LanguageName>(
 }
 
 export async function answerTypeFiles(): Promise<ReadonlyMap<string, string>> {
-  const swift = await typesIn("swift", { initializers: false }, "import Foundation");
-  const kotlin = await typesIn("kotlin", { framework: "kotlinx", package: "de.boppin" }, "package de.boppin");
+  const swift = requiring(
+    await typesIn("swift", { initializers: false }, "import Foundation"),
+    (name) => `let (${name}: \\S+\\?)`,
+    "$1@SentNullable var $2",
+  ).replaceAll("Codable {", "Decodable {");
+  const kotlin = requiring(
+    await typesIn("kotlin", { framework: "kotlinx", package: "de.boppin" }, "package de.boppin"),
+    (name) => `(val ${name}: \\S+\\?) = null`,
+    "$1$2",
+  ).replaceAll(/: Long\b/gu, ": Int");
   return new Map([
     ["ios/BoppinKit/Sources/BoppinKit/SentAnswers.swift", `${WRITTEN_BY}// swift-format-ignore-file\n\n${swift}`],
-    ["android/app/src/main/kotlin/de/boppin/SentAnswers.kt", WRITTEN_BY + kotlin],
+    [
+      "android/app/src/main/kotlin/de/boppin/SentAnswers.kt",
+      `${WRITTEN_BY}@file:UseSerializers(SentInt::class, SentBoolean::class)\n\n${kotlin}`,
+    ],
   ]);
 }

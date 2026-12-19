@@ -33,7 +33,7 @@ public enum AutoOpen {
 
 extension BoppinAPI {
     public func readBop(_ id: String) async -> Result<BopAnswer, Refusal> {
-        await answer(to: apiRequest("api/v1/bops/\(id)"), as: BopAnswer.self)
+        await answer(to: apiRequest("api/v1/bops/\(id)"), read: BopAnswer.init)
     }
 }
 

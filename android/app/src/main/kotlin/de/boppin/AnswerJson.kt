@@ -1,26 +1,30 @@
 package de.boppin
 
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.JsonTransformingSerializer
 
-internal fun jsonObject(body: String): JsonObject? = try {
-    Json.parseToJsonElement(body) as? JsonObject
+internal val answerJson = Json { ignoreUnknownKeys = true }
+
+internal inline fun <reified Sent : Any> sent(body: String): Sent? = try {
+    answerJson.decodeFromString<Sent>(body)
 } catch (_: IllegalArgumentException) {
     null
 }
 
-internal fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+internal object SentInt : UnquotedSerializer<Int>(Int.serializer())
 
-internal fun JsonObject.boolean(key: String): Boolean? =
-    (this[key] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
+internal object SentBoolean : UnquotedSerializer<Boolean>(Boolean.serializer())
 
-internal class NullableText(val text: String?)
-
-internal fun JsonObject.nullableText(key: String): NullableText? = when (val value = this[key]) {
-    null, JsonNull -> NullableText(null)
-    is JsonPrimitive -> if (value.isString) NullableText(value.content) else null
-    else -> null
+/** The built-in serializers read "5" and "true" in quotes too, which the schemas refuse. */
+internal abstract class UnquotedSerializer<T : Any>(type: KSerializer<T>) : JsonTransformingSerializer<T>(type) {
+    override fun transformDeserialize(element: JsonElement): JsonElement {
+        // Without the first half, a list here ends in an IndexOutOfBoundsException, which `sent` doesn't catch.
+        if (element !is JsonPrimitive || element.isString) throw SerializationException("no number, true or false")
+        return element
+    }
 }

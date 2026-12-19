@@ -1,214 +1,1416 @@
 {
-  "rule": "One unreadable link or cover in a bop answer costs that link or that cover alone: the bop is read with the rest. A link is unreadable when it isn't an object, or its id, name or url isn't a string, or its real isn't true or false; a cover when it is there and isn't a string. A bop answer whose `musicApps` isn't a list can't be read, and counts as no bop's answer (musicAppNotAnswering), as one missing the bop's id, short link, title, artist or `shown` does. Each case is the saved answer `libs/bop/answers/saved/v1/bops/new-song.json` with the bop's `musicApps` and `cover` replaced by the case's. `then` is \"the bop\" or the refusal's code; `reads` lists the ids of the music apps read, in order, and `coverRead` the cover read, both null where no bop is read. `builds` names the builds that follow a case.",
+  "rule": "A bop's answer is read whole or not at all: one link, cover or other field that can't be read makes the whole answer unreadable, and it counts as no bop's answer (musicAppNotAnswering). Every field of libs/bop/src/answers.ts has to be there and of its type, text as text, a number as a whole number and true or false without quotes. Two stay open: unknown fields are passed by, and a music app's id may be one the boppin app doesn't know. A missing or null album or cover reads as none. Text that is no address, with a scheme and a host, is unreadable too where the build holds an address: the iOS boppin app holds a link, a cover and the short link as one. `has` says what is special about the case's `answer`. `then` is \"the bop\" or the refusal's code; `reads` lists the ids of the music apps read, in order, and `album` and `cover` are those read, all null where no bop is read. `builds` names the builds that follow a case.",
   "cases": [
     {
       "builds": ["ios", "android"],
-      "musicApps": [
-        {
-          "id": "spotify",
-          "name": "Spotify",
-          "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-          "real": true
+      "has": "nothing unusual",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
         },
-        { "id": "deezer", "name": "Deezer", "url": "https://www.deezer.com/track/14408104", "real": true }
-      ],
-      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+        "looking": false
+      },
       "then": "the bop",
       "reads": ["spotify", "deezer"],
-      "coverRead": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
+      "album": "Whenever You Need Somebody",
+      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
     },
     {
       "builds": ["ios", "android"],
-      "musicApps": [
-        {
-          "id": "spotify",
-          "name": "Spotify",
-          "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-          "real": true
+      "has": "no links",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": []
         },
-        { "id": "deezer", "name": "Deezer", "url": 42, "real": true }
-      ],
-      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+        "looking": false
+      },
       "then": "the bop",
-      "reads": ["spotify"],
-      "coverRead": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
+      "reads": [],
+      "album": "Whenever You Need Somebody",
+      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
     },
     {
       "builds": ["ios", "android"],
-      "musicApps": [
-        {
-          "id": "spotify",
-          "name": "Spotify",
-          "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-          "real": true
+      "has": "a music app the boppin app doesn't know",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "a-new-music-app",
+              "name": "A New Music App",
+              "url": "https://a-new-music-app.example/track/1",
+              "real": true
+            }
+          ]
         },
-        { "name": "Deezer", "url": "https://www.deezer.com/track/14408104", "real": true }
-      ],
-      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
-      "then": "the bop",
-      "reads": ["spotify"],
-      "coverRead": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
-    },
-    {
-      "builds": ["ios", "android"],
-      "musicApps": [
-        {
-          "id": "spotify",
-          "name": "Spotify",
-          "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-          "real": true
-        },
-        { "id": "deezer", "name": "Deezer", "url": "https://www.deezer.com/track/14408104", "real": "yes" }
-      ],
-      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
-      "then": "the bop",
-      "reads": ["spotify"],
-      "coverRead": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
-    },
-    {
-      "builds": ["ios", "android"],
-      "musicApps": [
-        {
-          "id": "spotify",
-          "name": "Spotify",
-          "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-          "real": true
-        },
-        "https://www.deezer.com/track/14408104"
-      ],
-      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
-      "then": "the bop",
-      "reads": ["spotify"],
-      "coverRead": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
-    },
-    {
-      "builds": ["ios", "android"],
-      "musicApps": [
-        {
-          "id": "spotify",
-          "name": "Spotify",
-          "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-          "real": true
-        },
-        null,
-        { "id": "deezer", "name": "Deezer", "url": "https://www.deezer.com/track/14408104", "real": true }
-      ],
-      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
-      "then": "the bop",
-      "reads": ["spotify", "deezer"],
-      "coverRead": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
-    },
-    {
-      "builds": ["ios", "android"],
-      "musicApps": [
-        { "id": "spotify", "name": null, "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "real": true },
-        { "id": "deezer", "name": "Deezer", "url": "https://www.deezer.com/track/14408104", "real": true }
-      ],
-      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
-      "then": "the bop",
-      "reads": ["deezer"],
-      "coverRead": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
-    },
-    {
-      "builds": ["ios", "android"],
-      "musicApps": [
-        {
-          "id": "spotify",
-          "name": "Spotify",
-          "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-          "real": true
-        },
-        {
-          "id": "a-new-music-app",
-          "name": "A New Music App",
-          "url": "https://a-new-music-app.example/track/1",
-          "real": true
-        }
-      ],
-      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+        "looking": false
+      },
       "then": "the bop",
       "reads": ["spotify", "a-new-music-app"],
-      "coverRead": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
+      "album": "Whenever You Need Somebody",
+      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
     },
     {
       "builds": ["ios", "android"],
-      "musicApps": [
-        {
-          "id": "spotify",
-          "name": "Spotify",
-          "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-          "real": true
+      "has": "fields the boppin app doesn't know",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true,
+              "price": {
+                "amount": 0
+              }
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ],
+          "year": 1987
         },
-        { "id": "deezer", "name": "Deezer", "url": "https://www.deezer.com/track/14408104", "real": true }
-      ],
-      "cover": 42,
+        "looking": false,
+        "served": "Frankfurt"
+      },
       "then": "the bop",
       "reads": ["spotify", "deezer"],
-      "coverRead": null
+      "album": "Whenever You Need Somebody",
+      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
     },
     {
       "builds": ["ios", "android"],
-      "musicApps": [
-        {
-          "id": "spotify",
-          "name": "Spotify",
-          "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-          "real": true
+      "has": "no album",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
         },
-        { "id": "deezer", "name": "Deezer", "url": "https://www.deezer.com/track/14408104", "real": true }
-      ],
-      "cover": { "url": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673" },
+        "looking": false
+      },
       "then": "the bop",
       "reads": ["spotify", "deezer"],
-      "coverRead": null
+      "album": null,
+      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
     },
     {
       "builds": ["ios", "android"],
-      "musicApps": [
-        {
-          "id": "spotify",
-          "name": "Spotify",
-          "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-          "real": true
+      "has": "an album that is null",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": null,
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
         },
-        { "id": "deezer", "name": "Deezer", "url": "https://www.deezer.com/track/14408104", "real": true }
-      ],
-      "cover": null,
+        "looking": false
+      },
       "then": "the bop",
       "reads": ["spotify", "deezer"],
-      "coverRead": null
+      "album": null,
+      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
     },
     {
       "builds": ["ios", "android"],
-      "musicApps": [],
-      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+      "has": "no cover",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
       "then": "the bop",
-      "reads": [],
-      "coverRead": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
+      "reads": ["spotify", "deezer"],
+      "album": "Whenever You Need Somebody",
+      "cover": null
     },
     {
       "builds": ["ios", "android"],
-      "musicApps": [42, "x"],
-      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+      "has": "a cover that is null",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": null,
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
       "then": "the bop",
-      "reads": [],
-      "coverRead": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
+      "reads": ["spotify", "deezer"],
+      "album": "Whenever You Need Somebody",
+      "cover": null
     },
     {
       "builds": ["ios", "android"],
-      "musicApps": "spotify",
-      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+      "has": "an album that is a number",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": 42,
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
       "then": "musicAppNotAnswering",
       "reads": null,
-      "coverRead": null
+      "album": null,
+      "cover": null
     },
     {
       "builds": ["ios", "android"],
-      "musicApps": null,
-      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+      "has": "a cover that is a number",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": 42,
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
       "then": "musicAppNotAnswering",
       "reads": null,
-      "coverRead": null
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a cover that is an object",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": {
+            "url": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
+          },
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link without its id",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link without its name",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link without its url",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link without its real",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link whose id is a number",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": 7,
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link whose name is null",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": null,
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link whose url is a number",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": 42,
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link whose real is \"yes\"",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": "yes"
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link whose real is \"true\", in quotes",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": "true"
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link whose real is a list",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": [true]
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link that is text",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            "https://www.deezer.com/track/14408104"
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a link that is null",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            null,
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "links that are text",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": "spotify"
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "links that are null",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": null
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a bop without its id",
+      "answer": {
+        "bop": {
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a bop without its shortLink",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a bop without its title",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a bop without its artist",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a bop without its shown",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a bop without its musicApps",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a title that is null",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": null,
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a shown that is \"5\", in quotes",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": "5",
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a shown that is no whole number",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5.5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a shown that is a list",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": [5],
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "no bop",
+      "answer": {
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a bop without looking",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        }
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a looking that is \"false\", in quotes",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": "false"
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a looking that is an object",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": {}
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios"],
+      "has": "a link whose url is empty",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios"],
+      "has": "a link whose url is words",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "not an address",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios"],
+      "has": "a link whose url has no host",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios"],
+      "has": "a cover that is empty",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios"],
+      "has": "a short link that is empty",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
     }
   ]
 }

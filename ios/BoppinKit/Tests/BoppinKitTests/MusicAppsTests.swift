@@ -31,14 +31,6 @@ import Testing
     #expect((try? await api.musicApps().get()) != nil)
 }
 
-@Test func aMusicAppANewerWorkerAddsIsListedAsItComes() async throws {
-    let body = Data(
-        #"{"shown":5,"musicApps":[{"id":"spotify","name":"Spotify"},{"id":"napster","name":"Napster","new":true}],"new":1}"#
-            .utf8)
-    let listed = try await Answers.api(status: 200, body: body).musicApps().get()
-    #expect(listed.musicApps.map(\.id) == ["spotify", "napster"])
-}
-
 @Test func noConnectionIsRefusedAsNoConnection() async {
     let api = BoppinAPI(base: BuildSettings.boppinDe) { _ in throw URLError(.notConnectedToInternet) }
     #expect(await api.musicApps() == .failure(.noConnection))
@@ -53,6 +45,33 @@ import Testing
 @Test func anEndedVersionIsRefusedByItsCode() async throws {
     let listed = try await Answers.api(answering: "paste/answers/by-hand/v1/app-too-old.json").musicApps()
     #expect(listed == .failure(Refusal(code: "appTooOld", canRetry: false)))
+}
+
+private struct ListReadingCase: Decodable {
+    let has: String
+    let then: String
+    let reads: Reads?
+
+    struct Reads: Decodable {
+        let shown: Int
+        let musicApps: [Answers.NamedMusicApp]
+    }
+
+    var listed: Result<MusicApps, Refusal> {
+        guard let reads else { return .failure(Refusal(code: then, canRetry: true)) }
+        return .success(
+            MusicApps(shown: reads.shown, musicApps: reads.musicApps.map { MusicApp(id: $0.id, name: $0.name) }))
+    }
+}
+
+@Test func theMusicAppListIsReadWholeOrNotAtAllAsTheRuleCasesSay() async throws {
+    let cases: [(api: BoppinAPI, rule: ListReadingCase)] = try Answers.readingCases(
+        "catalog/cases/reading-the-music-app-list.json")
+    #expect(cases.count >= 15)
+    for (api, rule) in cases {
+        #expect((rule.then == "the list") == (rule.reads != nil), "\(rule.has)")
+        #expect(await api.musicApps() == rule.listed, "\(rule.has)")
+    }
 }
 
 private struct ListCase: Decodable {

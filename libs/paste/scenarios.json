@@ -182,6 +182,24 @@
       }
     },
     {
+      "scenario": "One value that can't be read makes a whole refusal unreadable",
+      "builds": ["ios", "android"],
+      "cases": ["reading-a-refusal.json"],
+      "tests": {
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/BopsTests.swift#aRefusalIsReadWholeOrNotAtAllAsTheRuleCasesSay",
+        "android": "android/app/src/test/kotlin/de/boppin/BopsTest.kt#aRefusalIsReadWholeOrNotAtAllAsTheRuleCasesSay"
+      }
+    },
+    {
+      "scenario": "One song that can't be read makes a Song search's whole answer unreadable",
+      "builds": ["ios", "android"],
+      "cases": ["reading-suggestions.json"],
+      "tests": {
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/SuggestionsTests.swift#aSongSearchsAnswerIsReadWholeOrNotAtAllAsTheRuleCasesSay",
+        "android": "android/app/src/test/kotlin/de/boppin/SuggestionsTest.kt#aSongSearchsAnswerIsReadWholeOrNotAtAllAsTheRuleCasesSay"
+      }
+    },
+    {
       "scenario": "A refusal says its reason in each build's words",
       "builds": ["worker", "website", "ios", "android"],
       "cases": ["refusal-sentences.json"],

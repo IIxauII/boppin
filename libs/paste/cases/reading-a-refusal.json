@@ -1,0 +1,585 @@
+{
+  "rule": "A refusal is read whole or not at all: one value or other field that can't be read makes the whole answer unreadable, and it counts as musicAppNotAnswering with Try again. Every field of libs/paste/src/answers.ts has to be there and of its type, text as text and true or false without quotes; `pasteInstead` may be null, but not missing. These stay open: unknown fields are passed by, and a code, a kind to paste instead and a music app's id may be ones the boppin app doesn't know. `has` says what is special about the case's `answer`. `then` is \"the refusal\" or the code shown in its place; `reads` is the refusal as read, null where none is. `builds` names the builds that follow a case.",
+  "cases": [
+    {
+      "builds": ["ios", "android"],
+      "has": "nothing unusual",
+      "answer": {
+        "refusal": {
+          "code": "notASourceMusicApp",
+          "values": {
+            "musicApp": "TIDAL"
+          },
+          "canRetry": false,
+          "pasteInstead": {
+            "kind": "songLink",
+            "musicApps": [
+              {
+                "id": "spotify",
+                "name": "Spotify"
+              },
+              {
+                "id": "deezer",
+                "name": "Deezer"
+              }
+            ]
+          }
+        }
+      },
+      "then": "the refusal",
+      "reads": {
+        "code": "notASourceMusicApp",
+        "values": {
+          "musicApp": "TIDAL"
+        },
+        "canRetry": false,
+        "pasteInstead": {
+          "kind": "songLink",
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify"
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "no values and nothing to paste instead",
+      "answer": {
+        "refusal": {
+          "code": "lookFailed",
+          "values": {},
+          "canRetry": true,
+          "pasteInstead": null
+        }
+      },
+      "then": "the refusal",
+      "reads": {
+        "code": "lookFailed",
+        "values": {},
+        "canRetry": true,
+        "pasteInstead": null
+      }
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a code the boppin app doesn't know",
+      "answer": {
+        "refusal": {
+          "code": "aCodeNoAppKnows",
+          "values": {
+            "musicApp": "TIDAL"
+          },
+          "canRetry": false,
+          "pasteInstead": {
+            "kind": "songLink",
+            "musicApps": [
+              {
+                "id": "spotify",
+                "name": "Spotify"
+              },
+              {
+                "id": "deezer",
+                "name": "Deezer"
+              }
+            ]
+          }
+        }
+      },
+      "then": "the refusal",
+      "reads": {
+        "code": "aCodeNoAppKnows",
+        "values": {
+          "musicApp": "TIDAL"
+        },
+        "canRetry": false,
+        "pasteInstead": {
+          "kind": "songLink",
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify"
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a kind to paste instead the boppin app doesn't know",
+      "answer": {
+        "refusal": {
+          "code": "notASourceMusicApp",
+          "values": {
+            "musicApp": "TIDAL"
+          },
+          "canRetry": false,
+          "pasteInstead": {
+            "kind": "aKindNoAppKnows",
+            "musicApps": [
+              {
+                "id": "spotify",
+                "name": "Spotify"
+              },
+              {
+                "id": "deezer",
+                "name": "Deezer"
+              }
+            ]
+          }
+        }
+      },
+      "then": "the refusal",
+      "reads": {
+        "code": "notASourceMusicApp",
+        "values": {
+          "musicApp": "TIDAL"
+        },
+        "canRetry": false,
+        "pasteInstead": {
+          "kind": "aKindNoAppKnows",
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify"
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a source music app the boppin app doesn't know",
+      "answer": {
+        "refusal": {
+          "code": "notASourceMusicApp",
+          "values": {
+            "musicApp": "TIDAL"
+          },
+          "canRetry": false,
+          "pasteInstead": {
+            "kind": "songLink",
+            "musicApps": [
+              {
+                "id": "a-new-music-app",
+                "name": "A New Music App"
+              }
+            ]
+          }
+        }
+      },
+      "then": "the refusal",
+      "reads": {
+        "code": "notASourceMusicApp",
+        "values": {
+          "musicApp": "TIDAL"
+        },
+        "canRetry": false,
+        "pasteInstead": {
+          "kind": "songLink",
+          "musicApps": [
+            {
+              "id": "a-new-music-app",
+              "name": "A New Music App"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "fields the boppin app doesn't know",
+      "answer": {
+        "refusal": {
+          "code": "notASourceMusicApp",
+          "values": {
+            "musicApp": "TIDAL"
+          },
+          "canRetry": false,
+          "pasteInstead": {
+            "kind": "songLink",
+            "musicApps": [
+              {
+                "id": "spotify",
+                "name": "Spotify",
+                "new": true
+              },
+              {
+                "id": "deezer",
+                "name": "Deezer"
+              }
+            ],
+            "note": null
+          },
+          "since": 3
+        },
+        "served": "Frankfurt"
+      },
+      "then": "the refusal",
+      "reads": {
+        "code": "notASourceMusicApp",
+        "values": {
+          "musicApp": "TIDAL"
+        },
+        "canRetry": false,
+        "pasteInstead": {
+          "kind": "songLink",
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify"
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "no code",
+      "answer": {
+        "refusal": {
+          "values": {
+            "musicApp": "TIDAL"
+          },
+          "canRetry": false,
+          "pasteInstead": {
+            "kind": "songLink",
+            "musicApps": [
+              {
+                "id": "spotify",
+                "name": "Spotify"
+              },
+              {
+                "id": "deezer",
+                "name": "Deezer"
+              }
+            ]
+          }
+        }
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "no values",
+      "answer": {
+        "refusal": {
+          "code": "notASourceMusicApp",
+          "canRetry": false,
+          "pasteInstead": {
+            "kind": "songLink",
+            "musicApps": [
+              {
+                "id": "spotify",
+                "name": "Spotify"
+              },
+              {
+                "id": "deezer",
+                "name": "Deezer"
+              }
+            ]
+          }
+        }
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "no canRetry",
+      "answer": {
+        "refusal": {
+          "code": "notASourceMusicApp",
+          "values": {
+            "musicApp": "TIDAL"
+          },
+          "pasteInstead": {
+            "kind": "songLink",
+            "musicApps": [
+              {
+                "id": "spotify",
+                "name": "Spotify"
+              },
+              {
+                "id": "deezer",
+                "name": "Deezer"
+              }
+            ]
+          }
+        }
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "no pasteInstead",
+      "answer": {
+        "refusal": {
+          "code": "notASourceMusicApp",
+          "values": {
+            "musicApp": "TIDAL"
+          },
+          "canRetry": false
+        }
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a code that is a number",
+      "answer": {
+        "refusal": {
+          "code": 42,
+          "values": {
+            "musicApp": "TIDAL"
+          },
+          "canRetry": false,
+          "pasteInstead": {
+            "kind": "songLink",
+            "musicApps": [
+              {
+                "id": "spotify",
+                "name": "Spotify"
+              },
+              {
+                "id": "deezer",
+                "name": "Deezer"
+              }
+            ]
+          }
+        }
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a value that is a number",
+      "answer": {
+        "refusal": {
+          "code": "isrcNotFound",
+          "values": {
+            "isrc": 7,
+            "musicApp": "Spotify"
+          },
+          "canRetry": false,
+          "pasteInstead": null
+        }
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a value that is null",
+      "answer": {
+        "refusal": {
+          "code": "isrcNotFound",
+          "values": {
+            "isrc": null
+          },
+          "canRetry": false,
+          "pasteInstead": null
+        }
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "values that are text",
+      "answer": {
+        "refusal": {
+          "code": "notASourceMusicApp",
+          "values": "TIDAL",
+          "canRetry": false,
+          "pasteInstead": {
+            "kind": "songLink",
+            "musicApps": [
+              {
+                "id": "spotify",
+                "name": "Spotify"
+              },
+              {
+                "id": "deezer",
+                "name": "Deezer"
+              }
+            ]
+          }
+        }
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a canRetry that is \"true\", in quotes",
+      "answer": {
+        "refusal": {
+          "code": "notASourceMusicApp",
+          "values": {
+            "musicApp": "TIDAL"
+          },
+          "canRetry": "true",
+          "pasteInstead": {
+            "kind": "songLink",
+            "musicApps": [
+              {
+                "id": "spotify",
+                "name": "Spotify"
+              },
+              {
+                "id": "deezer",
+                "name": "Deezer"
+              }
+            ]
+          }
+        }
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a canRetry that is a list",
+      "answer": {
+        "refusal": {
+          "code": "notASourceMusicApp",
+          "values": {
+            "musicApp": "TIDAL"
+          },
+          "canRetry": [true],
+          "pasteInstead": {
+            "kind": "songLink",
+            "musicApps": [
+              {
+                "id": "spotify",
+                "name": "Spotify"
+              },
+              {
+                "id": "deezer",
+                "name": "Deezer"
+              }
+            ]
+          }
+        }
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a pasteInstead that is text",
+      "answer": {
+        "refusal": {
+          "code": "notASourceMusicApp",
+          "values": {
+            "musicApp": "TIDAL"
+          },
+          "canRetry": false,
+          "pasteInstead": "songLink"
+        }
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a pasteInstead without its kind",
+      "answer": {
+        "refusal": {
+          "code": "notASourceMusicApp",
+          "values": {
+            "musicApp": "TIDAL"
+          },
+          "canRetry": false,
+          "pasteInstead": {
+            "musicApps": [
+              {
+                "id": "spotify",
+                "name": "Spotify"
+              },
+              {
+                "id": "deezer",
+                "name": "Deezer"
+              }
+            ]
+          }
+        }
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a pasteInstead without its music apps",
+      "answer": {
+        "refusal": {
+          "code": "notASourceMusicApp",
+          "values": {
+            "musicApp": "TIDAL"
+          },
+          "canRetry": false,
+          "pasteInstead": {
+            "kind": "songLink"
+          }
+        }
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a source music app without its name",
+      "answer": {
+        "refusal": {
+          "code": "notASourceMusicApp",
+          "values": {
+            "musicApp": "TIDAL"
+          },
+          "canRetry": false,
+          "pasteInstead": {
+            "kind": "songLink",
+            "musicApps": [
+              {
+                "id": "spotify"
+              }
+            ]
+          }
+        }
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "a refusal that is null",
+      "answer": {
+        "refusal": null
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    }
+  ]
+}

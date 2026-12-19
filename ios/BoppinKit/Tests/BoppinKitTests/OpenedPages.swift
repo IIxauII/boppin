@@ -61,6 +61,10 @@ func bopRead(
     case "real link": musicApps.append(["id": musicApp, "name": musicApp, "url": url, "real": true])
     default: break
     }
+    return try bopRead(musicApps: musicApps, looking: looking)
+}
+
+func bopRead(musicApps: [[String: Any]], looking: Bool = true) throws -> Data {
     let bop: [String: Any] = [
         "id": "Ab3dE9xZ", "shortLink": "https://boppin.de/s/Ab3dE9xZ", "title": "Never Gonna Give You Up",
         "artist": "Rick Astley",
