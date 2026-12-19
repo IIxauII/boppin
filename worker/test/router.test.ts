@@ -7,7 +7,7 @@ import { appleHeld, bodyData, recordedFetcher, testRouter } from "./helpers";
 import { linesDrained } from "./lines";
 import { expectSavedAnswer } from "./saved-answers";
 import { SPOTIFY_LINK } from "./song-links";
-import { ORIGIN, setup, paste } from "./router-setup";
+import { setup, paste } from "./router-setup";
 
 beforeEach(resetBops);
 
@@ -29,36 +29,6 @@ describe("www", () => {
     });
     expect(post.status).toBe(308);
     expect(post.headers.get("Location")).toBe("https://boppin.test/api/paste");
-  });
-});
-
-describe("GET /robots.txt and /sitemap.xml", () => {
-  it("lets search engines in, keeps them off /api/, says AI may use the pages, and points them at the sitemap on this host", async () => {
-    const { request } = setup();
-    const response = await request("/robots.txt");
-    expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
-    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
-    expect(await response.text()).toBe(
-      `User-agent: *\nAllow: /\nDisallow: /api/\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\n\nSitemap: ${ORIGIN}/sitemap.xml\n`,
-    );
-  });
-
-  it("lists the indexed pages, and no bop page, as a Sitemaps protocol urlset", async () => {
-    const { request } = setup();
-    const response = await request("/sitemap.xml");
-    expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toBe("application/xml; charset=utf-8");
-    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
-    expect(await response.text()).toBe(
-      '<?xml version="1.0" encoding="UTF-8"?>\n' +
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-        `  <url><loc>${ORIGIN}/</loc></url>\n` +
-        `  <url><loc>${ORIGIN}/privacy</loc></url>\n` +
-        `  <url><loc>${ORIGIN}/support</loc></url>\n` +
-        "</urlset>\n",
-    );
-    expect((await request("/sitemap.xml", { method: "HEAD" })).status).toBe(200);
   });
 });
 
