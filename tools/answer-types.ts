@@ -51,7 +51,8 @@ async function typesIn<Lang extends LanguageName>(
   const unnamed = [...types.matchAll(/^(?:struct|data class|enum(?: class)?) (?!class |Sent)(\w+)/gmu)].map(
     ([, name]) => name,
   );
-  if (unnamed.length > 0) throw new Error(`Name these in TYPES, or they may clash in an app: ${unnamed.join(", ")}`);
+  if (unnamed.length > 0)
+    throw new Error(`Name these in TYPES, or they may clash with a boppin app's own: ${unnamed.join(", ")}`);
   return types;
 }
 
