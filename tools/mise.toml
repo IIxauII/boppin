@@ -10,6 +10,10 @@ run = "pnpm test"
 description = "Run oxlint, by the root .oxlintrc.jsonc"
 run = "pnpm run lint"
 
+[tasks.answer-types]
+description = "Write the Swift and Kotlin types of every answer into the boppin apps, from the schemas in libs/"
+run = "node write-answer-types.ts"
+
 [tasks.icons]
 description = "Draw the boppin apps' icons and Play's icon and feature graphic from the favicon's record and the wordmark"
 run = "node icons.ts"

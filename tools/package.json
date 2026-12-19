@@ -2,7 +2,7 @@
   "name": "@boppin/tools",
   "version": "1.0.0",
   "private": true,
-  "description": "Scripts that are no build of their own: the Site checks, the deploy's smoke check, the PR title check, the icon script, the store listing images' tool, the Screens workflows' picture comparison and stand-in server, the Android UI tests' second try, the check of the scenario lists beside the rule cases, and, for the move to Hono 5 (#505) alone, the comparison of a tree's pages with main's.",
+  "description": "Scripts that are no build of their own: the Site checks, the deploy's smoke check, the PR title check, the icon script, the store listing images' tool, the Screens workflows' picture comparison and stand-in server, the Android UI tests' second try, the check of the scenario lists beside the rule cases, the writer of the boppin apps' answer types, and, for the move to Hono 5 (#505) alone, the comparison of a tree's pages with main's.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
@@ -12,17 +12,23 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p live-browser && tsc --noEmit -p compare-pages"
   },
   "devDependencies": {
+    "@boppin/bop": "workspace:*",
+    "@boppin/catalog": "workspace:*",
     "@boppin/look": "workspace:*",
+    "@boppin/paste": "workspace:*",
     "@boppin/texts": "workspace:*",
     "@boppin/website": "workspace:*",
     "@fontsource-variable/inter": "^5.3.1",
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.11",
+    "@valibot/to-json-schema": "^1.8.1",
     "@vitest/coverage-istanbul": "^4.1.12",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
     "playwright": "^1.65.1",
+    "quicktype-core": "^26.0.0",
     "typescript": "^7.0.2",
+    "valibot": "^1.6.0",
     "vitest": "^4.1.12"
   },
   "engines": {
