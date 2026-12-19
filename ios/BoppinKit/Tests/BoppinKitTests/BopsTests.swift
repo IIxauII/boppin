@@ -180,7 +180,7 @@ private struct BopReadingCase: Decodable {
 
 @Test func aBopsAnswerIsReadWholeOrNotAtAllAsTheRuleCasesSay() async throws {
     let cases: [(api: BoppinAPI, rule: BopReadingCase)] = try Answers.readingCases("bop/cases/reading-a-bop.json")
-    #expect(cases.count >= 39)
+    #expect(cases.count >= 44)
     for (api, rule) in cases {
         switch await api.makeBop(from: rickAstley.absoluteString) {
         case .made(let bop, _):
@@ -226,7 +226,7 @@ private struct RefusalReadingCase: Decodable {
 @Test func aRefusalIsReadWholeOrNotAtAllAsTheRuleCasesSay() async throws {
     let cases: [(api: BoppinAPI, rule: RefusalReadingCase)] = try Answers.readingCases(
         "paste/cases/reading-a-refusal.json")
-    #expect(cases.count >= 20)
+    #expect(cases.count >= 21)
     for (api, rule) in cases {
         #expect((rule.then == "the refusal") == (rule.reads != nil), "\(rule.has)")
         #expect(await api.makeBop(from: rickAstley.absoluteString) == .refused(rule.shown), "\(rule.has)")

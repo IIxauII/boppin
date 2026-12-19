@@ -50,7 +50,7 @@ class MusicAppsTest {
     @Test
     fun theMusicAppListIsReadWholeOrNotAtAllAsTheRuleCasesSay() {
         val cases = RuleCases.android("catalog/cases/reading-the-music-app-list.json")
-        assertTrue(cases.size >= 14)
+        assertTrue(cases.size >= 15)
         for (case in cases) {
             val expected =
                 when (case.getValue("then").jsonPrimitive.content) {

@@ -54,7 +54,7 @@ struct SentMusicAppLink: Decodable {
 
 // MARK: - SentLiveLinksMessage
 struct SentLiveLinksMessage: Decodable {
-    let links: [SentLiveLink]?
+    let links: [SentLiveLink]
     let type: SentLiveLinksMessageType
 
     enum CodingKeys: String, CodingKey {
@@ -75,9 +75,21 @@ struct SentLiveLink: Decodable {
 }
 
 enum SentLiveLinksMessageType: String, Decodable {
-    case done = "done"
     case link = "link"
     case snapshot = "snapshot"
+}
+
+// MARK: - SentLiveLinksDone
+struct SentLiveLinksDone: Decodable {
+    let type: SentLiveLinksDoneType
+
+    enum CodingKeys: String, CodingKey {
+        case type = "type"
+    }
+}
+
+enum SentLiveLinksDoneType: String, Decodable {
+    case done = "done"
 }
 
 // MARK: - SentMusicAppsAnswer

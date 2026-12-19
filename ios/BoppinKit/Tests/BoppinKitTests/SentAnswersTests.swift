@@ -18,7 +18,9 @@ private func json(_ object: Any) throws -> Data {
 private func type(of file: [String: Any]) throws -> (any Decodable.Type)? {
     let request = try #require(file["request"] as? String)
     let address = request.drop { $0 != " " }.dropFirst()
-    if file["message"] != nil { return SentLiveLinksMessage.self }
+    if let message = file["message"] as? [String: Any] {
+        return message["links"] == nil ? SentLiveLinksDone.self : SentLiveLinksMessage.self
+    }
     if file["body"] == nil || address == "/api/v1/paste" { return nil }
     if try #require(file["status"] as? Int) >= 400 { return SentRefusalAnswer.self }
     if address == "/api/v1/music-apps" { return SentMusicAppsAnswer.self }

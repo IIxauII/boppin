@@ -12,5 +12,5 @@ sealed interface MusicAppsOutcome {
 
 internal fun musicAppsOutcome(body: String): MusicAppsOutcome =
     outcome(body, MusicAppsOutcome::Refused) { answer: SentMusicAppsAnswer ->
-        MusicAppsOutcome.Listed(MusicApps(answer.shown.toInt(), answer.musicApps.map { MusicApp(it.id, it.name) }))
+        MusicAppsOutcome.Listed(MusicApps(answer.shown, answer.musicApps.map { MusicApp(it.id, it.name) }))
     }

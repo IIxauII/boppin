@@ -1,5 +1,5 @@
 {
-  "rule": "A Live links message is read whole or not at all: one link or other field that can't be read makes the bop page skip the whole message, and listening goes on. A `snapshot` or `link` message has to have its links, each with an id and a url that are text; a `done` message has none. Unknown fields are passed by, a message of an unknown type is skipped, and a link for a music app the bop has no link for changes nothing. Text that is no address is unreadable too where the build holds an address, as the iOS boppin app does. `has` says what is special about the case's `messages`, which reach one open socket in order, on a bop page that shows search links for Deezer and TIDAL alone. `reads` lists the ids of the music apps that show a real link after them, in the bop's order, and `listening` is whether the page still listens. How long a page listens is live-links.json's. `builds` names the builds that follow a case.",
+  "rule": "A Live links message is read whole or not at all: one link or other field that can't be read makes the bop page skip the whole message, and listening goes on. A `snapshot` or `link` message has to have its links, each with an id and a url that are text; a `done` message has none, so a links field there is unknown. Unknown fields are passed by, a message of an unknown type is skipped, and a link for a music app the bop has no link for changes nothing. Text that is no address, with a scheme and a host, is unreadable too where the build holds an address, as the iOS boppin app does. `has` says what is special about the case's `messages`, which reach one open socket in order, on a bop page that shows search links for Deezer and TIDAL alone. `reads` lists the ids of the music apps that show a real link after them, in the bop's order, and `listening` is whether the page still listens. How long a page listens is live-links.json's. `builds` names the builds that follow a case.",
   "cases": [
     {
       "builds": ["ios", "android"],
@@ -80,6 +80,27 @@
         },
         {
           "type": "done"
+        }
+      ],
+      "reads": ["deezer"],
+      "listening": false
+    },
+    {
+      "builds": ["ios", "android"],
+      "has": "the look's end with a links field, which is unknown there",
+      "messages": [
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            }
+          ]
+        },
+        {
+          "type": "done",
+          "links": "none"
         }
       ],
       "reads": ["deezer"],
@@ -441,7 +462,7 @@
     },
     {
       "builds": ["ios"],
-      "has": "a link whose url is no address",
+      "has": "a link whose url is empty",
       "messages": [
         {
           "type": "link",
@@ -453,6 +474,66 @@
             {
               "id": "tidal",
               "url": ""
+            }
+          ]
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios"],
+      "has": "a link whose url is words",
+      "messages": [
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            },
+            {
+              "id": "tidal",
+              "url": "not an address"
+            }
+          ]
+        },
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "tidal",
+              "url": "https://tidal.com/track/490851477"
+            }
+          ]
+        }
+      ],
+      "reads": ["tidal"],
+      "listening": true
+    },
+    {
+      "builds": ["ios"],
+      "has": "a link whose url has no host",
+      "messages": [
+        {
+          "type": "link",
+          "links": [
+            {
+              "id": "deezer",
+              "url": "https://www.deezer.com/track/14408104"
+            },
+            {
+              "id": "tidal",
+              "url": "https://"
             }
           ]
         },

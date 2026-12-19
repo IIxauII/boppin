@@ -1,5 +1,5 @@
 // Written by `mise run //tools:answer-types` from libs/<subject>/src/answers.ts: a change goes there.
-@file:UseSerializers(SentLong::class, SentBoolean::class)
+@file:UseSerializers(SentInt::class, SentBoolean::class)
 
 package de.boppin
 
@@ -22,7 +22,7 @@ data class SentBop (
     val id: String,
     val musicApps: List<SentMusicAppLink>,
     val shortLink: String,
-    val shown: Long,
+    val shown: Int,
     val title: String
 )
 
@@ -36,7 +36,7 @@ data class SentMusicAppLink (
 
 @Serializable
 data class SentLiveLinksMessage (
-    val links: List<SentLiveLink>? = null,
+    val links: List<SentLiveLink>,
     val type: SentLiveLinksMessageType
 )
 
@@ -48,15 +48,24 @@ data class SentLiveLink (
 
 @Serializable
 enum class SentLiveLinksMessageType(val value: String) {
-    @SerialName("done") Done("done"),
     @SerialName("link") Link("link"),
     @SerialName("snapshot") Snapshot("snapshot");
 }
 
 @Serializable
+data class SentLiveLinksDone (
+    val type: SentLiveLinksDoneType
+)
+
+@Serializable
+enum class SentLiveLinksDoneType(val value: String) {
+    @SerialName("done") Done("done");
+}
+
+@Serializable
 data class SentMusicAppsAnswer (
     val musicApps: List<SentMusicApp>,
-    val shown: Long
+    val shown: Int
 )
 
 @Serializable

@@ -24,15 +24,9 @@ sealed interface LiveMessage {
     data object Done : LiveMessage
 
     companion object {
-        fun read(text: String): LiveMessage? {
-            val message = sent<SentLiveLinksMessage>(text) ?: return null
-            return when (message.type) {
-                SentLiveLinksMessageType.Snapshot, SentLiveLinksMessageType.Link ->
-                    message.links?.let { links -> Links(links.map { LiveLink(it.id, it.url) }) }
-
-                SentLiveLinksMessageType.Done -> Done
-            }
-        }
+        fun read(text: String): LiveMessage? =
+            sent<SentLiveLinksMessage>(text)?.let { Links(it.links.map { link -> LiveLink(link.id, link.url) }) }
+                ?: sent<SentLiveLinksDone>(text)?.let { Done }
     }
 }
 

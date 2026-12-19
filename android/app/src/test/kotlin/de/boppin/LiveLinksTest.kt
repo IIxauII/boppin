@@ -232,7 +232,7 @@ class LiveLinksTest {
     @Test
     fun aLiveLinksMessageIsReadWholeOrSkippedAsTheRuleCasesSay() {
         val cases = RuleCases.android("bop/cases/reading-a-live-links-message.json")
-        assertTrue(cases.size >= 18)
+        assertTrue(cases.size >= 19)
         for (case in cases) readsTheLiveLinksMessagesOf(case)
     }
 

@@ -163,7 +163,7 @@
     },
     {
       "builds": ["ios", "android"],
-      "has": "a music app to paste from the boppin app doesn't know",
+      "has": "a source music app the boppin app doesn't know",
       "answer": {
         "refusal": {
           "code": "notASourceMusicApp",
@@ -462,6 +462,34 @@
     },
     {
       "builds": ["ios", "android"],
+      "has": "a canRetry that is a list",
+      "answer": {
+        "refusal": {
+          "code": "notASourceMusicApp",
+          "values": {
+            "musicApp": "TIDAL"
+          },
+          "canRetry": [true],
+          "pasteInstead": {
+            "kind": "songLink",
+            "musicApps": [
+              {
+                "id": "spotify",
+                "name": "Spotify"
+              },
+              {
+                "id": "deezer",
+                "name": "Deezer"
+              }
+            ]
+          }
+        }
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
       "has": "a pasteInstead that is text",
       "answer": {
         "refusal": {
@@ -523,7 +551,7 @@
     },
     {
       "builds": ["ios", "android"],
-      "has": "a music app to paste from without its name",
+      "has": "a source music app without its name",
       "answer": {
         "refusal": {
           "code": "notASourceMusicApp",

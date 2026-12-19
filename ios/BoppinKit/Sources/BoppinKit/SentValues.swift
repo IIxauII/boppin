@@ -11,7 +11,10 @@ import Foundation
 
 extension URL {
     init(sent text: String) throws {
-        guard let address = URL(string: text) else { throw URLError(.badURL) }
+        // `URL(string:)` also takes "hello", as an address relative to another.
+        guard let address = URL(string: text), address.scheme != nil, address.host()?.isEmpty == false else {
+            throw URLError(.badURL)
+        }
         self = address
     }
 }

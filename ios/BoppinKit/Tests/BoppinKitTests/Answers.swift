@@ -40,10 +40,15 @@ enum Answers {
     }
 
     static func readingCases<Rule: Decodable>(_ path: String) throws -> [(api: BoppinAPI, rule: Rule)] {
-        let rules: [Rule] = try ruleCases(path)
-        return try zip(ruleCaseObjects(path), rules).map { object, rule in
-            guard let answer = object["answer"] else { throw Unreadable(path: path) }
-            return (api(status: 200, body: try JSONSerialization.data(withJSONObject: answer)), rule)
+        try sentCases(path, field: "answer").map { answer, rule in
+            (api(status: 200, body: try JSONSerialization.data(withJSONObject: answer)), rule)
+        }
+    }
+
+    static func sentCases<Rule: Decodable>(_ path: String, field: String) throws -> [(sent: Any, rule: Rule)] {
+        try zip(ruleCaseObjects(path), ruleCases(path)).map { object, rule in
+            guard let sent = object[field] else { throw Unreadable(path: path) }
+            return (sent, rule)
         }
     }
 

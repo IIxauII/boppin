@@ -67,7 +67,7 @@ private struct ListReadingCase: Decodable {
 @Test func theMusicAppListIsReadWholeOrNotAtAllAsTheRuleCasesSay() async throws {
     let cases: [(api: BoppinAPI, rule: ListReadingCase)] = try Answers.readingCases(
         "catalog/cases/reading-the-music-app-list.json")
-    #expect(cases.count >= 14)
+    #expect(cases.count >= 15)
     for (api, rule) in cases {
         #expect((rule.then == "the list") == (rule.reads != nil), "\(rule.has)")
         #expect(await api.musicApps() == rule.listed, "\(rule.has)")

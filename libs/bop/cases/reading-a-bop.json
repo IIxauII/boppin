@@ -1,5 +1,5 @@
 {
-  "rule": "A bop's answer is read whole or not at all: one link, cover or other field that can't be read makes the whole answer unreadable, and it counts as no bop's answer (musicAppNotAnswering). Every field of libs/bop/src/answers.ts has to be there and of its type, text as text, a number as a whole number and true or false without quotes. Two stay open: unknown fields are passed by, and a music app's id may be one the boppin app doesn't know. A missing or null album or cover reads as none. Text that is no address is unreadable too where the build holds an address: the iOS boppin app holds a link, a cover and the short link as one. `has` says what is special about the case's `answer`. `then` is \"the bop\" or the refusal's code; `reads` lists the ids of the music apps read, in order, and `album` and `cover` are those read, all null where no bop is read. `builds` names the builds that follow a case.",
+  "rule": "A bop's answer is read whole or not at all: one link, cover or other field that can't be read makes the whole answer unreadable, and it counts as no bop's answer (musicAppNotAnswering). Every field of libs/bop/src/answers.ts has to be there and of its type, text as text, a number as a whole number and true or false without quotes. Two stay open: unknown fields are passed by, and a music app's id may be one the boppin app doesn't know. A missing or null album or cover reads as none. Text that is no address, with a scheme and a host, is unreadable too where the build holds an address: the iOS boppin app holds a link, a cover and the short link as one. `has` says what is special about the case's `answer`. `then` is \"the bop\" or the refusal's code; `reads` lists the ids of the music apps read, in order, and `album` and `cover` are those read, all null where no bop is read. `builds` names the builds that follow a case.",
   "cases": [
     {
       "builds": ["ios", "android"],
@@ -671,6 +671,40 @@
     },
     {
       "builds": ["ios", "android"],
+      "has": "a link whose real is a list",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": [true]
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
       "has": "a link that is text",
       "answer": {
         "bop": {
@@ -1064,6 +1098,40 @@
     },
     {
       "builds": ["ios", "android"],
+      "has": "a shown that is a list",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": [5],
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios", "android"],
       "has": "no bop",
       "answer": {
         "looking": false
@@ -1141,8 +1209,42 @@
       "cover": null
     },
     {
+      "builds": ["ios", "android"],
+      "has": "a looking that is an object",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://www.deezer.com/track/14408104",
+              "real": true
+            }
+          ]
+        },
+        "looking": {}
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
       "builds": ["ios"],
-      "has": "a link whose url is no address",
+      "has": "a link whose url is empty",
       "answer": {
         "bop": {
           "id": "Ab3dE9xZ",
@@ -1176,7 +1278,75 @@
     },
     {
       "builds": ["ios"],
-      "has": "a cover that is no address",
+      "has": "a link whose url is words",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "not an address",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios"],
+      "has": "a link whose url has no host",
+      "answer": {
+        "bop": {
+          "id": "Ab3dE9xZ",
+          "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+          "title": "Never Gonna Give You Up",
+          "artist": "Rick Astley",
+          "album": "Whenever You Need Somebody",
+          "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+          "shown": 5,
+          "musicApps": [
+            {
+              "id": "spotify",
+              "name": "Spotify",
+              "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+              "real": true
+            },
+            {
+              "id": "deezer",
+              "name": "Deezer",
+              "url": "https://",
+              "real": true
+            }
+          ]
+        },
+        "looking": false
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null,
+      "album": null,
+      "cover": null
+    },
+    {
+      "builds": ["ios"],
+      "has": "a cover that is empty",
       "answer": {
         "bop": {
           "id": "Ab3dE9xZ",
@@ -1210,7 +1380,7 @@
     },
     {
       "builds": ["ios"],
-      "has": "a short link that is no address",
+      "has": "a short link that is empty",
       "answer": {
         "bop": {
           "id": "Ab3dE9xZ",

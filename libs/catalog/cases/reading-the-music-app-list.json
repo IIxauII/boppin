@@ -184,6 +184,25 @@
     },
     {
       "builds": ["ios", "android"],
+      "has": "a shown that is a list",
+      "answer": {
+        "shown": [5],
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios", "android"],
       "has": "a shown that is null",
       "answer": {
         "shown": null,

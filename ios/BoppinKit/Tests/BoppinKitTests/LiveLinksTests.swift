@@ -275,17 +275,17 @@ private struct LiveMessagesCase: Decodable {
 }
 
 @MainActor @Test(.timeLimit(.minutes(1))) func aLiveLinksMessageIsReadWholeOrSkippedAsTheRuleCasesSay() async throws {
-    let path = "bop/cases/reading-a-live-links-message.json"
-    let cases: [LiveMessagesCase] = try Answers.ruleCases(path)
-    #expect(cases.count >= 19)
+    let cases: [(sent: Any, rule: LiveMessagesCase)] = try Answers.sentCases(
+        "bop/cases/reading-a-live-links-message.json", field: "messages")
+    #expect(cases.count >= 22)
     let searchLinks = try bopRead(
         musicApps: [("deezer", "Deezer"), ("tidal", "TIDAL")].map { id, name in
             ["id": id, "name": name, "url": "https://example.com/search?q=rick", "real": false]
         })
     let api = Answers.api(status: 200, body: searchLinks)
     let bop = try await api.readBop("Ab3dE9xZ").get().bop
-    for (object, rule) in zip(try Answers.ruleCaseObjects(path), cases) {
-        let messages = try #require(object["messages"] as? [Any], "\(rule.has)")
+    for (sent, rule) in cases {
+        let messages = try #require(sent as? [Any], "\(rule.has)")
         let socket = FakeSocket(
             try messages.map { try JSONSerialization.data(withJSONObject: $0, options: .fragmentsAllowed) },
             holdsOpen: true)

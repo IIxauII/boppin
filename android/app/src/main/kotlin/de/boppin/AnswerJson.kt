@@ -16,14 +16,15 @@ internal inline fun <reified Sent : Any> sent(body: String): Sent? = try {
     null
 }
 
-internal object SentLong : UnquotedSerializer<Long>(Long.serializer())
+internal object SentInt : UnquotedSerializer<Int>(Int.serializer())
 
 internal object SentBoolean : UnquotedSerializer<Boolean>(Boolean.serializer())
 
 /** The built-in serializers read "5" and "true" in quotes too, which the schemas refuse. */
 internal abstract class UnquotedSerializer<T : Any>(type: KSerializer<T>) : JsonTransformingSerializer<T>(type) {
     override fun transformDeserialize(element: JsonElement): JsonElement {
-        if (element is JsonPrimitive && element.isString) throw SerializationException("text in place of a value")
+        // Without the first half, a list here ends in an IndexOutOfBoundsException, which `sent` doesn't catch.
+        if (element !is JsonPrimitive || element.isString) throw SerializationException("no number, true or false")
         return element
     }
 }

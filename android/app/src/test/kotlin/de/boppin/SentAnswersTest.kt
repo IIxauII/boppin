@@ -4,6 +4,7 @@ import java.io.File
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -19,6 +20,7 @@ class SentAnswersTest {
     private fun typeOf(file: JsonObject): KSerializer<*>? {
         val address = file.getValue("request").jsonPrimitive.content.substringAfter(" ")
         return when {
+            file["message"]?.jsonObject?.keys == setOf("type") -> SentLiveLinksDone.serializer()
             "message" in file -> SentLiveLinksMessage.serializer()
             "body" !in file || address == "/api/v1/paste" -> null
             file.getValue("status").jsonPrimitive.int >= 400 -> SentRefusalAnswer.serializer()

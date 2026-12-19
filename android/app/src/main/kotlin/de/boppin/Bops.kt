@@ -58,7 +58,7 @@ private fun bop(sent: SentBop): Bop = Bop(
     artist = sent.artist,
     album = sent.album,
     cover = sent.cover,
-    shown = sent.shown.toInt(),
+    shown = sent.shown,
     musicApps = sent.musicApps.map { MusicAppLink(it.id, it.name, it.url, it.real) }
 )
 

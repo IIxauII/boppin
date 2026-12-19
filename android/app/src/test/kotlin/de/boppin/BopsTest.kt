@@ -173,7 +173,7 @@ class BopsTest {
     @Test
     fun aBopsAnswerIsReadWholeOrNotAtAllAsTheRuleCasesSay() {
         val cases = RuleCases.android("bop/cases/reading-a-bop.json")
-        assertTrue(cases.size >= 36)
+        assertTrue(cases.size >= 39)
         for (case in cases) {
             val has = RuleCases.has(case)
             when (val outcome = pasteOutcome(RuleCases.answer(case))) {
@@ -196,7 +196,7 @@ class BopsTest {
     @Test
     fun aRefusalIsReadWholeOrNotAtAllAsTheRuleCasesSay() {
         val cases = RuleCases.android("paste/cases/reading-a-refusal.json")
-        assertTrue(cases.size >= 20)
+        assertTrue(cases.size >= 21)
         for (case in cases) {
             val refusal = (case.getValue("reads") as? JsonObject)?.let(::refusal) ?: RuleCases.refusalInItsPlace(case)
             assertEquals(RuleCases.has(case), PasteOutcome.Refused(refusal), pasteOutcome(RuleCases.answer(case)))

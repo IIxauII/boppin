@@ -115,7 +115,7 @@ private struct SuggestionsReadingCase: Decodable {
 @Test func aSongSearchsAnswerIsReadWholeOrNotAtAllAsTheRuleCasesSay() async throws {
     let cases: [(api: BoppinAPI, rule: SuggestionsReadingCase)] = try Answers.readingCases(
         "paste/cases/reading-suggestions.json")
-    #expect(cases.count >= 20)
+    #expect(cases.count >= 21)
     for (api, rule) in cases {
         #expect((rule.then == "songs") == (rule.reads != nil), "\(rule.has)")
         #expect(await api.suggestions(for: "blinding lights") == rule.outcome, "\(rule.has)")

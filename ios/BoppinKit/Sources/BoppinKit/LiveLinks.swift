@@ -20,13 +20,13 @@ public enum LiveMessage: Equatable, Sendable {
     case done
 
     public init?(json: Data) {
-        guard let sent = try? JSONDecoder().decode(SentLiveLinksMessage.self, from: json) else { return nil }
-        switch sent.type {
-        case .snapshot, .link:
-            guard let links = try? sent.links?.map(LiveLink.init) else { return nil }
+        let decoder = JSONDecoder()
+        if let links = try? decoder.decode(SentLiveLinksMessage.self, from: json).links.map(LiveLink.init) {
             self = .links(links)
-        case .done:
+        } else if (try? decoder.decode(SentLiveLinksDone.self, from: json)) != nil {
             self = .done
+        } else {
+            return nil
         }
     }
 }

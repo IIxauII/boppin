@@ -1,5 +1,5 @@
 {
-  "rule": "The answer to a Song search is read whole or not at all: one song or other field that can't be read makes the whole answer unreadable, and it counts as musicAppNotAnswering. Every field of libs/paste/src/answers.ts has to be there and of its type. These stay open: unknown fields are passed by, and an answer of a kind the boppin app doesn't know shows its songs. A song's missing or null album or cover reads as none. Text that is no address is unreadable too where the build holds an address: the iOS boppin app holds a cover as one. `has` says what is special about the case's `answer`. `then` is \"songs\", \"link\", \"isrc\" or the refusal's code; `reads` lists the songs as read, null where `then` isn't \"songs\". `builds` names the builds that follow a case.",
+  "rule": "The answer to a Song search is read whole or not at all: one song or other field that can't be read makes the whole answer unreadable, and it counts as musicAppNotAnswering. Every field of libs/paste/src/answers.ts has to be there and of its type. These stay open: unknown fields are passed by, and an answer of a kind the boppin app doesn't know shows its songs. A song's missing or null album or cover reads as none. Text that is no address, with a scheme and a host, is unreadable too where the build holds an address: the iOS boppin app holds a cover as one. `has` says what is special about the case's `answer`. `then` is \"songs\", \"link\", \"isrc\" or the refusal's code; `reads` lists the songs as read, null where `then` isn't \"songs\". `builds` names the builds that follow a case.",
   "cases": [
     {
       "builds": ["ios", "android"],
@@ -361,7 +361,7 @@
     },
     {
       "builds": ["ios"],
-      "has": "a cover that is no address",
+      "has": "a cover that is empty",
       "answer": {
         "kind": "words",
         "songs": [
@@ -370,6 +370,24 @@
             "artist": "The Weeknd",
             "album": "After Hours",
             "cover": "",
+            "link": "https://www.deezer.com/track/908604612"
+          }
+        ]
+      },
+      "then": "musicAppNotAnswering",
+      "reads": null
+    },
+    {
+      "builds": ["ios"],
+      "has": "a cover that is words",
+      "answer": {
+        "kind": "words",
+        "songs": [
+          {
+            "title": "Blinding Lights",
+            "artist": "The Weeknd",
+            "album": "After Hours",
+            "cover": "not an address",
             "link": "https://www.deezer.com/track/908604612"
           }
         ]
