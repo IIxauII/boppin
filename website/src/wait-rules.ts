@@ -92,6 +92,7 @@ function waitMoves(time: ClockRules): Pick<WaitRules, "atRest" | "start" | "tryA
       };
     },
     start(wait, now, box, asksFor, cover) {
+      if (wait.is === "waiting" || wait.is === "landed") return wait;
       return {
         is: "waiting",
         wait: wait.wait + 1,

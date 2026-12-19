@@ -11,16 +11,19 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -144,42 +147,57 @@ class LiveLinksTest {
     @Test
     fun liveLinksFillTheBopPageAsTheRuleCasesSay() {
         val cases = RuleCases.android("bop/cases/live-links.json")
-        assertTrue(cases.size >= 28)
-        for (rule in cases) {
-            runTest {
-                // This app closes the socket itself as the person leaves.
-                rule.away?.let { assertEquals("closes", it.getValue("socket").jsonPrimitive.content) }
-                val startedAt = testScheduler.timeSource.markNow()
-                val musicApp = rule.getValue("musicApp").jsonPrimitive.content
-                val url = rule.getValue("url").jsonPrimitive.content
-                val before = bop(musicApp, rule.getValue("shows").jsonPrimitive.content)
-                val worker =
-                    FakeWorker(
-                        testScheduler,
-                        rule.getValue("type").jsonPrimitive.content,
-                        musicApp,
-                        url,
-                        rule.time("sentAtS"),
-                        rule.time("doneAtS"),
-                        rule.time("answeredAtS")
-                    )
-                val inSight = MutableStateFlow(true)
-                rule.away?.let { away -> launch { inSight.leaveAndComeBack(away) } }
-                delay(rule.time("shownAtS")!!)
-                val shown = liveBop(before, worker::socket, startedAt, inSight).toList().lastOrNull() ?: before
-                val name = rule.toString()
-                assertEquals(name, rule.time("stopsListeningAtS"), currentTime.milliseconds)
-                assertEquals(name, rule.time("asksAtS"), worker.opened.drop(1).singleOrNull())
-                when (rule.getValue("then").jsonPrimitive.content) {
-                    "real link" -> assertEquals(
-                        name,
-                        MusicAppLink(musicApp, musicApp, url, real = true),
-                        shown.musicApps.first { it.id == musicApp }
-                    )
+        assertTrue(cases.size >= 30)
+        for (rule in cases) followsTheLiveLinksCase(rule)
+    }
 
-                    else -> assertEquals(name, before, shown)
-                }
-            }
+    private fun followsTheLiveLinksCase(rule: JsonObject) = runTest {
+        val name = rule.toString()
+        // This app closes the socket itself as the person leaves.
+        rule.away?.let { assertEquals(name, it.time("leftAtS"), it.time("socketClosesAtS")) }
+        val musicApp = rule.getValue("musicApp").jsonPrimitive.content
+        val url = rule.getValue("url").jsonPrimitive.content
+        val before = bop(musicApp, rule.getValue("shows").jsonPrimitive.content)
+        val worker =
+            FakeWorker(
+                testScheduler,
+                rule.getValue("type").jsonPrimitive.content,
+                musicApp,
+                url,
+                rule.time("sentAtS"),
+                rule.time("doneAtS"),
+                rule.time("answeredAtS")
+            )
+        val inSight = MutableStateFlow(true)
+        rule.away?.let { away -> launch { inSight.leaveAndComeBack(away) } }
+        var stoppedAt: Duration? = null
+        val box =
+            PasteBox(
+                this,
+                makeBop = { PasteOutcome.Refused(Refusal.noConnection) },
+                liveBop = { bop, askedAt ->
+                    liveBop(bop, worker::socket, askedAt, inSight)
+                        .onCompletion { stoppedAt = currentTime.milliseconds }
+                },
+                readBop = {
+                    delay(rule.time("shownAtS")!!)
+                    PasteOutcome.Made(before, looking = rule.getValue("looking").jsonPrimitive.boolean)
+                },
+                timeSource = testScheduler.timeSource
+            )
+        box.open(ClaimedLink("Ab3dE9xZ", browserOnly = false), savedMusicApp = null)
+        advanceUntilIdle()
+        val shown = (box.state.value as PasteBox.State.Made).bop
+        assertEquals(name, rule.time("stopsListeningAtS"), stoppedAt)
+        assertEquals(name, rule.time("asksAtS"), worker.opened.drop(1).singleOrNull())
+        when (rule.getValue("then").jsonPrimitive.content) {
+            "real link" -> assertEquals(
+                name,
+                MusicAppLink(musicApp, musicApp, url, real = true),
+                shown.musicApps.first { it.id == musicApp }
+            )
+
+            else -> assertEquals(name, before, shown)
         }
     }
 

@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -274,18 +275,22 @@ class SongSearchTest {
     @Test
     fun theSuggestionsFollowTheirRuleCases() {
         val cases = RuleCases.android("paste/cases/suggestions.json")
-        assertTrue(cases.size > 15)
+        assertTrue(cases.size > 50)
         for (case in cases) followsTheSuggestionsCase(case)
     }
 
     private fun followsTheSuggestionsCase(case: JsonObject) = runTest {
         val askedFor = mutableListOf<String>()
         val answered = mutableListOf<CompletableDeferred<SuggestionsOutcome>>()
+        val boppedFor = mutableListOf<String>()
         val bops = mutableListOf<CompletableDeferred<PasteOutcome>>()
         val box =
             PasteBox(
                 this,
-                makeBop = { CompletableDeferred<PasteOutcome>().also { bops += it }.await() },
+                makeBop = { text ->
+                    boppedFor += text
+                    CompletableDeferred<PasteOutcome>().also { bops += it }.await()
+                },
                 liveBop = { _, _ -> emptyFlow() },
                 suggest = { words ->
                     askedFor += words
@@ -294,6 +299,9 @@ class SongSearchTest {
             )
         val steps = case.getValue("then").jsonArray.map { it.jsonObject }
         for (step in steps) {
+            val answer = { outcome: SuggestionsOutcome ->
+                answered[(step["to"]?.jsonPrimitive?.int ?: answered.size) - 1].complete(outcome)
+            }
             when (val comes = step.getValue("comes").jsonPrimitive.content) {
                 "typed" -> type(step.getValue("text").jsonPrimitive.content, box)
 
@@ -303,11 +311,19 @@ class SongSearchTest {
 
                 "most of the pause" -> advanceTimeBy(PAUSE * 2 / 3)
 
-                "songs" -> answered.last().complete(suggestions("words.json"))
+                "songs" -> answer(suggestions("words.json"))
 
-                "no songs" -> answered.last().complete(suggestions("none-found.json"))
+                "no songs" -> answer(suggestions("none-found.json"))
 
-                "no answer" -> answered.last().complete(SuggestionsOutcome.Refused(Refusal.noConnection))
+                "a link" -> answer(suggestions("link.json"))
+
+                "an ISRC" -> answer(suggestions("isrc.json"))
+
+                "the Visitor limit" -> answer(suggestions("visitor-limit.json"))
+
+                "a Song search that is down" -> answer(suggestions("song-search-down.json"))
+
+                "no answer" -> answer(SuggestionsOutcome.Refused(Refusal.noConnection))
 
                 "a pick" ->
                     when (val shown = box.panel.value) {
@@ -342,9 +358,10 @@ class SongSearchTest {
                         PasteBox.Note.NoneFound -> "songSearchNone"
                         PasteBox.Note.KeepTyping -> "songSearchShort"
                         PasteBox.Note.EmptyBox -> "songSearchEmpty"
-                        is PasteBox.Note.Refused -> "the reason"
+                        is PasteBox.Note.Refused -> panel.note.refusal.code
                     }
             }
+        val firstSong = (suggestions("words.json") as SuggestionsOutcome.Songs).songs.first().link
         val actual =
             JsonObject(
                 mapOf(
@@ -352,7 +369,11 @@ class SongSearchTest {
                     "note" to
                         (if (box.state.value is PasteBox.State.Refused) JsonPrimitive("the reason") else JsonNull),
                     "box" to JsonPrimitive(box.text),
-                    "asked" to JsonArray(askedFor.map(::JsonPrimitive))
+                    "asked" to JsonArray(askedFor.map(::JsonPrimitive)),
+                    "bops" to
+                        JsonArray(
+                            boppedFor.map { JsonPrimitive(if (it == firstSong) "the first song" else it) }
+                        )
                 )
             )
         assertEquals(steps.joinToString { it.toString() }, JsonObject(case - setOf("builds", "then")), actual)

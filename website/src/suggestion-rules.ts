@@ -27,7 +27,7 @@ export type SuggestionsAnswer = "songs" | "no songs" | "no answer" | "limit" | "
 export interface Step {
   readonly suggestions: Suggestions;
   readonly ask: string | null;
-  readonly picks: boolean;
+  readonly bops: "the row" | "the box" | null;
 }
 
 export interface SuggestionRules {
@@ -79,8 +79,8 @@ function suggestionArrivals(pasteBox: PasteBoxRules): Pick<SuggestionRules, "clo
 function suggestionAnswers(pasteBox: PasteBoxRules): Pick<SuggestionRules, "paused" | "answered"> {
   return {
     paused(suggestions) {
-      if (!suggestions.pausing || suggestions.asking === null) return { suggestions, ask: null, picks: false };
-      return { suggestions: Object.assign({}, suggestions, { pausing: false }), ask: suggestions.asking, picks: false };
+      if (!suggestions.pausing || suggestions.asking === null) return { suggestions, ask: null, bops: null };
+      return { suggestions: Object.assign({}, suggestions, { pausing: false }), ask: suggestions.asking, bops: null };
     },
     answered(suggestions, words, answer) {
       if (suggestions.asking !== words || suggestions.pausing) return suggestions;
@@ -100,35 +100,36 @@ function suggestionAnswers(pasteBox: PasteBoxRules): Pick<SuggestionRules, "paus
 
 function suggestionEnter(pasteBox: PasteBoxRules): Pick<SuggestionRules, "enter"> {
   return {
-    // A bop is only made from a row the person has seen, so Enter picks only while the rows are for the box's text.
+    // A bop is only made from a row the person has seen, or of a link asked for already, so Enter picks only while the
+    // rows are for the box's text, and asks again for a link boppin just refused.
     enter(suggestions, noteShows) {
       const text = suggestions.box;
-      const nothing = { suggestions, ask: null, picks: false };
-      if (noteShows || !pasteBox.takes(text)) return nothing;
+      if (!pasteBox.takes(text)) return { suggestions, ask: null, bops: null };
       const trimmed = text.trim();
+      if (noteShows && pasteBox.isLink(trimmed)) return { suggestions, ask: null, bops: "the box" };
       const words = pasteBox.songsAskedFor(text);
       const key = pasteBox.isLink(trimmed) ? trimmed : words;
       const rows =
         suggestions.holds === "songs" || suggestions.holds === "link row" || suggestions.holds === "isrc row";
       if (rows && key !== null && key === suggestions.rowsFor) {
         return suggestions.open
-          ? { suggestions, ask: null, picks: true }
-          : { suggestions: Object.assign({}, suggestions, { open: true }), ask: null, picks: false };
+          ? { suggestions, ask: null, bops: "the row" }
+          : { suggestions: Object.assign({}, suggestions, { open: true }), ask: null, bops: null };
       }
       const arrival = pasteBox.onArrival(text, "typed");
       const shown = { box: text, open: true, asking: null, pausing: false };
       if (arrival === "link row" || arrival === "isrc row")
-        return { suggestions: Object.assign(shown, { holds: arrival, rowsFor: trimmed }), ask: null, picks: false };
+        return { suggestions: Object.assign(shown, { holds: arrival, rowsFor: trimmed }), ask: null, bops: null };
       const note: Holds = trimmed === "" ? "songSearchEmpty" : "songSearchShort";
       if (words === null)
-        return { suggestions: Object.assign(shown, { holds: note, rowsFor: null }), ask: null, picks: false };
+        return { suggestions: Object.assign(shown, { holds: note, rowsFor: null }), ask: null, bops: null };
       if (suggestions.holds === "songSearchNone" && suggestions.rowsFor === words)
-        return { suggestions: Object.assign({}, suggestions, { open: true }), ask: null, picks: false };
+        return { suggestions: Object.assign({}, suggestions, { open: true }), ask: null, bops: null };
       const asked = suggestions.asking === words && !suggestions.pausing;
       return {
         suggestions: Object.assign(shown, { holds: "songSearchFinding", rowsFor: null, asking: words }),
         ask: asked ? null : words,
-        picks: false,
+        bops: null,
       };
     },
   };

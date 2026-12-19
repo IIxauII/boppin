@@ -10,6 +10,14 @@ export function musicAppsToShow<Id extends string>(
   return { shows: order.slice(0, shown), moreApps: order.slice(shown) };
 }
 
+const MARKS_ON_MORE_APPS = 4;
+// TIDAL's Design Guidelines forbid overlapping its diamond.
+const NEVER_STACKED: ReadonlySet<string> = new Set(["tidal"]);
+
+export function marksOnMoreApps<Id extends string>(moreApps: readonly Id[]): Id[] {
+  return moreApps.filter((musicApp) => !NEVER_STACKED.has(musicApp)).slice(0, MARKS_ON_MORE_APPS);
+}
+
 export interface Reader {
   readonly country: Country | null;
   readonly savedMusicApp: MusicAppId | null;

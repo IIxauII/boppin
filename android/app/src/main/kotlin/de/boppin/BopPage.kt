@@ -261,7 +261,7 @@ private fun BopPageInfo(
             verticalArrangement = Arrangement.spacedBy(Look.Measures.musicAppsGap)
         ) {
             for (link in order.shown) MusicAppLinkRow(link, opened)
-            if (order.more.isNotEmpty()) MoreMusicApps(order.more, opened)
+            if (order.more.isNotEmpty()) MoreMusicApps(order.more, order.marksOnMore, opened)
         }
     }
 }
@@ -577,15 +577,13 @@ internal fun MusicAppMark(id: String, name: String, size: Dp, modifier: Modifier
 }
 
 @Composable
-private fun MoreMusicApps(links: List<MusicAppLink>, opened: (MusicApp) -> Unit) {
+private fun MoreMusicApps(links: List<MusicAppLink>, marks: List<MusicAppLink>, opened: (MusicApp) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val chevron by animateFloatAsState(if (open) 180f else 0f, tween(Look.Times.moreAppsChevron), label = "chevron")
     val colours = Look.Colours.current
     val line = colours.lineStrong
     val state = stringResource(if (open) R.string.expanded else R.string.collapsed)
     val shape = RoundedCornerShape(Look.Measures.musicAppRadius)
-    // TIDAL's Design Guidelines forbid overlapping its diamond, so the next music app's mark takes its place.
-    val stacked = links.filter { it.id !in neverStacked }.take(MARKS_STACKED)
     val step = Look.Measures.moreAppsMark - Look.Measures.moreAppsMarkOverlap
     Column(verticalArrangement = Arrangement.spacedBy(Look.Measures.musicAppsGap)) {
         Row(
@@ -618,13 +616,13 @@ private fun MoreMusicApps(links: List<MusicAppLink>, opened: (MusicApp) -> Unit)
             horizontalArrangement = Arrangement.spacedBy(Look.Measures.moreAppsGap),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (stacked.isNotEmpty()) {
+            if (marks.isNotEmpty()) {
                 Box(
                     Modifier.padding(start = Look.Measures.moreAppsStackInset).width(
-                        Look.Measures.moreAppsMark + step * (stacked.size - 1)
+                        Look.Measures.moreAppsMark + step * (marks.size - 1)
                     )
                 ) {
-                    stacked.forEachIndexed { index, link ->
+                    marks.forEachIndexed { index, link ->
                         MusicAppMark(
                             link.id,
                             link.name,
@@ -664,9 +662,6 @@ private fun MoreMusicApps(links: List<MusicAppLink>, opened: (MusicApp) -> Unit)
         }
     }
 }
-
-private const val MARKS_STACKED = 4
-private val neverStacked = setOf("tidal")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

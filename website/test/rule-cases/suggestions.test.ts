@@ -1,61 +1,108 @@
 import { expect } from "vitest";
 import suggestions from "@boppin/paste/cases/suggestions.json";
 import { PASTE_BOX_RULES, type Arrived } from "../../src/paste-box-rules";
-import { SUGGESTION_RULES } from "../../src/suggestion-rules";
-import { WAIT_RULES } from "../../src/wait-rules";
-import { quoted, eachCase, REASON, ruleFile } from "./rule-case";
+import { SUGGESTION_RULES, type Step, type Suggestions, type SuggestionsAnswer } from "../../src/suggestion-rules";
+import { WAIT_RULES, type Wait } from "../../src/wait-rules";
+import { quoted, eachCase, oneOf, REASON, ruleFile } from "./rule-case";
+
+const ANSWERS: Readonly<Record<string, SuggestionsAnswer>> = {
+  songs: "songs",
+  "no songs": "no songs",
+  "no answer": "no answer",
+  "a link": "paste",
+  "the Visitor limit": "limit",
+  "a Song search that is down": "down",
+};
+
+type SuggestionsStep = { readonly comes: string; readonly text?: string; readonly to?: number };
+const stepSays = ({ comes, text, to }: SuggestionsStep): string =>
+  `${comes}${text === undefined ? "" : ` ${quoted(text)}`}${to === undefined ? "" : ` to search ${to}`}`;
+
+interface At {
+  readonly shown: Suggestions;
+  readonly wait: Wait;
+  readonly asked: readonly string[];
+  readonly bops: readonly string[];
+}
+
+const bop = (at: At, text: string): At => ({
+  ...at,
+  shown: SUGGESTION_RULES.closed(at.shown.box),
+  wait: WAIT_RULES.start(at.wait, 0, at.shown.box, text, null),
+  bops: [...at.bops, text],
+});
+
+function pick(at: At): At {
+  const picked = at.shown.holds === "songs" ? "the first song" : at.shown.rowsFor;
+  if (picked === null) throw new Error("nothing to pick");
+  return bop(at, picked);
+}
+
+function after(at: At, { suggestions: shown, ask, bops }: Step): At {
+  const wait = bops === "the box" ? at.wait : WAIT_RULES.changed(at.wait, shown.box);
+  const next = { ...at, shown, wait, asked: ask === null ? at.asked : [...at.asked, ask] };
+  if (bops === "the row") return pick(next);
+  return bops === "the box" ? bop(next, shown.box) : next;
+}
+
+const STEPS: Readonly<Record<string, (at: At) => At>> = {
+  "the pause": (at) => after(at, SUGGESTION_RULES.paused(at.shown)),
+  Enter: (at) => after(at, SUGGESTION_RULES.enter(at.shown, WAIT_RULES.shows(at.wait).note !== null)),
+  "a pick": pick,
+  "a refusal": (at) => ({
+    ...at,
+    wait: WAIT_RULES.answer(at.wait, at.wait.wait, 0, { refused: REASON, canRetry: false }),
+  }),
+  Escape: (at) => ({ ...at, shown: SUGGESTION_RULES.escape(at.shown) }),
+  "the clear button": (at) => ({
+    ...at,
+    shown: SUGGESTION_RULES.closed(""),
+    wait: WAIT_RULES.changed(at.wait, ""),
+  }),
+  "getting the focus": (at) => ({ ...at, shown: SUGGESTION_RULES.focused(at.shown) }),
+  "losing the focus": (at) => at,
+  "most of the pause": (at) => at,
+};
+
+function arrives(at: At, text: string, arrived: Arrived): At {
+  const next = {
+    ...at,
+    shown: SUGGESTION_RULES.arrived(at.shown, text, arrived),
+    wait: WAIT_RULES.changed(at.wait, text),
+  };
+  return PASTE_BOX_RULES.onArrival(text, arrived) === "bop" ? bop(next, text) : next;
+}
+
+function answered(at: At, answer: SuggestionsAnswer, to: number): At {
+  const words = at.asked[to - 1];
+  if (words === undefined) throw new Error("nothing asked to answer");
+  return { ...at, shown: SUGGESTION_RULES.answered(at.shown, words, answer) };
+}
+
+function comesNext(at: At, { comes, text, to }: SuggestionsStep): At {
+  if (text !== undefined) return arrives(at, text, oneOf(["typed", "pasted"], comes));
+  const answer = ANSWERS[comes];
+  if (answer !== undefined) return answered(at, answer, to ?? at.asked.length);
+  const step = STEPS[comes];
+  if (step === undefined) throw new Error(`no step ${comes}`);
+  return step(at);
+}
 
 eachCase(
   "the Suggestions (suggestions.json)",
   ruleFile(suggestions),
   ({ then, shows, note }) =>
-    `${then.map((step) => (step.text === undefined ? step.comes : `${step.comes} ${quoted(step.text)}`)).join(", ")} → shows ${shows}${note === null ? "" : ", the note"}`,
+    `${then.map((step) => stepSays(step)).join(", ")} → shows ${shows}${note === null ? "" : ", the note"}`,
   ({ then, ...holds }) => {
-    let shown = SUGGESTION_RULES.closed("");
-    let wait = WAIT_RULES.atRest("");
-    const asked: string[] = [];
-    const pick = (): void => {
-      const picked = shown.holds === "songs" ? "the first song" : shown.rowsFor;
-      if (picked === null) throw new Error("nothing to pick");
-      shown = SUGGESTION_RULES.closed(shown.box);
-      wait = WAIT_RULES.start(wait, 0, shown.box, picked, null);
-    };
-    for (const step of then) {
-      if (step.text !== undefined) {
-        const arrived: Arrived = step.comes === "pasted" ? "pasted" : "typed";
-        wait = WAIT_RULES.changed(wait, step.text);
-        shown = SUGGESTION_RULES.arrived(shown, step.text, arrived);
-        if (PASTE_BOX_RULES.onArrival(step.text, arrived) === "bop") {
-          shown = SUGGESTION_RULES.closed(step.text);
-          wait = WAIT_RULES.start(wait, 0, step.text, step.text, null);
-        }
-      } else if (step.comes === "the pause") {
-        const paused = SUGGESTION_RULES.paused(shown);
-        shown = paused.suggestions;
-        if (paused.ask !== null) asked.push(paused.ask);
-      } else if (step.comes === "songs" || step.comes === "no songs" || step.comes === "no answer") {
-        shown = SUGGESTION_RULES.answered(shown, asked.at(-1) ?? "", step.comes);
-      } else if (step.comes === "a pick") pick();
-      else if (step.comes === "a refusal")
-        wait = WAIT_RULES.answer(wait, wait.wait, 0, { refused: REASON, canRetry: false });
-      else if (step.comes === "Enter") {
-        const entered = SUGGESTION_RULES.enter(shown, WAIT_RULES.shows(wait).note !== null);
-        shown = entered.suggestions;
-        if (entered.ask !== null) asked.push(entered.ask);
-        if (entered.picks) pick();
-      } else if (step.comes === "Escape") shown = SUGGESTION_RULES.escape(shown);
-      else if (step.comes === "the clear button") {
-        shown = SUGGESTION_RULES.closed("");
-        wait = WAIT_RULES.changed(wait, "");
-      } else if (step.comes === "getting the focus") shown = SUGGESTION_RULES.focused(shown);
-      else if (step.comes !== "losing the focus" && step.comes !== "most of the pause")
-        throw new Error(`no step ${step.comes}`);
-    }
+    let at: At = { shown: SUGGESTION_RULES.closed(""), wait: WAIT_RULES.atRest(""), asked: [], bops: [] };
+    const steps: readonly SuggestionsStep[] = then;
+    for (const step of steps) at = comesNext(at, step);
     expect({
-      shows: SUGGESTION_RULES.shows(shown),
-      note: WAIT_RULES.shows(wait).note === null ? null : REASON,
-      box: shown.box,
-      asked,
+      shows: SUGGESTION_RULES.shows(at.shown),
+      note: WAIT_RULES.shows(at.wait).note === null ? null : REASON,
+      box: at.shown.box,
+      asked: at.asked,
+      bops: at.bops,
     }).toEqual(holds);
   },
 );

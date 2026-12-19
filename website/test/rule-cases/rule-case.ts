@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-type DeepReadonly<T> = { readonly [K in keyof T]: DeepReadonly<T[K]> };
+export type DeepReadonly<T> = { readonly [K in keyof T]: DeepReadonly<T[K]> };
 
 interface RuleFile<Case> {
   readonly rule: string;

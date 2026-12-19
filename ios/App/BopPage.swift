@@ -63,7 +63,7 @@ struct BopPage: View {
                     VStack(spacing: Look.Measures.musicAppsGap) {
                         ForEach(order.shown, id: \.id) { MusicAppRow(link: $0) }
                         if !order.more.isEmpty {
-                            MoreMusicApps(links: order.more)
+                            MoreMusicApps(links: order.more, marks: order.marksOnMore)
                         }
                     }
                     .padding(.top, Look.Measures.musicAppsTop)
@@ -310,14 +310,11 @@ struct MusicAppMark: View {
 
 private struct MoreMusicApps: View {
     let links: [MusicAppLink]
+    let marks: [MusicAppLink]
     @State private var open = false
     @ScaledMetric(relativeTo: .body) private var mark: CGFloat = Look.Measures.moreAppsMark
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private static let marksShown = 4
-    // TIDAL's Design Guidelines forbid overlapping its diamond.
-    private static let neverStacked: Set<String> = ["tidal"]
 
     var body: some View {
         VStack(spacing: Look.Measures.musicAppsGap) {
@@ -331,9 +328,7 @@ private struct MoreMusicApps: View {
                         : AnyLayout(HStackLayout(spacing: Look.Measures.moreAppsGap))
                     marksAndText {
                         HStack(spacing: -Look.Measures.moreAppsMarkOverlap) {
-                            ForEach(
-                                links.filter { !Self.neverStacked.contains($0.id) }.prefix(Self.marksShown), id: \.id
-                            ) { link in
+                            ForEach(marks, id: \.id) { link in
                                 MusicAppMark(id: link.id, name: link.name, size: min(mark, MusicAppMark.largest))
                                     .background(Circle().fill(Look.Colours.bg).padding(-Look.Measures.moreAppsMarkRing))
                             }

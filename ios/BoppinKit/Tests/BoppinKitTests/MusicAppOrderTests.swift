@@ -8,6 +8,7 @@ private struct OrderCase: Decodable {
     let shown: Int
     let shows: [String]
     let moreApps: [String]
+    let marks: [String]
 }
 
 private func link(_ id: String) -> MusicAppLink {
@@ -22,6 +23,7 @@ private func link(_ id: String) -> MusicAppLink {
         let said = "\(rule.savedMusicApp ?? "none") saved, \(rule.workerOrder) cut at \(rule.shown)"
         #expect(order.shown.map(\.id) == rule.shows, "\(said)")
         #expect(order.more.map(\.id) == rule.moreApps, "\(said)")
+        #expect(order.marksOnMore.map(\.id) == rule.marks, "\(said)")
     }
 }
 

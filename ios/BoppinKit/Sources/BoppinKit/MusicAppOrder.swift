@@ -15,4 +15,12 @@ public struct MusicAppOrder: Equatable, Sendable {
     public init(_ bop: Bop, saved: String?) {
         self.init(bop.musicApps, shown: bop.shown, saved: saved)
     }
+
+    private static let marksStacked = 4
+    // TIDAL's Design Guidelines forbid overlapping its diamond.
+    private static let neverStacked: Set<String> = ["tidal"]
+
+    public var marksOnMore: [MusicAppLink] {
+        Array(more.filter { !Self.neverStacked.contains($0.id) }.prefix(Self.marksStacked))
+    }
 }

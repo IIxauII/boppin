@@ -131,7 +131,7 @@ public final class PasteBox {
             if new == fromOutside { return }
         }
         guard state != .bopping, old != new else { return }
-        if state.refusal != nil { state = .ready }
+        takeRefusalAway()
         guard PasteBoxRules.fits(new) else {
             show(.none)
             return
@@ -183,6 +183,7 @@ public final class PasteBox {
             return
         }
         if words == answeredWords { return }
+        takeRefusalAway()
         show(.note(.finding), keepAsking: words)
         if let asking, asking.words == words, askSent == words {
             await asking.task.value
@@ -261,7 +262,7 @@ public final class PasteBox {
         guard showsClearButton else { return }
         textFromOutside = ""
         text = ""
-        if state.refusal != nil { state = .ready }
+        takeRefusalAway()
         show(.none)
     }
 
@@ -305,6 +306,10 @@ public final class PasteBox {
         claimed?.close()
         claimed = nil
         show(.none)
+    }
+
+    private func takeRefusalAway() {
+        if state.refusal != nil { state = .ready }
     }
 
     private func show(_ panel: Panel, answering: String? = nil, keepAsking words: String? = nil) {

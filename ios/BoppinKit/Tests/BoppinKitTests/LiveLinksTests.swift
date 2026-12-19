@@ -4,6 +4,7 @@ import Synchronization
 import Testing
 
 private struct LiveLinksCase: Decodable {
+    let looking: Bool
     let musicApp: String
     let shows: String
     let type: String
@@ -15,23 +16,18 @@ private struct LiveLinksCase: Decodable {
     let asksAtS: Double?
     let answeredAtS: Double?
     let then: String
-    let stopsListeningAtS: Double
+    let stopsListeningAtS: Double?
 
     struct Away: Decodable {
         let leftAtS: Double
         let backAtS: Double
-        let socket: Socket
-    }
-
-    enum Socket: String, Decodable {
-        case closes
-        case staysOpen = "stays open"
+        let socketClosesAtS: Double?
     }
 }
 
 /// Where two come at once, they are taken in the order of these cases.
 private enum Comes: Int {
-    case stillListening, link, leaving, comingBack, done, stopped
+    case stillListening, link, leaving, closing, comingBack, done, stopped
 }
 
 @MainActor @Test(.timeLimit(.minutes(1))) func liveLinksFillTheBopPageAsTheRuleCasesSay() async throws {
@@ -39,12 +35,12 @@ private enum Comes: Int {
     #expect(cases.count >= 31)
     for rule in cases {
         let name =
-            "\(rule.type) \(rule.shows), sent at \(String(describing: rule.sentAtS)), done at \(String(describing: rule.doneAtS)), shown at \(rule.shownAtS), away \(String(describing: rule.away))"
+            "\(rule.looking ? "" : "no look running, ")\(rule.type) \(rule.shows), sent at \(String(describing: rule.sentAtS)), done at \(String(describing: rule.doneAtS)), shown at \(rule.shownAtS), away \(String(describing: rule.away))"
         let time = PageTime()
         let socket = OpenSocket()
         let readsAt = Mutex<[Double]>([])
-        let asStored = try bopRead(where: rule.musicApp, shows: rule.shows)
-        let withTheLink = try bopRead(where: rule.musicApp, shows: "real link", url: rule.url)
+        let asStored = try bopRead(where: rule.musicApp, shows: rule.shows, looking: rule.looking)
+        let withTheLink = try bopRead(where: rule.musicApp, shows: "real link", url: rule.url, looking: rule.looking)
         let api = BoppinAPI(base: BuildSettings.boppinDe) { request in
             let first = readsAt.withLock { reads in
                 reads.append(time.seconds)
@@ -70,15 +66,20 @@ private enum Comes: Int {
         let before = page.bop
         let listening = Task { await page.listen() }
         defer { listening.cancel() }
-        #expect(await eventually { time.waitedFor && socket.opened == 1 }, "\(name): never listened")
-
-        var coming: [(atS: Double, comes: Comes)] = [
-            (rule.stopsListeningAtS - 0.1, .stillListening), (rule.stopsListeningAtS, .stopped),
-        ]
-        let missed =
-            rule.away.flatMap { away in rule.sentAtS.map { away.socket == .closes && away.leftAtS..<away.backAtS ~= $0 }
-            } ?? false
-        if let sent = rule.sentAtS, !missed { coming.append((sent, .link)) }
+        var coming: [(atS: Double, comes: Comes)] = []
+        if let stops = rule.stopsListeningAtS {
+            #expect(await eventually { time.waitedFor && socket.opened == 1 }, "\(name): never listened")
+            coming = [(stops - 0.1, .stillListening), (stops, .stopped)]
+        } else {
+            await listening.value
+            #expect(!page.listening, "\(name): listens")
+        }
+        let closesAt = rule.away?.socketClosesAtS
+        if let sent = rule.sentAtS {
+            let missed = rule.away.map { (closesAt ?? $0.backAtS)..<$0.backAtS ~= sent } ?? false
+            if !missed { coming.append((sent, .link)) }
+        }
+        if let closesAt { coming.append((closesAt, .closing)) }
         if let done = rule.doneAtS { coming.append((done, .done)) }
         if let away = rule.away {
             coming.append((away.leftAtS, .leaving))
@@ -96,14 +97,15 @@ private enum Comes: Int {
                 if rule.then == "real link" {
                     #expect(await eventually { page.bop.musicApps.contains(real) }, "\(name): not taken")
                 } else {
-                    try await Task.sleep(for: .milliseconds(20))
+                    try await settled()
                 }
             case .leaving:
                 page.wentAway()
-                if rule.away?.socket == .closes { socket.close() }
+            case .closing:
+                socket.close()
             case .comingBack:
                 await page.cameBack()
-                if rule.asksAtS != nil, time.seconds < rule.stopsListeningAtS {
+                if rule.asksAtS != nil, let stops = rule.stopsListeningAtS, time.seconds < stops {
                     #expect(await eventually { socket.opened == 2 }, "\(name): opened no socket again")
                 }
             case .done:
@@ -115,7 +117,9 @@ private enum Comes: Int {
 
         let asksAt = readsAt.withLock { Array($0.dropFirst()) }
         #expect(asksAt == (rule.asksAtS.map { [$0] } ?? []), "\(name)")
-        if rule.asksAtS == nil { #expect(socket.opened == 1, "\(name): opened a socket again") }
+        if rule.asksAtS == nil {
+            #expect(socket.opened == (rule.looking ? 1 : 0), "\(name): opened a socket again")
+        }
         if rule.then == "real link" {
             #expect(page.bop.musicApps.contains(real), "\(name)")
         } else {
@@ -143,7 +147,7 @@ private enum Comes: Int {
     defer { listening.cancel() }
     #expect(await eventually { time.waitedFor })
     time.pass(to: 1 + Look.Rules.liveLinksFor - 0.1)
-    try await Task.sleep(for: .milliseconds(20))
+    try await settled()
     #expect(page.listening)
     time.pass(to: 1 + Look.Rules.liveLinksFor)
     #expect(await eventually { !page.listening })

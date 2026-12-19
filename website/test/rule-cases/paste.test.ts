@@ -1,4 +1,4 @@
-import { expect } from "vitest";
+import { expect, it } from "vitest";
 import linkRow from "@boppin/paste/cases/link-row.json";
 import longestPaste from "@boppin/paste/cases/longest-paste.json";
 import refusalSentences from "@boppin/paste/cases/refusal-sentences.json";
@@ -8,6 +8,8 @@ import { pasteBoxData } from "../../src/paste-box";
 import { PASTE_BOX_RULES, type Arrived } from "../../src/paste-box-rules";
 import { SUGGESTION_RULES } from "../../src/suggestion-rules";
 import { suggestionsData } from "../../src/suggestions";
+import { RULES } from "../../src/look";
+import { WAIT_RULES } from "../../src/wait-rules";
 import { quoted, eachCase, oneOf, ruleFile } from "./rule-case";
 
 eachCase(
@@ -44,6 +46,14 @@ eachCase(
   },
 );
 
+it("the give-up shows Try again as its refusal's case says", () => {
+  const started = WAIT_RULES.start(WAIT_RULES.atRest(""), 0, "a paste", "a paste", null);
+  const { note } = WAIT_RULES.clock(started, RULES.giveUp);
+  const sentence = ruleFile(refusalSentences).cases.find(({ code }) => code === note?.says);
+  expect(sentence?.canRetry).toBeDefined();
+  expect(note?.tryAgain).toBe(sentence?.canRetry);
+});
+
 eachCase(
   "the longest paste (longest-paste.json)",
   ruleFile(longestPaste),
@@ -57,7 +67,7 @@ eachCase(
     let outcome = "something shows";
     if (PASTE_BOX_RULES.onArrival(box, arrived) === "bop") outcome = "a wait";
     else if (paused.ask !== null) outcome = "Suggestions asked for";
-    else if (SUGGESTION_RULES.shows(entered.suggestions) === "nothing" && entered.ask === null && !entered.picks)
+    else if (SUGGESTION_RULES.shows(entered.suggestions) === "nothing" && entered.ask === null && entered.bops === null)
       outcome = "nothing";
     expect(outcome).toBe(then);
   },

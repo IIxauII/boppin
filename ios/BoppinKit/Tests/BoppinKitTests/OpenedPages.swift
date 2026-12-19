@@ -46,7 +46,9 @@ final class OpenSocket: Sendable {
     }
 }
 
-func bopRead(where musicApp: String, shows: String, url: String = "https://example.com/track/1") throws -> Data {
+func bopRead(
+    where musicApp: String, shows: String, url: String = "https://example.com/track/1", looking: Bool = true
+) throws -> Data {
     var musicApps: [[String: Any]] = [
         [
             "id": "spotify", "name": "Spotify", "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
@@ -64,5 +66,5 @@ func bopRead(where musicApp: String, shows: String, url: String = "https://examp
         "artist": "Rick Astley",
         "shown": 5, "musicApps": musicApps,
     ]
-    return try JSONSerialization.data(withJSONObject: ["bop": bop, "looking": true] as [String: Any])
+    return try JSONSerialization.data(withJSONObject: ["bop": bop, "looking": looking] as [String: Any])
 }

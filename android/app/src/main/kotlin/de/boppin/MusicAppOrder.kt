@@ -19,4 +19,14 @@ class MusicAppOrder(musicApps: List<MusicAppLink>, shown: Int, saved: String?) {
     }
 
     constructor(bop: Bop, saved: String?) : this(bop.musicApps, bop.shown, saved)
+
+    val marksOnMore: List<MusicAppLink>
+        get() = more.filter { it.id !in neverStacked }.take(MARKS_STACKED)
+
+    private companion object {
+        const val MARKS_STACKED = 4
+
+        // TIDAL's Design Guidelines forbid overlapping its diamond, so the next music app's mark takes its place.
+        val neverStacked = setOf("tidal")
+    }
 }

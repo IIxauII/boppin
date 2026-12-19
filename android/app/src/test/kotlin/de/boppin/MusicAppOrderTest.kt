@@ -32,6 +32,11 @@ class MusicAppOrderTest {
                 case.getValue("moreApps").jsonArray.map { it.jsonPrimitive.content },
                 order.more.map { it.id }
             )
+            assertEquals(
+                said,
+                case.getValue("marks").jsonArray.map { it.jsonPrimitive.content },
+                order.marksOnMore.map { it.id }
+            )
         }
     }
 

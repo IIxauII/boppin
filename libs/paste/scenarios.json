@@ -69,6 +69,26 @@
       }
     },
     {
+      "scenario": "Enter on a link boppin just refused asks again, also when trying again can't help",
+      "builds": ["website", "ios", "android"],
+      "cases": ["suggestions.json"],
+      "tests": {
+        "website": "website/checks/landing-refusal.checks.ts#link boppin just refused asks again, though trying again can't help",
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/SongSearchTests.swift#theSuggestionsFollowTheirRuleCases",
+        "android": "android/app/src/test/kotlin/de/boppin/SongSearchTest.kt#theSuggestionsFollowTheirRuleCases"
+      }
+    },
+    {
+      "scenario": "Enter on words under a refusal's note takes the note away and asks for their Suggestions again",
+      "builds": ["website", "ios", "android"],
+      "cases": ["suggestions.json"],
+      "tests": {
+        "website": "website/checks/landing-refusal.checks.ts#Enter on the words a refused pick leaves",
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/SongSearchTests.swift#theSuggestionsFollowTheirRuleCases",
+        "android": "android/app/src/test/kotlin/de/boppin/SongSearchTest.kt#theSuggestionsFollowTheirRuleCases"
+      }
+    },
+    {
       "scenario": "Text over 2,048 characters is a paste boppin does not take",
       "builds": ["worker", "website", "ios", "android"],
       "cases": ["longest-paste.json"],
@@ -109,6 +129,16 @@
       }
     },
     {
+      "scenario": "Enter, typing and a newer paste do nothing during a wait",
+      "builds": ["website", "ios", "android"],
+      "cases": ["the-wait.json"],
+      "tests": {
+        "website": "website/test/rule-cases/the-wait.test.ts#the wait (the-wait.json)",
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/TheWaitTests.swift#theFirstScreensWaitsFollowTheWaitsRuleCases",
+        "android": "android/app/src/test/kotlin/de/boppin/TheWaitTest.kt#theWaitFollowsItsRuleCases"
+      }
+    },
+    {
       "scenario": "The Share card's wait",
       "builds": ["ios", "android"],
       "cases": ["the-wait.json"],
@@ -125,6 +155,7 @@
     {
       "scenario": "A wait gives up at 10 s",
       "builds": ["website", "ios", "android"],
+      "cases": ["the-wait.json"],
       "tests": {
         "website": "website/checks/landing-wait.checks.ts#the give-up at",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/TheWaitTests.swift#aSlowMusicAppIsToldAt2sAndGivenUpOnAt10sWithTryAgainAndItsLateBopIsDropped",
@@ -134,6 +165,7 @@
     {
       "scenario": "No answer shows Try again alone, with no sentence",
       "builds": ["website", "ios", "android"],
+      "cases": ["the-wait.json"],
       "tests": {
         "website": "website/checks/landing-to-bop-page.checks.ts#shows Try again alone, posts no plain form, and Try again asks once more",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/ShareCardTests.swift#noAnswerShowsTryAgainAloneAndTellsAScreenReaderTryAgain",
@@ -161,6 +193,16 @@
       }
     },
     {
+      "scenario": "A refusal shows Try again only where trying again can help",
+      "builds": ["website", "ios", "android"],
+      "cases": ["refusal-sentences.json"],
+      "tests": {
+        "website": "website/checks/landing-refusal.checks.ts#a refusal that trying again can't help",
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/RefusalTextTests.swift#aRefusalSaysWhatTheRefusalSentenceRuleCasesSay",
+        "android": "android/app/src/test/kotlin/de/boppin/RefusalTextTest.kt#aRefusalSaysWhatTheRefusalSentenceRuleCasesSay"
+      }
+    },
+    {
       "scenario": "A visitor's 31st paste in a minute is refused and can be tried again",
       "builds": ["worker"],
       "tests": { "worker": "worker/test/paste-limit.test.ts#refuses a visitor's 31st paste in a minute" }
@@ -177,6 +219,7 @@
     {
       "scenario": "The clear button never shows during a wait",
       "builds": ["website", "ios", "android"],
+      "cases": ["the-wait.json"],
       "tests": {
         "website": "website/checks/landing-clear-button.checks.ts#the clear button empties the box and closes the Suggestions, and hides during a wait",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/PasteBoxTests.swift#theClearButtonHidesDuringAWaitAndOnTheBopPage",

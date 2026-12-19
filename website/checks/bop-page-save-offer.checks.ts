@@ -43,11 +43,13 @@ test("the offer to save a music app", async ({ openBopPage, site }) => {
       )
       .toEqual(["asked"]);
   });
-  await test.step('a click on another music app\'s button moves the offer to that music app, and "Not now" hides it', async () => {
+  await test.step('a click on another music app\'s button leaves the offer with the first, and "Not now" hides it', async () => {
     await page.click('a.music-app[data-music-app="deezer"]');
-    const deezer = await shows();
+    const afterDeezer = await shows();
     await page.click("[data-save-offer-no]");
-    expect.soft({ deezer, dismissed: await shows() }).toEqual({ deezer: want("Deezer", "deezer"), dismissed: null });
+    expect
+      .soft({ afterDeezer, dismissed: await shows() })
+      .toEqual({ afterDeezer: want("Spotify", "spotify"), dismissed: null });
   });
   await test.step("once it went, a click on a music app's button offers nothing again, and the page asked once", async () => {
     await page.click('a.music-app[data-music-app="spotify"]');
