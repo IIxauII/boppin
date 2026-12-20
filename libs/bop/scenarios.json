@@ -102,6 +102,13 @@
       "gaps": { "ios": "The stack is rebuilt by an id in App/PasteScreen.swift, which no unit test reaches." }
     },
     {
+      "scenario": "A Claimed link left with Back is not opened again when its task is reopened from Recents",
+      "builds": ["android"],
+      "tests": {
+        "android": "android/app/src/androidTest/kotlin/de/boppin/ClaimedLinksTest.kt#aClaimedLinkLeftWithBackIsNotOpenedAgainFromRecents"
+      }
+    },
+    {
       "scenario": "A link for Auto-open that reaches the Bop page while the person is away is taken when they come back, and opens only if they come back within 10 s",
       "builds": ["website", "ios", "android"],
       "cases": ["auto-open.json"],

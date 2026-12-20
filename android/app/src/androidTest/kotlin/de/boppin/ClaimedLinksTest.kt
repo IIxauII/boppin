@@ -74,7 +74,7 @@ class ClaimedLinksTest {
     }
 
     @Test
-    fun aLinkBackHasLeftIsNotOpenedAgainFromRecents() {
+    fun aClaimedLinkLeftWithBackIsNotOpenedAgainFromRecents() {
         assumeFalse("a dark pass takes pictures alone", picturesOnly)
         tapInAChat(LINK)
         val song = By.text("Never Gonna Give You Up")
@@ -86,8 +86,9 @@ class ClaimedLinksTest {
 
         val tasks = instrumentation.targetContext.getSystemService(ActivityManager::class.java).appTasks
         tasks.single { it.taskInfo.baseIntent.dataString == LINK }.moveToFront()
-        assertTrue("Recents didn't open boppin", device.wait(Until.hasObject(By.pkg(boppin)), 10_000) == true)
-        assertFalse("the link opened again", device.wait(Until.hasObject(song), 10_000) == true)
+        val pasteBox = By.text(instrumentation.targetContext.getString(R.string.pasteBoxPlaceholder))
+        assertNotNull("no Paste box", device.wait(Until.findObject(pasteBox), ANSWER_TIMEOUT_MILLIS))
+        assertFalse("the link opened again", device.wait(Until.hasObject(song), 5_000) == true)
     }
 
     @Test

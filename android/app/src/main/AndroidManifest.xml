@@ -12,6 +12,7 @@
         android:theme="@style/Theme.Boppin"
         tools:targetApi="33">
 
+        <!-- adjustResize, as Android's docs ask for it before an edge-to-edge activity is sent the keyboard's insets. -->
         <!-- singleTask keeps the boppin app in its own task when a Claimed link opens it from a chat. -->
         <!-- Without enableOnBackInvokedCallback, Android 14 and 15 show no predictive back gesture. -->
         <activity
