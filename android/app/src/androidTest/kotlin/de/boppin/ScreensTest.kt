@@ -356,6 +356,8 @@ class ScreensTest {
     }
 
     private fun backToTheFirstScreen() {
+        // With the keyboard still up, Back would close it and leave the Bop page.
+        compose.waitForTheKeyboardToGo()
         shell("input keyevent KEYCODE_BACK")
         compose.waitUntilAtLeastOneExists(hasContentDescription(Boppin.NAME), 5_000)
     }
