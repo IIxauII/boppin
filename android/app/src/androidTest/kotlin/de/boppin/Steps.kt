@@ -87,6 +87,8 @@ private fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboardT
     val deadline = SystemClock.uptimeMillis() + 10_000
     var since: Long? = null
     while (SystemClock.uptimeMillis() < deadline) {
+        // Compose moves on only while a test waits for it, and the keyboard goes once the box has lost its focus.
+        waitForIdle()
         var shown = !show
         instrumentation.runOnMainSync {
             shown =
@@ -96,10 +98,7 @@ private fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboardT
         if (shown == show) {
             val now = SystemClock.uptimeMillis()
             val start = since ?: now
-            if (now - start >= forMillis) {
-                waitForIdle()
-                return true
-            }
+            if (now - start >= forMillis) return true
             since = start
         } else {
             since = null
