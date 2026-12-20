@@ -1,5 +1,6 @@
 package de.boppin
 
+import android.app.ActivityManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -11,6 +12,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeFalse
@@ -69,6 +71,23 @@ class ClaimedLinksTest {
         device.pressBack()
         assertNotNull("Back didn't lead to the chat", device.wait(Until.findObject(By.text(LINK)), 10_000))
         assertTrue("boppin shows after Back", device.wait(Until.gone(By.pkg(boppin)), 5_000) == true)
+    }
+
+    @Test
+    fun aLinkBackHasLeftIsNotOpenedAgainFromRecents() {
+        assumeFalse("a dark pass takes pictures alone", picturesOnly)
+        tapInAChat(LINK)
+        val song = By.text("Never Gonna Give You Up")
+        assertNotNull("no Bop page", device.wait(Until.findObject(song), ANSWER_TIMEOUT_MILLIS))
+        device.pressBack()
+        assertTrue("the Bop page shows after Back", device.wait(Until.gone(song), 10_000) == true)
+        device.pressBack()
+        assertTrue("boppin shows after Back", device.wait(Until.gone(By.pkg(boppin)), 10_000) == true)
+
+        val tasks = instrumentation.targetContext.getSystemService(ActivityManager::class.java).appTasks
+        tasks.single { it.taskInfo.baseIntent.dataString == LINK }.moveToFront()
+        assertTrue("Recents didn't open boppin", device.wait(Until.hasObject(By.pkg(boppin)), 10_000) == true)
+        assertFalse("the link opened again", device.wait(Until.hasObject(song), 10_000) == true)
     }
 
     @Test

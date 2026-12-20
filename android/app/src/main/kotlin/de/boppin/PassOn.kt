@@ -17,7 +17,7 @@ class PassOn(bop: Bop) {
     }
 
     fun shareIntent(cover: Uri? = null): Intent {
-        // From Android 10 the share sheet ignores a chooser's title for ACTION_SEND and shows the shared intent's.
+        // The share sheet ignores a chooser's title for ACTION_SEND and shows the shared intent's.
         val send =
             Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link).putExtra(
                 Intent.EXTRA_TITLE,

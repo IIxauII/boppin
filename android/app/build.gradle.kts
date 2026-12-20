@@ -17,7 +17,7 @@ android {
 
     defaultConfig {
         applicationId = providers.gradleProperty("boppin.applicationId").get()
-        minSdk = 26
+        minSdk = 31
         targetSdk = 37
         versionName = providers.gradleProperty("boppin.versionName").get()
         versionCode = providers.gradleProperty("boppin.versionCode").get().toInt()
