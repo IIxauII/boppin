@@ -1,6 +1,7 @@
 // Node runs this with nothing built, so imports name their .ts files and reach only files Node can run as they are.
 import { CATALOG } from "../src/catalog.ts";
 
+export const REPO = new URL("../../../", import.meta.url);
 export const SWIFT = "ios/BoppinKit/Sources/BoppinKit/MusicAppLinkHosts.swift";
 export const KOTLIN = "android/app/src/main/kotlin/de/boppin/MusicAppLinkHosts.kt";
 
@@ -37,7 +38,6 @@ ${rows((id, hosts) => `            ${id} to listOf(${hosts}),`)}
 `;
 }
 
-/** By path from the repo's root. */
 export function linkHostFiles(): Map<string, string> {
   return new Map([
     [SWIFT, swift()],

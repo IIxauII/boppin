@@ -1,14 +1,11 @@
 package de.boppin
 
-import androidx.core.net.toUri
+// Read as written: Android's own parser finds a music app's host in some malformed addresses where the Catalog finds none.
+private val ADDRESS = Regex("""^https://([a-z0-9.-]+)(?::[0-9]{1,5})?(?:[/?#]|$)""", RegexOption.IGNORE_CASE)
 
-object LinkHosts {
-    fun has(link: String, musicApp: String): Boolean {
-        val uri = link.toUri()
-        val host = uri.host?.lowercase()
-        if (uri.scheme?.lowercase() != "https" || host == null) return false
-        return MusicAppLinkHosts.BY_MUSIC_APP[musicApp].orEmpty().any {
-            if (it.startsWith("*.")) host.endsWith(it.drop(1)) else host == it
-        }
+fun isOnLinkHost(link: String, musicAppId: String): Boolean {
+    val host = ADDRESS.find(link)?.groupValues?.get(1)?.lowercase() ?: return false
+    return MusicAppLinkHosts.BY_MUSIC_APP[musicAppId].orEmpty().any {
+        if (it.startsWith("*.")) host.endsWith(it.drop(1)) else host == it
     }
 }

@@ -1,5 +1,5 @@
 {
-  "rule": "A link is on a music app's link hosts when it is https and its host, in any case, is one the Catalog lists for that music app. A host starting with `*.` stands for every host under that domain, at any depth, and not for the domain itself. Any other link is not on them: another music app's, http, a music app's own scheme, or a host that only looks alike. A music app the build's Catalog doesn't hold has no link hosts. The Worker keeps a real link only when it is on them; a boppin app takes a link on the Saved music app's as one already there. `builds` names the builds that follow a case.",
+  "rule": "A link is on a music app's link hosts when it is https and its host, in any case, is one the Catalog lists for that music app. A host starting with `*.` stands for every host under that domain, at any depth, and not for the domain itself. Any other link is not on them: another music app's, http, a music app's own scheme, or a host that only looks alike. A music app the build's Catalog doesn't hold has no link hosts. A boppin app also takes no address with a sign-in before its host, which is how a look-alike passes for a music app; the Worker, which only reads what music apps answer, does. `builds` names the builds that follow a case.",
   "cases": [
     {
       "builds": ["worker", "ios", "android"],
@@ -36,6 +36,24 @@
       "link": "https://www.deezer.com/track/781592622",
       "musicApp": "deezer",
       "onItsHosts": true
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "link": "https://open.spotify.com:8443/track/4uLU6hMCjMI75M1A2tKUQC",
+      "musicApp": "spotify",
+      "onItsHosts": true
+    },
+    {
+      "builds": ["worker"],
+      "link": "https://someone@open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "musicApp": "spotify",
+      "onItsHosts": true
+    },
+    {
+      "builds": ["ios", "android"],
+      "link": "https://someone@open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "musicApp": "spotify",
+      "onItsHosts": false
     },
     {
       "builds": ["worker", "ios", "android"],
@@ -118,6 +136,24 @@
     {
       "builds": ["worker", "ios", "android"],
       "link": "http://artist.bandcamp.com/track/a-song",
+      "musicApp": "bandcamp",
+      "onItsHosts": false
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "link": "https://artist.bandcamp.com.evil.example/track/a-song",
+      "musicApp": "bandcamp",
+      "onItsHosts": false
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "link": "https://evil.example%2F.bandcamp.com/track/a-song",
+      "musicApp": "bandcamp",
+      "onItsHosts": false
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "link": "https://evil.example\\@artist.bandcamp.com/track/a-song",
       "musicApp": "bandcamp",
       "onItsHosts": false
     },

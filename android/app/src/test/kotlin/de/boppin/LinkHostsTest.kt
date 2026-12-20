@@ -5,10 +5,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
-@RunWith(RobolectricTestRunner::class)
 class LinkHostsTest {
     @Test
     fun aLinkIsOnAMusicAppsLinkHostsAsTheRuleCasesSay() {
@@ -20,7 +17,7 @@ class LinkHostsTest {
             assertEquals(
                 "$link on $musicApp's",
                 case.getValue("onItsHosts").jsonPrimitive.boolean,
-                LinkHosts.has(link, musicApp)
+                isOnLinkHost(link, musicApp)
             )
         }
     }

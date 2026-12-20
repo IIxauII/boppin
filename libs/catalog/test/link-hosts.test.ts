@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { KOTLIN, linkHostFiles, SWIFT } from "../scripts/link-hosts.ts";
+import { KOTLIN, linkHostFiles, REPO, SWIFT } from "../scripts/link-hosts.ts";
 
 const files = linkHostFiles();
 
 it.each([...files.keys()])(
   "%s holds the link hosts as the Catalog has them (mise run //libs/catalog:marks writes them)",
   (path) => {
-    expect(readFileSync(new URL(path, new URL("../../../", import.meta.url)), "utf8")).toBe(files.get(path));
+    expect(readFileSync(new URL(path, REPO), "utf8")).toBe(files.get(path));
   },
 );
 
