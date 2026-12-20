@@ -85,7 +85,7 @@ class ClaimedLinksTest {
         assertTrue("boppin shows after Back", device.wait(Until.gone(By.pkg(boppin)), 10_000) == true)
 
         val tasks = instrumentation.targetContext.getSystemService(ActivityManager::class.java).appTasks
-        tasks.single { it.taskInfo.baseIntent.dataString == LINK }.moveToFront()
+        tasks.single { it.taskInfo?.baseIntent?.dataString == LINK }.moveToFront()
         val pasteBox = By.text(instrumentation.targetContext.getString(R.string.pasteBoxPlaceholder))
         assertNotNull("no Paste box", device.wait(Until.findObject(pasteBox), ANSWER_TIMEOUT_MILLIS))
         assertFalse("the link opened again", device.wait(Until.hasObject(song), 5_000) == true)
