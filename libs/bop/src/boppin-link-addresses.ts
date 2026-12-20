@@ -10,8 +10,10 @@ export const SHOW = "show";
 
 export const BROWSER_MEANING = [MUSIC_APP_PARAM, MADE, SHOW] as const;
 
-/** The 10 s are over: the Bop page, never Auto-opened. Not in BROWSER_MEANING, as the claims keep it. */
+/** The 10 s are over. Not in BROWSER_MEANING, as the claims keep sending it to the boppin app. */
 export const WAITED = "waited";
+
+export const NEVER_AUTO_OPENS = [...BROWSER_MEANING, WAITED] as const;
 
 export function bopPagePath(shareId: string): string {
   return `/${BOP_PAGE_FOLDER}/${shareId}`;

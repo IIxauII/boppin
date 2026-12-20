@@ -5,13 +5,12 @@ import { clearedCookie, savedCookie } from "./saved-cookie";
 import { countryOrder, isMusicAppId, type MusicAppId } from "@boppin/catalog";
 import {
   bopPagePath,
-  type BROWSER_MEANING,
   isRealMatch,
   MADE,
   MUSIC_APP_PARAM,
+  NEVER_AUTO_OPENS,
   SHARE_ID_PATTERN,
   SHOW,
-  WAITED,
   type MusicAppLink,
   type Bop,
 } from "@boppin/bop";
@@ -73,7 +72,7 @@ function autoOpenLink(bop: Bop, autoOpenReader: AutoOpenReader): MusicAppLink | 
 }
 
 /** Apple's claim can't leave out an item whose value is empty without leaving out every address, so no build reads one. */
-function hasValue(query: URLSearchParams, name: (typeof BROWSER_MEANING)[number] | typeof WAITED): boolean {
+function hasValue(query: URLSearchParams, name: (typeof NEVER_AUTO_OPENS)[number]): boolean {
   return query.getAll(name).some((value) => value !== "");
 }
 
@@ -84,9 +83,7 @@ export function bopPageDecision(reader: Reader, url: URL, bop: Bop): Redirect | 
   if (chosen !== null) return redirect(`${shownUrl(id)}&saved=${chosen}`, savedCookie(chosen));
 
   const made = hasValue(url.searchParams, MADE);
-  // The apps' claims leave `?show=` and `?music-app=` to the browser, so such an address must not Auto-open here; the
-  // 10 s of one with `?waited=` are over.
-  const held = reader.previewBot || ([SHOW, MUSIC_APP_PARAM, WAITED] as const).some((name) => hasValue(url.searchParams, name));
+  const held = reader.previewBot || NEVER_AUTO_OPENS.some((name) => hasValue(url.searchParams, name));
   const autoOpenReader = { savedMusicApp: held ? null : reader.savedMusicApp, maker: made };
   const link = autoOpenLink(bop, autoOpenReader);
   if (link !== null) return redirect(link.url);

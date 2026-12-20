@@ -169,7 +169,7 @@ private func clock(at seconds: Double) -> LiveBop.Clock {
     _ = try bopPage(of: opening)
 }
 
-@MainActor @Test func aBrowserOnlyLinkShowsTheBopPageWithNoAutoOpen() async throws {
+@MainActor @Test func anItemRepeatedWithAnEmptyValueShowsTheBopPageWithNoAutoOpen() async throws {
     let (opening, opened) = try claimedLink(
         "known-bop", saved: "deezer", address: "https://boppin.de/s/Ab3dE9xZ?made=&made=1")
     #expect(opening.link.neverAutoOpens)

@@ -3,8 +3,8 @@ import Observation
 
 public struct ClaimedLink: Equatable, Hashable, Sendable {
     public let id: String
-    /// `waited` is claimed. Apple's claim leaves the others to the browser, except where an item is repeated with an
-    /// empty value.
+    /// Apple's claim leaves such an address to the browser, except one whose 10 s are over (`waited`) and one where an
+    /// item is repeated with an empty value.
     public let neverAutoOpens: Bool
 
     public init?(_ url: URL) {
@@ -17,8 +17,7 @@ public struct ClaimedLink: Equatable, Hashable, Sendable {
         else { return nil }
         id = String(path[2])
         neverAutoOpens = (components.queryItems ?? []).contains {
-            (BoppinLinkAddresses.browserMeaning.contains($0.name) || $0.name == BoppinLinkAddresses.waited)
-                && !($0.value ?? "").isEmpty
+            BoppinLinkAddresses.neverAutoOpens.contains($0.name) && !($0.value ?? "").isEmpty
         }
     }
 }

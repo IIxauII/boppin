@@ -6,8 +6,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * `WAITED` is claimed. From Android 15 the claim leaves an address with its `BROWSER_MEANING` to the browser, but Android
- * 14 and lower open it here.
+ * From Android 15 the claim leaves a `neverAutoOpens` address to the browser, except one whose 10 s are over (`waited`),
+ * but Android 14 and lower open every one here.
  */
 data class ClaimedLink(val id: String, val neverAutoOpens: Boolean) {
     companion object {
@@ -20,8 +20,8 @@ data class ClaimedLink(val id: String, val neverAutoOpens: Boolean) {
             // `getQueryParameters` matches only a name as written, where a browser's `searchParams` decodes it.
             val neverAutoOpens =
                 uri.encodedQuery.orEmpty().split("&").any { item ->
-                    val name = Uri.decode(item.substringBefore("="))
-                    (name in BoppinLinkAddresses.BROWSER_MEANING || name == BoppinLinkAddresses.WAITED) &&
+                    val name = item.substringBefore("=")
+                    Uri.decode(name) in BoppinLinkAddresses.NEVER_AUTO_OPENS &&
                         item.substringAfter("=", "").isNotEmpty()
                 }
             return ClaimedLink(path[2], neverAutoOpens)

@@ -6,5 +6,5 @@ object BoppinLinkAddresses {
     const val BOP_PAGE_FOLDER = "s"
     const val SHARE_ID_LENGTH = 8
     val BROWSER_MEANING: Set<String> = setOf("music-app", "made", "show")
-    const val WAITED = "waited"
+    val NEVER_AUTO_OPENS: Set<String> = setOf("music-app", "made", "show", "waited")
 }
