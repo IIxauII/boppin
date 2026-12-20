@@ -16,7 +16,7 @@ export const STORES = {
       appStoreName: { file: "name", limit: 30 },
       appStoreSubtitle: { file: "subtitle", limit: 30 },
       appStorePromotionalText: { file: "promotional_text", limit: 170 },
-      storeDescription: { file: "description", limit: 4000 },
+      appStoreDescription: { file: "description", limit: 4000 },
       storeReleaseNote: { file: "release_notes", limit: 4000 },
       appStoreKeywords: { file: "keywords", limit: 100, inBytes: true },
       privacyUrl: { file: "privacy_url" },
@@ -28,7 +28,7 @@ export const STORES = {
     fields: {
       googlePlayName: { file: "title", limit: 30 },
       googlePlayShortDescription: { file: "short_description", limit: 80 },
-      storeDescription: { file: "full_description", limit: 4000 },
+      googlePlayDescription: { file: "full_description", limit: 4000 },
       // supply sends default.txt as the change notes of any version code with no file of its own.
       storeReleaseNote: { file: "changelogs/default", limit: 500 },
     },

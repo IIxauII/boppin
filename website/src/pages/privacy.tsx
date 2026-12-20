@@ -9,7 +9,7 @@ import { withElements } from "../components/with-elements";
 import { TRACKER } from "../rules/contact";
 import { documentPage, type SectionProps } from "./document";
 
-const LAST_UPDATED = new Date("2026-12-15T00:00:00Z");
+const LAST_UPDATED = new Date("2026-12-20T00:00:00Z");
 
 // en-GB for "2 December 2026": plain "en" writes the American "December 2, 2026".
 const DATE_LOCALES: Record<Language, string> = { en: "en-GB", de: "de-DE" };
@@ -47,6 +47,7 @@ function Kept({ t }: Pick<SectionProps, "t">) {
 
       <h3 id="pasted">{t.privacyPastedHeading}</h3>
       <p>{t.privacyPastedWhat}</p>
+      <p>{t.privacySentOnWhat}</p>
 
       <h3 id="cover-art">{t.privacyCoverArtHeading}</h3>
       <p>{t.privacyCoverArtWhat}</p>

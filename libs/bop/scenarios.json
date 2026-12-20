@@ -28,6 +28,26 @@
       }
     },
     {
+      "scenario": "A song link shared through Open in my music app opens in the Saved music app, or the person is told why not",
+      "builds": ["ios", "android"],
+      "cases": ["sending-a-song-link-on.json"],
+      "tests": {},
+      "gaps": {
+        "ios": "The iOS boppin app has no Open in my music app yet: #420 adds the module that follows these cases, and its test.",
+        "android": "The Android boppin app has no Open in my music app yet: #416 adds the module that follows these cases, and its test."
+      }
+    },
+    {
+      "scenario": "A song link caught by Catching opens in the Saved music app, or boppin steps aside",
+      "builds": ["ios", "android"],
+      "cases": ["sending-a-song-link-on.json"],
+      "tests": {},
+      "gaps": {
+        "ios": "The iOS boppin app has no Catching yet: #421 runs these cases.",
+        "android": "The Android boppin app has no Catching yet: #417 runs these cases."
+      }
+    },
+    {
       "scenario": "A Bop page takes Live links, and coming back asks once for the links found meanwhile and listens on",
       "builds": ["website", "ios", "android"],
       "cases": ["live-links.json"],
