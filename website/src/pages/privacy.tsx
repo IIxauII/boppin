@@ -47,7 +47,7 @@ function Kept({ t }: Pick<SectionProps, "t">) {
 
       <h3 id="pasted">{t.privacyPastedHeading}</h3>
       <p>{t.privacyPastedWhat}</p>
-      <p>{t.privacySentOnWhat}</p>
+      <p>{t.privacySongLinkSentWhat}</p>
 
       <h3 id="cover-art">{t.privacyCoverArtHeading}</h3>
       <p>{t.privacyCoverArtWhat}</p>

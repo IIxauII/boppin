@@ -17,33 +17,33 @@
   "storeTest": { "builds": ["website"], "text": "{store} (Test)" },
   "testGroup": { "builds": ["website"], "text": "Testgruppe" },
   "changeMenuLabel": { "builds": ["website", "ios", "android"], "text": "Links öffnen in" },
-  "linksFromOtherMusicApps": { "builds": ["ios"], "text": "Links aus anderen Musik-Apps" },
-  "linksFromOtherMusicAppsOff": { "builds": ["ios"], "text": "Aus" },
-  "linksFromOtherMusicAppsOneStepLeft": { "builds": ["ios"], "text": "Noch ein Schritt" },
-  "linksFromOtherMusicAppsOn": { "builds": ["ios"], "text": "An" },
-  "linksSetupWhat": {
+  "catchingTitle": { "builds": ["ios"], "text": "Links aus anderen Musik-Apps" },
+  "catchingOff": { "builds": ["ios"], "text": "Aus" },
+  "catchingOneStepLeft": { "builds": ["ios"], "text": "Noch ein Schritt" },
+  "catchingOn": { "builds": ["ios"], "text": "An" },
+  "catchingWhat": {
     "builds": ["ios"],
     "text": "Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in {musicApp}."
   },
-  "linksSetupWhatNoneSaved": {
+  "catchingWhatNoneSaved": {
     "builds": ["ios"],
     "text": "Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in deiner Musik-App."
   },
-  "linksSetupPickMusicApp": { "builds": ["ios"], "text": "Wähl deine Musik-App" },
-  "linksSetupPickMusicAppWhy": { "builds": ["ios"], "text": "Geschickte Songs öffnen sich dort." },
-  "linksSetupTurnOn": { "builds": ["ios"], "text": "Schalte boppin für Safari ein" },
-  "linksSetupTurnOnPath": {
+  "catchingPickMusicApp": { "builds": ["ios"], "text": "Wähl deine Musik-App" },
+  "catchingPickMusicAppWhy": { "builds": ["ios"], "text": "Songs, die du geschickt bekommst, öffnen sich dort." },
+  "catchingTurnOn": { "builds": ["ios"], "text": "Schalte boppin für Safari ein" },
+  "catchingTurnOnPath": {
     "builds": ["ios"],
     "text": "Einstellungen > Apps > Safari > Erweiterungen > boppin > Erweiterung erlauben"
   },
-  "linksSetupOpenSettings": { "builds": ["ios"], "text": "Einstellungen öffnen" },
-  "linksSetupAllowSites": { "builds": ["ios"], "text": "Erlaub es auf Song-Seiten" },
-  "linksSetupAllowSitesHow": {
+  "catchingOpenSettings": { "builds": ["ios"], "text": "Einstellungen öffnen" },
+  "catchingAllowSites": { "builds": ["ios"], "text": "Erlaub es auf Songseiten" },
+  "catchingAllowSitesHow": {
     "builds": ["ios"],
-    "text": "Öffne auf der Song-Seite Safaris Seitenmenü, tippe auf boppin, dann Immer erlauben … > Auf jeder Website immer erlauben."
+    "text": "Öffne auf der Songseite Safaris Seitenmenü, tippe auf boppin, dann Immer erlauben … > Auf jeder Website immer erlauben."
   },
-  "linksSetupOpenASong": { "builds": ["ios"], "text": "Song in Safari öffnen" },
-  "linksSetupSafariWarning": {
+  "catchingOpenASong": { "builds": ["ios"], "text": "Song in Safari öffnen" },
+  "catchingSafariWarning": {
     "builds": ["ios"],
     "text": "Safari warnt, dass boppin Webseiten lesen kann. Es läuft nur auf den Seiten der Musik-Apps und liest nur den Link. Links im eingebauten Browser einer anderen App bleiben dort."
   },
@@ -228,7 +228,7 @@
   "next": { "builds": ["ios", "android"], "text": "Weiter" },
   "done": { "builds": ["ios", "android"], "text": "Fertig" },
   "whereLinksOpen": { "builds": ["ios", "android"], "text": "Wo sollen sich boppin-Links öffnen?" },
-  "sentASong": { "builds": ["ios"], "text": "Ein Song aus einer anderen Musik-App?" },
+  "sentASongTitle": { "builds": ["ios"], "text": "Einen Song aus einer anderen Musik-App bekommen?" },
   "sentASongShareIt": {
     "builds": ["ios"],
     "text": "Teile den Song, den du bekommen hast, und tippe hierauf. Er öffnet sich in {musicApp}."
@@ -313,9 +313,9 @@
     "builds": ["website"],
     "text": "Ein Songlink, den du einfügst oder teilst, wird gespeichert, solange es boppin gibt, damit sein boppin-Kurzlink weiter funktioniert. Er wird ohne alles gespeichert, was nach seiner Adresse kommt, etwa einen Teilen-Code, und ohne etwas, das sagt, von wem er kommt. Wörter, die du tippst, um einen Song zu finden, gehen an Deezer, das die Suche übernimmt, ohne etwas, das sagt, wer sie getippt hat. boppin speichert sie nicht, abgesehen von der Aufzeichnung oben."
   },
-  "privacySentOnWhat": {
+  "privacySongLinkSentWhat": {
     "builds": ["website"],
-    "text": "Ein Songlink einer Musik-App, den du mit „In meiner Musik-App öffnen“ öffnest oder antippst, nachdem du „Links aus anderen Musik-Apps“ eingerichtet hast, zählt als eingefügt: Die boppin-App sendet ihn an boppin, das den Song findet und den Link wie oben speichert. Ein Link, der schon zu deiner gespeicherten Musik-App führt, wird nicht gesendet. boppins Safari-Erweiterung auf dem iPhone läuft nur auf den Websites der Musik-Apps und liest dort nur die Adresse der Seite. Sie speichert sie nicht und sendet sonst nichts."
+    "text": "Ein Songlink einer Musik-App, den du mit „In meiner Musik-App öffnen“ weitergibst oder den eine boppin-App für dich öffnet, nachdem du „Links aus anderen Musik-Apps“ eingerichtet hast, zählt als eingefügt: Die boppin-App sendet ihn an boppin, das den Song findet und den Link wie oben speichert. Ein Link, der schon zu deiner gespeicherten Musik-App führt, wird nicht gesendet. Auf dem iPhone übernimmt das die Safari-Erweiterung von boppin: Sie läuft nur auf den Websites der Musik-Apps, liest nur die Adresse einer Seite, die du dort öffnest, speichert sie nicht und sendet sonst nichts."
   },
   "privacyCoverArtHeading": { "builds": ["website"], "text": "Cover" },
   "privacyCoverArtWhat": {

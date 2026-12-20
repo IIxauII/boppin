@@ -48,18 +48,19 @@ const NOT_FOLLOWED: Readonly<Record<string, string>> = {
 
 const files = Object.entries(import.meta.glob("../../libs/*/cases/*.json", { eager: true, import: "default" }));
 
-const caseFiles = ({ naming }: { readonly naming: boolean }) =>
+const caseFiles = ({ namingTheWebsite }: { readonly namingTheWebsite: boolean }) =>
   files
     .filter(
-      ([, { cases }]: readonly [string, CaseFile]) => cases.some(({ builds }) => builds.includes("website")) === naming,
+      ([, { cases }]: readonly [string, CaseFile]) =>
+        cases.some(({ builds }) => builds.includes("website")) === namingTheWebsite,
     )
     .map(([path]: readonly [string, CaseFile]) => path)
     .toSorted();
 
 it("reads every rule case in the libraries that names the website", () => {
-  expect(caseFiles({ naming: true })).toEqual(READ);
+  expect(caseFiles({ namingTheWebsite: true })).toEqual(READ);
 });
 
 it("lists every rule case in the libraries that it doesn't follow, and why", () => {
-  expect(caseFiles({ naming: false })).toEqual(Object.keys(NOT_FOLLOWED));
+  expect(caseFiles({ namingTheWebsite: false })).toEqual(Object.keys(NOT_FOLLOWED));
 });

@@ -103,7 +103,7 @@ export interface Texts {
   readonly privacyCookieRemove: string;
   readonly privacyPastedHeading: string;
   readonly privacyPastedWhat: string;
-  readonly privacySentOnWhat: string;
+  readonly privacySongLinkSentWhat: string;
   readonly privacyCoverArtHeading: string;
   readonly privacyCoverArtWhat: string;
   readonly privacyRecipientsHeading: string;
@@ -234,7 +234,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     privacyCookieRemove: "To remove the cookie, choose “Ask each time” under “Open links in” in boppin.de's Settings or “Stop auto-opening” at the foot of a bop page, or clear your browser's cookies for boppin; deleting a boppin app removes its settings. boppin sets no other cookie and keeps nothing else in your browser.",
     privacyPastedHeading: "What you paste, share or type",
     privacyPastedWhat: "A song link you paste or share is kept for as long as boppin runs, so that its boppin short link keeps working. It is kept without anything after its address, such as a sharing code, and with nothing that says who it came from. Words you type to find a song go to Deezer, which does the search, with nothing that says who typed them. boppin does not keep them, apart from the trace above.",
-    privacySentOnWhat: "A music app's song link that you open with “Open in my music app”, or tap once “Links from other music apps” is set up, counts as pasted: the boppin app sends it to boppin, which finds the song and keeps the link as above. A link that is already for your saved music app isn't sent. On the iPhone, boppin's Safari extension runs only on music apps' sites and reads only the page's address there. It does not keep it, and sends nothing else.",
+    privacySongLinkSentWhat: "A music app's song link that you send on with “Open in my music app”, or that a boppin app opens for you once “Links from other music apps” is set up, counts as pasted: the boppin app sends it to boppin, which finds the song and keeps the link as above. A link that is already for your saved music app isn't sent. On the iPhone, boppin's Safari extension does this: it runs only on music apps' sites, reads only the address of a page you open there, doesn't keep it, and sends nothing else.",
     privacyCoverArtHeading: "Cover art",
     privacyCoverArtWhat: "Cover art loads straight from the music app it comes from, such as Spotify, Apple Music or Deezer, so that app's servers see your IP address and your browser or the boppin app.",
     privacyRecipientsHeading: "Who else receives data",
@@ -363,7 +363,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     privacyCookieRemove: "Um das Cookie zu entfernen, wähl in den Einstellungen von boppin.de unter „Links öffnen in“ „Jedes Mal fragen“ oder unten auf einer Bop-Seite „… nicht mehr automatisch öffnen“, oder lösch die Cookies deines Browsers für boppin; wenn du eine boppin-App löschst, sind ihre Einstellungen weg. boppin setzt kein anderes Cookie und speichert sonst nichts in deinem Browser.",
     privacyPastedHeading: "Was du einfügst, teilst oder tippst",
     privacyPastedWhat: "Ein Songlink, den du einfügst oder teilst, wird gespeichert, solange es boppin gibt, damit sein boppin-Kurzlink weiter funktioniert. Er wird ohne alles gespeichert, was nach seiner Adresse kommt, etwa einen Teilen-Code, und ohne etwas, das sagt, von wem er kommt. Wörter, die du tippst, um einen Song zu finden, gehen an Deezer, das die Suche übernimmt, ohne etwas, das sagt, wer sie getippt hat. boppin speichert sie nicht, abgesehen von der Aufzeichnung oben.",
-    privacySentOnWhat: "Ein Songlink einer Musik-App, den du mit „In meiner Musik-App öffnen“ öffnest oder antippst, nachdem du „Links aus anderen Musik-Apps“ eingerichtet hast, zählt als eingefügt: Die boppin-App sendet ihn an boppin, das den Song findet und den Link wie oben speichert. Ein Link, der schon zu deiner gespeicherten Musik-App führt, wird nicht gesendet. boppins Safari-Erweiterung auf dem iPhone läuft nur auf den Websites der Musik-Apps und liest dort nur die Adresse der Seite. Sie speichert sie nicht und sendet sonst nichts.",
+    privacySongLinkSentWhat: "Ein Songlink einer Musik-App, den du mit „In meiner Musik-App öffnen“ weitergibst oder den eine boppin-App für dich öffnet, nachdem du „Links aus anderen Musik-Apps“ eingerichtet hast, zählt als eingefügt: Die boppin-App sendet ihn an boppin, das den Song findet und den Link wie oben speichert. Ein Link, der schon zu deiner gespeicherten Musik-App führt, wird nicht gesendet. Auf dem iPhone übernimmt das die Safari-Erweiterung von boppin: Sie läuft nur auf den Websites der Musik-Apps, liest nur die Adresse einer Seite, die du dort öffnest, speichert sie nicht und sendet sonst nichts.",
     privacyCoverArtHeading: "Cover",
     privacyCoverArtWhat: "Cover werden direkt von der Musik-App geladen, von der sie kommen, etwa Spotify, Apple Music oder Deezer. Die Server dieser App sehen also deine IP-Adresse und deinen Browser oder die boppin-App.",
     privacyRecipientsHeading: "Wer außerdem Daten bekommt",
