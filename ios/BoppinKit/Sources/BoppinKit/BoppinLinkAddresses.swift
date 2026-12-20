@@ -6,4 +6,5 @@ enum BoppinLinkAddresses {
     static let bopPageFolder = "s"
     static let shareIDLength = 8
     static let browserMeaning: Set<String> = ["music-app", "made", "show"]
+    static let waited = "waited"
 }

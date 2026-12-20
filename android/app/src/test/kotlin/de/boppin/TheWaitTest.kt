@@ -30,7 +30,7 @@ import org.junit.Test
 private const val LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
 private const val NEWER_LINK = "https://www.deezer.com/track/14408104"
 private const val WORDS = "blinding"
-private val CLAIMED = ClaimedLink("Ab3dE9xZ", browserOnly = false)
+private val CLAIMED = ClaimedLink("Ab3dE9xZ", neverAutoOpens = false)
 private val DEEZER = MusicApp("deezer", "Deezer")
 
 class TheWaitTest {

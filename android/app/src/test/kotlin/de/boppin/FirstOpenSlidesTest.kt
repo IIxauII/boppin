@@ -239,7 +239,7 @@ class NextTimeOnTheBopPageTest {
     fun aClaimedLinkToTheSameSongDismissesNextTime() {
         askedOnTheBopPage()
 
-        compose.runOnIdle { box.open(ClaimedLink(made.bop.id, browserOnly = false), savedMusicApp = null) }
+        compose.runOnIdle { box.open(ClaimedLink(made.bop.id, neverAutoOpens = false), savedMusicApp = null) }
 
         compose.onNodeWithText("Never Gonna Give You Up").assertExists()
         compose.onNodeWithText(question).assertDoesNotExist()

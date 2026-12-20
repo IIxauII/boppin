@@ -19,7 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
-private val LINK = ClaimedLink("Ab3dE9xZ", browserOnly = false)
+private val LINK = ClaimedLink("Ab3dE9xZ", neverAutoOpens = false)
 private val DEEZER = MusicApp("deezer", "Deezer")
 private const val DEEZERS_REAL_LINK = "https://www.deezer.com/track/14408104"
 
@@ -201,6 +201,34 @@ class AClaimedLinkTest {
     }
 
     @Test
+    fun aLinkWhose10SecondsAreOverEndsOnTheBopPageWithNoAutoOpen() = runTest {
+        val box = pasteBox()
+        val opened = autoOpened(box)
+        box.open(checkNotNull(ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?waited=1")), DEEZER)
+        runCurrent()
+        assertEquals("bopping", (box.state.value as PasteBox.State.Waiting).said(resources))
+        answers.single().complete(knownBop)
+        runCurrent()
+        assertEquals(PasteBox.State.Made(knownBop.bop, looking = false, maker = false), box.state.value)
+        assertEquals(emptyList<String>(), opened)
+    }
+
+    @Test
+    fun aRealLinkFoundAfterThe10SecondsFillsTheBopPageWithNoAutoOpen() = runTest {
+        val box = pasteBox()
+        val opened = autoOpened(box)
+        box.open(checkNotNull(ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?waited=1")), DEEZER)
+        runCurrent()
+        answers.single().complete(lookingForDeezer)
+        after(1.seconds)
+        live.emit(knownBop.bop)
+        runCurrent()
+        assertEquals(emptyList<String>(), opened)
+        assertEquals(knownBop.bop, (box.state.value as PasteBox.State.Made).bop)
+        box.leftBopPage()
+    }
+
+    @Test
     fun aMissingBopIsHandedToTheFirstScreensNoteWithItsHintAndNoTryAgain() = runTest {
         val box = pasteBox()
         box.open(LINK, DEEZER)
@@ -303,7 +331,7 @@ class AClaimedLinkTest {
         runCurrent()
         answers.single().complete(knownBop)
         runCurrent()
-        box.open(ClaimedLink("Zz9yX8wV", browserOnly = false), savedMusicApp = null)
+        box.open(ClaimedLink("Zz9yX8wV", neverAutoOpens = false), savedMusicApp = null)
         runCurrent()
         assertTrue(box.state.value is PasteBox.State.Waiting)
         assertEquals(listOf("Ab3dE9xZ", "Zz9yX8wV"), read)

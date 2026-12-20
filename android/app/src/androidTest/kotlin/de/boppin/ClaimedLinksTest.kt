@@ -95,7 +95,7 @@ class ClaimedLinksTest {
     fun onlyABopsShortLinkIsClaimed() {
         assumeFalse("a dark pass takes pictures alone", picturesOnly)
         assertTrue(LINK, opensInBoppin(LINK))
-        assertTrue("$LINK?utm=chat", opensInBoppin("$LINK?utm=chat"))
+        for (query in listOf("utm=chat", "waited=1")) assertTrue(query, opensInBoppin("$LINK?$query"))
         for (address in listOf("$LINK/more", "https://boppin.de/privacy")) {
             assertEquals(
                 address,

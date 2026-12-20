@@ -3,8 +3,9 @@ import Observation
 
 public struct ClaimedLink: Equatable, Hashable, Sendable {
     public let id: String
-    /// Apple's claim leaves such an address to the browser, except where an item is repeated with an empty value.
-    public let browserOnly: Bool
+    /// `waited` is claimed. Apple's claim leaves the others to the browser, except where an item is repeated with an
+    /// empty value.
+    public let neverAutoOpens: Bool
 
     public init?(_ url: URL) {
         guard url.scheme == "https", url.host()?.lowercased() == BoppinLinkAddresses.host,
@@ -15,8 +16,9 @@ public struct ClaimedLink: Equatable, Hashable, Sendable {
             path[2].count == BoppinLinkAddresses.shareIDLength
         else { return nil }
         id = String(path[2])
-        browserOnly = (components.queryItems ?? []).contains {
-            BoppinLinkAddresses.browserMeaning.contains($0.name) && !($0.value ?? "").isEmpty
+        neverAutoOpens = (components.queryItems ?? []).contains {
+            (BoppinLinkAddresses.browserMeaning.contains($0.name) || $0.name == BoppinLinkAddresses.waited)
+                && !($0.value ?? "").isEmpty
         }
     }
 }
@@ -71,7 +73,7 @@ public final class ClaimedLinkOpening {
         openMusicApp: @escaping @MainActor (URL) -> Void
     ) {
         self.link = link
-        self.savedMusicApp = link.browserOnly ? nil : savedMusicApp
+        self.savedMusicApp = link.neverAutoOpens ? nil : savedMusicApp
         self.api = api
         self.socket = socket
         self.clock = clock

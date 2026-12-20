@@ -78,9 +78,12 @@ describe("Apple's claim file", () => {
       expect(followed.length).toBeGreaterThan(20);
     });
 
-    it.each(followed.map((one) => [...said(one), one.is === "claimed"] as const))("%s", async (_, address, claimed) => {
-      expect(claims(await readClaimFile(), address)).toBe(claimed);
-    });
+    it.each(followed.map((one) => [...said(one), one.is.startsWith("claimed")] as const))(
+      "%s",
+      async (_, address, claimed) => {
+        expect(claims(await readClaimFile(), address)).toBe(claimed);
+      },
+    );
   });
 
   // Apple reads an empty value as an item that isn't there, so its claim can't leave these out.

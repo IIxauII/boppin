@@ -45,6 +45,30 @@ test("a Saved music app's link after 10 s turns its button real and opens nothin
   expect(turned).toBe(true);
 });
 
+test("a short link with ?waited=1 shows the bop page and opens no music app, its Saved music app's real link stored", async ({
+  openBopPage,
+  site,
+}) => {
+  const { page, context } = await openBopPage({ cookie: "saved-music-app=deezer", query: "?waited=1" });
+  await expect(page.locator("h1.title")).toHaveText("Never Gonna Give You Up");
+  await page.waitForTimeout(800);
+  expect({ url: page.url(), cookies: await context.cookies() }).toEqual({ url: `${site.PAGE}?waited=1`, cookies: [] });
+});
+
+test("a short link with ?waited=1 takes the Saved music app's link found later in place of its search link and opens nothing", async ({
+  openBopPage,
+  site,
+}) => {
+  const { page, live } = await openBopPage({ cookie: "saved-music-app=apple", query: "?waited=1" });
+  (await live).send(site.wire.found([site.APPLE_LINK]));
+  await appleTurnsReal(page);
+  await page.waitForTimeout(800);
+  expect({ url: page.url(), href: (await appleState(page)).href }).toEqual({
+    url: `${site.PAGE}?waited=1`,
+    href: site.APPLE_LINK.url,
+  });
+});
+
 const setVisibility = (page: Page, state: "hidden" | "visible") =>
   page.evaluate((now) => {
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => now });
