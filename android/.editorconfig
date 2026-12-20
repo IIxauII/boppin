@@ -7,5 +7,5 @@ max_line_length = 120
 ktlint_function_naming_ignore_when_annotated_with = Composable
 
 # Written by scripts, each of which says so at its file's head: formatting one here would make it stale.
-[app/src/main/kotlin/de/boppin/{BoppinLinkAddresses,Look,RefusalTexts,SentAnswers}.kt]
+[app/src/main/kotlin/de/boppin/{BoppinLinkAddresses,Look,MusicAppLinkHosts,RefusalTexts,SentAnswers}.kt]
 ktlint = disabled
