@@ -1,6 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { REFUSED, SPOTIFY_LINK, expect, held, paste, test, typeUntilSuggested, BOP_BUTTON } from "./pages";
-import { COLOURS, MEASURES } from "../src/look";
+import { COLOURS, MEASURES } from "../src/rules/look";
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(", ")})`;
 

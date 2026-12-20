@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { RULES } from "../src/look";
+import { RULES } from "../src/rules/look";
 import {
   LANDING,
   NOT_ANSWERING,

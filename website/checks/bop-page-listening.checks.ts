@@ -1,5 +1,5 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
-import { RULES } from "../src/look";
+import { RULES } from "../src/rules/look";
 import { appleState, appleTurnsReal, expect, held, installClock, runClockTo, stopClock, test } from "./pages";
 
 test("the page stops listening about 35 s after it loaded", async ({ openBopPage, site }) => {

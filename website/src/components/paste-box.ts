@@ -1,11 +1,11 @@
 import { LONGEST_PASTE } from "@boppin/paste";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { html, type SafeHtml } from "./html";
-import { pasteBoxRulesScript } from "./paste-box-rules";
-import { waitRulesScript } from "./wait-rules";
-import { PASTE_ENDPOINT } from "./endpoints";
-import { WIDE_PAGE } from "./first-screen";
-import { MEASURES } from "./look";
+import { pasteBoxRulesScript } from "../rules/paste-box-rules";
+import { waitRulesScript } from "../rules/wait-rules";
+import { PASTE_ENDPOINT } from "../rules/endpoints";
+import { WIDE_PAGE } from "../first-screen";
+import { MEASURES } from "../rules/look";
 
 export type PasteAnswer = { readonly to: string } | { readonly error: string; readonly canRetry: boolean };
 

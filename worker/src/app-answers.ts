@@ -1,5 +1,6 @@
 import {
   countryOrder,
+  inReaderOrder,
   musicAppName,
   MUSIC_APPS_SHOWN,
   type Country,
@@ -8,7 +9,6 @@ import {
 } from "@boppin/catalog";
 import { bopPagePath, isRealMatch, type Bop, type BopAnswer } from "@boppin/bop";
 import { REFUSAL_ANSWER, type Refusal, type SourceMusicAppId } from "@boppin/paste";
-import { inReaderOrder } from "@boppin/website";
 import type { GenericSchema, InferOutput } from "valibot";
 import { answerText } from "./lib/answers";
 

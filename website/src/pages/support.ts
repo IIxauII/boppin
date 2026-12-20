@@ -1,10 +1,10 @@
 // Apple requires a support address with a way to get in touch, and both stores show this page as theirs.
 
 import { TEXTS, type Language } from "@boppin/texts/website";
-import { CONTACT, TRACKER } from "./contact";
-import { html, link, withMarkup, type SafeHtml } from "./html";
-import { pageResponse, privacyLink, SITE_NAME, wordmark } from "./layout";
-import { docMarkdown } from "./markdown";
+import { CONTACT, TRACKER } from "../rules/contact";
+import { html, link, withMarkup, type SafeHtml } from "../components/html";
+import { pageResponse, privacyLink, SITE_NAME, wordmark } from "../components/layout";
+import { docMarkdown } from "../components/markdown";
 
 function body(language: Language): SafeHtml {
   const t = TEXTS[language];

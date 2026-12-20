@@ -1,5 +1,5 @@
 import type { BrowserContext, Page, Request } from "@playwright/test";
-import { RULES } from "../src/look";
+import { RULES } from "../src/rules/look";
 import { expect, serveCover, test } from "./pages";
 
 declare global {

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { TIMES } from "../src/look";
+import { TIMES } from "../src/rules/look";
 import {
   LANDING,
   NOT_ANSWERING,

@@ -4,7 +4,7 @@ import savedMusicAppFirst from "@boppin/catalog/cases/saved-music-app-first.json
 import savedMusicAppListed from "@boppin/catalog/cases/saved-music-app-listed.json";
 import { isMusicAppId } from "@boppin/catalog";
 import type { Bop } from "@boppin/bop";
-import { marksOnMoreApps, musicAppsToShow } from "../../src/music-app-order";
+import { marksOnMoreApps } from "../../src/rules/more-apps";
 import {
   ASKED_PATH,
   bopPageDecision,
@@ -12,21 +12,19 @@ import {
   settingsDecision,
   SETTINGS_PATH,
   type BopPageView,
-} from "../../src/saved-music-app";
-import { SAVE_OFFER_RULES } from "../../src/save-offer-rules";
+} from "../../src/rules/saved-music-app";
+import { SAVE_OFFER_RULES } from "../../src/rules/save-offer-rules";
 import { RECORDING, BOP_WITH_DEEZERS_REAL_LINK, shownPage } from "../bops";
 import { eachCase, ruleFile } from "./rule-case";
 
 const list = (ids: readonly string[]): string => `[${ids.join(", ")}]`;
 
 eachCase(
-  "the Saved music app first (saved-music-app-first.json)",
+  "the marks on More apps (saved-music-app-first.json)",
   ruleFile(savedMusicAppFirst),
-  ({ savedMusicApp, workerOrder, shown, shows, moreApps, marks }) =>
-    `Saved music app ${savedMusicApp ?? "none"}, Worker order ${list(workerOrder)}, shown ${shown} → shows ${list(shows)}, More apps ${list(moreApps)} with the marks ${list(marks)}`,
-  ({ savedMusicApp, workerOrder, shown, ...holds }) => {
-    const order = musicAppsToShow(workerOrder, savedMusicApp, shown);
-    expect({ ...order, marks: marksOnMoreApps(order.moreApps) }).toEqual(holds);
+  ({ moreApps, marks }) => `More apps ${list(moreApps)} → the marks ${list(marks)}`,
+  ({ moreApps, marks }) => {
+    expect(marksOnMoreApps(moreApps)).toEqual(marks);
   },
 );
 

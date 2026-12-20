@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HTMLElement } from "node-html-parser";
 import type { Language } from "@boppin/texts/website";
-import { privacyPage } from "../src/privacy";
+import { privacyPage } from "../src/pages/privacy";
 import { FOOTERS } from "./footers";
 import { eachSays, links, pageOf, says, textOf, the } from "./page";
 import { askedInMarkdown } from "./requests";

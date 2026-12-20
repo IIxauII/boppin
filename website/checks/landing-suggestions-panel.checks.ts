@@ -1,4 +1,4 @@
-import { RULES } from "../src/look";
+import { RULES } from "../src/rules/look";
 import { DESKTOP_WITH_A_MOUSE, SCREENS, expect, highlighted, serveCover, test, typeUntilSuggested } from "./pages";
 
 test(`the combobox and its arrow keys on ${DESKTOP_WITH_A_MOUSE.name}`, async ({ openLanding, site }) => {

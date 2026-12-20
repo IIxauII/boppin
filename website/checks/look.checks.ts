@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { CURVES, EMPTY_SLEEVE, MEASURES, TIMES } from "../src/look";
+import { CURVES, EMPTY_SLEEVE, MEASURES, TIMES } from "../src/rules/look";
 import { PHONE_WITH_TOUCH, expect, raiseKeyboard, test } from "./pages";
 
 type Place = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };

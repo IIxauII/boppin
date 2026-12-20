@@ -1,9 +1,9 @@
 import { SHARE_ID_PATTERN } from "@boppin/bop";
 import { LONGEST_PASTE } from "@boppin/paste";
-import { shownUrl } from "./saved-music-app";
+import { shownUrl } from "../rules/saved-music-app";
 import { landingContext, landingPage, type SourceMusicAppsOnPage } from "./landing";
 import type { Language } from "@boppin/texts/website";
-import { readerLanguage } from "./accept";
+import { readerLanguage } from "../rules/accept";
 
 /** Old `/?r=<id>` links are still around, and the bop page answers for an ID that doesn't exist. */
 export function landingRoute(request: Request, url: URL, sourceMusicApps: SourceMusicAppsOnPage): Response {

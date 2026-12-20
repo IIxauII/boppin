@@ -357,7 +357,7 @@
     "ios/",
     "libs/texts/generated/",
     "libs/texts/test/fixtures/expected/",
-    "website/src/look.ts",
+    "website/src/rules/look.ts",
     "worker/worker-configuration.d.ts"
   ]
 }

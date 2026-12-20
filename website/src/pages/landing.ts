@@ -1,17 +1,17 @@
 import { musicAppName } from "@boppin/catalog";
-import { SETTINGS_PATH } from "./saved-music-app";
-import { html, trusted } from "./html";
+import { SETTINGS_PATH } from "../rules/saved-music-app";
+import { html, trusted } from "../components/html";
 import { TEXTS, type Language } from "@boppin/texts/website";
-import { readerLanguage } from "./accept";
-import { deck, pageResponse, SITE_NAME, wordmark, type PageOptions } from "./layout";
+import { readerLanguage } from "../rules/accept";
+import { deck, pageResponse, SITE_NAME, wordmark, type PageOptions } from "../components/layout";
 import { landingMarkdown } from "./markdown-pages";
-import { PASTE_BOX_SCRIPT, pasteBox, pasteBoxData } from "./paste-box";
+import { PASTE_BOX_SCRIPT, pasteBox, pasteBoxData } from "../components/paste-box";
 import type { SourceMusicAppId } from "@boppin/paste";
-import { pageScript } from "./scripts";
-import { suggestionsData } from "./suggestions";
-import { SUGGESTIONS_SCRIPT } from "./suggestions-script";
-import { KEYBOARD_RIDE_SCRIPT } from "./first-screen";
-import { LANDING_HEAD_SCRIPT } from "./record-landing";
+import { pageScript } from "../scripts";
+import { suggestionsData } from "../components/suggestions";
+import { SUGGESTIONS_SCRIPT } from "../suggestions-script";
+import { KEYBOARD_RIDE_SCRIPT } from "../first-screen";
+import { LANDING_HEAD_SCRIPT } from "../record-landing";
 
 export type SourceMusicAppsOnPage = readonly { readonly id: SourceMusicAppId }[];
 

@@ -1,13 +1,12 @@
-import { musicAppName } from "@boppin/catalog";
-import { inReaderOrder } from "./music-app-order";
+import { inReaderOrder, musicAppName } from "@boppin/catalog";
 import { bopPagePath, isRealMatch, LOOK_LOCK_MS, type Bop } from "@boppin/bop";
 import type { LandingContext } from "./landing";
 import { TEXTS } from "@boppin/texts/website";
-import { SITE_NAME } from "./layout";
-import { mdLink, mdText } from "./markdown";
+import { SITE_NAME } from "../components/layout";
+import { mdLink, mdText } from "../components/markdown";
 import { sourceMusicAppNames } from "@boppin/paste";
 import type { BopPageContext } from "./bop-page";
-import { PASTE_ENDPOINT } from "./endpoints";
+import { PASTE_ENDPOINT } from "../rules/endpoints";
 
 function makeALink(context: LandingContext): string {
   const { origin } = context;

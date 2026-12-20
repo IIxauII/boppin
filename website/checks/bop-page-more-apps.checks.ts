@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { MEASURES } from "../src/look";
+import { MEASURES } from "../src/rules/look";
 import { expect, test } from "./pages";
 
 const order = (page: Page) =>

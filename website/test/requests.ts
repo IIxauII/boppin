@@ -1,4 +1,4 @@
-import { inAskedFormat } from "../src/layout";
+import { inAskedFormat } from "../src/components/layout";
 
 export const ORIGIN = "https://boppin.test";
 export const PREVIEW_BOT = "WhatsApp/2.23.20.0 A";

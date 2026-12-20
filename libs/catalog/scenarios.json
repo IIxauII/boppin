@@ -5,7 +5,7 @@
       "builds": ["website", "ios", "android"],
       "cases": ["saved-music-app-first.json"],
       "tests": {
-        "website": "website/test/rule-cases/catalog.test.ts#the Saved music app first (saved-music-app-first.json)",
+        "website": "libs/catalog/test/music-app-order.test.ts#the Saved music app first (saved-music-app-first.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/MusicAppOrderTests.swift#theSavedMusicAppGoesFirstThenTheMusicAppsAreCutAtShownAsTheOrderRuleCasesSay",
         "android": "android/app/src/test/kotlin/de/boppin/MusicAppOrderTest.kt#theSavedMusicAppGoesFirstThenTheMusicAppsAreCutAtShownAsTheOrderRuleCasesSay"
       }
@@ -15,7 +15,7 @@
       "builds": ["website", "ios", "android"],
       "cases": ["saved-music-app-first.json"],
       "tests": {
-        "website": "website/test/rule-cases/catalog.test.ts#the Saved music app first (saved-music-app-first.json)",
+        "website": "website/test/rule-cases/catalog.test.ts#the marks on More apps (saved-music-app-first.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/MusicAppOrderTests.swift#theSavedMusicAppGoesFirstThenTheMusicAppsAreCutAtShownAsTheOrderRuleCasesSay",
         "android": "android/app/src/test/kotlin/de/boppin/MusicAppOrderTest.kt#theSavedMusicAppGoesFirstThenTheMusicAppsAreCutAtShownAsTheOrderRuleCasesSay"
       }

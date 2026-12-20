@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import suggestionsCases from "@boppin/paste/cases/suggestions.json" with { type: "json" };
 import { TEXTS } from "@boppin/texts/website";
-import { TIMES } from "../src/look";
+import { TIMES } from "../src/rules/look";
 import { expect, held, pause, runOn, test, type } from "./pages";
 
 type SuggestionsCase = {

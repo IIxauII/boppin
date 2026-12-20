@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { STORE_LISTINGS, type StoreListing } from "../src/contact";
-import { inAskedFormat } from "../src/layout";
-import { settingsPage } from "../src/settings";
+import { STORE_LISTINGS, type StoreListing } from "../src/rules/contact";
+import { inAskedFormat } from "../src/components/layout";
+import { settingsPage } from "../src/pages/settings";
 import type { HTMLElement } from "node-html-parser";
 import { pageOf, says, textOf, the } from "./page";
 import { ORIGIN } from "./requests";

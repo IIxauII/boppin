@@ -1,8 +1,8 @@
-import { coverRetryScript, coverRulesScript } from "./cover-rules";
-import { SUGGESTION_ROWS_ENDPOINT } from "./endpoints";
-import { TIMES } from "./look";
-import { suggestionRulesScript } from "./suggestion-rules";
-import { DRAWN_COVER, LINK_ROW, PASTE_HEADER } from "./suggestions";
+import { coverRetryScript, coverRulesScript } from "./rules/cover-rules";
+import { SUGGESTION_ROWS_ENDPOINT } from "./rules/endpoints";
+import { TIMES } from "./rules/look";
+import { suggestionRulesScript } from "./rules/suggestion-rules";
+import { DRAWN_COVER, LINK_ROW, PASTE_HEADER } from "./components/suggestions";
 
 /** Goes after the Paste box's script, whose hooks, `convert`, `pageSays`, `pasteBoxRules` and `widePage` it uses. */
 export const SUGGESTIONS_SCRIPT = `${suggestionRulesScript("suggestionRules", "pasteBoxRules")}

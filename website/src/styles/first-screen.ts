@@ -1,5 +1,5 @@
 import { PHONES_PICK, WIDE_PAGE } from "../first-screen";
-import { CURVES, MEASURES as M, TIMES as T } from "../look";
+import { CURVES, MEASURES as M, TIMES as T } from "../rules/look";
 import { px, s } from "./css";
 
 export const FIRST_SCREEN_STYLES = `@media ${WIDE_PAGE}{

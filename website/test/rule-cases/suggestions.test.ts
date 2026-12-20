@@ -1,8 +1,13 @@
 import { expect } from "vitest";
 import suggestions from "@boppin/paste/cases/suggestions.json";
-import { PASTE_BOX_RULES, type Arrived } from "../../src/paste-box-rules";
-import { SUGGESTION_RULES, type Step, type Suggestions, type SuggestionsAnswer } from "../../src/suggestion-rules";
-import { WAIT_RULES, type Wait } from "../../src/wait-rules";
+import { PASTE_BOX_RULES, type Arrived } from "../../src/rules/paste-box-rules";
+import {
+  SUGGESTION_RULES,
+  type Step,
+  type Suggestions,
+  type SuggestionsAnswer,
+} from "../../src/rules/suggestion-rules";
+import { WAIT_RULES, type Wait } from "../../src/rules/wait-rules";
 import { quoted, eachCase, oneOf, REASON, ruleFile } from "./rule-case";
 
 const ANSWERS: Readonly<Record<string, SuggestionsAnswer>> = {

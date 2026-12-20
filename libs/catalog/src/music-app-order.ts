@@ -81,3 +81,38 @@ export function countryOrder(country: Country | null): MusicAppId[] {
     ...byListeners.filter((musicApp) => !plays(musicApp, country)),
   ];
 }
+
+export function musicAppsToShow<Id extends string>(
+  workerOrder: readonly Id[],
+  savedMusicApp: string | null,
+  shown: number,
+): { shows: Id[]; moreApps: Id[] } {
+  const saved = workerOrder.filter((musicApp) => musicApp === savedMusicApp);
+  const order = [...saved, ...workerOrder.filter((musicApp) => musicApp !== savedMusicApp)];
+  return { shows: order.slice(0, shown), moreApps: order.slice(shown) };
+}
+
+interface Reader {
+  readonly country: Country | null;
+  readonly savedMusicApp: MusicAppId | null;
+}
+
+/** Whether a link is real doesn't count, so a search link keeps its place when its real link is found. */
+export function inReaderOrder<T extends { musicApp: MusicAppId }>(
+  links: readonly T[],
+  { country, savedMusicApp }: Reader,
+): { shown: T[]; more: T[] } {
+  const known = countryOrder(country);
+  const linked = links.map((link) => link.musicApp);
+  const workerOrder = [
+    ...new Set([
+      // A stored link can be for a music app the Catalog no longer holds.
+      ...linked.filter((musicApp) => !known.includes(musicApp)),
+      ...known.filter((musicApp) => linked.includes(musicApp)),
+    ]),
+  ];
+  const { shows, moreApps } = musicAppsToShow(workerOrder, savedMusicApp, MUSIC_APPS_SHOWN);
+  const linksOf = (ids: readonly MusicAppId[]): T[] =>
+    ids.flatMap((musicApp) => links.filter((link) => link.musicApp === musicApp));
+  return { shown: linksOf(shows), more: linksOf(moreApps) };
+}

@@ -1,6 +1,6 @@
 import { DESKTOP, PAGE_COLOURS, PHONE, expect, test } from "./pages";
 import type { Page } from "@playwright/test";
-import { STORE_LISTINGS } from "../src/contact";
+import { STORE_LISTINGS } from "../src/rules/contact";
 import { OPEN_LINKS_IN, choice } from "./settings-parts";
 
 const IPHONE =

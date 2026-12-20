@@ -42,7 +42,7 @@ export interface SuggestionRules {
 }
 
 // Inlined into a page script: each function below holds no named function and reads only its arguments
-// (src/inlined-rules.ts).
+// (src/rules/inlined-rules.ts).
 
 function suggestionArrivals(pasteBox: PasteBoxRules): Pick<SuggestionRules, "closed" | "arrived"> {
   const arrivals: ReturnType<typeof suggestionArrivals> = {
