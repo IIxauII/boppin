@@ -16,7 +16,7 @@ request or moved to another framework.
 
 - **Hono 5 routes every address**, in the Worker's `web/` and nowhere else: `pages/` and `api/` with one file per
   subject, reading the request, and the router. The entry file reaches it through `web/`. A lint rule keeps it out of
-  the Worker's other folders, and the libraries don't declare it.
+  the Worker's other folders, and the website and the libraries don't declare it.
 - **A handler stands in its route file**. It reads the request, calls boppin's logic with plain values and builds
   the answer. No function outside `web/` and the entry file takes a `Request`, except on the Live links socket's way
   to the Bop's object, which needs the whole request.
@@ -24,9 +24,7 @@ request or moved to another framework.
   Preview bot.
 - **Pages and endpoints are mounted apart**, as they fail differently: a message page, or a Refusal as JSON.
 - **No middleware changes headers.** It would turn the socket's 101 into a 500.
-- **Hono's JSX is used only in the website's pages and components, on the server.** A page returns data, and a renderer
-  of our own, a plain function in the website, picks HTML or Markdown and sets the headers. `hono/jsx` is imported for
-  its types only: as a value it adds 11.6 KB gzipped to the Worker.
+- **Hono's JSX will be used only in the website's pages and components, on the server** (from #519 on).
 
 Five things the handwritten router did are not Hono's defaults, and `worker/test/router-guards.test.ts` holds them:
 
