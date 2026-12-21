@@ -1,6 +1,6 @@
 import { bopPageOutcome } from "../src/pages/bop-page-outcome";
 import type { PageOptions } from "../src/components/layout";
-import { inAskedFormat, pageRenderer, pageResponse } from "../src/components/page-renderer";
+import { pageRenderer, pageResponse } from "../src/components/page-renderer";
 import { landingRoute } from "../src/pages/landing-route";
 import {
   readPasteBox,
@@ -15,6 +15,7 @@ import { messagePage } from "../src/pages/message";
 import { privacyPage } from "../src/pages/privacy";
 import { settingsPage } from "../src/pages/settings";
 import { supportPage } from "../src/pages/support";
+import type { WithoutPage } from "../src/rules/redirect";
 import type { StoreListing } from "../src/rules/contact";
 import { bopEndpoint, liveEndpoint } from "../src/rules/endpoints";
 import { CATALOG, type MusicAppInfo } from "@boppin/catalog";
@@ -132,11 +133,10 @@ type SentHeaders = Readonly<Record<string, string>>;
 
 export function renderLanding(url: string, headers: SentHeaders = {}): Promise<Fulfilment> {
   const at = new URL(url);
-  const page = landingRoute(at, readerOf({ headers }), SOURCE_MUSIC_APPS);
-  return fulfilment(inAskedFormat(page, asked(headers.accept ?? null, at.origin)));
+  return rendered(landingRoute(at, readerOf({ headers }), SOURCE_MUSIC_APPS), url, headers);
 }
 
-const rendered = (page: PageOptions, url: string, headers: SentHeaders): Promise<Fulfilment> =>
+const rendered = (page: PageOptions | WithoutPage, url: string, headers: SentHeaders): Promise<Fulfilment> =>
   fulfilment(pageRenderer(asked(headers.accept ?? null, new URL(url).origin))(page));
 
 export function renderPrivacy(url: string, headers: SentHeaders): Promise<Fulfilment> {

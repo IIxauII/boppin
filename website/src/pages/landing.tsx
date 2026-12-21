@@ -4,7 +4,6 @@ import { TEXTS, type Language } from "@boppin/texts/website";
 import { SITE_NAME, type PageOptions } from "../components/layout";
 import { drawnOnce } from "../components/markup";
 import { DECK, Wordmark } from "../components/page-parts";
-import { pageResponse } from "../components/page-renderer";
 import { landingMarkdown } from "./markdown-pages";
 import { PasteBox, pasteBoxData } from "../components/paste-box";
 import type { SourceMusicAppId } from "@boppin/paste";
@@ -46,10 +45,6 @@ function musicAppList(language: Language, musicApps: SourceMusicAppsOnPage): str
   const last = names.pop();
   if (last === undefined) return "";
   return names.length === 0 ? last : TEXTS[language].orList({ list: names.join(", "), last });
-}
-
-export function landingPage(context: LandingContext): Response {
-  return pageResponse(landingPageOptions(context));
 }
 
 /** Pure, so warm-up can run it. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Bop } from "@boppin/bop";
-import { landingPage } from "./landing-pages";
+import { landing } from "./landing-pages";
 import { bopPage, bopPageResponse, COVER, DEEZER_TRACK, FULL_BOP, RECORDING } from "./bops";
 import { musicAppButtons } from "./page";
 import { askedInMarkdown, ORIGIN } from "./requests";
@@ -9,7 +9,7 @@ const GERMAN = { "Accept-Language": "de" };
 
 describe("the landing page in markdown", () => {
   it("gives frontmatter from its meta tags, then how to make a link, in English for a German reader too", async () => {
-    const text = await askedInMarkdown(landingPage("/", { headers: GERMAN }));
+    const text = await askedInMarkdown(landing("/", { headers: GERMAN }));
     expect(text).toContain(
       `---\ntitle: "boppin"\ndescription: "Paste a song link from Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp, or search for a song, and get one short link that opens in every music app."\nimage: "${ORIGIN}/og.png"\n---\n\n# boppin\n\nPaste a song link or search for a song, get one short link that opens in every music app.`,
     );
