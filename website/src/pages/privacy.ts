@@ -99,6 +99,7 @@ export function privacyPage(language: Language): Response {
     title: `${t.privacyTitle} · ${SITE_NAME}`,
     description: t.privacyDescription,
     bodyClass: "doc",
+    kept: true,
     body: body(language),
     markdownMeta: { title: `${TEXTS.en.privacyTitle} · ${SITE_NAME}`, description: TEXTS.en.privacyDescription },
     markdown: () => docMarkdown(body("en").value),

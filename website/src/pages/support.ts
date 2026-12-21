@@ -38,6 +38,7 @@ export function supportPage(language: Language): Response {
     title: `${t.supportTitle} · ${SITE_NAME}`,
     description: t.supportDescription,
     bodyClass: "doc",
+    kept: true,
     body: body(language),
     markdownMeta: { title: `${TEXTS.en.supportTitle} · ${SITE_NAME}`, description: TEXTS.en.supportDescription },
     markdown: () => docMarkdown(body("en").value),

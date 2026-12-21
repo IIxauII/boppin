@@ -19,13 +19,54 @@ describe("a page that needs no bop", () => {
     const response = await request(path);
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
-    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(response.headers.get("Content-Security-Policy")).toMatch(
       /^default-src 'none'; style-src 'nonce-[^']+'; script-src 'nonce-[^']+'; img-src /u,
     );
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(says(await pageOf(response), "title")).toBe(title);
     expect((await request(path, { method: "HEAD" })).status).toBe(200);
+  });
+});
+
+const FORMATS = ["text/html", "text/markdown"];
+const KEPT_FOR_AN_HOUR = "private, max-age=3600";
+const NOT_KEPT = "private, no-store";
+
+describe("the browser's own copy of a page", () => {
+  it("is kept for an hour of the landing, privacy and support pages alone, as HTML and as markdown", async () => {
+    const { id, request } = await seeded();
+    for (const Accept of FORMATS) {
+      const cacheControl = async (path: string) =>
+        (await request(path, { headers: { Accept } })).headers.get("Cache-Control");
+      expect(
+        {
+          landing: await cacheControl("/"),
+          privacy: await cacheControl("/privacy"),
+          support: await cacheControl("/support"),
+          settings: await cacheControl("/settings"),
+          bopPage: await cacheControl(`/s/${id}`),
+          missingBop: await cacheControl("/s/AAAAAAAA"),
+          missingPage: await cacheControl("/nothing-here"),
+        },
+        Accept,
+      ).toEqual({
+        landing: KEPT_FOR_AN_HOUR,
+        privacy: KEPT_FOR_AN_HOUR,
+        support: KEPT_FOR_AN_HOUR,
+        settings: NOT_KEPT,
+        bopPage: NOT_KEPT,
+        missingBop: NOT_KEPT,
+        missingPage: NOT_KEPT,
+      });
+    }
+  });
+
+  it.each(["/", "/privacy", "/support"])("is never the failure page at %s", async (path) => {
+    for (const Accept of FORMATS) {
+      const failing = new Request(`${ORIGIN}${path}`, { headers: { Accept } });
+      const response = await storelessRouter().fetch(failing, env, createExecutionContext());
+      expect([response.status, response.headers.get("Cache-Control")], Accept).toEqual([500, NOT_KEPT]);
+    }
   });
 });
 

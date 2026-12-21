@@ -56,6 +56,7 @@ export function landingPageOptions(context: LandingContext): PageOptions {
     title: SITE_NAME,
     description: texts.landingDescription({ musicApps: musicAppList(language, context.sourceMusicApps) }),
     bodyClass: "landing",
+    kept: true,
     og: {
       type: "website",
       title: SITE_NAME,
