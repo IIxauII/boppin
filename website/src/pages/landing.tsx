@@ -1,14 +1,14 @@
 import { musicAppName } from "@boppin/catalog";
 import { SETTINGS_PATH } from "../rules/saved-music-app";
-import { fromJsx, html, toJsx, trusted } from "../components/html";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { SITE_NAME, type PageOptions } from "../components/layout";
+import { drawnOnce } from "../components/markup";
 import { DECK, Wordmark } from "../components/page-parts";
 import { pageResponse } from "../components/page-renderer";
 import { landingMarkdown } from "./markdown-pages";
-import { pasteBox, pasteBoxData } from "../components/paste-box";
+import { PasteBox, pasteBoxData } from "../components/paste-box";
 import type { SourceMusicAppId } from "@boppin/paste";
-import { suggestionsData, suggestionTemplates } from "../components/suggestions";
+import { SUGGESTION_TEMPLATES, suggestionsData } from "../components/suggestions";
 import { SCRIPTS } from "../built-scripts";
 
 export type SourceMusicAppsOnPage = readonly { readonly id: SourceMusicAppId }[];
@@ -20,12 +20,24 @@ export interface LandingContext {
 }
 
 /** Drawn for boppin and copied from no icon set, so under the repository's licence. */
-const FADERS = trusted(
-  '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
-    '<path d="M6 3.5v7.5M6 17.5v3M12 3.5v1.5M12 11.5v9M18 3.5v9M18 19v1.5"/>' +
-    '<rect fill="currentColor" stroke="none" x="3" y="12" width="6" height="4" rx="1.3"/>' +
-    '<rect fill="currentColor" stroke="none" x="9" y="6" width="6" height="4" rx="1.3"/>' +
-    '<rect fill="currentColor" stroke="none" x="15" y="13.5" width="6" height="4" rx="1.3"/></svg>',
+const FADERS = drawnOnce(
+  <svg
+    viewBox="0 0 24 24"
+    width="21"
+    height="21"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path d="M6 3.5v7.5M6 17.5v3M12 3.5v1.5M12 11.5v9M18 3.5v9M18 19v1.5" />
+    <rect fill="currentColor" stroke="none" x="3" y="12" width="6" height="4" rx="1.3" />
+    <rect fill="currentColor" stroke="none" x="9" y="6" width="6" height="4" rx="1.3" />
+    <rect fill="currentColor" stroke="none" x="15" y="13.5" width="6" height="4" rx="1.3" />
+  </svg>,
 );
 
 /** Not `sourceMusicAppNames`: its "or" is English, which the markdown and the refusals keep. */
@@ -66,14 +78,20 @@ export function landingPageOptions(context: LandingContext): PageOptions {
     },
     markdown: () => landingMarkdown(context),
     // No footer: Settings holds the Privacy policy and terms.
-    body: toJsx(html`<a class="settings-button round" href="${SETTINGS_PATH}" aria-label="${texts.settings}" title="${texts.settings}">${FADERS}</a>
-<main class="wrap" id="main">
-  <header class="hero">
-    ${fromJsx(Wordmark({ language }))}
-  </header>
-  ${pasteBox(language)}
-  ${suggestionTemplates()}
-</main>
-${fromJsx(DECK)}`),
+    body: (
+      <>
+        <a class="settings-button round" href={SETTINGS_PATH} aria-label={texts.settings} title={texts.settings}>
+          {FADERS}
+        </a>
+        <main class="wrap" id="main">
+          <header class="hero">
+            <Wordmark language={language} />
+          </header>
+          <PasteBox language={language} />
+          {SUGGESTION_TEMPLATES}
+        </main>
+        {DECK}
+      </>
+    ),
   };
 }
