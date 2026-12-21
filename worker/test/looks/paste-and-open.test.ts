@@ -85,7 +85,7 @@ describe("pasteAndOpen: a paste", () => {
     expect(settled).toBe(true);
   });
 
-  it("gives the bop with the paste's headers, and says a look runs when it started one or the bop's object knows of another", async () => {
+  it("gives the bop with what the paste cost, and says a look runs when it started one or the bop's object knows of another", async () => {
     const asked: string[] = [];
     const store = {
       open: (id: string) => {
@@ -97,7 +97,7 @@ describe("pasteAndOpen: a paste", () => {
       await setup({ paste: () => Promise.resolve(pasted(Promise.resolve())) }, store).bops.paste(SPOTIFY_LINK, HOST),
     );
     expect(started.bop).toBe(BOP);
-    expect(started.headers).toEqual({ "X-Boppin-Cache": "MISS", "X-Boppin-Upstream-Calls": "2" });
+    expect([started.cached, started.upstreamCalls]).toEqual([false, 2]);
     expect(await started.looking()).toBe(true);
     expect(asked).toEqual([]);
 
@@ -108,8 +108,6 @@ describe("pasteAndOpen: a paste", () => {
     expect(asked).toEqual([ID]);
   });
 });
-
-const request = (headers: Readonly<Record<string, string>> = {}) => new Request(`https://${HOST}/s/${ID}`, { headers });
 
 function opening(looking = false, look: Promise<void> | null = null) {
   const asked: Array<{ readonly id: string; readonly byPerson: boolean }> = [];
@@ -124,30 +122,30 @@ describe("pasteAndOpen: an opening", () => {
   it("asks only for a well-formed ID, and refuses any other as noSuchBop", async () => {
     const { bops, asked } = opening();
     for (const id of ["", "nope", "%3Cscript%3E", "Ab3dE9xZ0", "Ab3dE9x-"])
-      expect(await bops.open(request(), id)).toMatchObject({ code: "noSuchBop" });
+      expect(await bops.open(id, true)).toMatchObject({ code: "noSuchBop" });
     expect(asked).toEqual([]);
-    expect(await bops.open(request(), "AAAAAAAA")).toMatchObject({ code: "noSuchBop" });
-    expect(await bops.open(request(), ID)).toEqual({ bop: BOP, looking: false });
+    expect(await bops.open("AAAAAAAA", true)).toMatchObject({ code: "noSuchBop" });
+    expect(await bops.open(ID, true)).toEqual({ bop: BOP, looking: false });
     expect(asked.map((one) => one.id)).toEqual(["AAAAAAAA", ID]);
   });
 
-  it("opens the bop as a person's opening, and a Preview bot's as not", async () => {
+  it("opens the bop as a person's opening or not, as it is told", async () => {
     const { bops, asked } = opening();
-    await bops.open(request(), ID);
-    await bops.open(request({ "User-Agent": "Slackbot-LinkExpanding 1.0" }), ID);
+    await bops.open(ID, true);
+    await bops.open(ID, false);
     expect(asked.map((one) => one.byPerson)).toEqual([true, false]);
   });
 
   it("keeps the look an opening started running", async () => {
     const look = Promise.resolve();
     const { bops, kept } = opening(true, look);
-    expect(await bops.open(request(), ID)).toEqual({ bop: BOP, looking: true });
+    expect(await bops.open(ID, true)).toEqual({ bop: BOP, looking: true });
     expect(kept).toEqual([look]);
   });
 
   it("passes on a bop store that fails, for the router's 500", async () => {
     const broken = new Error("D1 is down");
     const { bops } = setup({ open: () => Promise.reject(broken) });
-    await expect(bops.open(request(), ID)).rejects.toBe(broken);
+    await expect(bops.open(ID, true)).rejects.toBe(broken);
   });
 });

@@ -3,10 +3,9 @@ import type { HTMLElement } from "node-html-parser";
 import { CATALOG } from "@boppin/catalog";
 import { settingsPage } from "../src/pages/settings";
 import { meta, pageOf, says, textOf, the } from "./page";
-import { askedInMarkdown, ORIGIN, requestTo, type Visit } from "./requests";
+import { askedInMarkdown, ORIGIN, readerOf, type Visit } from "./requests";
 
-const settings = (visit: Visit = {}): Promise<HTMLElement> =>
-  pageOf(settingsPage(requestTo(`${ORIGIN}/settings`, visit)));
+const settings = (visit: Visit = {}): Promise<HTMLElement> => pageOf(settingsPage(readerOf(visit)));
 
 const openLinksInSays = (page: HTMLElement) => says(page, "details.open-links > summary.row .value");
 
@@ -161,7 +160,7 @@ describe("Settings' language", () => {
 describe("Settings in markdown", () => {
   it("gives an agent its rows in English markdown", async () => {
     const headers = { "Accept-Language": "de", Cookie: "saved-music-app=apple" };
-    const asked = await askedInMarkdown(settingsPage(requestTo(`${ORIGIN}/settings`, { headers })), headers);
+    const asked = await askedInMarkdown(settingsPage(readerOf({ headers })));
     expect(asked).toContain("# Settings\n\nOpen links in: Apple Music");
     expect(asked).toContain(`[Privacy and terms](${ORIGIN}/privacy)`);
     expect(asked).toContain("[Source code](https://github.com/IIxauII/boppin)");

@@ -1,4 +1,4 @@
-import type { RouterOptions } from "./router";
+import type { RouterOptions } from "./web/types";
 import type { Log } from "./lib/log";
 import { itunesGate, type ItunesGate } from "./music-apps/apple/itunes";
 import { deezerGate, watchDeezer } from "./music-apps/deezer";
@@ -31,14 +31,14 @@ export function isolateParts(base: IsolateBase): IsolateParts {
     tidal: tidalAccess({ now, sharedCache }),
     routerOptions: (looksFor) => ({
       looksFor,
-      suggestFor: (env, request) =>
+      suggestFor: (env, visitor) =>
         songSuggest({
           fetcher: watched,
           throttled: () => deezerThrottle.throttled(now()),
-          allowed: () => visitorAllowed(env.SUGGESTIONS, request),
+          allowed: () => visitorAllowed(env.SUGGESTIONS, visitor),
           log,
         }),
-      pasteAllowed: (env, request) => visitorAllowed(env.PASTES, request),
+      pasteAllowed: (env, visitor) => visitorAllowed(env.PASTES, visitor),
     }),
   };
 }

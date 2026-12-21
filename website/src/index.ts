@@ -1,11 +1,10 @@
-export { readerLanguage } from "./rules/accept";
-export { isPreviewBot } from "./rules/bots";
-export { landingContext, landingPageOptions, type SourceMusicAppsOnPage } from "./pages/landing";
+export { landingPageOptions, type SourceMusicAppsOnPage } from "./pages/landing";
 export { landingRoute } from "./pages/landing-route";
 export { inAskedFormat, messagePage, pageResponse, renderPage, type Message } from "./components/layout";
 export { privacyPage } from "./pages/privacy";
 export { settingsPage } from "./pages/settings";
 export { supportPage } from "./pages/support";
-export { readerCountry } from "./rules/reader-country";
-export { arrivalUrl, changeDecision } from "./rules/saved-music-app";
+export { readerFrom, type Reader } from "./rules/reader";
+export { arrivalUrl, changeDecision, SETTINGS_PATH } from "./rules/saved-music-app";
+export { CHANGE_PATH } from "./rules/endpoints";
 export { bopPageOutcome } from "./pages/bop-page-outcome";

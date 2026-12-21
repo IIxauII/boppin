@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { STORE_LISTINGS, type StoreListing } from "../src/rules/contact";
-import { inAskedFormat } from "../src/components/layout";
 import { settingsPage } from "../src/pages/settings";
 import type { HTMLElement } from "node-html-parser";
 import { pageOf, says, textOf, the } from "./page";
-import { ORIGIN } from "./requests";
+import { askedInMarkdown, readerOf } from "./requests";
 
 const USER_AGENTS = {
   "Safari on an iPhone":
@@ -43,10 +42,7 @@ const NONE_SHOWN: readonly StoreListing[] = STORE_LISTINGS.map(({ name, phone, u
 const TWO_PUBLIC: readonly StoreListing[] = STORE_LISTINGS.map((listing) => ({ ...listing, public: true }));
 
 function markdown(userAgent: string | null, listings: readonly StoreListing[], language = "en"): Promise<string> {
-  const headers = new Headers({ Accept: "text/markdown", "Accept-Language": language });
-  if (userAgent !== null) headers.set("User-Agent", userAgent);
-  const request = new Request(`${ORIGIN}/settings`, { headers });
-  return inAskedFormat(request, settingsPage(request, listings)).text();
+  return askedInMarkdown(visit(userAgent, language, listings));
 }
 
 describe("the Settings page's markdown", () => {
@@ -175,9 +171,8 @@ const READERS: readonly Reader[] = [
 ];
 
 function visit(userAgent: string | null, language: string, listings: readonly StoreListing[]): Response {
-  const headers = new Headers({ "Accept-Language": language });
-  if (userAgent !== null) headers.set("User-Agent", userAgent);
-  return settingsPage(new Request(`${ORIGIN}/settings`, { headers }), listings);
+  const headers = { "Accept-Language": language, ...(userAgent === null ? {} : { "User-Agent": userAgent }) };
+  return settingsPage(readerOf({ headers }), listings);
 }
 
 function cardsIn(page: HTMLElement): { cards: Card[]; last: boolean } {

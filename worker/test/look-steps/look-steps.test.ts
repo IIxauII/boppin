@@ -2,7 +2,7 @@ import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
 import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { musicAppButtons, pageOf } from "@boppin/website/test/page";
-import { createRouter } from "../../src/router";
+import { createRouter } from "../../src/web/router";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Log } from "../../src/lib/log";
 import type { TrackRef } from "@boppin/paste";

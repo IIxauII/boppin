@@ -91,6 +91,7 @@
           { "from": "package", "name": "default", "package": "node-html-parser" },
           // Readonly but for its methods.
           { "from": "package", "name": "GenericSchema", "package": "valibot" },
+          { "from": "package", "name": "Context", "package": "hono" },
           // By file, counted from `worker/`, so no other type of the name is let through.
           { "from": "file", "name": "BopsObject", "path": "src/bops/bop-object.ts" },
           { "from": "file", "name": "Line", "path": "src/lines/line.ts" },
@@ -131,6 +132,80 @@
     },
     // The Worker's folders from the top down: a new one gets an entry in its place, and its name in each entry above.
     {
+      "files": ["worker/src/*.ts"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["hono", "hono/**"],
+                "message": "Only web/ knows Hono: the entry file reaches it through web/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["worker/src/web/*.ts"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../**",
+                  "!../suggestions/**",
+                  "!../looks/**",
+                  "!../look-steps/**",
+                  "!../bops/**",
+                  "!../lines/**",
+                  "!../isrc-sources/**",
+                  "!../finders/**",
+                  "!../music-apps/**",
+                  "!../matching/**",
+                  "!../http/**",
+                  "!../lib/**"
+                ],
+                "message": "web/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["worker/src/web/*/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../../**",
+                  "!../../suggestions/**",
+                  "!../../looks/**",
+                  "!../../look-steps/**",
+                  "!../../bops/**",
+                  "!../../lines/**",
+                  "!../../isrc-sources/**",
+                  "!../../finders/**",
+                  "!../../music-apps/**",
+                  "!../../matching/**",
+                  "!../../http/**",
+                  "!../../lib/**"
+                ],
+                "message": "web/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["worker/src/suggestions/**"],
       "rules": {
         "eslint/no-restricted-imports": [
@@ -149,9 +224,11 @@
                   "!../music-apps/**",
                   "!../matching/**",
                   "!../http/**",
-                  "!../lib/**"
+                  "!../lib/**",
+                  "hono",
+                  "hono/**"
                 ],
-                "message": "suggestions/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+                "message": "suggestions/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, and nothing of Hono, so each works without those above it."
               }
             ]
           }
@@ -176,9 +253,11 @@
                   "!../music-apps/**",
                   "!../matching/**",
                   "!../http/**",
-                  "!../lib/**"
+                  "!../lib/**",
+                  "hono",
+                  "hono/**"
                 ],
-                "message": "looks/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+                "message": "looks/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, and nothing of Hono, so each works without those above it."
               }
             ]
           }
@@ -202,9 +281,11 @@
                   "!../music-apps/**",
                   "!../matching/**",
                   "!../http/**",
-                  "!../lib/**"
+                  "!../lib/**",
+                  "hono",
+                  "hono/**"
                 ],
-                "message": "look-steps/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+                "message": "look-steps/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, and nothing of Hono, so each works without those above it."
               }
             ]
           }
@@ -227,9 +308,11 @@
                   "!../music-apps/**",
                   "!../matching/**",
                   "!../http/**",
-                  "!../lib/**"
+                  "!../lib/**",
+                  "hono",
+                  "hono/**"
                 ],
-                "message": "bops/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+                "message": "bops/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, and nothing of Hono, so each works without those above it."
               }
             ]
           }
@@ -251,9 +334,11 @@
                   "!../music-apps/**",
                   "!../matching/**",
                   "!../http/**",
-                  "!../lib/**"
+                  "!../lib/**",
+                  "hono",
+                  "hono/**"
                 ],
-                "message": "lines/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+                "message": "lines/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, and nothing of Hono, so each works without those above it."
               }
             ]
           }
@@ -274,9 +359,11 @@
                   "!../music-apps/**",
                   "!../matching/**",
                   "!../http/**",
-                  "!../lib/**"
+                  "!../lib/**",
+                  "hono",
+                  "hono/**"
                 ],
-                "message": "isrc-sources/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+                "message": "isrc-sources/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, and nothing of Hono, so each works without those above it."
               }
             ]
           }
@@ -291,8 +378,16 @@
           {
             "patterns": [
               {
-                "group": ["../**", "!../music-apps/**", "!../matching/**", "!../http/**", "!../lib/**"],
-                "message": "finders/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+                "group": [
+                  "../**",
+                  "!../music-apps/**",
+                  "!../matching/**",
+                  "!../http/**",
+                  "!../lib/**",
+                  "hono",
+                  "hono/**"
+                ],
+                "message": "finders/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, and nothing of Hono, so each works without those above it."
               }
             ]
           }
@@ -307,8 +402,8 @@
           {
             "patterns": [
               {
-                "group": ["../**", "!../matching/**", "!../http/**", "!../lib/**"],
-                "message": "music-apps/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+                "group": ["../**", "!../matching/**", "!../http/**", "!../lib/**", "hono", "hono/**"],
+                "message": "music-apps/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, and nothing of Hono, so each works without those above it."
               }
             ]
           }
@@ -323,8 +418,8 @@
           {
             "patterns": [
               {
-                "group": ["../../**", "!../../matching/**", "!../../http/**", "!../../lib/**"],
-                "message": "music-apps/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+                "group": ["../../**", "!../../matching/**", "!../../http/**", "!../../lib/**", "hono", "hono/**"],
+                "message": "music-apps/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, and nothing of Hono, so each works without those above it."
               }
             ]
           }
@@ -339,8 +434,8 @@
           {
             "patterns": [
               {
-                "group": ["../**", "!../http/**", "!../lib/**"],
-                "message": "matching/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+                "group": ["../**", "!../http/**", "!../lib/**", "hono", "hono/**"],
+                "message": "matching/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, and nothing of Hono, so each works without those above it."
               }
             ]
           }
@@ -355,8 +450,8 @@
           {
             "patterns": [
               {
-                "group": ["../**", "!../lib/**"],
-                "message": "http/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, so each works without those above it."
+                "group": ["../**", "!../lib/**", "hono", "hono/**"],
+                "message": "http/ imports only the Worker's folders below it, listed in .oxlintrc.jsonc, and nothing of Hono, so each works without those above it."
               }
             ]
           }
@@ -371,8 +466,8 @@
           {
             "patterns": [
               {
-                "group": ["../**"],
-                "message": "lib/ imports no other folder of the Worker: they import one way, so each works without those above it."
+                "group": ["../**", "hono", "hono/**"],
+                "message": "lib/ imports no other folder of the Worker and nothing of Hono: they import one way, so each works without those above it."
               }
             ]
           }

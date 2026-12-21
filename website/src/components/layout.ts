@@ -153,10 +153,13 @@ export function pageResponse(options: PageOptions, status = 200): Response {
 // Most pages are built without the request, so their options wait here for the router to pick the format.
 const PAGES = new WeakMap<Response, PageOptions>();
 
-export function inAskedFormat(request: Request, response: Response): Response {
+export function inAskedFormat(
+  response: Response,
+  { accept, origin }: { readonly accept: string | null; readonly origin: string },
+): Response {
   const options = PAGES.get(response);
-  if (options === undefined || !prefersMarkdown(request.headers.get("Accept"))) return response;
-  return markdownResponse(options, options.markdown(new URL(request.url).origin), response.status);
+  if (options === undefined || !prefersMarkdown(accept)) return response;
+  return markdownResponse(options, options.markdown(origin), response.status);
 }
 
 export type Message = (language: Language) => { readonly title: string; readonly text: string };

@@ -44,7 +44,7 @@ export async function startSite(site: Site, storeListings?: readonly StoreListin
     (url: string, headers: Readonly<Record<string, string>>) => Promise<Awaited<ReturnType<Site["renderSettings"]>>>
   > = {
     "/": (url, headers) => site.renderLanding(url, headers),
-    "/settings": (url, headers) => site.renderSettings(url, headers, storeListings),
+    "/settings": (_, headers) => site.renderSettings(headers, storeListings),
     "/change": (url, headers) => site.renderChange(url, headers.cookie ?? null),
     [new URL(site.PAGE).pathname]: (url, headers) => site.render(url, headers.cookie ?? null, false, null),
     [BOPS_ENDPOINT]: () => site.renderPasted(),

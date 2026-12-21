@@ -6,7 +6,7 @@ import { expectExact, schemaOf } from "./answer-schemas";
 import { expectSavedAnswer, expectSavedMessage } from "./saved-answers";
 import { REFUSAL_ANSWER, refused } from "@boppin/paste";
 import type { MusicAppsAnswer } from "@boppin/catalog";
-import { refusalAnswer } from "../src/app-answers";
+import { refusalAnswer } from "../src/web/api/answers";
 import { listenTo, resetBops, storedTables } from "./bops";
 import { linesDrained } from "./lines";
 import { musicBrainzHeld } from "./musicbrainz";

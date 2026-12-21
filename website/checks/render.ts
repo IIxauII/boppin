@@ -1,6 +1,6 @@
 import { bopPageOutcome } from "../src/pages/bop-page-outcome";
 import { inAskedFormat, pageResponse } from "../src/components/layout";
-import { landingContext, landingPage } from "../src/pages/landing";
+import { landingPage } from "../src/pages/landing";
 import {
   readPasteBox,
   REFUSAL_ANSWER,
@@ -17,7 +17,7 @@ import { CATALOG, type MusicAppInfo } from "@boppin/catalog";
 import { BOP_ANSWER, LIVE_MESSAGE, type Bop, type BopAnswer, type LiveLink } from "@boppin/bop";
 import * as v from "valibot";
 import { searchLink } from "../test/bops";
-import { requestTo } from "../test/requests";
+import { readerOf, savedIn } from "../test/requests";
 import { SOURCE_MUSIC_APPS } from "../test/source-music-apps";
 import savedDone from "@boppin/bop/answers/saved/v1/bops/live/done.json";
 import savedLink from "@boppin/bop/answers/saved/v1/bops/live/link.json";
@@ -114,11 +114,10 @@ export function render(
   everyMusicAppASearch = false,
   song: Song = {},
 ): Promise<Fulfilment> {
-  const request = requestTo(url, { headers: cookie === null ? {} : { Cookie: cookie }, country });
   const bop = everyMusicAppASearch ? EVERY_MUSIC_APP_A_SEARCH : BOP;
   const outcome = bopPageOutcome(
-    request,
-    new URL(request.url),
+    readerOf({ ...savedIn(cookie), country }),
+    new URL(url),
     { ...bop, recording: { ...bop.recording, ...song } },
     looking,
   );
@@ -126,22 +125,21 @@ export function render(
 }
 
 export function renderLanding(url: string, headers: Readonly<Record<string, string>> = {}): Promise<Fulfilment> {
-  const request = new Request(url, { headers });
-  return fulfilment(inAskedFormat(request, landingPage(landingContext(request, new URL(url), SOURCE_MUSIC_APPS))));
+  const { origin } = new URL(url);
+  const { language } = readerOf({ headers });
+  const page = landingPage({ origin, language, sourceMusicApps: SOURCE_MUSIC_APPS });
+  return fulfilment(inAskedFormat(page, { accept: headers.accept ?? null, origin }));
 }
 
 export function renderSettings(
-  url: string,
   headers: Readonly<Record<string, string>>,
   storeListings?: readonly StoreListing[],
 ): Promise<Fulfilment> {
-  return fulfilment(settingsPage(new Request(url, { headers }), storeListings));
+  return fulfilment(settingsPage(readerOf({ headers }), storeListings));
 }
 
 export function renderChange(url: string, cookie: string | null): Promise<Fulfilment> {
-  return fulfilment(
-    changeDecision(new Request(url, { headers: cookie === null ? {} : { Cookie: cookie } }), new URL(url)),
-  );
+  return fulfilment(changeDecision(readerOf(savedIn(cookie)), new URL(url)));
 }
 
 export function renderPasted(): Promise<Fulfilment> {

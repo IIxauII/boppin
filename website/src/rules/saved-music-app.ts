@@ -1,8 +1,9 @@
-import { isPreviewBot } from "./bots";
 import { NOT_KEPT } from "./cache-control";
 import { ASKED, CHANGE_PATH } from "./endpoints";
+import type { Reader } from "./reader";
 import { redirect } from "./redirect";
-import { countryOrder, isMusicAppId, type Country, type MusicAppId } from "@boppin/catalog";
+import { clearedCookie, savedCookie } from "./saved-cookie";
+import { countryOrder, isMusicAppId, type MusicAppId } from "@boppin/catalog";
 import {
   bopPagePath,
   type BROWSER_MEANING,
@@ -15,10 +16,6 @@ import {
   type Bop,
 } from "@boppin/bop";
 import { BOP_PAGE_RULES, type AutoOpenReader } from "./bop-page-rules";
-
-/** `ASKED` is kept in it too, as the privacy page promises that boppin sets no other cookie. */
-const COOKIE = "saved-music-app";
-const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 
 export type Notice =
   | { readonly kind: "saved"; readonly musicApp: MusicAppId; readonly undoUrl: string }
@@ -44,50 +41,13 @@ export interface SettingsView {
   }>;
 }
 
-interface Reader {
-  readonly savedMusicApp: MusicAppId | null;
-  readonly asked: boolean;
-  readonly bot: boolean;
-}
-
-function reader(request: Request): Reader {
-  const value = readCookie(request);
-  const savedMusicApp = value !== null && isMusicAppId(value) ? value : null;
-  return {
-    savedMusicApp,
-    asked: savedMusicApp !== null || value === ASKED,
-    bot: isPreviewBot(request.headers.get("User-Agent")),
-  };
-}
-
-function readCookie(request: Request): string | null {
-  const header = request.headers.get("Cookie");
-  if (header === null) return null;
-  for (const part of header.split(";")) {
-    const eq = part.indexOf("=");
-    if (eq === -1) continue;
-    if (part.slice(0, eq).trim() !== COOKIE) continue;
-    return part.slice(eq + 1).trim();
-  }
-  return null;
-}
-
-function savedCookie(value: MusicAppId | typeof ASKED): string {
-  return `${COOKIE}=${value}; Path=/; Max-Age=${ONE_YEAR_SECONDS}; Secure; HttpOnly; SameSite=Lax`;
-}
-
-/** Removes `asked` too, as the privacy page promises, so the bop page may ask its question once more. */
-function clearedCookie(): string {
-  return `${COOKIE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`;
-}
-
 function musicAppParam(url: URL, name: typeof MUSIC_APP_PARAM | "saved" | "stopped"): MusicAppId | null {
   const value = url.searchParams.get(name);
   return value !== null && isMusicAppId(value) ? value : null;
 }
 
-function musicAppToSave(url: URL, who: Reader): MusicAppId | null {
-  return who.bot ? null : musicAppParam(url, MUSIC_APP_PARAM);
+function musicAppToSave(url: URL, reader: Reader): MusicAppId | null {
+  return reader.previewBot ? null : musicAppParam(url, MUSIC_APP_PARAM);
 }
 
 export const SETTINGS_PATH = "/settings";
@@ -117,30 +77,31 @@ function hasBrowserMeaning(query: URLSearchParams, name: (typeof BROWSER_MEANING
   return query.getAll(name).some((value) => value !== "");
 }
 
-export function bopPageDecision(request: Request, url: URL, bop: Bop): Response | BopPageView {
+export function bopPageDecision(reader: Reader, url: URL, bop: Bop): Response | BopPageView {
   const id = bop.recording.id;
-  const who = reader(request);
 
-  const chosen = musicAppToSave(url, who);
+  const chosen = musicAppToSave(url, reader);
   if (chosen !== null) return redirect(`${shownUrl(id)}&saved=${chosen}`, 302, { "Set-Cookie": savedCookie(chosen) });
 
   const made = hasBrowserMeaning(url.searchParams, MADE);
   // The apps' claims leave `?show=` and `?music-app=` to the browser, so such an address must not Auto-open here.
   const held =
-    who.bot || hasBrowserMeaning(url.searchParams, SHOW) || hasBrowserMeaning(url.searchParams, MUSIC_APP_PARAM);
-  const autoOpenReader = { savedMusicApp: held ? null : who.savedMusicApp, maker: made };
+    reader.previewBot ||
+    hasBrowserMeaning(url.searchParams, SHOW) ||
+    hasBrowserMeaning(url.searchParams, MUSIC_APP_PARAM);
+  const autoOpenReader = { savedMusicApp: held ? null : reader.savedMusicApp, maker: made };
   const link = autoOpenLink(bop, autoOpenReader);
   if (link !== null) return redirect(link.url, 302);
   const autoOpen = made ? null : autoOpenReader.savedMusicApp;
 
-  const savedMusicApp = who.bot ? null : who.savedMusicApp;
+  const savedMusicApp = reader.previewBot ? null : reader.savedMusicApp;
   return {
     savedMusicApp,
     notice: bopPageNotice(url, bop, savedMusicApp),
     stopUrl: savedMusicApp === null ? null : stopUrl(id),
     autoOpen,
-    maker: made && !who.bot ? { address: bopPagePath(id) } : null,
-    asks: !who.bot && !who.asked,
+    maker: made && !reader.previewBot ? { address: bopPagePath(id) } : null,
+    asks: !reader.previewBot && !reader.asked,
     saveUrl: (musicApp) => `${bopPagePath(id)}?${MUSIC_APP_PARAM}=${musicApp}`,
   };
 }
@@ -157,27 +118,26 @@ function bopPageNotice(url: URL, bop: Bop, savedMusicApp: MusicAppId | null): Bo
     : { kind: "opens-here", musicApp: savedMusicApp };
 }
 
-export function changeDecision(request: Request, url: URL): Response {
-  const who = reader(request);
+export function changeDecision(reader: Reader, url: URL): Response {
   if (url.searchParams.has(ASKED)) {
-    const headers: Record<string, string> = who.asked || who.bot ? {} : { "Set-Cookie": savedCookie(ASKED) };
+    const headers: Record<string, string> =
+      reader.asked || reader.previewBot ? {} : { "Set-Cookie": savedCookie(ASKED) };
     return new Response(null, { status: 204, headers: { ...headers, "Cache-Control": NOT_KEPT } });
   }
   if (url.searchParams.has(MUSIC_APP_PARAM)) {
-    const chosen = musicAppToSave(url, who);
+    const chosen = musicAppToSave(url, reader);
     return chosen === null
       ? redirect(SETTINGS_PATH, 302)
       : redirect(SETTINGS_PATH, 302, { "Set-Cookie": savedCookie(chosen) });
   }
   const id = url.searchParams.get("id");
-  const query = who.savedMusicApp === null ? "" : `?stopped=${who.savedMusicApp}`;
+  const query = reader.savedMusicApp === null ? "" : `?stopped=${reader.savedMusicApp}`;
   const back = id !== null && SHARE_ID_PATTERN.test(id) ? `${bopPagePath(id)}${query}` : SETTINGS_PATH;
   return redirect(back, 302, { "Set-Cookie": clearedCookie() });
 }
 
 /** The saved music app keeps its place in the order, as in the boppin apps' picker. */
-export function settingsDecision(request: Request, country: Country | null): SettingsView {
-  const { savedMusicApp } = reader(request);
+export function settingsDecision({ savedMusicApp, country }: Reader): SettingsView {
   const choices = [
     { musicApp: null, url: CHANGE_PATH, saved: savedMusicApp === null },
     ...countryOrder(country).map((musicApp) => ({

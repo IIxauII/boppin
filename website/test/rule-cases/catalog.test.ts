@@ -13,8 +13,10 @@ import {
   type BopPageView,
 } from "../../src/rules/saved-music-app";
 import { ASKED_PATH } from "../../src/rules/endpoints";
+import type { Reader } from "../../src/rules/reader";
 import { SAVE_OFFER_RULES } from "../../src/rules/save-offer-rules";
 import { RECORDING, BOP_WITH_DEEZERS_REAL_LINK, shownPage } from "../bops";
+import { ORIGIN, readerOf, savedIn } from "../requests";
 import { eachCase, ruleFile } from "./rule-case";
 
 const list = (ids: readonly string[]): string => `[${ids.join(", ")}]`;
@@ -28,11 +30,11 @@ eachCase(
   },
 );
 
-function visit(path: string, cookie: string | null): { request: Request; url: URL } {
-  const request = new Request(`https://boppin.test${path}`, {
-    headers: cookie === null ? {} : { Cookie: `saved-music-app=${cookie}` },
-  });
-  return { request, url: new URL(request.url) };
+function visit(path: string, saved: string | null): { reader: Reader; url: URL } {
+  return {
+    reader: readerOf(savedIn(saved === null ? null : `saved-music-app=${saved}`)),
+    url: new URL(path, ORIGIN),
+  };
 }
 
 const BOP_WITH_NO_LINK: Bop = { recording: RECORDING, links: [] };
@@ -43,14 +45,14 @@ eachCase(
   ({ savedMusicApp, remembered, list: read, counts }) =>
     `Saved music app ${savedMusicApp ?? "none"}, ${remembered === null ? "no list" : list(remembered)} remembered, ${read === null ? "no list" : list(read)} read → ${counts ?? "Ask each time"}`,
   ({ savedMusicApp, remembered, list: read, counts }) => {
-    const settings = settingsDecision(visit(SETTINGS_PATH, savedMusicApp).request, null);
+    const settings = settingsDecision(visit(SETTINGS_PATH, savedMusicApp).reader);
     // boppin.de's list is always the Catalog, so a case is its own only where the case's list stands for the Catalog.
     const catalog = settings.choices.map(({ musicApp }) => musicApp as string | null);
     expect(remembered).toBeNull();
     expect(catalog).toEqual(expect.arrayContaining([...(read ?? [])]));
     expect(read?.includes(savedMusicApp ?? "")).toBe(savedMusicApp !== null && catalog.includes(savedMusicApp));
-    const { request, url } = visit(`/s/${RECORDING.id}`, savedMusicApp);
-    const page = shownPage(bopPageDecision(request, url, BOP_WITH_NO_LINK));
+    const { reader, url } = visit(`/s/${RECORDING.id}`, savedMusicApp);
+    const page = shownPage(bopPageDecision(reader, url, BOP_WITH_NO_LINK));
     expect({
       inSettings: settings.savedMusicApp,
       ticked: settings.choices.filter(({ saved }) => saved).map(({ musicApp }) => musicApp),
@@ -79,8 +81,8 @@ eachCase(
       if (set) cookie = set[1] ?? null;
     };
     const open = (): BopPageView => {
-      const { request, url } = visit(`/s/${BOP_WITH_DEEZERS_REAL_LINK.recording.id}?show=1`, cookie);
-      return shownPage(bopPageDecision(request, url, BOP_WITH_DEEZERS_REAL_LINK));
+      const { reader, url } = visit(`/s/${BOP_WITH_DEEZERS_REAL_LINK.recording.id}?show=1`, cookie);
+      return shownPage(bopPageDecision(reader, url, BOP_WITH_DEEZERS_REAL_LINK));
     };
     let page = open();
     let offer = SAVE_OFFER_RULES.start();
@@ -90,13 +92,13 @@ eachCase(
         const opened = SAVE_OFFER_RULES.opened(offer, step.musicApp);
         offer = opened.offer;
         if (opened.writesAsked) {
-          const { request, url } = visit(ASKED_PATH, cookie);
-          keep(changeDecision(request, url));
+          const { reader, url } = visit(ASKED_PATH, cookie);
+          keep(changeDecision(reader, url));
         }
       } else if (step.comes === "Yes") {
         if (offer.offers === null || !isMusicAppId(offer.offers)) continue;
-        const { request, url } = visit(page.saveUrl(offer.offers), cookie);
-        const decision = bopPageDecision(request, url, BOP_WITH_DEEZERS_REAL_LINK);
+        const { reader, url } = visit(page.saveUrl(offer.offers), cookie);
+        const decision = bopPageDecision(reader, url, BOP_WITH_DEEZERS_REAL_LINK);
         if (decision instanceof Response) keep(decision);
         page = open();
         offer = SAVE_OFFER_RULES.start();

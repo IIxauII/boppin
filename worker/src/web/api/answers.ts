@@ -10,7 +10,7 @@ import {
 import { bopPagePath, isRealMatch, type Bop, type BopAnswer } from "@boppin/bop";
 import { REFUSAL_ANSWER, type Refusal, type SourceMusicAppId } from "@boppin/paste";
 import type { GenericSchema, InferOutput } from "valibot";
-import { answerText } from "./lib/answers";
+import { answerText } from "../../lib/answers";
 
 /** The answers depend on the request's country, which no shared cache keys on. */
 const PRIVATE = { "Cache-Control": "private, no-store" };
