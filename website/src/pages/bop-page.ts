@@ -35,7 +35,7 @@ function musicAppButton(link: MusicAppLink, saveUrl: string, language: Language)
   const name = musicAppName(link.musicApp);
   const real = isRealMatch(link.match);
   const [before, after] = aroundName(real ? TEXTS[language].openIn : TEXTS[language].searchIn);
-  return html`<a class="music-app music-app-${link.musicApp}${real ? "" : " is-search"}" href="${link.url}" target="_blank" rel="noopener" data-music-app="${link.musicApp}" data-name="${name}" data-save="${saveUrl}">${musicAppIcon(link.musicApp)}<span class="name">${srOnly(before)}${name}${srOnly(after)}</span>${END}</a>`;
+  return html`<a class="music-app music-app-${link.musicApp}${real ? "" : " is-search"}" href="${link.url}" target="_blank" rel="noopener" data-music-app="${link.musicApp}" data-name="${name}" data-save="${saveUrl}">${fromJsx(musicAppIcon(link.musicApp))}<span class="name">${srOnly(before)}${name}${srOnly(after)}</span>${END}</a>`;
 }
 
 function artwork(bop: Bop, shortLink: string, language: Language): SafeHtml {
@@ -67,7 +67,7 @@ function moreMusicApps(
 ): SafeHtml | "" {
   if (links.length === 0) return "";
   const marks = marksOnMoreApps(links.map(({ musicApp }) => musicApp)).map(
-    (musicApp) => html`<span class="music-app-${musicApp}">${musicAppIcon(musicApp)}</span>`,
+    (musicApp) => html`<span class="music-app-${musicApp}">${fromJsx(musicAppIcon(musicApp))}</span>`,
   );
   return html`<details class="more">
       <summary><span class="stack">${marks}</span>${TEXTS[language].moreMusicApps}<span class="count">${links.length}</span>${CHEVRON}</summary>

@@ -6,7 +6,8 @@ import { pageRenderer } from "../src/components/page-renderer";
 import { MEASURES } from "../src/rules/look";
 import { WORDMARK_VIEW_BOX } from "../src/components/wordmark";
 import { pageOf, the } from "./page";
-import { answered, ORIGIN } from "./requests";
+import { redirect, type WithoutPage } from "../src/rules/redirect";
+import { answered, asked, ORIGIN } from "./requests";
 
 const OPTIONS: PageOptions = {
   language: "en",
@@ -145,5 +146,33 @@ describe("the format a page is answered in", () => {
       "text/html; charset=utf-8",
       [failure],
     ]);
+  });
+});
+
+const sent = (answer: WithoutPage) => {
+  const { status, headers } = pageRenderer(asked("text/markdown"))(answer);
+  return { status, headers: Object.fromEntries(headers) };
+};
+
+describe("an answer without a page", () => {
+  it("sends the reader on, with a cookie to set, kept by no cache", () => {
+    expect(sent(redirect("/settings", "a=b"))).toEqual({
+      status: 302,
+      headers: { location: "/settings", "set-cookie": "a=b", "cache-control": "private, no-store" },
+    });
+  });
+
+  it("lets every cache keep a redirect that is the same for every reader", () => {
+    expect(sent({ status: 301, redirect: "/s/Ab3dE9xZ", publicFor: 60 })).toEqual({
+      status: 301,
+      headers: { location: "/s/Ab3dE9xZ", "cache-control": "public, max-age=60" },
+    });
+  });
+
+  it("only sets a cookie when there is nowhere to go", () => {
+    expect(sent({ status: 204, cookie: "a=b" })).toEqual({
+      status: 204,
+      headers: { "set-cookie": "a=b", "cache-control": "private, no-store" },
+    });
   });
 });

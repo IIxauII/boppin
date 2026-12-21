@@ -1,6 +1,7 @@
 import { ARTWORK_SOURCES } from "@boppin/catalog";
 import { prefersMarkdown } from "../rules/accept";
 import { cacheControl } from "../rules/cache-control";
+import { responseWithoutPage, type WithoutPage } from "../rules/redirect";
 import { type PageOptions, renderPage } from "./layout";
 import { markdownResponse } from "./markdown";
 
@@ -13,8 +14,9 @@ export interface Asked {
 }
 
 /** The Worker sets it with Hono's `c.setRenderer`. */
-export function pageRenderer(asked: Asked): (page: PageOptions) => Response {
-  return (page) => markdownIfAsked(page, asked) ?? htmlResponse(page);
+export function pageRenderer(asked: Asked): (answer: PageOptions | WithoutPage) => Response {
+  return (answer) =>
+    "body" in answer ? (markdownIfAsked(answer, asked) ?? htmlResponse(answer)) : responseWithoutPage(answer);
 }
 
 function markdownIfAsked(page: PageOptions, { accept, origin, markdownFailed }: Asked): Response | null {
