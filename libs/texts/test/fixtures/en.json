@@ -2,8 +2,12 @@
   "home": { "builds": ["website", "ios", "android"], "text": "Home" },
   "greeting": { "builds": ["website", "ios", "android"], "text": "Hello, {name}! \"{song}\" is on {musicApp}." },
   "onlyValue": { "builds": ["website"], "text": "{name}" },
-  "gone": { "builds": ["website"], "refusal": true, "text": "That's gone." },
-  "tooLate": { "builds": ["website", "ios", "android"], "refusal": true, "text": "Too late for {song} on {musicApp}." },
+  "gone": { "builds": ["website"], "refusal": true, "text": "This link no longer works." },
+  "tooLate": {
+    "builds": ["website", "ios", "android"],
+    "refusal": true,
+    "text": "{song} is no longer available on {musicApp}."
+  },
   "noAnswer": { "builds": ["android"], "refusal": true, "text": "No answer." },
   "appStoreSubtitle": { "builds": ["appStore"], "text": "Every song, one link" },
   "appStoreKeywords": { "builds": ["appStore"], "text": "song,listen,hear" },

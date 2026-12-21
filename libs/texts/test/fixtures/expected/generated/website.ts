@@ -15,14 +15,14 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     home: "Home",
     greeting: (values) => "Hello, " + values.name + "! \"" + values.song + "\" is on " + values.musicApp + ".",
     onlyValue: (values) => values.name,
-    gone: "That's gone.",
-    tooLate: (values) => "Too late for " + values.song + " on " + values.musicApp + ".",
+    gone: "This link no longer works.",
+    tooLate: (values) => values.song + " is no longer available on " + values.musicApp + ".",
   },
   de: {
     home: "Startseite",
     greeting: (values) => "Hallo, " + values.name + "! „" + values.song + "“ gibt es bei " + values.musicApp + ".",
     onlyValue: (values) => values.name,
-    gone: "Das ist weg.",
-    tooLate: (values) => "Zu spät für " + values.song + " bei " + values.musicApp + ".",
+    gone: "Dieser Link funktioniert nicht mehr.",
+    tooLate: (values) => values.song + " ist bei " + values.musicApp + " nicht mehr verfügbar.",
   },
 };

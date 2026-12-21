@@ -43,13 +43,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zu spät für %2$@ bei %1$@."
+            "value" : "%2$@ ist bei %1$@ nicht mehr verfügbar."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Too late for %2$@ on %1$@."
+            "value" : "%2$@ is no longer available on %1$@."
           }
         }
       }
