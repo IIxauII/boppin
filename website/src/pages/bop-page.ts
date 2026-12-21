@@ -52,7 +52,7 @@ function artwork(bop: Bop, shortLink: string, language: Language): SafeHtml {
     label = toJsx(html`<img class="disc-label" src="${recording.artworkUrl}" alt="" referrerpolicy="no-referrer">`);
     sleeve = html`<div class="art"><img src="${recording.artworkUrl}" alt="${alt}" width="600" height="600" referrerpolicy="no-referrer" decoding="async"></div>`;
   }
-  return html`<div class="cover" data-spin data-copy="${shortLink}" data-copy-failed="${texts.copyFailed}" data-copied="${texts.copied}" title="${texts.copyLink}" id="sleeve"><div class="disc" aria-hidden="true">${fromJsx(TurningRecord({ children: label }))}</div>${sleeve}${copied}</div>`;
+  return html`<div class="cover" data-spin data-copy="${shortLink}" data-copy-failed="${texts.copyFailed}" data-copied="${texts.copied}" title="${texts.copyLink}" id="sleeve"><div class="disc" aria-hidden="true">${fromJsx(TurningRecord({ label }))}</div>${sleeve}${copied}</div>`;
 }
 
 const CHEVRON = trusted(

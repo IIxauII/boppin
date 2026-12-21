@@ -1,5 +1,5 @@
 import type { Language } from "@boppin/texts/website";
-import { raw } from "hono/html";
+import { html, raw } from "hono/html";
 import type { Child } from "hono/jsx";
 import { COLOURS } from "../rules/look";
 import { STYLES } from "../styles/styles";
@@ -16,7 +16,6 @@ export interface OpenGraph {
 }
 
 export interface PageOptions {
-  /** 200 when left out. */
   readonly status?: number;
   readonly language: Language;
   readonly title: string;
@@ -70,7 +69,7 @@ function ViewTransition({
     <>
       <script nonce={nonce}>{raw(script)}</script>
       {/* Hono leaves `blocking` out of a <link>. */}
-      {awaits !== undefined && raw(`<link rel="expect" href="#${awaits}" blocking="render">`)}
+      {awaits !== undefined && html`<link rel="expect" href="#${awaits}" blocking="render">`}
     </>
   );
 }

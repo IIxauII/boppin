@@ -19,10 +19,7 @@ export const setPageRenderer: MiddlewareHandler<Web> = (c, next) => {
   return next();
 };
 
-/**
- * For a page not moved to JSX yet. Called by each route, not by a middleware: Hono copies the answer to a HEAD, and a
- * copy has lost its Markdown.
- */
+/** Called by each route, not by a middleware: Hono copies the answer to a HEAD, and a copy has lost its Markdown. */
 export function sendPage(c: Context<Web>, page: Response): Response {
   return inAskedFormat(page, asked(c));
 }

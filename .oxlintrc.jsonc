@@ -119,7 +119,7 @@
       "rules": { "typescript/no-non-null-assertion": "off" }
     },
     {
-      "files": ["**/*.tsx"],
+      "files": ["**/*.tsx", "website/src/components/**", "website/src/pages/**"],
       "rules": {
         "eslint/no-restricted-imports": [
           "error",

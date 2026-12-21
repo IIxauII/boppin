@@ -17,9 +17,9 @@ export function readerOf({ headers = {}, country }: Visit = {}): Reader {
 
 export const savedIn = (cookie: string | null): Visit => ({ headers: cookie === null ? {} : { Cookie: cookie } });
 
-const asked = (accept: string | null): Asked => ({
+export const asked = (accept: string | null, origin = ORIGIN): Asked => ({
   accept,
-  origin: ORIGIN,
+  origin,
   markdownFailed: (error) => {
     throw error;
   },

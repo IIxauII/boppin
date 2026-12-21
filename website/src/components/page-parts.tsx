@@ -1,6 +1,7 @@
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
+import { CONTACT } from "../rules/contact";
 import { RECORD } from "../rules/look";
 import { drawnOnce } from "./markup";
 import { WORDMARK_SHAPES, WORDMARK_VIEW_BOX } from "./wordmark";
@@ -24,6 +25,10 @@ export function Wordmark({ language }: InLanguage) {
 // YouTube's Developer Policies III.A.2 ask for the privacy policy to be easy to reach at all times.
 export function PrivacyLink({ language }: InLanguage) {
   return <a href="/privacy">{TEXTS[language].privacyTitle}</a>;
+}
+
+export function Email() {
+  return <a href={`mailto:${CONTACT}`}>{CONTACT}</a>;
 }
 
 export function Foot({ language, children }: InLanguage & { readonly children?: Child }) {
@@ -50,11 +55,10 @@ export const RECORD_LABEL = drawnOnce(
   </svg>,
 );
 
-/** Its child is its label. */
-export function Record({ children }: { readonly children: Child }) {
+export function Record({ label }: { readonly label: Child }) {
   return (
     <>
-      <div class="platter">{children}</div>
+      <div class="platter">{label}</div>
       <div class="sheen"></div>
     </>
   );
@@ -63,7 +67,7 @@ export function Record({ children }: { readonly children: Child }) {
 export const DECK = drawnOnce(
   <div class="deck" aria-hidden="true">
     <div class="disc" data-spin="">
-      <Record>{RECORD_LABEL}</Record>
+      <Record label={RECORD_LABEL} />
     </div>
   </div>,
 );

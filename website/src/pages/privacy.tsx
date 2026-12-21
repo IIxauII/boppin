@@ -2,26 +2,19 @@
 // and LAST_UPDATED whenever boppin, its apps and logs included, starts storing, reading or sending something new about
 // its reader.
 
-import { TEXTS, type Language } from "@boppin/texts/website";
-import { type PageOptions, SITE_NAME } from "../components/layout";
-import { docMarkdown } from "../components/markdown";
-import { markupOf } from "../components/markup";
-import { Foot, Wordmark } from "../components/page-parts";
+import type { Language } from "@boppin/texts/website";
+import type { PageOptions } from "../components/layout";
+import { Email } from "../components/page-parts";
 import { withElements } from "../components/with-elements";
-import { CONTACT, TRACKER } from "../rules/contact";
+import { TRACKER } from "../rules/contact";
+import { documentPage, type SectionProps } from "./document";
 
 const LAST_UPDATED = new Date("2026-12-15T00:00:00Z");
 
 // en-GB for "2 December 2026": plain "en" writes the American "December 2, 2026".
 const DATE_LOCALES: Record<Language, string> = { en: "en-GB", de: "de-DE" };
 
-type Texts = { readonly t: (typeof TEXTS)[Language] };
-
-function Email() {
-  return <a href={`mailto:${CONTACT}`}>{CONTACT}</a>;
-}
-
-function Contact({ t }: Texts) {
+function Contact({ t }: Pick<SectionProps, "t">) {
   return (
     <>
       <h2 id="contact">{t.privacyContactHeading}</h2>
@@ -35,7 +28,7 @@ function Contact({ t }: Texts) {
   );
 }
 
-function Kept({ t }: Texts) {
+function Kept({ t }: Pick<SectionProps, "t">) {
   return (
     <>
       <h2 id="what">{t.privacyKeptHeading}</h2>
@@ -61,7 +54,7 @@ function Kept({ t }: Texts) {
   );
 }
 
-function Recipients({ t }: Texts) {
+function Recipients({ t }: Pick<SectionProps, "t">) {
   return (
     <>
       <h2 id="recipients">{t.privacyRecipientsHeading}</h2>
@@ -79,7 +72,7 @@ function Recipients({ t }: Texts) {
   );
 }
 
-function Rights({ t }: Texts) {
+function Rights({ t }: Pick<SectionProps, "t">) {
   return (
     <>
       <h2 id="rights">{t.privacyRightsHeading}</h2>
@@ -90,7 +83,7 @@ function Rights({ t }: Texts) {
   );
 }
 
-function Terms({ t }: Texts) {
+function Terms({ t }: Pick<SectionProps, "t">) {
   return (
     <>
       <h2 id="terms">{t.privacyTermsHeading}</h2>
@@ -103,8 +96,7 @@ function Terms({ t }: Texts) {
   );
 }
 
-function Body({ language }: { readonly language: Language }) {
-  const t = TEXTS[language];
+function Sections({ t, language }: SectionProps) {
   const date = new Intl.DateTimeFormat(DATE_LOCALES[language], {
     day: "numeric",
     month: "long",
@@ -113,32 +105,17 @@ function Body({ language }: { readonly language: Language }) {
   }).format(LAST_UPDATED);
   return (
     <>
-      <main class="doc-wrap">
-        <Wordmark language={language} />
-        <h1>{t.privacyTitle}</h1>
-        <p class="updated">{t.privacyUpdated({ date })}</p>
-        <p>{t.privacyIntro}</p>
-        <Contact t={t} />
-        <Kept t={t} />
-        <Recipients t={t} />
-        <Rights t={t} />
-        <Terms t={t} />
-      </main>
-      <Foot language={language} />
+      <p class="updated">{t.privacyUpdated({ date })}</p>
+      <p>{t.privacyIntro}</p>
+      <Contact t={t} />
+      <Kept t={t} />
+      <Recipients t={t} />
+      <Rights t={t} />
+      <Terms t={t} />
     </>
   );
 }
 
 export function privacyPage(language: Language): PageOptions {
-  const t = TEXTS[language];
-  return {
-    language,
-    title: `${t.privacyTitle} · ${SITE_NAME}`,
-    description: t.privacyDescription,
-    bodyClass: "doc",
-    kept: true,
-    body: <Body language={language} />,
-    markdownMeta: { title: `${TEXTS.en.privacyTitle} · ${SITE_NAME}`, description: TEXTS.en.privacyDescription },
-    markdown: () => docMarkdown(markupOf(<Body language="en" />)),
-  };
+  return documentPage("privacy", language, Sections);
 }
