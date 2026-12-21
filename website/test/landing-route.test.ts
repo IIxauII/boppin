@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { landing, landingPage } from "./landing-pages";
+import { landingAnswer, landingPage } from "./landing-pages";
 import { pageOf } from "./page";
 import { ORIGIN } from "./requests";
 
@@ -9,7 +9,7 @@ describe("landingRoute: GET /", () => {
   it.each([`/?r=${ID}`, "/?r=AAAAAAAA", `/?r=${ID}&stopped=tidal`])(
     "redirects %s for good to its bop page, held back from Auto-open",
     (path) => {
-      expect(landing(path)).toEqual({
+      expect(landingAnswer(path)).toEqual({
         status: 301,
         redirect: `/s/${new URL(path, ORIGIN).searchParams.get("r")}?show=1`,
         publicFor: 86_400,
