@@ -28,7 +28,7 @@ export default async function buildBrowserScripts(): Promise<void> {
   const scripts = await Promise.all(
     Object.entries(ENTRIES).map(async ([name, entry]: readonly [string, string]) => [name, await minified(entry)]),
   );
-  const built = `// Written by website/build/ from src/browser/, never by hand.
+  const built = `// Written by build/ from src/browser/, never by hand.
 export const SCRIPTS: Readonly<Record<${Object.keys(ENTRIES)
     .map((name) => JSON.stringify(name))
     .join(" | ")}, string>> = ${JSON.stringify(Object.fromEntries(scripts), null, 2)};

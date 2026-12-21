@@ -24,7 +24,6 @@ function eased(from: number, to: number, share: number): number {
   return from + (to - from) * share;
 }
 
-/** One frame on, `ms` after the last. */
 export function moved(motion: Motion, goal: Goal, ms: number): { readonly motion: Motion; readonly settled: boolean } {
   const passed = Math.min(RECORD.speedStepMost, ms);
   const share = (over: number) => 1 - Math.exp(-passed / over);

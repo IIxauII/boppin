@@ -1,4 +1,5 @@
 import { WAIT_RULES, type Wait } from "../rules/wait-rules";
+import { atTime } from "./at-time";
 import { postPaste } from "./paste-post";
 
 export interface PasteWait {
@@ -20,12 +21,9 @@ export function startWait({ action }: HTMLFormElement, box: string, draw: (wait:
     clearTimeout(timer);
     const due = WAIT_RULES.due(wait);
     if (due !== null) {
-      timer = setTimeout(
-        () => {
-          move(WAIT_RULES.clock(wait, performance.now()));
-        },
-        Math.max(0, due - performance.now()),
-      );
+      timer = atTime(due, () => {
+        move(WAIT_RULES.clock(wait, performance.now()));
+      });
     }
     if (wait.is !== "waiting" && call) {
       call.abort();

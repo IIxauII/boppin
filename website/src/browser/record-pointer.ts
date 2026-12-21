@@ -35,7 +35,6 @@ function degreesBetween(from: number, to: number): number {
   return turned < -180 ? turned + 360 : turned;
 }
 
-/** Tells of each move of the pointer, and by how many degrees it turned the record. */
 export function followPointer(
   holder: HTMLElement,
   platter: HTMLElement,
@@ -43,16 +42,16 @@ export function followPointer(
 ): void {
   let pointer = AWAY;
   let lastAngle: number | null = null;
-  const now = (next: Pointer) => {
+  const pointTo = (next: Pointer) => {
     pointer = next;
     lastAngle = null;
     tell(pointer, 0);
   };
   holder.addEventListener("pointerenter", (event) => {
-    if (event.pointerType === "mouse") now({ ...pointer, hovers: true });
+    if (event.pointerType === "mouse") pointTo({ ...pointer, hovers: true });
   });
   holder.addEventListener("pointerleave", () => {
-    now(AWAY);
+    pointTo(AWAY);
   });
   holder.addEventListener("pointermove", (event) => {
     if (!pointer.hovers) return;

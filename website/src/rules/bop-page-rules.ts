@@ -12,6 +12,11 @@ export interface FoundLink {
 
 export type ButtonShows = "search link" | "real link" | "no button";
 
+export interface SentLink {
+  readonly musicApp: string;
+  readonly url: string;
+}
+
 interface BopPageRules {
   /** Times are milliseconds since the page started loading. */
   readonly autoOpens: (reader: AutoOpenReader, link: FoundLink, foundAtMs: number) => boolean;
@@ -24,7 +29,7 @@ interface BopPageRules {
     sentAtMs: number,
     doneAtMs: number | null,
     shows: (musicApp: string) => ButtonShows,
-  ) => boolean;
+  ) => link is SentLink;
 }
 
 // The page's script builds a selector from a sent link's music app id, so it takes no id outside this shape.
@@ -56,7 +61,7 @@ export const BOP_PAGE_RULES: BopPageRules = {
       ? reachedAtMs
       : backAtMs;
   },
-  replaces(link, sentAtMs, doneAtMs, shows) {
+  replaces(link, sentAtMs, doneAtMs, shows): link is SentLink {
     if (sentAtMs >= BOP_PAGE_RULES.stopsListeningAt(doneAtMs) || typeof link !== "object" || link === null)
       return false;
     const { musicApp, url } = link as { musicApp?: unknown; url?: unknown };

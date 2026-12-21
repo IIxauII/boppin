@@ -6,7 +6,6 @@ import { moved, nudged, type Motion } from "./record-motion";
 import { AWAY, followPointer } from "./record-pointer";
 
 interface Turning {
-  /** Sees to it that the record gets to the speed and the lean it should have by now. */
   readonly kick: () => void;
   readonly carry: (carried: CarriedRecord) => void;
 }
@@ -98,7 +97,6 @@ async function carryOver(records: readonly Turning[]): Promise<void> {
   if (carried) for (const { carry } of records) carry(carried);
 }
 
-/** Starts every record on the page and returns the function that says whether it turns for a wait. */
 export function startRecord(): (waiting: boolean) => void {
   document.addEventListener("click", (event) => {
     closest(event, "[data-spin]")?.classList.toggle("spinning");

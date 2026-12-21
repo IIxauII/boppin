@@ -2,7 +2,7 @@ import BoppinKit
 import Foundation
 import Testing
 
-// The numbers are what boppin.de's drawDust (../website/src/scripts.ts) places for a 438-pixel record, run in Node.
+// The numbers are what `drawDust` in ../website/src/browser/dust.ts places for a 438-pixel record, run in Node.
 @Test func theDustLiesWhereBoppinDesDoesOnARecordOfTheSameSize() throws {
     let dust = Dust(diameter: 438)
     #expect(abs(dust.scratch.radius - 118.5584025103692) < 1e-9)

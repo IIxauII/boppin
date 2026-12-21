@@ -1,6 +1,7 @@
 import { PASTE_BOX_RULES } from "../rules/paste-box-rules";
 import { WAIT_RULES } from "../rules/wait-rules";
 import { closest } from "./closest";
+import { keepFocus } from "./keep-focus";
 import { startWait, type PasteWait } from "./wait";
 import { waitDrawing } from "./wait-drawing";
 
@@ -18,6 +19,7 @@ export interface SuggestionsByTheBox {
 export interface PasteBox {
   readonly bop: (link: string, cover: string | null) => void;
   readonly clearNote: () => void;
+  readonly boxHeld: () => boolean;
 }
 
 function bop({ input }: Box, wait: PasteWait, asksFor: string, cover: string | null): void {
@@ -63,17 +65,15 @@ function takePresses({ form, input }: Box, wait: PasteWait, suggestions: Suggest
     if (wait.begins(WAIT_RULES.tryAgain(wait.at(), performance.now()))) void wait.post();
   });
   const clear = form.querySelector("[data-clear]");
-  clear?.addEventListener("click", () => {
+  if (!clear) return;
+  clear.addEventListener("click", () => {
     if (wait.boxHeld()) return;
     input.value = "";
     wait.move(WAIT_RULES.changed(wait.at(), ""));
     suggestions.close();
     input.focus();
   });
-  // Keeps the focus, and a phone's keyboard, in the field when the clear button is pressed.
-  clear?.addEventListener("mousedown", (event) => {
-    event.preventDefault();
-  });
+  keepFocus(clear);
 }
 
 // The bfcache brings a page back as it was left: still waiting, or with its record landing.
@@ -116,5 +116,6 @@ export function startPasteBox(
       bop(box, wait, link, cover);
     },
     clearNote: textChanged,
+    boxHeld: wait.boxHeld,
   };
 }

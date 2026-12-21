@@ -1,5 +1,4 @@
-import { BOP_PAGE_RULES } from "../rules/bop-page-rules";
-import type { SentLink } from "./music-app-button";
+import { BOP_PAGE_RULES, type SentLink } from "../rules/bop-page-rules";
 import { pageSays } from "./page-says";
 
 interface Found {

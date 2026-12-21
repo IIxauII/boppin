@@ -1,4 +1,5 @@
 import { BOP_PAGE_RULES } from "../rules/bop-page-rules";
+import { atTime } from "./at-time";
 import { autoOpenOrHold, personCameBack, personLeft } from "./auto-open";
 import { connect, disconnect } from "./live-socket";
 import { shows, turnReal } from "./music-app-button";
@@ -19,12 +20,9 @@ function fieldOf(sent: unknown, name: string): unknown {
 function apply(links: unknown, sentAt: number): void {
   if (!Array.isArray(links)) return;
   for (const link of links) {
-    const musicApp = fieldOf(link, "musicApp");
-    const url = fieldOf(link, "url");
-    if (typeof musicApp !== "string" || typeof url !== "string") continue;
     if (!BOP_PAGE_RULES.replaces(link, sentAt, doneAt, shows)) continue;
-    turnReal({ musicApp, url });
-    autoOpenOrHold({ musicApp, url });
+    turnReal(link);
+    autoOpenOrHold(link);
   }
 }
 
@@ -62,7 +60,7 @@ function comeBack(): void {
 export function startLiveLinks(): void {
   if (pageSays("live") === "") return;
   if (document.visibilityState === "hidden") personLeft();
-  setTimeout(stop, Math.max(0, BOP_PAGE_RULES.stopsListeningAt(null) - performance.now()));
+  atTime(BOP_PAGE_RULES.stopsListeningAt(null), stop);
   connect(receive);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") comeBack();

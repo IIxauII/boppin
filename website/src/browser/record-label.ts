@@ -1,4 +1,3 @@
-/** Returns the function that puts a cover on the record's label, or with `null` its own label back. */
 export function recordLabel(): (cover: string | null) => void {
   const ownLabel = document.querySelector(".deck .disc-label");
   return (cover) => {

@@ -15,7 +15,6 @@ function statusLine(form: HTMLFormElement): HTMLElement {
   return told;
 }
 
-/** Returns the function that draws a wait on the page. */
 export function waitDrawing(box: Box, recordWaits: (waiting: boolean) => void): (wait: Wait) => void {
   const { form, input } = box;
   const told = statusLine(form);

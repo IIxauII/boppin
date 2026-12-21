@@ -1,9 +1,6 @@
 export const CARRIED_KEY = "boppin-record";
 
-/**
- * The record's angle, as its animation's time in milliseconds, and its speed in turns a minute. Both numbers, but out of
- * sessionStorage, so unknown until read.
- */
+/** `at` in milliseconds of the turning, `rpm` in turns a minute; unknown, as they come out of sessionStorage. */
 export interface CarriedRecord {
   readonly at?: unknown;
   readonly rpm?: unknown;

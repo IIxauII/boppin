@@ -3,6 +3,7 @@ import { SUGGESTION_RULES, type Suggestions } from "../rules/suggestion-rules";
 import { askForSongs } from "./ask-for-songs";
 import { closest } from "./closest";
 import { drawSuggestions, sayNoteAgain } from "./draw-suggestions";
+import { keepFocus } from "./keep-focus";
 import type { Box, PasteBox, SuggestionsByTheBox } from "./paste-box";
 import { retrySuggestionCovers } from "./suggestion-covers";
 import { addSuggestionPanel, type SuggestionPanel } from "./suggestion-panel";
@@ -90,11 +91,11 @@ function pressKey(shown: SuggestionPanel, event: KeyboardEvent): void {
 }
 
 // On the document, so the Paste box's own listeners for the same events run first.
-function listenToTheBox(shown: SuggestionPanel, form: HTMLFormElement): void {
+function listenToTheBox(shown: SuggestionPanel, pasteBox: PasteBox): void {
   const { input } = shown;
   document.addEventListener("input", (event) => {
     if (event.target !== input) return;
-    if (form.classList.contains("busy")) {
+    if (pasteBox.boxHeld()) {
       close(shown);
       return;
     }
@@ -116,10 +117,7 @@ function listenToTheRows(shown: SuggestionPanel, pasteBox: PasteBox): void {
     const row = closest(event, "[role=option]");
     if (row) pick(shown, pasteBox, row);
   });
-  // Keeps the focus, and a phone's keyboard, in the field when a Suggestion is pressed.
-  panel.addEventListener("mousedown", (event) => {
-    event.preventDefault();
-  });
+  keepFocus(panel);
   panel.addEventListener("mouseover", (event) => {
     const row = closest(event, "[role=option]");
     if (row && !row.classList.contains("on")) highlight(shown, row);
@@ -129,7 +127,7 @@ function listenToTheRows(shown: SuggestionPanel, pasteBox: PasteBox): void {
 export function startSuggestions(box: Box, pasteBox: PasteBox): SuggestionsByTheBox {
   const shown = addSuggestionPanel(box);
   suggested = SUGGESTION_RULES.closed(box.input.value);
-  listenToTheBox(shown, box.form);
+  listenToTheBox(shown, pasteBox);
   listenToTheRows(shown, pasteBox);
   retrySuggestionCovers(shown.panel);
   window.visualViewport?.addEventListener("resize", () => {

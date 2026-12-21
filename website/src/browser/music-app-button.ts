@@ -1,10 +1,5 @@
-import type { ButtonShows } from "../rules/bop-page-rules";
+import type { ButtonShows, SentLink } from "../rules/bop-page-rules";
 import { pageSays } from "./page-says";
-
-export interface SentLink {
-  readonly musicApp: string;
-  readonly url: string;
-}
 
 function buttonOf(musicApp: string): HTMLAnchorElement | null {
   return document.querySelector<HTMLAnchorElement>(`a.music-app[data-music-app="${musicApp}"]`);
