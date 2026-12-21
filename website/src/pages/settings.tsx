@@ -1,6 +1,6 @@
 // Plain links and a <details>, so the page works without a script.
 
-import { musicAppName } from "@boppin/catalog";
+import { type MusicAppId, musicAppName } from "@boppin/catalog";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { type PageOptions, SITE_NAME } from "../components/layout";
 import { mdLink, mdText } from "../components/markdown";
@@ -58,6 +58,9 @@ function entries(listing: StoreListing, language: Language): StoreLink[] {
 
 type InLanguage = { readonly language: Language };
 
+const choiceName = (musicApp: MusicAppId | null, language: Language) =>
+  musicApp === null ? TEXTS[language].askEachTime : musicAppName(musicApp);
+
 function Choice({ musicApp, url, saved, language }: SettingsView["choices"][number] & InLanguage) {
   return (
     <li>
@@ -68,7 +71,7 @@ function Choice({ musicApp, url, saved, language }: SettingsView["choices"][numb
         aria-current={saved ? "true" : undefined}
       >
         {musicApp !== null && musicAppIcon(musicApp)}
-        <span class="name">{musicApp === null ? TEXTS[language].askEachTime : musicAppName(musicApp)}</span>
+        <span class="name">{choiceName(musicApp, language)}</span>
         {saved && TICK}
       </a>
     </li>
@@ -81,7 +84,7 @@ function OpenLinksIn({ view, language }: InLanguage & { readonly view: SettingsV
     <details class="open-links">
       <summary class="row">
         <span class="name">{texts.changeMenuLabel}</span>
-        <span class="value">{view.savedMusicApp === null ? texts.askEachTime : musicAppName(view.savedMusicApp)}</span>
+        <span class="value">{choiceName(view.savedMusicApp, language)}</span>
         {FOLDS}
       </summary>
       <ul aria-label={texts.changeMenuLabel}>
@@ -183,7 +186,7 @@ export function settingsPage(reader: Reader, storeListings: readonly StoreListin
     markdown: (origin) =>
       [
         `# ${TEXTS.en.settings}`,
-        `${mdText(TEXTS.en.changeMenuLabel)}: ${mdText(view.savedMusicApp === null ? TEXTS.en.askEachTime : musicAppName(view.savedMusicApp))}`,
+        `${mdText(TEXTS.en.changeMenuLabel)}: ${mdText(choiceName(view.savedMusicApp, "en"))}`,
         mdLink(TEXTS.en.privacyLink, `${origin}/privacy`),
         mdLink(TEXTS.en.sourceCode, SOURCE_CODE),
         ...storesMarkdown(storeListings),
