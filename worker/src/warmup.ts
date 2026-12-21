@@ -82,6 +82,10 @@ function sampleBop(): Bop {
   };
 }
 
+// V8 speeds JSX up only after several draws: the first Bop page took 11 ms of CPU after one, 5 ms after ten and no less
+// after forty, and each draw adds about 3 ms to start-up.
+const DRAWS = 10;
+
 /**
  * Start-up allows no fetch, random values or bindings, so pages are rendered with a fixed nonce, not through
  * `pageRenderer`.
@@ -90,13 +94,15 @@ function warmPages(bop: Bop): boolean {
   const reader = readerFrom(() => null, null);
   const { language } = reader;
   const url = new URL(`https://boppin.de${arrivalUrl(bop.recording.id)}&stopped=tidal`);
-  renderPage(landingPageOptions({ origin: url.origin, language, sourceMusicApps: SOURCE_MUSIC_APPS }), "warm");
   // Its date is the first to load the languages' formats, which took a first privacy page over 10 ms.
   renderPage(privacyPage(language), "warm");
   const looking = true;
   answerText("/api/v1/bops", BOP_ANSWER, bopAnswer(bop, looking, url.origin, null));
-  const outcome = bopPageOutcome(reader, url, bop, looking);
-  if ("redirect" in outcome) return false;
-  renderPage(outcome, "warm");
+  for (let draw = 0; draw < DRAWS; draw++) {
+    renderPage(landingPageOptions({ origin: url.origin, language, sourceMusicApps: SOURCE_MUSIC_APPS }), "warm");
+    const outcome = bopPageOutcome(reader, url, bop, looking);
+    if ("redirect" in outcome) return false;
+    renderPage(outcome, "warm");
+  }
   return true;
 }
