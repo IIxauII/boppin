@@ -33,5 +33,7 @@ export type Visit = RequestInit & { readonly query?: string; readonly country?: 
 
 export async function visit(id: string, open: ReturnType<typeof store>["open"], init?: Visit): Promise<Response> {
   const request = new Request(`${ORIGIN}/s/${id}${init?.query ?? ""}`, { ...init, cf: { country: init?.country } });
-  return bopPageRoute(readerOf(request), new URL(request.url), await open(id));
+  const opened = await open(id);
+  if (opened === null) throw new Error(`no bop ${id}`);
+  return bopPageRoute(readerOf(request), new URL(request.url), opened);
 }

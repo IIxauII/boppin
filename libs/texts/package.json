@@ -8,7 +8,6 @@
   "sideEffects": false,
   "exports": {
     "./website": "./generated/website.ts",
-    "./worker": "./generated/worker.ts",
     "./listing": "./generated/listing.ts",
     "./en.json": "./en.json"
   },

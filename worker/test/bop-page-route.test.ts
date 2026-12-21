@@ -4,14 +4,6 @@ import { ID, store, type Visit, visit } from "./bop-page-visits";
 import { SPOTIFY_LINK } from "./song-links";
 
 describe("bopPageRoute: GET /s/<id>", () => {
-  it("answers the id AAAAAAAA with a 404 saying the link doesn't exist", async () => {
-    const response = await visit("AAAAAAAA", store().open);
-    expect(response.status).toBe(404);
-    const page = await pageOf(response);
-    expect(says(page, "h1")).toBe("This link doesn't exist");
-    expect(says(page, "main > p")).toBe("It may have been mistyped. You can make a new one in a few seconds.");
-  });
-
   it("shows the bop page for a bop that exists, listening for nothing when no look runs", async () => {
     const response = await visit(ID, store().open);
     expect(response.status).toBe(200);

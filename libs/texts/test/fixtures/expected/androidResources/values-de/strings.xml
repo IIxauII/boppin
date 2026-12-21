@@ -5,7 +5,7 @@
     <!-- %1$s is {musicApp}, %2$s is {name}, %3$s is {song}. -->
     <string name="greeting">Hallo, %2$s! „%3$s“ gibt es bei %1$s.</string>
     <!-- %1$s is {musicApp}, %2$s is {song}. -->
-    <string name="tooLate">Zu spät für %2$s bei %1$s.</string>
+    <string name="tooLate">%2$s ist bei %1$s nicht mehr verfügbar.</string>
     <string name="noAnswer">Keine Antwort.</string>
     <!-- %1$s is {name}. -->
     <string name="mention">\@%1$ss Auswahl &lt;3 &amp; \\ mehr</string>

@@ -16,6 +16,12 @@ export interface Texts {
   readonly testGroup: string;
   readonly changeMenuLabel: string;
   readonly askEachTime: string;
+  readonly pageMissingTitle: string;
+  readonly pageMissingText: string;
+  readonly bopMissingTitle: string;
+  readonly bopMissingText: string;
+  readonly failedTitle: string;
+  readonly failedText: string;
   readonly emptyPasteBox: string;
   readonly pasteTooLong: string;
   readonly notALink: string;
@@ -140,6 +146,12 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     testGroup: "Test group",
     changeMenuLabel: "Open links in",
     askEachTime: "Ask each time",
+    pageMissingTitle: "404",
+    pageMissingText: "That page doesn't exist.",
+    bopMissingTitle: "This link doesn't exist",
+    bopMissingText: "It may have been mistyped. You can make a new one in a few seconds.",
+    failedTitle: "Something went wrong",
+    failedText: "That's on boppin, not on you. Try again in a moment.",
     emptyPasteBox: "Nothing to convert yet.",
     pasteTooLong: "That's too long to be a song link.",
     notALink: "That doesn't look like a link.",
@@ -262,6 +274,12 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     testGroup: "Testgruppe",
     changeMenuLabel: "Links öffnen in",
     askEachTime: "Jedes Mal fragen",
+    pageMissingTitle: "404",
+    pageMissingText: "Diese Seite gibt es nicht.",
+    bopMissingTitle: "Diesen Link gibt es nicht",
+    bopMissingText: "Vielleicht ist ein Tippfehler drin. Einen neuen erstellst du in ein paar Sekunden.",
+    failedTitle: "Etwas ist schiefgelaufen",
+    failedText: "Das liegt an boppin, nicht an dir. Versuch es gleich noch mal.",
     emptyPasteBox: "Noch nichts zum Umwandeln.",
     pasteTooLong: "Das ist zu lang für einen Songlink.",
     notALink: "Das sieht nicht nach einem Link aus.",

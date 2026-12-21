@@ -1,5 +1,5 @@
 {
-  "plugins": ["eslint", "typescript", "unicorn", "oxc", "promise", "vitest"],
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "promise", "vitest", "jsx-a11y"],
   // Never "warn": a warning fails nothing.
   "categories": { "correctness": "error", "suspicious": "error", "pedantic": "error" },
   "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
@@ -92,6 +92,7 @@
           // Readonly but for its methods.
           { "from": "package", "name": "GenericSchema", "package": "valibot" },
           { "from": "package", "name": "Context", "package": "hono" },
+          { "from": "package", "name": "Child", "package": "hono" },
           // By file, counted from `worker/`, so no other type of the name is let through.
           { "from": "file", "name": "BopsObject", "path": "src/bops/bop-object.ts" },
           { "from": "file", "name": "Line", "path": "src/lines/line.ts" },
@@ -100,8 +101,11 @@
       }
     ],
 
-    // The privacy page marks its values with NUL characters on purpose.
-    "eslint/no-control-regex": "off",
+    // It asks for `<output>` in place of `role="status"`.
+    "jsx-a11y/prefer-tag-over-role": "off",
+    // The Suggestions are a list whose options are picked.
+    "jsx-a11y/no-noninteractive-element-to-interactive-role": ["error", { "ul": ["listbox"], "li": ["option"] }],
+
     // The rule cases name their outcome `then`.
     "unicorn/no-thenable": "off",
     // Tests hand their `expect` to a shared helper, which the next three can't follow.
@@ -113,6 +117,23 @@
     {
       "files": ["**/test/**", "website/checks/**"],
       "rules": { "typescript/no-non-null-assertion": "off" }
+    },
+    {
+      "files": ["**/*.tsx", "website/src/components/**", "website/src/pages/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["hono/jsx", "hono/jsx/**"],
+                "allowTypeImports": true,
+                "message": "Only its types: as a value, hono/jsx adds 11.6 KB gzipped to the Worker."
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "files": ["website/src/browser/**"],

@@ -45,6 +45,8 @@ export async function startSite(site: Site, storeListings?: readonly StoreListin
   > = {
     "/": (url, headers) => site.renderLanding(url, headers),
     "/settings": (_, headers) => site.renderSettings(headers, storeListings),
+    "/privacy": (url, headers) => site.renderPrivacy(url, headers),
+    "/support": (url, headers) => site.renderSupport(url, headers),
     "/change": (url, headers) => site.renderChange(url, headers.cookie ?? null),
     [new URL(site.PAGE).pathname]: (url, headers) => site.render(url, headers.cookie ?? null, false, null),
     [BOPS_ENDPOINT]: () => site.renderPasted(),
@@ -58,13 +60,14 @@ export async function startSite(site: Site, storeListings?: readonly StoreListin
         request.headers[name] === undefined ? [] : [[name, request.headers[name]]],
       ),
     );
-    const answer = await pages[pathname]?.(url, headers);
-    if (answer !== undefined) response.writeHead(answer.status, answer.headers).end(answer.body);
-    else if (pathname in PUBLIC_FILES)
+    if (pathname in PUBLIC_FILES) {
       response
         .writeHead(200, { "Content-Type": PUBLIC_FILES[pathname]! })
         .end(readFileSync(new URL(`../public${pathname}`, import.meta.url)));
-    else response.writeHead(404).end();
+      return;
+    }
+    const answer = await (pages[pathname] ?? site.renderPageMissing)(url, headers);
+    response.writeHead(answer.status, answer.headers).end(answer.body);
   };
   const server = createServer((request, response) => void serve(request, response));
   await new Promise<void>((resolve) => {

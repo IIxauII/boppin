@@ -20,7 +20,6 @@ export type Paths = Record<
 
 export const BUILDS: Record<string, { write: (texts: readonly Text[], paths: Paths) => Files }> = {
   website: { write: (texts, { to }) => ({ [join(to, "website.ts")]: typeScript(texts) }) },
-  worker: { write: (texts, { to }) => ({ [join(to, "worker.ts")]: typeScript(texts) }) },
   listing: { write: (texts, { to }) => ({ [join(to, "listing.ts")]: typeScript(texts) }) },
   ios: {
     write: (texts, paths) => ({

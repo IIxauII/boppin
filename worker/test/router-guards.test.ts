@@ -131,7 +131,7 @@ describe("an address that is read as it is written", () => {
 describe("a HEAD of a page asked for as Markdown", () => {
   it("has the headers its GET has", async () => {
     const { id, request } = await seeded();
-    for (const path of ["/", `/s/${id}`, "/nothing-here"]) {
+    for (const path of ["/", "/privacy", `/s/${id}`, "/nothing-here"]) {
       const headers = { Accept: "text/markdown" };
       const head = await request(path, { method: "HEAD", headers });
       const get = await request(path, { headers });

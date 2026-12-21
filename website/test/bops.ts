@@ -2,7 +2,7 @@ import { CATALOG, type MusicAppId } from "@boppin/catalog";
 import type { Bop, MusicAppLink } from "@boppin/bop";
 import type { HTMLElement } from "node-html-parser";
 import { bopPageOutcome } from "../src/pages/bop-page-outcome";
-import { pageResponse } from "../src/components/layout";
+import { pageResponse } from "../src/components/page-renderer";
 import type { BopPageView } from "../src/rules/saved-music-app";
 import { pageOf } from "./page";
 import { ORIGIN, readerOf, type Visit } from "./requests";

@@ -3,7 +3,7 @@ import { parseLink } from "@boppin/paste";
 import { parseSearchPage, parseSongPage } from "./music-apps/apple/apple-pages";
 import { searchLink } from "./music-apps/music-app-links";
 import { parseTrackPage } from "./music-apps/spotify";
-import { arrivalUrl, landingPageOptions, readerFrom, renderPage, bopPageOutcome } from "@boppin/website";
+import { arrivalUrl, bopPageOutcome, landingPageOptions, privacyPage, readerFrom, renderPage } from "@boppin/website";
 import { SOURCE_MUSIC_APPS } from "./music-apps/source-music-apps";
 import { BOP_ANSWER, type Bop } from "@boppin/bop";
 import { bopAnswer } from "./web/api/answers";
@@ -84,13 +84,15 @@ function sampleBop(): Bop {
 
 /**
  * Start-up allows no fetch, random values or bindings, so pages are rendered with a fixed nonce, not through
- * `pageResponse`.
+ * `pageRenderer`.
  */
 function warmPages(bop: Bop): boolean {
   const reader = readerFrom(() => null, null);
   const { language } = reader;
   const url = new URL(`https://boppin.de${arrivalUrl(bop.recording.id)}&stopped=tidal`);
   renderPage(landingPageOptions({ origin: url.origin, language, sourceMusicApps: SOURCE_MUSIC_APPS }), "warm");
+  // Its date is the first to load the languages' formats, which took a first privacy page over 10 ms.
+  renderPage(privacyPage(language), "warm");
   const looking = true;
   answerText("/api/v1/bops", BOP_ANSWER, bopAnswer(bop, looking, url.origin, null));
   const outcome = bopPageOutcome(reader, url, bop, looking);

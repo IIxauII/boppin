@@ -4,9 +4,9 @@ import type { Language } from "@boppin/texts/website";
 import { privacyPage } from "../src/pages/privacy";
 import { FOOTERS } from "./footers";
 import { eachSays, links, pageOf, says, textOf, the } from "./page";
-import { askedInMarkdown } from "./requests";
+import { answered, askedInMarkdown } from "./requests";
 
-const privacy = (language: Language = "en"): Promise<HTMLElement> => pageOf(privacyPage(language));
+const privacy = (language: Language = "en"): Promise<HTMLElement> => pageOf(answered(privacyPage(language)));
 
 const mainSays = async (language: Language = "en"): Promise<string> => says(await privacy(language), "main");
 

@@ -1,15 +1,25 @@
-import { inAskedFormat } from "@boppin/website";
-import type { Context } from "hono";
+import { type Asked, inAskedFormat, pageRenderer } from "@boppin/website";
+import type { Context, MiddlewareHandler } from "hono";
 import { describe, logError } from "../../lib/log";
 import type { Web } from "../types";
 
+function asked(c: Context<Web>): Asked {
+  const { origin, pathname } = c.get("url");
+  return {
+    accept: c.req.header("Accept") ?? null,
+    origin,
+    markdownFailed: (error) => {
+      logError({ event: "markdown_failed", path: pathname, error: describe(error) });
+    },
+  };
+}
+
+export const setPageRenderer: MiddlewareHandler<Web> = (c, next) => {
+  c.setRenderer(pageRenderer(asked(c)));
+  return next();
+};
+
 /** Called by each route, not by a middleware: Hono copies the answer to a HEAD, and a copy has lost its Markdown. */
 export function sendPage(c: Context<Web>, page: Response): Response {
-  const { origin, pathname } = c.get("url");
-  try {
-    return inAskedFormat(page, { accept: c.req.header("Accept") ?? null, origin });
-  } catch (error) {
-    logError({ event: "markdown_failed", path: pathname, error: describe(error) });
-    return page;
-  }
+  return inAskedFormat(page, asked(c));
 }

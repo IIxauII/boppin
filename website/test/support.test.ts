@@ -4,9 +4,9 @@ import type { Language } from "@boppin/texts/website";
 import { supportPage } from "../src/pages/support";
 import { FOOTERS } from "./footers";
 import { links, pageOf, says, the } from "./page";
-import { askedInMarkdown } from "./requests";
+import { answered, askedInMarkdown } from "./requests";
 
-const support = (language: Language = "en"): Promise<HTMLElement> => pageOf(supportPage(language));
+const support = (language: Language = "en"): Promise<HTMLElement> => pageOf(answered(supportPage(language)));
 
 const TRACKER = "https://github.com/IIxauII/boppin/issues";
 

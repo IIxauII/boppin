@@ -227,6 +227,9 @@ importers:
       '@boppin/texts':
         specifier: workspace:*
         version: link:../libs/texts
+      hono:
+        specifier: ^5.0.3
+        version: 5.0.3
       valibot:
         specifier: ^1.6.0
         version: 1.6.0(typescript@7.0.2)
@@ -270,9 +273,6 @@ importers:
       '@boppin/paste':
         specifier: workspace:*
         version: link:../libs/paste
-      '@boppin/texts':
-        specifier: workspace:*
-        version: link:../libs/texts
       '@boppin/website':
         specifier: workspace:*
         version: link:../website

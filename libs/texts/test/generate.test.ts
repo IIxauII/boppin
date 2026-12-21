@@ -8,7 +8,7 @@ import { files, FIXTURES, output, pair, written } from "./runs.ts";
 const EXPECTED = join(FIXTURES, "expected");
 
 describe("generate", () => {
-  it("writes each build's texts: typed TypeScript for the website, the Worker and the listing images, a String Catalog and a table of refusals for iOS, string resources and a table of refusals for Android, fastlane's metadata for each store, the localized Info.plist of Share boppin link and Open in boppin, and nothing else", async () => {
+  it("writes each build's texts: typed TypeScript for the website and the listing images, a String Catalog and a table of refusals for iOS, string resources and a table of refusals for Android, fastlane's metadata for each store, the localized Info.plist of Share boppin link and Open in boppin, and nothing else", async () => {
     const { root, paths } = await output();
     await generate({ from: FIXTURES, ...paths });
     expect(await written(root)).toEqual(await written(EXPECTED));
@@ -20,7 +20,7 @@ describe("generate", () => {
       (await generate({ from: FIXTURES, ...paths })).changed.map((path) => relative(root, path)).toSorted(byCodeUnit);
     expect(await changed()).toEqual(Object.keys(await written(EXPECTED)).toSorted());
     expect(await changed()).toEqual([]);
-    await writeFile(join(root, "generated/worker.ts"), "// edited by hand\n");
+    await writeFile(join(root, "generated/website.ts"), "// edited by hand\n");
     await writeFile(paths.stringCatalog, "{}\n");
     await writeFile(paths.iosRefusals, "");
     await writeFile(join(root, "generated/android.ts"), "");
@@ -36,7 +36,7 @@ describe("generate", () => {
       "appStore/en-US/name.txt",
       "appStore/en-US/subtitle.txt",
       "generated/android.ts",
-      "generated/worker.ts",
+      "generated/website.ts",
       "iosOpen/en.lproj/InfoPlist.strings",
       "iosShareLink/de.lproj/InfoPlist.strings",
     ]);
@@ -96,8 +96,8 @@ describe("a written file no text needs any more", () => {
 
   it("removes each app's table of refusals once no refusal names its app", async () => {
     const texts = await files(
-      { gone: { builds: ["worker", "ios"], refusal: true, text: "Gone" } },
-      { gone: { builds: ["worker", "ios"], refusal: true, text: "Weg" } },
+      { gone: { builds: ["website", "ios"], refusal: true, text: "Gone" } },
+      { gone: { builds: ["website", "ios"], refusal: true, text: "Weg" } },
     );
     await writeFile(texts.androidRefusals, "");
     expect((await generate(texts)).changed).toEqual(expect.arrayContaining([texts.androidRefusals, texts.iosRefusals]));
@@ -105,8 +105,8 @@ describe("a written file no text needs any more", () => {
     expect(await readFile(texts.iosRefusals, "utf8")).toContain('"gone": [],');
     await generate(
       await files(
-        { gone: { builds: ["worker", "ios"], text: "Gone" } },
-        { gone: { builds: ["worker", "ios"], text: "Weg" } },
+        { gone: { builds: ["website", "ios"], text: "Gone" } },
+        { gone: { builds: ["website", "ios"], text: "Weg" } },
       ).then((other) => ({ ...other, iosRefusals: texts.iosRefusals })),
     );
     await expect(readFile(texts.iosRefusals)).rejects.toThrow("ENOENT");

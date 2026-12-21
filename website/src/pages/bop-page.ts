@@ -6,8 +6,9 @@ import { bopPagePath, isRealMatch, type MusicAppLink, type Bop } from "@boppin/b
 import { SCRIPTS } from "../built-scripts";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { musicAppIcon } from "../components/music-app-icons";
-import { html, trusted, type SafeHtml } from "../components/html";
-import { privacyLink, RECORD_LABEL, record, SITE_NAME, wordmark, type PageOptions } from "../components/layout";
+import { fromJsx, html, toJsx, trusted, type SafeHtml } from "../components/html";
+import { SITE_NAME, type PageOptions } from "../components/layout";
+import { Foot, Record as TurningRecord, RECORD_LABEL } from "../components/page-parts";
 import { bopPageMarkdown } from "./markdown-pages";
 import { noticeText } from "../components/notice";
 import { bopEndpoint, liveEndpoint } from "../rules/endpoints";
@@ -41,17 +42,17 @@ function artwork(bop: Bop, shortLink: string, language: Language): SafeHtml {
   const { recording } = bop;
   const texts = TEXTS[language];
   const copied = trusted('<span class="copied" role="status" data-flash></span>');
-  let label: SafeHtml = RECORD_LABEL;
+  let label = RECORD_LABEL;
   let sleeve = html`<div class="art"></div>`;
   if (recording.artworkUrl !== null) {
     const alt =
       recording.album === null
         ? texts.coverArtFor({ song: recording.title })
         : texts.coverOf({ album: recording.album });
-    label = html`<img class="disc-label" src="${recording.artworkUrl}" alt="" referrerpolicy="no-referrer">`;
+    label = toJsx(html`<img class="disc-label" src="${recording.artworkUrl}" alt="" referrerpolicy="no-referrer">`);
     sleeve = html`<div class="art"><img src="${recording.artworkUrl}" alt="${alt}" width="600" height="600" referrerpolicy="no-referrer" decoding="async"></div>`;
   }
-  return html`<div class="cover" data-spin data-copy="${shortLink}" data-copy-failed="${texts.copyFailed}" data-copied="${texts.copied}" title="${texts.copyLink}" id="sleeve"><div class="disc" aria-hidden="true">${record(label)}</div>${sleeve}${copied}</div>`;
+  return html`<div class="cover" data-spin data-copy="${shortLink}" data-copy-failed="${texts.copyFailed}" data-copied="${texts.copied}" title="${texts.copyLink}" id="sleeve"><div class="disc" aria-hidden="true">${fromJsx(TurningRecord({ label }))}</div>${sleeve}${copied}</div>`;
 }
 
 const CHEVRON = trusted(
@@ -144,13 +145,13 @@ function saveOffer(language: Language): SafeHtml {
 }
 
 function foot({ savedMusicApp, stopUrl }: BopPageView, language: Language): SafeHtml {
-  const texts = TEXTS[language];
-  return html`<footer class="foot">
-  ${wordmark(language)}
-  <a href="/">${texts.shareBopLink}</a>
-  ${savedMusicApp === null || stopUrl === null ? "" : html`<a href="${stopUrl}" rel="nofollow">${texts.stopAutoOpen({ musicApp: musicAppName(savedMusicApp) })}</a>`}
-  ${privacyLink(language)}
-</footer>`;
+  const stop =
+    savedMusicApp === null || stopUrl === null
+      ? null
+      : toJsx(
+          html`<a href="${stopUrl}" rel="nofollow">${TEXTS[language].stopAutoOpen({ musicApp: musicAppName(savedMusicApp) })}</a>`,
+        );
+  return fromJsx(Foot({ language, children: stop }));
 }
 
 /** Pure, so warm-up can run it. */
@@ -185,7 +186,7 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
     // A view transition has to find the record and the sleeve in the Bop page's first frame.
     viewTransition: { script: SCRIPTS.bopPageHead, awaits: "sleeve" },
     markdown: () => bopPageMarkdown(bop, context),
-    body: html`<main class="bop-page-wrap">
+    body: toJsx(html`<main class="bop-page-wrap">
   ${artwork(bop, shortLink, language)}
   <div class="info">
     ${cardInfo(bop, context, shortLink, headline)}
@@ -193,6 +194,6 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
   </div>
 </main>
 ${savedMusicAppView.asks ? saveOffer(language) : ""}
-${foot(savedMusicAppView, language)}`,
+${foot(savedMusicAppView, language)}`),
   };
 }

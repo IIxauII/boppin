@@ -18,6 +18,7 @@ const SYNTAXES: Readonly<Record<string, Syntax>> = {
   mjs: C,
   swift: C,
   ts: C,
+  tsx: C,
   xcconfig: C,
   Fastfile: HASH,
   Gemfile: HASH,
@@ -51,7 +52,8 @@ function comments({ line: marker, block }: Syntax, text: string): LongComment[] 
   let lineMarker: string | undefined;
   let inBlock = false;
   for (const [index, raw] of text.split("\n").entries()) {
-    const line = raw.trim();
+    // JSX wraps a comment in braces.
+    const line = raw.trim().replace(/^\{(?=\/\*)/u, "");
     const opens: boolean = !inBlock && block !== undefined && line.startsWith(block[0]);
     const marked = inBlock || opens ? undefined : marker?.exec(line)?.[0];
     if (opens || (marked !== undefined && marked !== lineMarker)) found.push({ line: index + 1, length: 0 });

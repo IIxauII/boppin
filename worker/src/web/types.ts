@@ -1,8 +1,14 @@
-import type { Reader } from "@boppin/website";
+import type { PageOptions, Reader } from "@boppin/website";
 import type { BopStore } from "../bops/bop-store";
 import type { Looks } from "../looks/looks";
 import type { SourceMusicApp } from "../music-apps/source-music-apps";
 import type { SongSuggest } from "../suggestions/song-search";
+
+declare module "hono" {
+  interface ContextRenderer {
+    (page: PageOptions): Response;
+  }
+}
 
 interface Parts {
   readonly looks: Looks;

@@ -1,3 +1,6 @@
+import { raw } from "hono/html";
+import { markupOf } from "./markup";
+
 export class SafeHtml {
   constructor(readonly value: string) {}
 }
@@ -28,23 +31,12 @@ export function trusted(markup: string): SafeHtml {
   return new SafeHtml(markup);
 }
 
-/** The markers are made with NUL characters, which no text holds and escaping leaves alone. */
-export function withMarkup<Value extends string>(
-  text: (values: Record<Value, string>) => string,
-  markup: Record<Value, SafeHtml>,
-): SafeHtml {
-  const named: Record<string, SafeHtml> = markup;
-  const markerOf = Object.fromEntries(Object.keys(named).map((name) => [name, `\u0000${name}\u0000`]));
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- One marker for each key of `markup`, whose keys are the text's values.
-  const markers = markerOf as Record<Value, string>;
-  return trusted(
-    escapeHtml(text(markers)).replaceAll(
-      /\u0000([A-Za-z0-9]+)\u0000/gu,
-      (marker, name: string) => named[name]?.value ?? marker,
-    ),
-  );
+/** A shared part in a page not moved to JSX yet. */
+export function fromJsx(part: Parameters<typeof markupOf>[0]): SafeHtml {
+  return trusted(markupOf(part));
 }
 
-export function link(href: string, text: string): SafeHtml {
-  return html`<a href="${href}">${text}</a>`;
+/** The body of a page not moved to JSX yet, and its parts in a shared part. */
+export function toJsx(markup: SafeHtml) {
+  return raw(markup.value);
 }
