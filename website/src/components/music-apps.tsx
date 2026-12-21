@@ -6,6 +6,7 @@ import { marksOnMoreApps } from "../rules/more-apps";
 import type { BopPageView } from "../rules/saved-music-app";
 import { drawnOnce } from "./markup";
 import { musicAppIcon } from "./music-app-icons";
+import { aroundName } from "./with-elements";
 
 // Both marks are always there, so a found real link can cross-fade the magnifier into the arrow.
 const END = drawnOnce(
@@ -42,14 +43,6 @@ const CHEVRON = drawnOnce(
     <path d="m5 8 5 5 5-5" />
   </svg>,
 );
-
-/** In German the name sits mid-sentence ("In Spotify öffnen"), and no text holds the NUL that marks it. */
-export function aroundName(
-  text: (values: { readonly musicApp: string }) => string,
-): readonly [before: string, after: string] {
-  const [before = "", after = ""] = text({ musicApp: "\u0000" }).split("\u0000");
-  return [before, after];
-}
 
 function SrOnly({ text }: { readonly text: string }) {
   return text === "" ? null : <span class="sr-only">{text}</span>;

@@ -5,11 +5,11 @@ import { bopPagePath, type Bop } from "@boppin/bop";
 import { SCRIPTS } from "../built-scripts";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import type { Child } from "hono/jsx";
-import { aroundName, MusicApps } from "../components/music-apps";
+import { MusicApps } from "../components/music-apps";
 import { SITE_NAME, type PageOptions } from "../components/layout";
 import { drawnOnce } from "../components/markup";
 import { Foot, Record as TurningRecord, RECORD_LABEL } from "../components/page-parts";
-import { withElements } from "../components/with-elements";
+import { aroundName, withElements } from "../components/with-elements";
 import { bopPageMarkdown } from "./markdown-pages";
 import { NoticeLine } from "../components/notice";
 import { bopEndpoint, liveEndpoint } from "../rules/endpoints";
@@ -43,13 +43,13 @@ const SHARE_ICON = buttonIcon(
   </>,
 );
 
-interface SongProps {
+interface PartProps {
   readonly bop: Bop;
   readonly context: BopPageContext;
   readonly shortLink: string;
 }
 
-function Artwork({ bop: { recording }, context: { language }, shortLink }: SongProps) {
+function Sleeve({ bop: { recording }, context: { language }, shortLink }: PartProps) {
   const texts = TEXTS[language];
   const cover = recording.artworkUrl;
   const alt =
@@ -80,7 +80,7 @@ function Artwork({ bop: { recording }, context: { language }, shortLink }: SongP
 }
 
 // Hidden until the page's script runs, which both buttons need.
-function PassOn({ bop: { recording }, context: { language, savedMusicAppView }, shortLink }: SongProps) {
+function PassOn({ bop: { recording }, context: { language, savedMusicAppView }, shortLink }: PartProps) {
   const texts = TEXTS[language];
   return (
     <div class="pass-on" hidden>
@@ -114,7 +114,7 @@ function PassOn({ bop: { recording }, context: { language, savedMusicAppView }, 
   );
 }
 
-function Song(props: SongProps) {
+function Song(props: PartProps) {
   const { recording } = props.bop;
   return (
     <div class="meta">
@@ -176,12 +176,12 @@ function BopPageFoot({ view, language }: { readonly view: BopPageView; readonly 
   );
 }
 
-function Body(props: SongProps) {
+function Body(props: PartProps) {
   const { savedMusicAppView: view, country, language } = props.context;
   return (
     <>
       <main class="bop-page-wrap">
-        <Artwork {...props} />
+        <Sleeve {...props} />
         <div class="info">
           <Song {...props} />
           <MusicApps links={props.bop.links} view={view} country={country} language={language} />
