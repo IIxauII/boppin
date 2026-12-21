@@ -2,6 +2,7 @@ import { expect } from "vitest";
 import type { Bop } from "@boppin/bop";
 import { DEEZERS_REAL_LINK, RECORDING } from "./bops";
 import type { Reader } from "../src/rules/reader";
+import type { WithoutPage } from "../src/rules/redirect";
 import { ORIGIN, PREVIEW_BOT, readerOf } from "./requests";
 
 export const ID = RECORDING.id;
@@ -49,6 +50,7 @@ function noticeLabel(notice: { readonly kind: string; readonly musicApp: string 
 export function outcome(
   decision:
     | Response
+    | WithoutPage
     | {
         readonly savedMusicApp: string | null;
         readonly notice: { readonly kind: string; readonly musicApp: string } | null;
@@ -59,6 +61,12 @@ export function outcome(
     expect(decision.headers.get("Cache-Control")).toBe("private, no-store");
     return { redirect: decision.headers.get("Location") ?? "", setCookie: decision.headers.get("Set-Cookie") };
   }
+  if ("redirect" in decision) {
+    expect(decision).toMatchObject({ status: 302 });
+    expect(decision.publicFor).toBeUndefined();
+    return { redirect: decision.redirect, setCookie: decision.cookie ?? null };
+  }
+  if ("status" in decision) throw new Error("it goes nowhere");
   return { show: { savedMusicApp: decision.savedMusicApp, notice: noticeLabel(decision.notice) } };
 }
 

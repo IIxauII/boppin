@@ -17,6 +17,7 @@ import { settingsPage } from "../src/pages/settings";
 import { supportPage } from "../src/pages/support";
 import type { WithoutPage } from "../src/rules/redirect";
 import type { StoreListing } from "../src/rules/contact";
+import type { WithoutPage } from "../src/rules/redirect";
 import { bopEndpoint, liveEndpoint } from "../src/rules/endpoints";
 import { CATALOG, type MusicAppInfo } from "@boppin/catalog";
 import { BOP_ANSWER, LIVE_MESSAGE, type Bop, type BopAnswer, type LiveLink } from "@boppin/bop";
@@ -151,12 +152,16 @@ export function renderPageMissing(url: string, headers: SentHeaders): Promise<Fu
   return rendered(messagePage(readerOf({ headers }).language, "pageMissing"), url, headers);
 }
 
-export function renderSettings(headers: SentHeaders, storeListings?: readonly StoreListing[]): Promise<Fulfilment> {
-  return fulfilment(settingsPage(readerOf({ headers }), storeListings));
+export function renderSettings(
+  url: string,
+  headers: SentHeaders,
+  storeListings?: readonly StoreListing[],
+): Promise<Fulfilment> {
+  return rendered(settingsPage(readerOf({ headers }), storeListings), url, headers);
 }
 
 export function renderChange(url: string, cookie: string | null): Promise<Fulfilment> {
-  return fulfilment(changeDecision(readerOf(savedIn(cookie)), new URL(url)));
+  return rendered(changeDecision(readerOf(savedIn(cookie)), new URL(url)), url, {});
 }
 
 export function renderPasted(): Promise<Fulfilment> {
