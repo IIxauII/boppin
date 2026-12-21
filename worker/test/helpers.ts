@@ -1,7 +1,8 @@
 import { createExecutionContext } from "cloudflare:test";
 import type { BopAnswer } from "@boppin/bop";
 import { parseLink, Refusal, REFUSAL_CODES, type SourceMusicAppId, type TrackOf } from "@boppin/paste";
-import { createRouter, type RouterOptions } from "../src/router";
+import type { RouterOptions } from "../src/web/types";
+import { createRouter } from "../src/web/router";
 import type { BopStore } from "../src/bops/bop-store";
 import { log, type Log } from "../src/lib/log";
 import { isolateParts } from "../src/isolate-parts";

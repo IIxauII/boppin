@@ -7,7 +7,7 @@ import {
   SAVE_COOKIE,
   CLEARED_COOKIE,
   BOP,
-  request,
+  visit,
   outcome,
   show,
   go,
@@ -15,10 +15,11 @@ import {
   type Outcome,
   type Row,
 } from "./reader";
+import { readerOf, savedIn } from "./requests";
 
 const arrivalView = (cookie: string | null, who: Who, path = arrivalUrl(ID)) => {
-  const { request: req, url } = request(path, cookie, who);
-  return bopPageDecision(req, url, BOP);
+  const { reader, url } = visit(path, cookie, who);
+  return bopPageDecision(reader, url, BOP);
 };
 
 describe("arrivalUrl: where a paste lands", () => {
@@ -58,8 +59,8 @@ describe("arrivalUrl: where a paste lands", () => {
 describe("shownUrl: the bop page held back from Auto-open", () => {
   it("shows the page even where the Saved music app has a real link, and marks no Maker", () => {
     expect(shownUrl(ID)).toBe(`/s/${ID}?show=1`);
-    const { request: req, url } = request(shownUrl(ID), "saved-music-app=deezer", "person");
-    const view = bopPageDecision(req, url, BOP);
+    const { reader, url } = visit(shownUrl(ID), "saved-music-app=deezer", "person");
+    const view = bopPageDecision(reader, url, BOP);
     expect(outcome(view)).toEqual(show("deezer", "opens-here deezer"));
     expect(shownPage(view).maker).toBeNull();
   });
@@ -152,8 +153,8 @@ const STOPS: Row[] = [
 
 describe("changeDecision: /change", () => {
   it.each([...PICKS, ...STOPS])("%s", (_name, cookie, who, query, expected) => {
-    const { request: req, url } = request(`/change${query}`, cookie, who);
-    expect(outcome(changeDecision(req, url))).toEqual(expected);
+    const { reader, url } = visit(`/change${query}`, cookie, who);
+    expect(outcome(changeDecision(reader, url))).toEqual(expected);
   });
 
   it.each<[string, string | null, Who, string | null]>([
@@ -163,8 +164,8 @@ describe("changeDecision: /change", () => {
     ["Deezer saved: Deezer stays saved", "saved-music-app=deezer", "person", null],
     ["a Preview bot: nothing", null, "bot", null],
   ])("the page asked its question, %s", (_name, cookie, who, setCookie) => {
-    const { request: req, url } = request("/change?asked=1", cookie, who);
-    const answer = changeDecision(req, url);
+    const { reader, url } = visit("/change?asked=1", cookie, who);
+    const answer = changeDecision(reader, url);
     expect({
       status: answer.status,
       setCookie: answer.headers.get("Set-Cookie"),
@@ -175,17 +176,17 @@ describe("changeDecision: /change", () => {
 
 describe("the page asks its question once", () => {
   it("a Preview bot: never asks", () => {
-    const { request: req, url } = request(`/s/${ID}?show=1`, null, "bot");
-    expect(shownPage(bopPageDecision(req, url, BOP)).asks).toBe(false);
+    const { reader, url } = visit(`/s/${ID}?show=1`, null, "bot");
+    expect(shownPage(bopPageDecision(reader, url, BOP)).asks).toBe(false);
   });
   it("treats an asked cookie as no Saved music app", () => {
-    const { request: req, url } = request(`/s/${ID}`, "saved-music-app=asked", "person");
-    expect(outcome(bopPageDecision(req, url, BOP))).toEqual(show(null));
+    const { reader, url } = visit(`/s/${ID}`, "saved-music-app=asked", "person");
+    expect(outcome(bopPageDecision(reader, url, BOP))).toEqual(show(null));
   });
 });
 
-const settingsView = (cookie: string | null, country: Country | null = null, who: Who = "person") =>
-  settingsDecision(request("/settings", cookie, who).request, country);
+const settingsView = (cookie: string | null, country: Country | null = null) =>
+  settingsDecision(readerOf({ ...savedIn(cookie), country }));
 
 describe("settingsDecision: /settings", () => {
   it("lists Ask each time, then every music app in the Worker's order for the reader's country, each a /change link", () => {

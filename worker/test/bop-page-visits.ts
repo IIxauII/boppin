@@ -1,4 +1,5 @@
-import { bopPageRoute } from "../src/bop-page-route";
+import { bopPageRoute } from "../src/web/pages/bop-page";
+import { readerOf } from "../src/web/request";
 import type { Bop } from "@boppin/bop";
 import { SPOTIFY_LINK } from "./song-links";
 
@@ -32,5 +33,5 @@ export type Visit = RequestInit & { readonly query?: string; readonly country?: 
 
 export async function visit(id: string, open: ReturnType<typeof store>["open"], init?: Visit): Promise<Response> {
   const request = new Request(`${ORIGIN}/s/${id}${init?.query ?? ""}`, { ...init, cf: { country: init?.country } });
-  return bopPageRoute(request, new URL(request.url), await open(id));
+  return bopPageRoute(readerOf(request), new URL(request.url), await open(id));
 }

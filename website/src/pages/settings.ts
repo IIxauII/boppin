@@ -2,13 +2,12 @@
 
 import { musicAppName } from "@boppin/catalog";
 import { TEXTS, type Language } from "@boppin/texts/website";
-import { readerLanguage } from "../rules/accept";
 import { SOURCE_CODE, STORE_LISTINGS, type StoreListing } from "../rules/contact";
 import { html, trusted, type SafeHtml } from "../components/html";
 import { pageResponse, SITE_NAME } from "../components/layout";
 import { mdLink, mdText } from "../components/markdown";
 import { musicAppIcon } from "../components/music-app-icons";
-import { readerCountry } from "../rules/reader-country";
+import type { Reader } from "../rules/reader";
 import { settingsDecision, type SettingsView } from "../rules/saved-music-app";
 
 const icon = (path: string, className: string, size: number) =>
@@ -23,18 +22,9 @@ const LEAVES = icon(LEAVES_PATH, "end leaves", 18);
 const TICK = icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>', "tick", 20);
 const LEAVES_BUTTON = icon(LEAVES_PATH, "leaves", 18);
 
-/** An iPad whose Safari calls itself a Mac can't be told from a computer, so it sees every store. */
-function readerPhone(userAgent: string | null): StoreListing["phone"] | null {
-  if (userAgent === null) return null;
-  if (/iPhone|iPod|iPad/u.test(userAgent)) return "iPhone";
-  if (userAgent.includes("Android")) return "Android";
-  return null;
-}
-
 const shown = (listing: StoreListing) => listing.public || listing.test !== undefined;
 
-function storesFor(request: Request, storeListings: readonly StoreListing[]): StoreListing[] {
-  const phone = readerPhone(request.headers.get("User-Agent"));
+function storesFor(phone: Reader["phone"], storeListings: readonly StoreListing[]): StoreListing[] {
   return storeListings.filter((listing) => shown(listing) && (phone === null || listing.phone === phone));
 }
 
@@ -111,16 +101,16 @@ function storesMarkdown(storeListings: readonly StoreListing[]): string[] {
 const pageTitle = (texts: (typeof TEXTS)[Language]) => `${texts.settings} · ${SITE_NAME}`;
 
 /** The markdown leaves the picks out, as they only set a browser's cookie. */
-export function settingsPage(request: Request, storeListings: readonly StoreListing[] = STORE_LISTINGS): Response {
-  const language = readerLanguage(request.headers.get("Accept-Language"));
-  const view = settingsDecision(request, readerCountry(request));
+export function settingsPage(reader: Reader, storeListings: readonly StoreListing[] = STORE_LISTINGS): Response {
+  const { language } = reader;
+  const view = settingsDecision(reader);
   return pageResponse({
     language,
     title: pageTitle(TEXTS[language]),
     description: TEXTS[language].sitePitch,
     bodyClass: "settings-page",
     noindex: true,
-    body: body(view, storesFor(request, storeListings), language),
+    body: body(view, storesFor(reader.phone, storeListings), language),
     variesOn: ["User-Agent"],
     markdownMeta: { title: pageTitle(TEXTS.en), description: TEXTS.en.sitePitch },
     markdown: (origin) =>

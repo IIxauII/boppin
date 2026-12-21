@@ -2,7 +2,6 @@ import { musicAppName } from "@boppin/catalog";
 import { SETTINGS_PATH } from "../rules/saved-music-app";
 import { html, trusted } from "../components/html";
 import { TEXTS, type Language } from "@boppin/texts/website";
-import { readerLanguage } from "../rules/accept";
 import { deck, pageResponse, SITE_NAME, wordmark, type PageOptions } from "../components/layout";
 import { landingMarkdown } from "./markdown-pages";
 import { pasteBox, pasteBoxData } from "../components/paste-box";
@@ -16,14 +15,6 @@ export interface LandingContext {
   readonly origin: string;
   readonly language: Language;
   readonly sourceMusicApps: SourceMusicAppsOnPage;
-}
-
-export function landingContext(request: Request, url: URL, sourceMusicApps: SourceMusicAppsOnPage): LandingContext {
-  return {
-    origin: url.origin,
-    language: readerLanguage(request.headers.get("Accept-Language")),
-    sourceMusicApps,
-  };
 }
 
 /** Drawn for boppin and copied from no icon set, so under the repository's licence. */

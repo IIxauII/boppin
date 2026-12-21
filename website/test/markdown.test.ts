@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { landingContext } from "../src/pages/landing";
 import { SOURCE_MUSIC_APPS } from "./source-music-apps";
 import { docMarkdown, mdLink, mdText } from "../src/components/markdown";
 import { landingMarkdown } from "../src/pages/markdown-pages";
@@ -44,8 +43,8 @@ describe("docMarkdown", () => {
 
 describe("landingMarkdown", () => {
   it("names the endpoint that finds songs and the one that makes the bop, with what each takes", () => {
-    const url = new URL("https://boppin.test/");
-    const markdown = landingMarkdown(landingContext(new Request(url), url, SOURCE_MUSIC_APPS));
+    const context = { origin: "https://boppin.test", language: "en", sourceMusicApps: SOURCE_MUSIC_APPS } as const;
+    const markdown = landingMarkdown(context);
     expect(markdown).toContain('`POST https://boppin.test/api/v1/suggestions` with `{"text": "<song name>"}`');
     expect(markdown).toContain('`POST https://boppin.test/api/v1/bops` with `{"text": "<song link>"}`');
   });

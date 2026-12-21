@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Recording } from "@boppin/bop";
 import type { SongRow } from "@boppin/paste";
 import { itunesGate } from "../src/music-apps/apple/itunes";
-import { createRouter } from "../src/router";
+import { createRouter } from "../src/web/router";
 import { listenTo, resetBops, storeRows, testStart } from "./bops";
 import { recordedFetcher, testLooksFor, testRouter } from "./helpers";
 

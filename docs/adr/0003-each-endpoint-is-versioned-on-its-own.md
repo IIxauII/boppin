@@ -26,7 +26,7 @@ app reads can break it without any test noticing, because the Worker's tests don
 - **An old version is ended case by case**, after reading who still calls it in the request logs.
   There is no fixed period. Every address under an ended version answers `410` with the Refusal
   code `appTooOld` ("Update boppin"; named `app_too_old` in #51, and camelCase as every Refusal code
-  since #70). The ended versions are listed in `ENDED_VERSIONS` (`worker/src/app-endpoints.ts`).
+  since #70). The ended versions are listed in `ENDED_VERSIONS` (`worker/src/web/api/api.ts`).
 - **The Worker's tests save each answer** under `libs/<subject>/answers/saved/v<N>/` and fail when
   one differs, so a changed answer shows up as a diff in the PR. Within a version, a saved answer
   may only gain fields. `libs/CLAUDE.md` says how to rewrite them on purpose.

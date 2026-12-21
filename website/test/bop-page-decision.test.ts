@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bopPageDecision } from "../src/rules/saved-music-app";
 import { DEEZER_TRACK, shownPage } from "./bops";
-import { ID, SAVE_COOKIE, BOP, request, outcome, show, go, type Who, type Row } from "./reader";
+import { ID, SAVE_COOKIE, BOP, visit, outcome, show, go, type Who, type Row } from "./reader";
 
 const NOTHING_SAVED: Row[] = [
   ["no music app, a person: the page", null, "person", "", show(null)],
@@ -192,22 +192,22 @@ const AUTO_OPENS: [says: string, cookie: string | null, who: Who, query: string,
 ];
 
 const shownView = (cookie: string | null, who: Who) => {
-  const { request: req, url } = request(`/s/${ID}?show=1`, cookie, who);
-  return shownPage(bopPageDecision(req, url, BOP));
+  const { reader, url } = visit(`/s/${ID}?show=1`, cookie, who);
+  return shownPage(bopPageDecision(reader, url, BOP));
 };
 
 describe("bopPageDecision: /s/:id", () => {
   it.each([...NOTHING_SAVED, ...DEEZER_SAVED, ...TIDAL_SAVED, ...APPLE_MUSIC_SAVED, ...OTHER_COOKIES])(
     "%s",
     (_name, cookie, who, query, expected) => {
-      const { request: req, url } = request(`/s/${ID}${query}`, cookie, who);
-      expect(outcome(bopPageDecision(req, url, BOP))).toEqual(expected);
+      const { reader, url } = visit(`/s/${ID}${query}`, cookie, who);
+      expect(outcome(bopPageDecision(reader, url, BOP))).toEqual(expected);
     },
   );
 
   it("gives the Undo link with the confirmation", () => {
-    const { request: req, url } = request(`/s/${ID}?show=1&saved=deezer`, "saved-music-app=deezer", "person");
-    expect(shownPage(bopPageDecision(req, url, BOP)).notice).toEqual({
+    const { reader, url } = visit(`/s/${ID}?show=1&saved=deezer`, "saved-music-app=deezer", "person");
+    expect(shownPage(bopPageDecision(reader, url, BOP)).notice).toEqual({
       kind: "saved",
       musicApp: "deezer",
       undoUrl: `/change?id=${ID}`,
@@ -221,14 +221,14 @@ describe("bopPageDecision: /s/:id", () => {
   });
 
   it("gives each music app's save link for the bar", () => {
-    const { request: req, url } = request(`/s/${ID}`, null, "person");
-    const view = shownPage(bopPageDecision(req, url, BOP));
+    const { reader, url } = visit(`/s/${ID}`, null, "person");
+    const view = shownPage(bopPageDecision(reader, url, BOP));
     expect(view.saveUrl("deezer")).toBe(`/s/${ID}?music-app=deezer`);
     expect(view.saveUrl("youtube")).toBe(`/s/${ID}?music-app=youtube`);
   });
 
   it.each(AUTO_OPENS)("Auto-open on the page, %s", (_name, cookie, who, query, autoOpen) => {
-    const { request: req, url } = request(`/s/${ID}${query}`, cookie, who);
-    expect(shownPage(bopPageDecision(req, url, BOP)).autoOpen).toBe(autoOpen);
+    const { reader, url } = visit(`/s/${ID}${query}`, cookie, who);
+    expect(shownPage(bopPageDecision(reader, url, BOP)).autoOpen).toBe(autoOpen);
   });
 });

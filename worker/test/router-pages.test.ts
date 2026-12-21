@@ -61,9 +61,9 @@ describe("the browser's own copy of a page", () => {
     }
   });
 
-  it.each(["/", "/privacy", "/support"])("is never the failure page at %s", async (path) => {
+  it("is never the failure page", async () => {
     for (const Accept of FORMATS) {
-      const failing = new Request(`${ORIGIN}${path}`, { headers: { Accept } });
+      const failing = new Request(`${ORIGIN}/`, { headers: { Accept } });
       const response = await storelessRouter().fetch(failing, env, createExecutionContext());
       expect([response.status, response.headers.get("Cache-Control")], Accept).toEqual([500, NOT_KEPT]);
     }

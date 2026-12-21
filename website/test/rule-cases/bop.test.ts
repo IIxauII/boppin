@@ -13,6 +13,7 @@ import { COVER_RULES } from "../../src/rules/cover-rules";
 import { readBop, readLiveMessage } from "../../src/rules/read-answers";
 import { bopPageDecision } from "../../src/rules/saved-music-app";
 import { DEEZER_TRACK, BOP_WITH_DEEZERS_REAL_LINK, shownPage } from "../bops";
+import { ORIGIN, readerOf } from "../requests";
 import { type DeepReadonly, quoted, eachCase, oneOf, ruleFile } from "./rule-case";
 
 type Away = { readonly leftAtS: number; readonly backAtS: number } | null;
@@ -44,20 +45,20 @@ eachCase(
   ruleFile(boppinLinkAddresses),
   ({ address, is }) => `${address} → ${is}`,
   ({ address, is }) => {
-    const request = new Request(address, {
+    const reader = readerOf({
       headers: { Cookie: "saved-music-app=deezer", "User-Agent": "Mozilla/5.0 (Macintosh) Safari/604.1" },
     });
-    const decision = bopPageDecision(request, new URL(request.url), BOP_WITH_DEEZERS_REAL_LINK);
+    const decision = bopPageDecision(reader, new URL(address), BOP_WITH_DEEZERS_REAL_LINK);
     const autoOpens = decision instanceof Response && decision.headers.get("Location") === DEEZER_TRACK;
     expect(autoOpens ? "claimed" : "opened without Auto-open").toBe(is);
   },
 );
 
 function listens(looking: boolean): boolean {
-  const request = new Request(`https://boppin.test/s/${BOP_WITH_DEEZERS_REAL_LINK.recording.id}?show=1`);
-  const savedMusicAppView = shownPage(bopPageDecision(request, new URL(request.url), BOP_WITH_DEEZERS_REAL_LINK));
+  const url = new URL(`/s/${BOP_WITH_DEEZERS_REAL_LINK.recording.id}?show=1`, ORIGIN);
+  const savedMusicAppView = shownPage(bopPageDecision(readerOf(), url, BOP_WITH_DEEZERS_REAL_LINK));
   const { data } = bopPageOptions(BOP_WITH_DEEZERS_REAL_LINK, {
-    origin: "https://boppin.test",
+    origin: ORIGIN,
     language: "en",
     country: null,
     savedMusicAppView,

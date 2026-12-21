@@ -3,7 +3,7 @@ import * as v from "valibot";
 import { BOP_ANSWER, LIVE_MESSAGE } from "@boppin/bop";
 import { MUSIC_APPS_ANSWER } from "@boppin/catalog";
 import { REFUSAL_ANSWER, SUGGESTIONS_ANSWER } from "@boppin/paste";
-import type { createRouter } from "../src/router";
+import type { createRouter } from "../src/web/router";
 
 type Router = ReturnType<typeof createRouter>;
 
@@ -41,7 +41,7 @@ export function withAnswersChecked(router: Router): Router {
       const response = await router.fetch(request, env, ctx);
       const { pathname } = new URL(request.url);
       const schema = schemaOf(pathname, response.status);
-      if (schema !== null && response.webSocket === null)
+      if (schema !== null && response.webSocket === null && request.method !== "HEAD")
         expectExact(schema, await response.clone().json(), `${request.method} ${pathname}`);
       return response;
     },

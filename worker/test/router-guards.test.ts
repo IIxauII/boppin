@@ -105,6 +105,42 @@ describe("a body over its cap", () => {
   });
 });
 
+describe("an address that is read as it is written", () => {
+  it("opens no page and no bop by a letter's percent-encoding", async () => {
+    const { id, request } = await seeded();
+    const encoded = `%${id.codePointAt(0)!.toString(16)}${id.slice(1)}`;
+    for (const written of [encoded, "%zz"]) {
+      const page = await request(`/s/${written}`);
+      expect(page.status, written).toBe(404);
+      expect(says(await pageOf(page), "h1"), written).toBe("This link doesn't exist");
+      const read = await request(`/api/v1/bops/${written}`);
+      expect(read.status, written).toBe(404);
+      expect(await read.json(), written).toMatchObject({ refusal: { code: "noSuchBop" } });
+    }
+    expect((await request("/privac%79")).status).toBe(404);
+  });
+
+  it("is a page's and no endpoint's at /api, without the slash", async () => {
+    const { request } = setup();
+    const response = await request("/api");
+    expect(response.status).toBe(404);
+    expect(says(await pageOf(response), "h1")).toBe("404");
+  });
+});
+
+describe("a HEAD of a page asked for as Markdown", () => {
+  it("has the headers its GET has", async () => {
+    const { id, request } = await seeded();
+    for (const path of ["/", `/s/${id}`, "/nothing-here"]) {
+      const headers = { Accept: "text/markdown" };
+      const head = await request(path, { method: "HEAD", headers });
+      const get = await request(path, { headers });
+      expect(head.headers.get("Content-Type"), path).toBe("text/markdown; charset=utf-8");
+      expect([head.status, [...head.headers]], path).toEqual([get.status, [...get.headers]]);
+    }
+  });
+});
+
 describe("an address boppin.de's pages called before they called the boppin apps' endpoints", () => {
   it.each(["/api/paste", "/api/v1/paste", "/api/suggest", "/api/v1/suggestion-rows", "/api/resolve"])(
     "takes no post as any unknown one, and asks no music app: %s",

@@ -1,4 +1,4 @@
-import { createRouter } from "./router";
+import { createRouter } from "./web/router";
 export { BopsObject } from "./bops/bop-object";
 export { LookSteps } from "./look-steps-entrypoint";
 import { Line as LineObject } from "./lines/line";

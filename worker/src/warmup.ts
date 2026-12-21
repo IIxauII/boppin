@@ -3,10 +3,10 @@ import { parseLink } from "@boppin/paste";
 import { parseSearchPage, parseSongPage } from "./music-apps/apple/apple-pages";
 import { searchLink } from "./music-apps/music-app-links";
 import { parseTrackPage } from "./music-apps/spotify";
-import { arrivalUrl, landingContext, landingPageOptions, renderPage, bopPageOutcome } from "@boppin/website";
+import { arrivalUrl, landingPageOptions, readerFrom, renderPage, bopPageOutcome } from "@boppin/website";
 import { SOURCE_MUSIC_APPS } from "./music-apps/source-music-apps";
 import { BOP_ANSWER, type Bop } from "@boppin/bop";
-import { bopAnswer } from "./app-answers";
+import { bopAnswer } from "./web/api/answers";
 import { answerText } from "./lib/answers";
 import type { Candidate } from "./lib/types";
 
@@ -87,13 +87,13 @@ function sampleBop(): Bop {
  * `pageResponse`.
  */
 function warmPages(bop: Bop): boolean {
-  const landing = new URL("https://boppin.de/");
-  renderPage(landingPageOptions(landingContext(new Request(landing), landing, SOURCE_MUSIC_APPS)), "warm");
+  const reader = readerFrom(() => null, null);
+  const { language } = reader;
   const url = new URL(`https://boppin.de${arrivalUrl(bop.recording.id)}&stopped=tidal`);
-  const request = new Request(url);
+  renderPage(landingPageOptions({ origin: url.origin, language, sourceMusicApps: SOURCE_MUSIC_APPS }), "warm");
   const looking = true;
   answerText("/api/v1/bops", BOP_ANSWER, bopAnswer(bop, looking, url.origin, null));
-  const outcome = bopPageOutcome(request, url, bop, looking);
+  const outcome = bopPageOutcome(reader, url, bop, looking);
   if (outcome instanceof Response) return false;
   renderPage(outcome, "warm");
   return true;

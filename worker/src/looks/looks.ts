@@ -147,8 +147,4 @@ export function pasteRefusal(error: unknown): Refusal {
   return refused("lookFailed");
 }
 
-export function pastedHeaders(pasted: Pick<Pasted, "cached" | "upstreamCalls">): Record<string, string> {
-  return { "X-Boppin-Cache": pasted.cached ? "HIT" : "MISS", "X-Boppin-Upstream-Calls": String(pasted.upstreamCalls) };
-}
-
 export { Refusal };

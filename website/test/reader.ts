@@ -1,7 +1,8 @@
 import { expect } from "vitest";
 import type { Bop } from "@boppin/bop";
 import { DEEZERS_REAL_LINK, RECORDING } from "./bops";
-import { ORIGIN, PREVIEW_BOT } from "./requests";
+import type { Reader } from "../src/rules/reader";
+import { ORIGIN, PREVIEW_BOT, readerOf } from "./requests";
 
 export const ID = RECORDING.id;
 const PERSON =
@@ -31,11 +32,10 @@ export const BOP: Bop = {
 
 export type Who = "person" | "bot";
 
-export function request(path: string, cookie: string | null, who: Who): { request: Request; url: URL } {
+export function visit(path: string, cookie: string | null, who: Who): { reader: Reader; url: URL } {
   const headers: Record<string, string> = { "User-Agent": who === "bot" ? PREVIEW_BOT : PERSON };
   if (cookie !== null) headers.Cookie = cookie;
-  const asked = new Request(`${ORIGIN}${path}`, { headers });
-  return { request: asked, url: new URL(asked.url) };
+  return { reader: readerOf({ headers }), url: new URL(path, ORIGIN) };
 }
 
 export type Outcome =

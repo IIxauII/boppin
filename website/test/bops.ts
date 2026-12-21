@@ -5,7 +5,7 @@ import { bopPageOutcome } from "../src/pages/bop-page-outcome";
 import { pageResponse } from "../src/components/layout";
 import type { BopPageView } from "../src/rules/saved-music-app";
 import { pageOf } from "./page";
-import { ORIGIN, requestTo, type Visit } from "./requests";
+import { ORIGIN, readerOf, type Visit } from "./requests";
 
 export const RECORDING: Bop["recording"] = {
   id: "Ab3dE9xZ",
@@ -68,8 +68,8 @@ export function bopPageResponse(
   query = "",
   { looking = false, ...visit }: Visit & { readonly looking?: boolean } = {},
 ): Response {
-  const request = requestTo(`${ORIGIN}/s/${bop.recording.id}${query}`, visit);
-  const outcome = bopPageOutcome(request, new URL(request.url), bop, looking);
+  const url = new URL(`${ORIGIN}/s/${bop.recording.id}${query}`);
+  const outcome = bopPageOutcome(readerOf(visit), url, bop, looking);
   if (outcome instanceof Response) throw new TypeError("not the bop page");
   return pageResponse(outcome);
 }
