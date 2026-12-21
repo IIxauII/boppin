@@ -1,6 +1,8 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
 import { RULES } from "../src/rules/look";
+import type { BopPage } from "./open-bop-page";
 import { appleState, appleTurnsReal, expect, held, installClock, runClockTo, stopClock, test } from "./pages";
+import type { Site } from "./serving";
 
 test("the page stops listening about 35 s after it loaded", async ({ openBopPage, site }) => {
   const { page, seen, live } = await openBopPage({
@@ -49,20 +51,26 @@ const setVisibility = (page: Page, state: "hidden" | "visible") =>
     document.dispatchEvent(new Event("visibilitychange"));
   }, state);
 
+async function linkWhileAway({ page, live }: BopPage, site: Site, sentAt: number): Promise<WebSocketRoute> {
+  const ws = await live;
+  await stopClock(page);
+  await runClockTo(page, 2_000);
+  await setVisibility(page, "hidden");
+  await runClockTo(page, sentAt);
+  ws.send(site.wire.found([site.APPLE_LINK]));
+  await appleTurnsReal(page);
+  return ws;
+}
+
 const BACK_IN_TIME = RULES.autoOpenWithin - 2_000;
 
 test(`a Saved music app's link sent while the person is away is taken when they come back at ${BACK_IN_TIME / 1000} s, and they are Auto-opened`, async ({
   openBopPage,
   site,
 }) => {
-  const { page, live } = await openBopPage({ cookie: "saved-music-app=apple", beforeLoad: installClock });
-  const ws = await live;
-  await stopClock(page);
-  await runClockTo(page, 2_000);
-  await setVisibility(page, "hidden");
-  await runClockTo(page, 6_000);
-  ws.send(site.wire.found([site.APPLE_LINK]));
-  await appleTurnsReal(page);
+  const opened = await openBopPage({ cookie: "saved-music-app=apple", beforeLoad: installClock });
+  const { page } = opened;
+  await linkWhileAway(opened, site, 6_000);
   await page.waitForTimeout(800);
   const whileAway = page.url();
   await runClockTo(page, BACK_IN_TIME);
@@ -71,28 +79,47 @@ test(`a Saved music app's link sent while the person is away is taken when they 
   expect(whileAway).toBe(site.PAGE);
 });
 
-const BACK_TOO_LATE = RULES.liveLinksFor + 5_000;
+const ENDINGS: [string, (page: Page, ws: WebSocketRoute, done: string) => Promise<unknown>, number][] = [
+  [
+    "the look's done",
+    (_, ws, done) => {
+      ws.send(done);
+      return Promise.resolve();
+    },
+    RULES.autoOpenWithin - 5_000,
+  ],
+  ["the socket's close", (_, ws) => ws.close({ code: 1001 }), RULES.autoOpenWithin - 5_000],
+  [
+    `${RULES.liveLinksFor / 1000} s`,
+    (page) => runClockTo(page, RULES.liveLinksFor + 1_000),
+    RULES.liveLinksFor + 5_000,
+  ],
+];
 
-test(`a Saved music app's link sent while the person is away is kept when ${RULES.liveLinksFor / 1000} s comes before they come back at ${BACK_TOO_LATE / 1000} s, and they see the bop page`, async ({
-  openBopPage,
-  site,
-}) => {
-  const { page, live } = await openBopPage({ cookie: "saved-music-app=apple", beforeLoad: installClock });
-  const ws = await live;
-  await stopClock(page);
-  await runClockTo(page, 2_000);
-  await setVisibility(page, "hidden");
-  await runClockTo(page, 3_000);
-  ws.send(site.wire.found([site.APPLE_LINK]));
-  await appleTurnsReal(page);
-  await runClockTo(page, BACK_TOO_LATE);
-  await setVisibility(page, "visible");
-  await page.waitForTimeout(800);
-  expect({ url: page.url(), href: (await appleState(page)).href }).toEqual({
-    url: site.PAGE,
-    href: site.APPLE_LINK.url,
+for (const [ending, end, backAt] of ENDINGS) {
+  test(`a Saved music app's link sent while the person is away is kept when ${ending} comes before they come back at ${backAt / 1000} s`, async ({
+    openBopPage,
+    site,
+  }) => {
+    const opened = await openBopPage({ cookie: "saved-music-app=apple", beforeLoad: installClock });
+    const { page } = opened;
+    const ws = await linkWhileAway(opened, site, 3_000);
+    await runClockTo(page, 4_000);
+    await end(page, ws, site.wire.done());
+    // A message or a close takes a moment of real time to reach the page.
+    await page.waitForTimeout(200);
+    await runClockTo(page, backAt);
+    await setVisibility(page, "visible");
+    if (backAt < RULES.autoOpenWithin) await expect(page).toHaveURL(site.APPLE_LINK.url);
+    else {
+      await page.waitForTimeout(800);
+      expect({ url: page.url(), href: (await appleState(page)).href }).toEqual({
+        url: site.PAGE,
+        href: site.APPLE_LINK.url,
+      });
+    }
   });
-});
+}
 
 // A phone's browser drops the socket in the background, or still calls a dead one open.
 for (const drops of [true, false]) {

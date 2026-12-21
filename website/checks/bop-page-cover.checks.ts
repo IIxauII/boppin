@@ -48,7 +48,7 @@ const bothImagesAreThere = (request: Request) =>
 
 const APART = RULES.sleeveCoverApart;
 
-async function triesRunOut(page: Page, tries: () => number | Promise<number>) {
+async function triesRunOut(page: Page, tries: () => Promise<number>) {
   const most = RULES.sleeveCoverTries;
   await expect.poll(tries, { timeout: APART * most + 3000 }).toBeGreaterThanOrEqual(most);
   await page.waitForTimeout(APART + 1000);

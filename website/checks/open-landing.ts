@@ -9,7 +9,7 @@ import { noOutsideAddress, pageErrors, routeSocket, type Opener, type Site } fro
 
 type PasteAnswering = "bop" | "refused" | "refused, can be tried again" | "no answer" | "unreadable";
 
-type SongSearchRefusal = "visitor limit" | "song search down" | "unreadable";
+type SongSearchRefusal = "visitor limit" | "unreadable";
 /** A number for `delay` is in milliseconds. */
 type Suggested = {
   readonly rows: Site["SUGGESTED_ROWS"] | SongSearchRefusal;
