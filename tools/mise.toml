@@ -35,10 +35,6 @@ description = "Paste a link in a real browser against a site, check it, and take
 dir = "{{cwd}}"
 run = "node {{config_root}}/live-browser/live-browser.ts"
 
-[tasks.compare-pages]
-description = "For the move to Hono 5 alone, and goes with its last ticket (#505): list every difference between this tree's pages and main's"
-run = "node compare-pages/main.ts"
-
 [tasks.listing]
 description = "Make the store listing's images for the App Store and Play from the iOS and Android Screens pictures and the drawn screens"
 dir = "{{cwd}}"

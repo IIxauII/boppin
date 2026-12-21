@@ -1,8 +1,0 @@
-// A tsconfig of its own, as parts of it run in the page and the DOM's types stay out of the other tools.
-{
-  "extends": "../tsconfig.json",
-  "compilerOptions": {
-    "lib": ["ES2023", "DOM", "DOM.Iterable"]
-  },
-  "include": ["."]
-}

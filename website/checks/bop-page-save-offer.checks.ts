@@ -82,6 +82,12 @@ test("Yes drops the page's note that it asked while that is still on its way, so
   answer.release();
 });
 
+test("once boppin.de asked, a later bop page never offers again", async ({ openBopPage }) => {
+  const { page } = await openBopPage({ looking: false, cookie: "saved-music-app=asked" });
+  await page.click('a.music-app[data-music-app="spotify"]');
+  expect(await page.locator(".save-offer").count()).toBe(0);
+});
+
 test("with the page's script blocked the offer to save a music app never shows", async ({ openBopPage }) => {
   const { page } = await openBopPage({ looking: false, script: false });
   await page.click('a.music-app[data-music-app="spotify"]');

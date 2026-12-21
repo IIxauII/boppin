@@ -115,6 +115,46 @@ test(`on ${DESKTOP_WITH_A_MOUSE.name} the record turns at the wait's speed where
 
 const COVER = "https://e-cdns-images.dzcdn.net/images/cover/blinding/250x250-000000-80-0-0.jpg";
 
+test("a picked Suggestion's cover is the record's label from the pick, a refusal takes it off, and Try again puts it back; a pasted link's label stays boppin's own while it waits", async ({
+  openLanding,
+  site,
+}) => {
+  const rows = site.SUGGESTED_ROWS.map((row, index) => (index === 0 ? { ...row, cover: COVER } : row));
+  const answer = held();
+  const { page, problems } = await openLanding({
+    screen: PHONE_WITH_TOUCH,
+    held: answer.until,
+    answer: "refused, can be tried again",
+    suggest: () => ({ rows, delay: 0 }),
+  });
+  await serveCover(page, COVER);
+  const atRest = await label(page);
+  await typeUntilSuggested(page, "blinding lig");
+  await page.keyboard.press("Enter");
+  const picked = await label(page);
+  answer.release();
+  await expect(page.locator("#error")).toHaveText(NOT_ANSWERING);
+  const refused = await label(page);
+  // Read in the same task as the click, before its own refusal comes.
+  const again = await page.evaluate(() => {
+    document.querySelector<HTMLButtonElement>(".try-again")!.click();
+    const shown = document.querySelector(".deck .disc-label")!;
+    return shown instanceof HTMLImageElement ? shown.src : "boppin's own";
+  });
+  await expect(page.locator("#error")).toHaveText(NOT_ANSWERING);
+  await page.locator("#url").fill("");
+  await paste(page, SPOTIFY_LINK);
+  const pasted = await label(page);
+  expect({ atRest, picked, refused, again, pasted, problems }).toEqual({
+    atRest: "boppin's own",
+    picked: COVER,
+    refused: "boppin's own",
+    again: COVER,
+    pasted: "boppin's own",
+    problems: [],
+  });
+});
+
 test("a picked Suggestion's cover stays the record's label once its bop came, until the bop page takes its place", async ({
   openLanding,
   site,
