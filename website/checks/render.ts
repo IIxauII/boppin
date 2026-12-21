@@ -10,7 +10,6 @@ import {
   type SongRow,
   type SuggestionsAnswer,
 } from "@boppin/paste";
-import type { WithoutPage } from "../src/rules/redirect";
 import { arrivalUrl, changeDecision } from "../src/rules/saved-music-app";
 import { messagePage } from "../src/pages/message";
 import { privacyPage } from "../src/pages/privacy";
