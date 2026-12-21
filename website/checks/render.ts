@@ -1,5 +1,6 @@
 import { bopPageOutcome } from "../src/pages/bop-page-outcome";
-import { inAskedFormat, pageResponse } from "../src/components/layout";
+import type { PageOptions } from "../src/components/layout";
+import { type Asked, inAskedFormat, pageRenderer, pageResponse } from "../src/components/page-renderer";
 import { landingRoute } from "../src/pages/landing-route";
 import {
   readPasteBox,
@@ -10,7 +11,10 @@ import {
   type SuggestionsAnswer,
 } from "@boppin/paste";
 import { arrivalUrl, changeDecision } from "../src/rules/saved-music-app";
+import { messagePage } from "../src/pages/message";
+import { privacyPage } from "../src/pages/privacy";
 import { settingsPage } from "../src/pages/settings";
+import { supportPage } from "../src/pages/support";
 import type { StoreListing } from "../src/rules/contact";
 import { bopEndpoint, liveEndpoint } from "../src/rules/endpoints";
 import { CATALOG, type MusicAppInfo } from "@boppin/catalog";
@@ -124,10 +128,35 @@ export function render(
   return fulfilment(outcome instanceof Response ? outcome : pageResponse(outcome));
 }
 
+type SentHeaders = Readonly<Record<string, string>>;
+
+const asked = (url: string, headers: SentHeaders): Asked => ({
+  accept: headers.accept ?? null,
+  origin: new URL(url).origin,
+  markdownFailed: (error) => {
+    throw error;
+  },
+});
+
 export function renderLanding(url: string, headers: Readonly<Record<string, string>> = {}): Promise<Fulfilment> {
   const at = new URL(url);
   const page = landingRoute(at, readerOf({ headers }), SOURCE_MUSIC_APPS);
-  return fulfilment(inAskedFormat(page, { accept: headers.accept ?? null, origin: at.origin }));
+  return fulfilment(inAskedFormat(page, asked(url, headers)));
+}
+
+const rendered = (page: PageOptions, url: string, headers: SentHeaders): Promise<Fulfilment> =>
+  fulfilment(pageRenderer(asked(url, headers))(page));
+
+export function renderPrivacy(url: string, headers: SentHeaders): Promise<Fulfilment> {
+  return rendered(privacyPage(readerOf({ headers }).language), url, headers);
+}
+
+export function renderSupport(url: string, headers: SentHeaders): Promise<Fulfilment> {
+  return rendered(supportPage(readerOf({ headers }).language), url, headers);
+}
+
+export function renderPageMissing(url: string, headers: SentHeaders): Promise<Fulfilment> {
+  return rendered(messagePage(readerOf({ headers }).language, "pageMissing"), url, headers);
 }
 
 export function renderSettings(

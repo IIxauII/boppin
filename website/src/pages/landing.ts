@@ -1,8 +1,10 @@
 import { musicAppName } from "@boppin/catalog";
 import { SETTINGS_PATH } from "../rules/saved-music-app";
-import { html, trusted } from "../components/html";
+import { fromJsx, html, toJsx, trusted } from "../components/html";
 import { TEXTS, type Language } from "@boppin/texts/website";
-import { deck, pageResponse, SITE_NAME, wordmark, type PageOptions } from "../components/layout";
+import { SITE_NAME, type PageOptions } from "../components/layout";
+import { DECK, Wordmark } from "../components/page-parts";
+import { pageResponse } from "../components/page-renderer";
 import { landingMarkdown } from "./markdown-pages";
 import { pasteBox, pasteBoxData } from "../components/paste-box";
 import type { SourceMusicAppId } from "@boppin/paste";
@@ -64,14 +66,14 @@ export function landingPageOptions(context: LandingContext): PageOptions {
     },
     markdown: () => landingMarkdown(context),
     // No footer: Settings holds the Privacy policy and terms.
-    body: html`<a class="settings-button round" href="${SETTINGS_PATH}" aria-label="${texts.settings}" title="${texts.settings}">${FADERS}</a>
+    body: toJsx(html`<a class="settings-button round" href="${SETTINGS_PATH}" aria-label="${texts.settings}" title="${texts.settings}">${FADERS}</a>
 <main class="wrap" id="main">
   <header class="hero">
-    ${wordmark(language)}
+    ${fromJsx(Wordmark({ language }))}
   </header>
   ${pasteBox(language)}
   ${suggestionTemplates()}
 </main>
-${deck()}`,
+${fromJsx(DECK)}`),
   };
 }

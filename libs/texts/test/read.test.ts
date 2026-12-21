@@ -44,7 +44,7 @@ describe("a texts file", () => {
     await expect(generate(await files(home({ builds: [] }), home({ builds: [] })))).rejects.toThrow(
       "home: names no build in en.json",
     );
-    await expect(generate(await files(home(), home({ builds: ["worker"] })))).rejects.toThrow(
+    await expect(generate(await files(home(), home({ builds: ["ios"] })))).rejects.toThrow(
       "home: en.json and de.json name other builds",
     );
     await expect(generate(await files(home({ text: "{ Home" }), home()))).rejects.toThrow(

@@ -40,7 +40,7 @@ function frontmatter(options: PageOptions): string {
 // future model learn that boppin exists.
 const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";
 
-export function markdownResponse(options: PageOptions, markdown: string, status: number): Response {
+export function markdownResponse(options: PageOptions, markdown: string): Response {
   const text = `${frontmatter(options)}${markdown.trimEnd()}\n`;
   const headers = new Headers();
   headers.set("Content-Type", "text/markdown; charset=utf-8");
@@ -51,7 +51,7 @@ export function markdownResponse(options: PageOptions, markdown: string, status:
   if (options.noindex === true) headers.set("X-Robots-Tag", "noindex");
   // Bytes over four, rounded down: the estimate Cloudflare's converter uses, not a tokenizer's count.
   headers.set("X-Markdown-Tokens", String(Math.floor(new TextEncoder().encode(text).length / 4)));
-  return new Response(text, { status, headers });
+  return new Response(text, { status: options.status ?? 200, headers });
 }
 
 const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };

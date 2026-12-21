@@ -18,15 +18,15 @@
   "testGroup": { "builds": ["website"], "text": "Testgruppe" },
   "changeMenuLabel": { "builds": ["website", "ios", "android"], "text": "Links öffnen in" },
   "askEachTime": { "builds": ["website", "ios", "android"], "text": "Jedes Mal fragen" },
-  "pageMissingTitle": { "builds": ["worker"], "text": "404" },
-  "pageMissingText": { "builds": ["worker"], "text": "Diese Seite gibt es nicht." },
-  "bopMissingTitle": { "builds": ["worker"], "text": "Diesen Link gibt es nicht" },
+  "pageMissingTitle": { "builds": ["website"], "text": "404" },
+  "pageMissingText": { "builds": ["website"], "text": "Diese Seite gibt es nicht." },
+  "bopMissingTitle": { "builds": ["website"], "text": "Diesen Link gibt es nicht" },
   "bopMissingText": {
-    "builds": ["worker"],
+    "builds": ["website"],
     "text": "Vielleicht ist ein Tippfehler drin. Einen neuen erstellst du in ein paar Sekunden."
   },
-  "failedTitle": { "builds": ["worker", "ios"], "text": "Etwas ist schiefgelaufen" },
-  "failedText": { "builds": ["worker"], "text": "Das liegt an boppin, nicht an dir. Versuch es gleich noch mal." },
+  "failedTitle": { "builds": ["website", "ios"], "text": "Etwas ist schiefgelaufen" },
+  "failedText": { "builds": ["website"], "text": "Das liegt an boppin, nicht an dir. Versuch es gleich noch mal." },
   "emptyPasteBox": { "builds": ["website", "ios", "android"], "refusal": true, "text": "Noch nichts zum Umwandeln." },
   "pasteTooLong": { "builds": ["website"], "refusal": true, "text": "Das ist zu lang für einen Songlink." },
   "notALink": {

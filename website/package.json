@@ -22,6 +22,7 @@
     "@boppin/catalog": "workspace:*",
     "@boppin/paste": "workspace:*",
     "@boppin/texts": "workspace:*",
+    "hono": "^5.0.3",
     "valibot": "^1.6.0"
   },
   "devDependencies": {

@@ -1,4 +1,5 @@
-import { inAskedFormat } from "../src/components/layout";
+import type { PageOptions } from "../src/components/layout";
+import { inAskedFormat, pageRenderer, type Asked } from "../src/components/page-renderer";
 import { readerFrom, type Reader } from "../src/rules/reader";
 
 export const ORIGIN = "https://boppin.test";
@@ -16,6 +17,19 @@ export function readerOf({ headers = {}, country }: Visit = {}): Reader {
 
 export const savedIn = (cookie: string | null): Visit => ({ headers: cookie === null ? {} : { Cookie: cookie } });
 
-export function askedInMarkdown(page: Response): Promise<string> {
-  return inAskedFormat(page, { accept: "text/markdown", origin: ORIGIN }).text();
+const asked = (accept: string | null): Asked => ({
+  accept,
+  origin: ORIGIN,
+  markdownFailed: (error) => {
+    throw error;
+  },
+});
+
+/** A page not moved to JSX yet is an answer already. */
+export function askedInMarkdown(page: Response | PageOptions): Promise<string> {
+  const accept = "text/markdown";
+  return (page instanceof Response ? inAskedFormat(page, asked(accept)) : answered(page, accept)).text();
 }
+
+export const answered = (page: PageOptions, accept: string | null = null): Response =>
+  pageRenderer(asked(accept))(page);

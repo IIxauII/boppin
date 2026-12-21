@@ -3,8 +3,9 @@
 import { musicAppName } from "@boppin/catalog";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { SOURCE_CODE, STORE_LISTINGS, type StoreListing } from "../rules/contact";
-import { html, trusted, type SafeHtml } from "../components/html";
-import { pageResponse, SITE_NAME } from "../components/layout";
+import { html, toJsx, trusted, type SafeHtml } from "../components/html";
+import { SITE_NAME } from "../components/layout";
+import { pageResponse } from "../components/page-renderer";
 import { mdLink, mdText } from "../components/markdown";
 import { musicAppIcon } from "../components/music-app-icons";
 import type { Reader } from "../rules/reader";
@@ -110,7 +111,7 @@ export function settingsPage(reader: Reader, storeListings: readonly StoreListin
     description: TEXTS[language].sitePitch,
     bodyClass: "settings-page",
     noindex: true,
-    body: body(view, storesFor(reader.phone, storeListings), language),
+    body: toJsx(body(view, storesFor(reader.phone, storeListings), language)),
     variesOn: ["User-Agent"],
     markdownMeta: { title: pageTitle(TEXTS.en), description: TEXTS.en.sitePitch },
     markdown: (origin) =>
