@@ -3,7 +3,7 @@
 import { musicAppName } from "@boppin/catalog";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { SOURCE_CODE, STORE_LISTINGS, type StoreListing } from "../rules/contact";
-import { html, toJsx, trusted, type SafeHtml } from "../components/html";
+import { fromJsx, html, toJsx, trusted, type SafeHtml } from "../components/html";
 import { SITE_NAME } from "../components/layout";
 import { pageResponse } from "../components/page-renderer";
 import { mdLink, mdText } from "../components/markdown";
@@ -49,7 +49,7 @@ function openLinksIn(view: SettingsView, language: Language): SafeHtml {
   const choices = view.choices.map(({ musicApp, url, saved }) => {
     const current = saved ? trusted(' aria-current="true"') : "";
     const name = musicApp === null ? texts.askEachTime : musicAppName(musicApp);
-    const mark = musicApp === null ? "" : musicAppIcon(musicApp);
+    const mark = musicApp === null ? "" : fromJsx(musicAppIcon(musicApp));
     return html`<li><a class="row${musicApp === null ? "" : ` music-app-${musicApp}`}" href="${url}" rel="nofollow"${current}>${mark}<span class="name">${name}</span>${saved ? TICK : ""}</a></li>`;
   });
   return html`<details class="open-links"><summary class="row"><span class="name">${texts.changeMenuLabel}</span><span class="value">${named}</span>${FOLDS}</summary><ul aria-label="${texts.changeMenuLabel}">${choices}</ul></details>`;

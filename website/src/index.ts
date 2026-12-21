@@ -8,5 +8,6 @@ export { settingsPage } from "./pages/settings";
 export { supportPage } from "./pages/support";
 export { readerFrom, type Reader } from "./rules/reader";
 export { arrivalUrl, changeDecision, SETTINGS_PATH } from "./rules/saved-music-app";
+export type { WithoutPage } from "./rules/redirect";
 export { CHANGE_PATH } from "./rules/endpoints";
 export { bopPageOutcome } from "./pages/bop-page-outcome";
