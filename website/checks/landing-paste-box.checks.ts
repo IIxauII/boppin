@@ -27,7 +27,7 @@ test("pasting a link submits it at once, with no row", async ({ openLanding }) =
   expect(await page.locator(".suggest [role=option]").count()).toBe(0);
 });
 
-for (const words of ["will.i.am", "Nightcore://Remix"]) {
+for (const words of ["will.i.am", "Mr.Brightside/Killers", "Nightcore://Remix"]) {
   test(`pasting ${JSON.stringify(words)} waits for Enter, which posts nothing and says no song was found`, async ({
     openLanding,
   }) => {
