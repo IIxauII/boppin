@@ -88,10 +88,7 @@ function sampleBop(): Bop {
  */
 function warmPages(bop: Bop): boolean {
   const landing = new URL("https://boppin.de/");
-  renderPage(
-    landingPageOptions(landingContext(new Request(landing), landing, SOURCE_MUSIC_APPS, { shows: "paste-box" })),
-    "warm",
-  );
+  renderPage(landingPageOptions(landingContext(new Request(landing), landing, SOURCE_MUSIC_APPS)), "warm");
   const url = new URL(`https://boppin.de${arrivalUrl(bop.recording.id)}&stopped=tidal`);
   const request = new Request(url);
   const looking = true;

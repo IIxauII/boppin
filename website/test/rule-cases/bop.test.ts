@@ -1,12 +1,16 @@
 import { expect } from "vitest";
+import type { LiveLink } from "@boppin/bop";
 import autoOpen from "@boppin/bop/cases/auto-open.json";
 import boppinLinkAddresses from "@boppin/bop/cases/boppin-link-addresses.json";
 import covers from "@boppin/bop/cases/covers.json";
 import liveLinks from "@boppin/bop/cases/live-links.json";
+import readingABop from "@boppin/bop/cases/reading-a-bop.json";
+import readingALiveLinksMessage from "@boppin/bop/cases/reading-a-live-links-message.json";
 import songLine from "@boppin/bop/cases/song-line.json";
 import { BOP_PAGE_RULES, type ButtonShows } from "../../src/rules/bop-page-rules";
 import { bopPageOptions, songLine as writeSongLine } from "../../src/pages/bop-page";
 import { COVER_RULES } from "../../src/rules/cover-rules";
+import { readBop, readLiveMessage } from "../../src/rules/read-answers";
 import { bopPageDecision } from "../../src/rules/saved-music-app";
 import { DEEZER_TRACK, BOP_WITH_DEEZERS_REAL_LINK, shownPage } from "../bops";
 import { type DeepReadonly, quoted, eachCase, oneOf, ruleFile } from "./rule-case";
@@ -62,6 +66,11 @@ function listens(looking: boolean): boolean {
   return data?.["live"] !== undefined;
 }
 
+const linksIn = (message: unknown): readonly LiveLink[] => {
+  const read = readLiveMessage(JSON.stringify(message));
+  return read === null || read.type === "done" ? [] : read.links;
+};
+
 type LiveLinksCase = Omit<(typeof liveLinks.cases)[number], "builds">;
 
 const liveLinksSay = (one: DeepReadonly<LiveLinksCase>): string =>
@@ -79,12 +88,12 @@ const liveLinksSay = (one: DeepReadonly<LiveLinksCase>): string =>
 function linkReaches(
   { musicApp, type, url, sentAtS, away, answeredAtS }: DeepReadonly<LiveLinksCase>,
   asksAt: number | null,
-): { readonly links: readonly unknown[]; readonly at: number } | null {
+): { readonly links: readonly LiveLink[]; readonly at: number } | null {
   if (sentAtS === null) return null;
-  const link = { musicApp, url };
+  const link = { id: musicApp, url };
   const closesAtS = away?.socketClosesAtS ?? null;
   const missed = away !== null && closesAtS !== null && sentAtS >= closesAtS && sentAtS < away.backAtS;
-  if (!missed) return { links: BOP_PAGE_RULES.linksIn({ type, links: [link] }), at: sentAtS * 1000 };
+  if (!missed) return { links: linksIn({ type, links: [link] }), at: sentAtS * 1000 };
   return asksAt === null ? null : { links: [link], at: answeredAtS! * 1000 };
 }
 
@@ -108,6 +117,39 @@ eachCase(
       asksAtS: asksAt === null ? null : asksAt / 1000,
       stopsListeningAtS: listening ? BOP_PAGE_RULES.stopsListeningAt(doneAt) / 1000 : null,
     }).toEqual({ then, asksAtS, stopsListeningAtS });
+  },
+);
+
+eachCase(
+  "reading a bop (reading-a-bop.json)",
+  ruleFile(readingABop),
+  ({ has, then }) => `${has} → ${then}`,
+  ({ answer, then, reads, album, cover }) => {
+    const read = readBop(JSON.stringify(answer));
+    expect(
+      "bop" in read
+        ? {
+            then: "the bop",
+            reads: read.bop.musicApps.map(({ id }) => id),
+            album: read.bop.album,
+            cover: read.bop.cover,
+          }
+        : { then: read.refusal.code, reads: null, album: null, cover: null },
+    ).toEqual({ then, reads, album, cover });
+  },
+);
+
+eachCase(
+  "reading a Live links message (reading-a-live-links-message.json)",
+  ruleFile(readingALiveLinksMessage),
+  ({ has, reads }) => `${has} → ${quoted(reads)}`,
+  ({ messages, reads, listening }) => {
+    const shown: Record<string, ButtonShows> = { deezer: "search link", tidal: "search link" };
+    for (const message of messages)
+      for (const link of linksIn(message))
+        if (BOP_PAGE_RULES.replaces(link, 0, null, (id) => shown[id] ?? "no button")) shown[link.id] = "real link";
+    expect(Object.keys(shown).filter((id) => shown[id] === "real link")).toEqual(reads);
+    expect(messages.every((message) => readLiveMessage(JSON.stringify(message))?.type !== "done")).toBe(listening);
   },
 );
 

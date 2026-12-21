@@ -1,10 +1,5 @@
 // Node runs this with nothing built, so imports name their .ts files and reach only files Node can run as they are.
-import {
-  BOP_PAGE_ENDPOINT_NAMES,
-  BOP_PAGE_FOLDER,
-  BOPPIN_HOST,
-  BROWSER_MEANING,
-} from "../src/boppin-link-addresses.ts";
+import { BOP_PAGE_FOLDER, BOPPIN_HOST, BROWSER_MEANING } from "../src/boppin-link-addresses.ts";
 import { SHARE_ID_LENGTH } from "../src/share-ids.ts";
 
 const REPO = new URL("../../../", import.meta.url);
@@ -30,12 +25,10 @@ function inline(value: Json): string {
     .join(", ")} }`;
 }
 
-// Apple's `?` matches a slash too, so the endpoints come first, and it reads a missing item as empty, so a pattern
-// has to ask for a value (`?*`).
+// Apple reads a missing item as empty, so a pattern has to ask for a value (`?*`).
 function appleClaim(): string {
   const bopPages = `/${BOP_PAGE_FOLDER}/*`;
   const components: Json[] = [
-    ...BOP_PAGE_ENDPOINT_NAMES.map((name) => ({ "/": `${bopPages}/${name}`, exclude: true })),
     ...BROWSER_MEANING.map((name) => ({ "/": bopPages, "?": { [name]: "?*" }, exclude: true })),
     { "/": `/${BOP_PAGE_FOLDER}/${"?".repeat(SHARE_ID_LENGTH)}` },
   ];

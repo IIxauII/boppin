@@ -17,7 +17,6 @@ export {
   parseLink,
   readPasteBox,
   readTrackLink,
-  songSearchWords,
   type IsrcRef,
   type ParsedLink,
   type BopRef,

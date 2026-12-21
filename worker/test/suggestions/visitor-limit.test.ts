@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { visitorAllowed } from "../../src/suggestions/visitor-limit";
 
 const from = (ip?: string) =>
-  new Request("https://boppin.test/api/paste", {
+  new Request("https://boppin.test/api/v1/bops", {
     method: "POST",
     headers: ip === undefined ? {} : { "CF-Connecting-IP": ip },
   });

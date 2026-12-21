@@ -92,16 +92,6 @@ export function parseLink(input: string, ownHost?: string): ParsedLink | Words {
   return { kind: "words", text };
 }
 
-export function songSearchWords(input: string, ownHost?: string): string | null {
-  try {
-    const parsed = parseLink(input, ownHost);
-    return parsed.kind === "words" ? parsed.text : null;
-  } catch (error) {
-    if (error instanceof Refusal) return null;
-    throw error;
-  }
-}
-
 export function readPasteBox(input: string, ownHost?: string): Words | { kind: "isrc" | "link" } {
   let parsed: ParsedLink | Words;
   try {

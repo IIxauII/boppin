@@ -1,4 +1,4 @@
-import type { Texts } from "@boppin/texts/worker";
+import type { Texts } from "@boppin/texts/website";
 import { keysOf } from "./keys-of";
 
 export type PasteInstead = "songLink" | "songLinkOrSong";
@@ -14,7 +14,6 @@ const REFUSALS = {
   emptyPasteBox: { status: 400, pasteInstead: "songLinkOrSong", tryAgain: false },
   pasteTooLong: { status: 400, pasteInstead: "songLink", tryAgain: false },
   notALink: { status: 400, pasteInstead: "songLink", tryAgain: false },
-  songSearchNeedsScript: { status: 400, pasteInstead: "songLink", tryAgain: false },
   boppinLinkNotABop: { status: 400, pasteInstead: "songLink", tryAgain: false },
   notASongLink: { status: 400, pasteInstead: null, tryAgain: false },
   unknownSite: { status: 422, pasteInstead: "songLink", tryAgain: false },

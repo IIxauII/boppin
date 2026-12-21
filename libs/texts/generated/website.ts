@@ -16,12 +16,34 @@ export interface Texts {
   readonly testGroup: string;
   readonly changeMenuLabel: string;
   readonly askEachTime: string;
+  readonly emptyPasteBox: string;
+  readonly pasteTooLong: string;
+  readonly notALink: string;
+  readonly unknownSite: string;
+  readonly notASourceMusicApp: (values: { musicApp: string }) => string;
+  readonly boppinLinkNotABop: string;
+  readonly noSuchBop: string;
+  readonly notASong: string;
+  readonly notASongLink: (values: { musicApp: string }) => string;
+  readonly musicAppShortLinkNotASong: string;
+  readonly musicAppHasNoSong: (values: { musicApp: string }) => string;
+  readonly isrcNotFound: (values: { isrc: string }) => string;
+  readonly songNotFound: string;
   readonly musicAppNotAnswering: string;
+  readonly lookFailed: string;
+  readonly pasteLimit: string;
+  readonly noSuchEndpoint: string;
+  readonly appTooOld: string;
   readonly tryAgain: string;
   readonly takingAWhile: string;
+  readonly pasteInsteadSongLink: (values: { musicApps: string }) => string;
+  readonly pasteInsteadSongLinkAn: (values: { musicApps: string }) => string;
+  readonly pasteInsteadSongLinkOrSong: (values: { musicApps: string }) => string;
+  readonly pasteInsteadSongLinkOrSongAn: (values: { musicApps: string }) => string;
+  readonly musicAppsOr: (values: { musicApp: string; musicApps: string }) => string;
   readonly pasteBoxLabel: string;
   readonly pasteBoxPlaceholder: string;
-  readonly pasteBoxBop: string;
+  readonly pasteBoxNeedsScript: string;
   readonly pasteBoxBopping: string;
   readonly pasteBoxClear: string;
   readonly songSearchListLabel: string;
@@ -118,12 +140,34 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     testGroup: "Test group",
     changeMenuLabel: "Open links in",
     askEachTime: "Ask each time",
+    emptyPasteBox: "Nothing to convert yet.",
+    pasteTooLong: "That's too long to be a song link.",
+    notALink: "That doesn't look like a link.",
+    unknownSite: "boppin doesn't know that site.",
+    notASourceMusicApp: (values) => values.musicApp + " links can't be converted yet.",
+    boppinLinkNotABop: "That boppin link doesn't point to a song.",
+    noSuchBop: "That boppin link doesn't exist any more.",
+    notASong: "boppin converts single songs for now, not albums, playlists or artists.",
+    notASongLink: (values) => "That " + values.musicApp + " link doesn't point to a song.",
+    musicAppShortLinkNotASong: "That short link doesn't lead to a song.",
+    musicAppHasNoSong: (values) => values.musicApp + " doesn't have a song at that link.",
+    isrcNotFound: (values) => "boppin couldn't find a song with the ISRC " + values.isrc + ".",
+    songNotFound: "boppin couldn't find this song.",
     musicAppNotAnswering: "A music service isn't answering right now. Try again in a minute.",
+    lookFailed: "A music service didn't answer. Try again in a minute.",
+    pasteLimit: "Hold your horses. Try again in a minute.",
+    noSuchEndpoint: "boppin can't answer that. Updating boppin may help.",
+    appTooOld: "This version of boppin no longer works. Update boppin to keep using it.",
     tryAgain: "Try again",
     takingAWhile: "A music app is taking a while.",
+    pasteInsteadSongLink: (values) => "Paste a " + values.musicApps + " song link.",
+    pasteInsteadSongLinkAn: (values) => "Paste an " + values.musicApps + " song link.",
+    pasteInsteadSongLinkOrSong: (values) => "Paste a " + values.musicApps + " song link, or search for a song.",
+    pasteInsteadSongLinkOrSongAn: (values) => "Paste an " + values.musicApps + " song link, or search for a song.",
+    musicAppsOr: (values) => values.musicApps + " or " + values.musicApp,
     pasteBoxLabel: "Song link or name",
     pasteBoxPlaceholder: "Paste a link or search",
-    pasteBoxBop: "bop",
+    pasteBoxNeedsScript: "boppin needs JavaScript to convert a song link.",
     pasteBoxBopping: "bopping",
     pasteBoxClear: "Clear",
     songSearchListLabel: "Songs",
@@ -218,12 +262,34 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     testGroup: "Testgruppe",
     changeMenuLabel: "Links öffnen in",
     askEachTime: "Jedes Mal fragen",
+    emptyPasteBox: "Noch nichts zum Umwandeln.",
+    pasteTooLong: "Das ist zu lang für einen Songlink.",
+    notALink: "Das sieht nicht nach einem Link aus.",
+    unknownSite: "boppin kennt diese Website nicht.",
+    notASourceMusicApp: (values) => "Links von " + values.musicApp + " lassen sich noch nicht umwandeln.",
+    boppinLinkNotABop: "Dieser boppin-Link führt zu keinem Song.",
+    noSuchBop: "Diesen boppin-Link gibt es nicht mehr.",
+    notASong: "boppin wandelt bisher nur einzelne Songs um, keine Alben, Playlists oder Künstler.",
+    notASongLink: (values) => "Dieser Link von " + values.musicApp + " führt zu keinem Song.",
+    musicAppShortLinkNotASong: "Dieser Kurzlink führt zu keinem Song.",
+    musicAppHasNoSong: (values) => values.musicApp + " hat unter diesem Link keinen Song.",
+    isrcNotFound: (values) => "boppin hat keinen Song mit der ISRC " + values.isrc + " gefunden.",
+    songNotFound: "boppin hat diesen Song nicht gefunden.",
     musicAppNotAnswering: "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal.",
+    lookFailed: "Ein Musikdienst hat nicht geantwortet. Versuch es in einer Minute noch mal.",
+    pasteLimit: "Nicht so schnell. Versuch es in einer Minute noch mal.",
+    noSuchEndpoint: "Darauf kann boppin nicht antworten. Ein Update von boppin hilft vielleicht.",
+    appTooOld: "Diese Version von boppin funktioniert nicht mehr. Aktualisiere boppin, um es weiter zu nutzen.",
     tryAgain: "Noch mal versuchen",
     takingAWhile: "Eine Musik-App braucht gerade etwas länger.",
+    pasteInsteadSongLink: (values) => "Füg einen Songlink von " + values.musicApps + " ein.",
+    pasteInsteadSongLinkAn: (values) => "Füg einen Songlink von " + values.musicApps + " ein.",
+    pasteInsteadSongLinkOrSong: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder such nach einem Song.",
+    pasteInsteadSongLinkOrSongAn: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder such nach einem Song.",
+    musicAppsOr: (values) => values.musicApps + " oder " + values.musicApp,
     pasteBoxLabel: "Songlink oder -name",
     pasteBoxPlaceholder: "Link einfügen oder suchen",
-    pasteBoxBop: "bop",
+    pasteBoxNeedsScript: "boppin braucht JavaScript, um einen Songlink umzuwandeln.",
     pasteBoxBopping: "bopping",
     pasteBoxClear: "Eingabe löschen",
     songSearchListLabel: "Songs",

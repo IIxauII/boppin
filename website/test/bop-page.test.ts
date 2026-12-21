@@ -209,8 +209,8 @@ describe("what a bop page tells its script", () => {
   it("says where to listen while a look runs", async () => {
     expect(bodyData(await bopPage(FULL_BOP, "", { looking: true }))).toEqual({
       "saved-music-app": "",
-      live: `/api/v1/bop-pages/${RECORDING.id}/live`,
-      links: `/api/v1/bop-pages/${RECORDING.id}/links`,
+      live: `/api/v1/bops/${RECORDING.id}/live`,
+      bop: `/api/v1/bops/${RECORDING.id}`,
       "auto-open": "",
       "open-in-before": "Open in ",
       "open-in-after": "",

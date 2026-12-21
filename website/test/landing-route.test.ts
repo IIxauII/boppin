@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LONGEST_PASTE } from "@boppin/paste";
-import { landingPage, refusedPaste } from "./landing-pages";
-import { pageOf, the } from "./page";
+import { landingPage } from "./landing-pages";
+import { pageOf } from "./page";
 import { ORIGIN } from "./requests";
 
 const ID = "Ab3dE9xZ";
@@ -26,23 +25,4 @@ describe("landingRoute: GET /", () => {
       expect(page.querySelectorAll('[role="alert"]')).toEqual([]);
     },
   );
-
-  it(`takes at most ${LONGEST_PASTE} characters in the box as sent`, async () => {
-    const page = await pageOf(landingPage("/"));
-    expect(the(page, "input#url").getAttribute("maxlength")).toBe(String(LONGEST_PASTE));
-  });
-});
-
-const boxAfter = async (pasted: string): Promise<string | undefined> =>
-  the(await pageOf(refusedPaste(pasted)), "input#url").getAttribute("value");
-
-describe("pasteFailedPage", () => {
-  it("puts a paste of up to 2048 characters back whole, spaces and all", async () => {
-    const pasted = ` ${"a".repeat(2046)} `;
-    expect(await boxAfter(pasted)).toBe(pasted);
-  });
-
-  it("puts back only the first 2048 characters of a longer paste", async () => {
-    expect(await boxAfter("a".repeat(5000))).toBe("a".repeat(2048));
-  });
 });

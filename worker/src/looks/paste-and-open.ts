@@ -1,5 +1,5 @@
 import { SHARE_ID_PATTERN, type Bop } from "@boppin/bop";
-import { parseLink, refused, type Refusal } from "@boppin/paste";
+import { notALink, parseLink, refused, type Refusal } from "@boppin/paste";
 import { isPreviewBot } from "@boppin/website";
 import type { BopStore } from "../bops/bop-store";
 import { pastedHeaders, pasteRefusal, type Looks, type Pasted } from "./looks";
@@ -21,15 +21,15 @@ export interface OpenedBop {
 }
 
 export interface PasteAndOpen {
-  readonly paste: (text: string, ownHost: string, words: Readonly<Refusal>) => Promise<PastedBop | Refusal>;
+  readonly paste: (text: string, ownHost: string) => Promise<PastedBop | Refusal>;
   readonly open: (request: Request, id: string) => Promise<OpenedBop | Refusal>;
 }
 
 export function pasteAndOpen({ looks, store }: BopParts, ctx: ExecutionContext): PasteAndOpen {
   return {
-    async paste(text, ownHost, words) {
+    async paste(text, ownHost) {
       try {
-        if (parseLink(text, ownHost).kind === "words") return words;
+        if (parseLink(text, ownHost).kind === "words") return notALink();
       } catch (error) {
         return pasteRefusal(error);
       }

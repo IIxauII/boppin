@@ -1,3 +1,4 @@
+import { arrivalUrl } from "../rules/saved-music-app";
 import { WAIT_RULES, type Wait } from "../rules/wait-rules";
 import { atTime } from "./at-time";
 import { postPaste } from "./paste-post";
@@ -11,7 +12,7 @@ export interface PasteWait {
   readonly post: () => Promise<void>;
 }
 
-export function startWait({ action }: HTMLFormElement, box: string, draw: (wait: Wait) => void): PasteWait {
+export function startWait(box: string, draw: (wait: Wait) => void): PasteWait {
   let wait = WAIT_RULES.atRest(box);
   let timer = 0;
   let call: AbortController | null = null;
@@ -43,11 +44,11 @@ export function startWait({ action }: HTMLFormElement, box: string, draw: (wait:
     const asking = new AbortController();
     const { signal } = asking;
     call = asking;
-    const answer = await postPaste(action, wait.asksFor ?? "", signal);
+    const answer = await postPaste(wait.asksFor ?? "", signal);
     if (signal.aborted) return;
     call = null;
     move(WAIT_RULES.answer(wait, asked, performance.now(), answer));
-    if ("bop" in answer && wait.is === "landed") location.assign(answer.to);
+    if ("bop" in answer && wait.is === "landed") location.assign(arrivalUrl(answer.id));
   }
 
   return { at: () => wait, boxHeld: () => WAIT_RULES.shows(wait).boxHeld, move, begins, post };

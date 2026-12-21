@@ -1,13 +1,16 @@
 import { expect, it } from "vitest";
 import linkRow from "@boppin/paste/cases/link-row.json";
 import longestPaste from "@boppin/paste/cases/longest-paste.json";
+import readingARefusal from "@boppin/paste/cases/reading-a-refusal.json";
+import readingSuggestions from "@boppin/paste/cases/reading-suggestions.json";
 import refusalSentences from "@boppin/paste/cases/refusal-sentences.json";
 import songSearchLetters from "@boppin/paste/cases/song-search-letters.json";
-import type { Language } from "@boppin/texts/website";
-import { pasteBoxData } from "../../src/components/paste-box";
+import { REFUSAL_CODES } from "@boppin/paste";
+import { refusalTexts } from "../../src/components/refusal-texts";
 import { PASTE_BOX_RULES, type Arrived } from "../../src/rules/paste-box-rules";
 import { SUGGESTION_RULES } from "../../src/rules/suggestion-rules";
-import { suggestionsData } from "../../src/components/suggestions";
+import { MUSIC_APP_NOT_ANSWERING, readBop, readSuggestions } from "../../src/rules/read-answers";
+import { refusalSentence } from "../../src/rules/refusal-sentence";
 import { RULES } from "../../src/rules/look";
 import { WAIT_RULES } from "../../src/rules/wait-rules";
 import { quoted, eachCase, oneOf, ruleFile } from "./rule-case";
@@ -30,21 +33,34 @@ eachCase(
   },
 );
 
-const WRITTEN_HERE: Record<string, (language: Language) => string | undefined> = {
-  musicAppNotAnswering: (language) => pasteBoxData(language)["give-up"],
-  songSearchShort: (language) => suggestionsData(language)["note-short"],
-  songSearchLimit: (language) => suggestionsData(language)["note-limit"],
-  songSearchDown: (language) => suggestionsData(language)["note-down"],
-};
+it("the refusal sentences have a case for every Refusal code", () => {
+  const cases = refusalSentences.cases.filter(({ builds }: { readonly builds: readonly string[] }) =>
+    builds.includes("website"),
+  );
+  expect(REFUSAL_CODES.filter((code) => !cases.some((one: { readonly code: string }) => one.code === code))).toEqual(
+    [],
+  );
+});
 
 eachCase(
   "the refusal sentences (refusal-sentences.json)",
   ruleFile(refusalSentences),
-  ({ code, on, en }) => `${code} on ${on} → ${quoted(en)}`,
-  ({ code, en, de }) => {
-    expect({ en: WRITTEN_HERE[code]?.("en"), de: WRITTEN_HERE[code]?.("de") }).toEqual({ en, de });
+  ({ code, values, pasteInstead, on, en }) => `${code} ${quoted({ values, pasteInstead })} on ${on} → ${quoted(en)}`,
+  ({ code, values, pasteInstead, en, de }) => {
+    const refusal = { code, values: Object.fromEntries(Object.entries(values)), pasteInstead };
+    expect({
+      en: refusalSentence(refusalTexts("en"), refusal),
+      de: refusalSentence(refusalTexts("de"), refusal),
+    }).toEqual({ en, de });
   },
 );
+
+it("a kind to paste instead the page doesn't know gets no hint", () => {
+  const pasteInstead = { kind: "aKindNoPageKnows", musicApps: [{ id: "spotify", name: "Spotify" }] };
+  expect(refusalSentence(refusalTexts("en"), { code: "notALink", values: {}, pasteInstead })).toBe(
+    "That doesn't look like a link.",
+  );
+});
 
 it("the give-up shows Try again as its refusal's case says", () => {
   const started = WAIT_RULES.start(WAIT_RULES.atRest(""), 0, "a paste", "a paste", null);
@@ -53,6 +69,28 @@ it("the give-up shows Try again as its refusal's case says", () => {
   expect(sentence?.canRetry).toBeDefined();
   expect(note?.tryAgain).toBe(sentence?.canRetry);
 });
+
+eachCase(
+  "reading a refusal (reading-a-refusal.json)",
+  ruleFile(readingARefusal),
+  ({ has, then }) => `${has} → ${then}`,
+  ({ answer, then, reads }) => {
+    const read = readBop(JSON.stringify(answer));
+    expect(read).toEqual({ refusal: reads ?? MUSIC_APP_NOT_ANSWERING });
+    if (reads === null) expect(MUSIC_APP_NOT_ANSWERING.code).toBe(then);
+  },
+);
+
+eachCase(
+  "reading Suggestions (reading-suggestions.json)",
+  ruleFile(readingSuggestions),
+  ({ has, then }) => `${has} → ${then}`,
+  ({ answer, then, reads }) => {
+    const read = readSuggestions(JSON.stringify(answer));
+    if (reads === null) expect(typeof read.answer === "string" ? read.answer : read.answer.code).toBe(then);
+    else expect(read).toEqual({ answer: reads.length === 0 ? "no songs" : "songs", songs: reads });
+  },
+);
 
 eachCase(
   "the longest paste (longest-paste.json)",

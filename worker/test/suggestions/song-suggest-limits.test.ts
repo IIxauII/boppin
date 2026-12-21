@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetBops } from "../bops";
 import blindingLigJson from "../fixtures/deezer-suggest-blinding-lig.json?raw";
-import { BLINDING_LIG, BLINDING_LIGHTS, setup, fromNewVisitor, rows } from "./suggestion-rows";
+import { BLINDING_LIG, BLINDING_LIGHTS, setup, songs } from "./suggestion-calls";
 
 beforeEach(async () => {
   await resetBops();
@@ -26,7 +26,6 @@ describe("what a suggestion call logs", () => {
     const response = await suggest("blinding lig");
 
     expect(response.status).toBe(503);
-    expect(rows(await response.text())).toEqual([]);
     expect(JSON.stringify(logged)).not.toMatch(/blinding/iu);
     expect(logged).toEqual([
       {
@@ -41,16 +40,15 @@ describe("what a suggestion call logs", () => {
 describe("a visitor's limit on suggestion calls", () => {
   it("answers 429 past 60 suggestion calls a minute from one visitor, asking Deezer nothing", async () => {
     const { suggest, calls } = setup({ [BLINDING_LIG]: { body: blindingLigJson } });
-    const visitor = fromNewVisitor();
-    for (let i = 0; i < 60; i++) expect(rows(await (await suggest("blinding lig", visitor)).text())).toHaveLength(5);
+    const visitor = crypto.randomUUID();
+    for (let i = 0; i < 60; i++) expect(await songs(await suggest("blinding lig", visitor))).toHaveLength(5);
 
     const refused = await suggest("blinding lig", visitor);
 
     expect(refused.status).toBe(429);
-    expect(refused.headers.get("Cache-Control")).toBe("no-store");
-    expect(rows(await refused.text())).toEqual([]);
+    expect(refused.headers.get("Cache-Control")).toBe("private, no-store");
     expect(calls).toHaveLength(60);
-    expect(rows(await (await suggest("blinding lig", fromNewVisitor())).text())).toHaveLength(5);
+    expect(await songs(await suggest("blinding lig", crypto.randomUUID()))).toHaveLength(5);
   });
 
   it("doesn't count a call Deezer's throttling turned away against the visitor's limit", async () => {
@@ -63,12 +61,12 @@ describe("a visitor's limit on suggestion calls", () => {
       { now: () => now },
     );
     await suggest("blinding lights");
-    const visitor = fromNewVisitor();
+    const visitor = crypto.randomUUID();
     for (let i = 0; i < 60; i++) await suggest("blinding lig", visitor);
 
     now += 31_000;
 
-    expect(rows(await (await suggest("blinding lig", visitor)).text())).toHaveLength(5);
+    expect(await songs(await suggest("blinding lig", visitor))).toHaveLength(5);
   });
 });
 
@@ -91,10 +89,9 @@ describe("suggestions after a Deezer 429", () => {
 
     expect(refusedByDeezer.status).toBe(503);
     expect(during.status).toBe(503);
-    expect(during.headers.get("Cache-Control")).toBe("no-store");
-    expect(rows(await during.text())).toEqual([]);
+    expect(during.headers.get("Cache-Control")).toBe("private, no-store");
     expect(after.status).toBe(200);
-    expect(rows(await after.text())).toHaveLength(5);
+    expect(await songs(after)).toHaveLength(5);
     expect(calls).toEqual([BLINDING_LIGHTS, BLINDING_LIG]);
   });
 });

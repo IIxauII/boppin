@@ -4,7 +4,7 @@ export interface Ask {
   readonly name: string;
   readonly path: string;
   readonly headers?: Readonly<Record<string, string>>;
-  readonly form?: Readonly<Record<string, string>>;
+  readonly posts?: Readonly<Record<string, string>>;
   readonly bop?: StoredBop;
   readonly looking?: boolean;
   readonly storeDown?: boolean;
@@ -45,19 +45,6 @@ const BOP_PAGES: readonly Ask[] = [
   { ...bopPage("slash at the end"), path: `/s/${ID}/` },
 ];
 
-const refused = (why: string, url: string): Ask => ({
-  name: `refused paste, ${why}`,
-  path: "/api/v1/paste",
-  form: { url },
-});
-
-const REFUSED_PASTES: readonly Ask[] = [
-  refused("unknown site", "https://example.com/<b>song</b>"),
-  refused("no such song", NO_SUCH_SONG),
-  refused("words", "never gonna give you up"),
-  refused("too long", "a".repeat(20_000)),
-];
-
 const PAGES: readonly Ask[] = [
   { name: "landing page", path: "/" },
   ...BOP_PAGES,
@@ -74,7 +61,6 @@ const PAGES: readonly Ask[] = [
   { name: "message page, no such page", path: "/nothing-here" },
   { name: "message page, no such bop", path: "/s/AAAAAAAA" },
   { name: "message page, failure", path: "/", storeDown: true },
-  ...REFUSED_PASTES,
 ];
 
 const REDIRECTS: readonly Ask[] = [
@@ -86,14 +72,25 @@ const REDIRECTS: readonly Ask[] = [
   { name: "Settings asks each time", path: "/change", headers: saved("spotify") },
   { name: "a Bop page stops Auto-open", path: `/change?id=${ID}`, headers: saved("spotify") },
   { name: "a Bop page's save question is answered", path: "/change?asked=1" },
-  { name: "a posted paste", path: "/api/v1/paste", form: { url: SONG_LINK } },
 ];
 
-const SCRIPT = { Accept: "application/json" };
-const TO_THE_SCRIPT: readonly Ask[] = [
-  { name: "a paste", path: "/api/v1/paste", form: { url: SONG_LINK } },
-  ...REFUSED_PASTES,
-].map((ask) => ({ ...ask, name: `${ask.name}, to the script`, headers: SCRIPT }));
+const paste = (what: string, text: string): Ask => ({
+  name: `endpoint, a paste, ${what}`,
+  path: "/api/v1/bops",
+  posts: { text },
+});
+
+const ENDPOINTS: readonly Ask[] = [
+  paste("a song link", SONG_LINK),
+  paste("unknown site", "https://example.com/<b>song</b>"),
+  paste("no such song", NO_SUCH_SONG),
+  paste("words", "never gonna give you up"),
+  paste("too long", "a".repeat(5_000)),
+  { name: "endpoint, a bop", path: `/api/v1/bops/${ID}`, bop: "song" },
+  { name: "endpoint, no such bop", path: "/api/v1/bops/AAAAAAAA" },
+  { name: "endpoint, Suggestions for a link", path: "/api/v1/suggestions", posts: { text: SONG_LINK } },
+  { name: "endpoint, no such endpoint", path: "/api/v1/nothing-here" },
+];
 
 const LANGUAGES = { English: "en", German: "de" } as const;
 
@@ -110,6 +107,6 @@ function inEachLanguage(asks: readonly Ask[], as: string, headers: Readonly<Reco
 export const ASKS: readonly Ask[] = [
   ...inEachLanguage(PAGES, "", { Accept: "text/html,*/*;q=0.8" }),
   ...inEachLanguage(PAGES, ", Markdown", { Accept: "text/markdown" }),
-  ...inEachLanguage(TO_THE_SCRIPT, "", {}),
   ...REDIRECTS,
+  ...ENDPOINTS,
 ];

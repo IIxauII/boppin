@@ -7,37 +7,22 @@ import { deck, pageResponse, SITE_NAME, wordmark, type PageOptions } from "../co
 import { landingMarkdown } from "./markdown-pages";
 import { pasteBox, pasteBoxData } from "../components/paste-box";
 import type { SourceMusicAppId } from "@boppin/paste";
-import { suggestionsData } from "../components/suggestions";
+import { suggestionsData, suggestionTemplates } from "../components/suggestions";
 import { SCRIPTS } from "../built-scripts";
 
 export type SourceMusicAppsOnPage = readonly { readonly id: SourceMusicAppId }[];
 
-export type LandingContext = {
+export interface LandingContext {
   readonly origin: string;
   readonly language: Language;
   readonly sourceMusicApps: SourceMusicAppsOnPage;
-} & LandingState;
+}
 
-type LandingState =
-  | { readonly shows: "paste-box" }
-  | {
-      readonly shows: "paste-failed";
-      readonly pasted: string;
-      readonly error: string;
-      readonly englishError: string;
-    };
-
-export function landingContext(
-  request: Request,
-  url: URL,
-  sourceMusicApps: SourceMusicAppsOnPage,
-  state: LandingState,
-): LandingContext {
+export function landingContext(request: Request, url: URL, sourceMusicApps: SourceMusicAppsOnPage): LandingContext {
   return {
     origin: url.origin,
     language: readerLanguage(request.headers.get("Accept-Language")),
     sourceMusicApps,
-    ...state,
   };
 }
 
@@ -58,16 +43,14 @@ function musicAppList(language: Language, musicApps: SourceMusicAppsOnPage): str
   return names.length === 0 ? last : TEXTS[language].orList({ list: names.join(", "), last });
 }
 
-export function landingPage(context: LandingContext, status = 200): Response {
-  return pageResponse(landingPageOptions(context), status);
+export function landingPage(context: LandingContext): Response {
+  return pageResponse(landingPageOptions(context));
 }
 
 /** Pure, so warm-up can run it. */
 export function landingPageOptions(context: LandingContext): PageOptions {
   const { language } = context;
   const texts = TEXTS[language];
-  const value = context.shows === "paste-failed" ? context.pasted : "";
-  const error = context.shows === "paste-failed" ? context.error : null;
   return {
     language,
     title: SITE_NAME,
@@ -87,14 +70,15 @@ export function landingPageOptions(context: LandingContext): PageOptions {
       title: SITE_NAME,
       description: TEXTS.en.landingDescription({ musicApps: musicAppList("en", context.sourceMusicApps) }),
     },
-    markdown: () => landingMarkdown(context, context.shows === "paste-failed" ? context.englishError : null),
+    markdown: () => landingMarkdown(context),
     // No footer: Settings holds the Privacy policy and terms.
     body: html`<a class="settings-button round" href="${SETTINGS_PATH}" aria-label="${texts.settings}" title="${texts.settings}">${FADERS}</a>
 <main class="wrap" id="main">
   <header class="hero">
     ${wordmark(language)}
   </header>
-  ${pasteBox({ language, value, error })}
+  ${pasteBox(language)}
+  ${suggestionTemplates()}
 </main>
 ${deck()}`,
   };

@@ -95,10 +95,7 @@ export function startPasteBox(
   suggestions: SuggestionsByTheBox,
 ): PasteBox {
   const { form, input } = box;
-  form.classList.add("scripted");
-  // maxlength would cut a long paste short, where the box should keep it whole and do nothing.
-  input.removeAttribute("maxlength");
-  const wait = startWait(form, input.value, waitDrawing(box, recordWaits));
+  const wait = startWait(input.value, waitDrawing(box, recordWaits));
   form.classList.toggle("clearable", WAIT_RULES.shows(wait.at()).clearButton);
 
   const textChanged = (): void => {

@@ -10,7 +10,7 @@ import { html, trusted, type SafeHtml } from "../components/html";
 import { privacyLink, RECORD_LABEL, record, SITE_NAME, wordmark, type PageOptions } from "../components/layout";
 import { bopPageMarkdown } from "./markdown-pages";
 import { noticeText } from "../components/notice";
-import { linksEndpoint, liveEndpoint } from "../rules/endpoints";
+import { bopEndpoint, liveEndpoint } from "../rules/endpoints";
 
 // Both marks are always there, so a found real link can cross-fade the magnifier into the arrow.
 const END = trusted(
@@ -126,7 +126,7 @@ function liveData(id: string, { savedMusicAppView, language }: BopPageContext): 
   const [openInBefore, openInAfter] = aroundName(TEXTS[language].openIn);
   return {
     live: liveEndpoint(id),
-    links: linksEndpoint(id),
+    bop: bopEndpoint(id),
     "auto-open": savedMusicAppView.autoOpen ?? "",
     "open-in-before": openInBefore,
     "open-in-after": openInAfter,

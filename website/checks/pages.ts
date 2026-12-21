@@ -16,7 +16,7 @@ export { CLIPBOARD_ALLOWED, clipboard } from "./clipboard";
 export * from "./clock";
 export * from "./drawn";
 export { KEYBOARD, lowerKeyboard, raiseKeyboard } from "./keyboard";
-export { LANDING } from "./open-landing";
+export { LANDING, postedText } from "./open-landing";
 export * from "./paste-box";
 export * from "./screens";
 export { held, holdTheBopPageBack, serveCover, type Site } from "./serving";

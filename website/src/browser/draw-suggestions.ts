@@ -1,19 +1,21 @@
+import { RULES } from "../rules/look";
 import { SUGGESTION_RULES, type Holds, type Suggestions } from "../rules/suggestion-rules";
 import { pageSays } from "./page-says";
+import { refusalSays } from "./refusal-says";
 import type { SuggestionPanel } from "./suggestion-panel";
 import { revealPanel } from "./suggestion-place";
 import { clearRows, highlight, highlightedRow, setLinkRow, suggestionRows } from "./suggestion-rows";
 
-const NOTES: Readonly<Partial<Record<Holds, string>>> = {
+const NOTES: Readonly<Partial<Record<Extract<Holds, string>, string>>> = {
   songSearchFinding: "note-finding",
   songSearchNone: "note-none",
-  songSearchShort: "note-short",
   songSearchEmpty: "note-empty",
-  songSearchLimit: "note-limit",
-  songSearchDown: "note-down",
 };
 
 function noteFor(holds: Holds): string {
+  if (typeof holds === "object") return refusalSays(holds);
+  if (holds === "songSearchShort")
+    return refusalSays({ code: holds, values: { letters: String(RULES.songSearchLetters) }, pasteInstead: null });
   const name = NOTES[holds];
   return name === undefined ? "" : pageSays(name);
 }

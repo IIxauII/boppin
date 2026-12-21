@@ -1,32 +1,11 @@
 import { messagePage, pageResponse, bopPageOutcome, readerLanguage, type Message } from "@boppin/website";
 import { TEXTS } from "@boppin/texts/worker";
-import { liveLinks, SHARE_ID_PATTERN, type LinksAnswer } from "@boppin/bop";
 import type { OpenedBop } from "./looks/paste-and-open";
-import type { FindBop } from "./lib/types";
-
-export type ConnectBop = (id: string, request: Request) => Promise<Response>;
 
 export function bopPageRoute(request: Request, url: URL, opened: OpenedBop | null): Response {
   if (opened === null) return messagePage(readerLanguage(request.headers.get("Accept-Language")), BOP_MISSING, 404);
   const outcome = bopPageOutcome(request, url, opened.bop, opened.looking);
   return outcome instanceof Response ? outcome : pageResponse(outcome);
-}
-
-export function liveRoute(request: Request, id: string, connect: ConnectBop): Promise<Response> {
-  if (!SHARE_ID_PATTERN.test(id)) return Promise.resolve(new Response("No such bop", { status: 404 }));
-  return connect(id, request);
-}
-
-export async function linksRoute(id: string, find: FindBop): Promise<Response> {
-  const bop = SHARE_ID_PATTERN.test(id) ? await find(id) : null;
-  if (bop === null)
-    return Response.json({ links: [] } satisfies LinksAnswer, {
-      status: 404,
-      headers: { "Cache-Control": "no-store" },
-    });
-  return Response.json({ links: liveLinks(bop.links) } satisfies LinksAnswer, {
-    headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
-  });
 }
 
 const BOP_MISSING: Message = (language) => ({

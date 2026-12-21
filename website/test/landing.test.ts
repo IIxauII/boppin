@@ -1,25 +1,30 @@
 import { describe, expect, it } from "vitest";
 import type { HTMLElement } from "node-html-parser";
-import { landingPage, refusedPaste } from "./landing-pages";
-import { bodyData, eachSays, meta, pageOf, says, textOf, the } from "./page";
+import { landingPage } from "./landing-pages";
+import { bodyData, eachSays, meta, pageOf, readPage, says, textOf, the } from "./page";
 import { PREVIEW_BOT } from "./requests";
 import { SOURCE_MUSIC_APPS } from "./source-music-apps";
 
 const landing = (...asked: Readonly<Parameters<typeof landingPage>>): Promise<HTMLElement> =>
   pageOf(landingPage(...asked));
 
-const failed = (...asked: Readonly<Parameters<typeof refusedPaste>>): Promise<HTMLElement> =>
-  pageOf(refusedPaste(...asked));
+// The parser keeps what a <noscript> holds as text.
+const withoutScript = (page: HTMLElement): string => says(readPage(the(page, "noscript").innerHTML), ".error");
 
 describe("the Paste box on the landing page", () => {
-  it("posts what is in its one field, with the bop button", async () => {
+  it("has one field, and says inside noscript alone that it needs JavaScript", async () => {
     const page = await landing();
     const form = the(page, "form.convert");
-    expect(form.attributes).toMatchObject({ method: "post", action: "/api/v1/paste" });
-    expect(the(form, "input").getAttribute("name")).toBe("url");
-    expect(says(form, 'button[type="submit"].btn.primary .label')).toBe("bop");
+    expect(form.querySelectorAll("input")).toHaveLength(1);
+    expect(withoutScript(form)).toBe("boppin needs JavaScript to convert a song link.");
     expect(page.querySelectorAll("[data-paste], .result, [role=alert]")).toEqual([]);
     expect(textOf(the(page, "main"))).not.toMatch(/One link for every music app|No account, no tracking\./u);
+  });
+
+  it("sends nothing typed without its script: no action, and a field with no name", async () => {
+    const form = the(await landing(), "form.convert");
+    expect(form.hasAttribute("action")).toBe(false);
+    expect(the(form, "input").hasAttribute("name")).toBe(false);
   });
 
   it("invites a song link or a typed song, with a phone's normal keyboard and no autocorrect", async () => {
@@ -54,30 +59,9 @@ describe("what the landing page says it takes", () => {
   });
 });
 
-describe("the landing page after a refused form post", () => {
-  it("says why under the box, and shows what was typed as text", async () => {
-    const typed = 'https://example.com/"><script>alert(1)</script>';
-    const page = await failed(typed);
-    expect(says(page, 'form.convert #error[role="alert"]')).toBe("boppin doesn't know that site.");
-    const box = the(page, "input#url");
-    expect(box.getAttribute("value")).toBe(typed);
-    expect(box.getAttribute("aria-describedby")).toBe("error");
-    expect(page.querySelectorAll("script").filter((script) => script.rawText.includes("alert(1)"))).toEqual([]);
-  });
-
-  it("has no stopped notice, even when the address asks for one", async () => {
-    const page = await failed("https://example.com/x", "/api/paste?stopped=tidal");
-    expect(page.querySelectorAll(".notice")).toEqual([]);
-  });
-});
-
 describe("the landing page's Settings button and no footer", () => {
   it("has the Settings button, a link to Settings named Settings, in every state", async () => {
-    for (const page of [
-      await landing(),
-      await landing("/", { headers: { Cookie: "saved-music-app=deezer" } }),
-      await failed("not a link"),
-    ]) {
+    for (const page of [await landing(), await landing("/", { headers: { Cookie: "saved-music-app=deezer" } })]) {
       expect(the(page, "a.settings-button.round").attributes).toMatchObject({
         href: "/settings",
         "aria-label": "Settings",
@@ -93,8 +77,6 @@ describe("the landing page's Settings button and no footer", () => {
       expect(eachSays(page, "span").join(), path).not.toContain("Apple Music");
       expect(textOf(the(page, "body")), path).not.toContain("Links won't open in Tidal automatically any more.");
     }
-    const refused = await failed("not a link");
-    expect(refused.querySelectorAll('footer, a[href="/privacy"]')).toEqual([]);
   });
 });
 
@@ -113,19 +95,22 @@ const GERMAN = {
     "twitter:description":
       "Füg einen Songlink ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.",
   },
-  box: { label: "Songlink oder -name", placeholder: "Link einfügen oder suchen", clear: "Eingabe löschen", bop: "bop" },
+  box: {
+    label: "Songlink oder -name",
+    placeholder: "Link einfügen oder suchen",
+    clear: "Eingabe löschen",
+    needsScript: "boppin braucht JavaScript, um einen Songlink umzuwandeln.",
+  },
   script: {
     bopping: "bopping",
     "list-label": "Songs",
     "note-finding": "Songs werden gesucht",
     "note-none": "Kein Song gefunden. Versuch es mit anderen Wörtern oder füg einen Link ein.",
-    "note-short": "Schreib weiter: Eine Songsuche braucht mindestens 3 Buchstaben.",
     "note-empty": "Füg einen Songlink ein oder such nach einem Song.",
-    "note-limit": "Nicht so schnell. Versuch es in einer Minute noch mal oder füg einen Link ein.",
-    "note-down": "Die Songsuche geht gerade nicht. Versuch es in einer Minute noch mal oder füg einen Link ein.",
     "link-row": "Diesen Link boppen",
     "isrc-row": "Diesen ISRC boppen",
   },
+  refusals: { own: { unknownSite: "boppin kennt diese Website nicht." }, other: "boppin doesn't know that site." },
 } as const;
 const ENGLISH = {
   language: "en",
@@ -140,19 +125,22 @@ const ENGLISH = {
     "og:description": "Paste a song link or search for a song, get one short link that opens in every music app.",
     "twitter:description": "Paste a song link or search for a song, get one short link that opens in every music app.",
   },
-  box: { label: "Song link or name", placeholder: "Paste a link or search", clear: "Clear", bop: "bop" },
+  box: {
+    label: "Song link or name",
+    placeholder: "Paste a link or search",
+    clear: "Clear",
+    needsScript: "boppin needs JavaScript to convert a song link.",
+  },
   script: {
     bopping: "bopping",
     "list-label": "Songs",
     "note-finding": "Finding songs",
     "note-none": "No song found. Try other words, or paste a link.",
-    "note-short": "Keep typing: a song search needs 3 letters.",
     "note-empty": "Paste a song link, or search for a song.",
-    "note-limit": "Hold your horses. Try again in a minute, or paste a link.",
-    "note-down": "Song search isn't working right now. Try again in a minute, or paste a link.",
     "link-row": "Bop this link",
     "isrc-row": "Bop this ISRC",
   },
+  refusals: { own: { unknownSite: "boppin doesn't know that site." }, other: "boppin kennt diese Website nicht." },
 } as const;
 
 function boxSays(page: HTMLElement) {
@@ -160,7 +148,7 @@ function boxSays(page: HTMLElement) {
     label: says(page, 'label[for="url"]'),
     placeholder: the(page, "input#url").getAttribute("placeholder") ?? "",
     clear: the(page, "button[data-clear]").getAttribute("aria-label") ?? "",
-    bop: says(page, 'button[type="submit"]'),
+    needsScript: withoutScript(page),
   };
 }
 
@@ -172,7 +160,7 @@ const previewOf = (page: HTMLElement) => ({
 
 describe.each([GERMAN, ENGLISH])(
   "the landing page in $language",
-  ({ language, page: expected, preview, box, script }) => {
+  ({ language, page: expected, preview, box, script, refusals }) => {
     const asked = { headers: { "Accept-Language": language } };
 
     it("says everything in its language, its link preview for a Preview bot too", async () => {
@@ -190,11 +178,16 @@ describe.each([GERMAN, ENGLISH])(
       );
     });
 
-    it("gives the Paste box and its scripts their texts, after a refused form post too", async () => {
-      for (const page of [await landing("/", asked), await failed("https://example.com/not-a-song", "/", asked)]) {
-        expect(boxSays(page)).toEqual(box);
-        expect(bodyData(page)).toMatchObject(script);
-      }
+    it("gives the Paste box and its scripts their texts", async () => {
+      const page = await landing("/", asked);
+      expect(boxSays(page)).toEqual(box);
+      expect(bodyData(page)).toMatchObject(script);
+    });
+
+    it("carries the Refusal sentences in its language only", async () => {
+      const page = await landing("/", asked);
+      expect(JSON.parse(bodyData(page)["refusals"]!)).toMatchObject(refusals.own);
+      expect(page.toString()).not.toContain(refusals.other);
     });
 
     it("leaves the reader-facing texts out of the page's scripts, which read them from the page", async () => {

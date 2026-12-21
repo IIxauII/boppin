@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Bop } from "@boppin/bop";
-import { LONGEST_PASTE, notALink, Refusal, refused } from "@boppin/paste";
+import { LONGEST_PASTE, Refusal, refused } from "@boppin/paste";
 import type { Looks, Opened, Pasted } from "../../src/looks/looks";
 import { pasteAndOpen, type BopParts, type PastedBop } from "../../src/looks/paste-and-open";
 import { keptContext } from "../helpers";
@@ -21,26 +21,21 @@ function setup(looks: Partial<Looks>, store = UNASKED_STORE) {
 }
 
 describe("pasteAndOpen: a paste it refuses", () => {
-  it("refuses words with the endpoint's own refusal, asking for no paste", async () => {
-    const { bops } = setup({});
-    const words = refused("songSearchNeedsScript");
-    expect(await bops.paste("never gonna give you up", HOST, words)).toBe(words);
-  });
-
   it.each([
     ["", "emptyPasteBox"],
     [`${SPOTIFY_LINK}?si=`.padEnd(LONGEST_PASTE + 1, "x"), "pasteTooLong"],
     ["https://example.com/song", "unknownSite"],
+    ["never gonna give you up", "notALink"],
   ])("refuses %j as the link reader does (%s), asking for no paste", async (text, code) => {
     const { bops } = setup({});
-    expect(await bops.paste(text, HOST, notALink())).toMatchObject({ code });
+    expect(await bops.paste(text, HOST)).toMatchObject({ code });
   });
 
   it("ends in the paste's Refusal, or in lookFailed for any other failure", async () => {
     const refusing = setup({ paste: () => Promise.reject(refused("songNotFound")) });
-    expect(await refusing.bops.paste(SPOTIFY_LINK, HOST, notALink())).toMatchObject({ code: "songNotFound" });
+    expect(await refusing.bops.paste(SPOTIFY_LINK, HOST)).toMatchObject({ code: "songNotFound" });
     const failing = setup({ paste: () => Promise.reject(new Error("D1 is down")) });
-    const refusal = await failing.bops.paste(SPOTIFY_LINK, HOST, notALink());
+    const refusal = await failing.bops.paste(SPOTIFY_LINK, HOST);
     expect(refusal).toBeInstanceOf(Refusal);
     expect(refusal).toMatchObject({ code: "lookFailed", tryAgain: true });
   });
@@ -76,7 +71,7 @@ describe("pasteAndOpen: a paste", () => {
     const look = Promise.withResolvers<void>();
     const { bops, kept } = setup({ paste: () => paste.promise });
 
-    void bops.paste(SPOTIFY_LINK, HOST, notALink());
+    void bops.paste(SPOTIFY_LINK, HOST);
     await Promise.resolve();
     expect(kept).toHaveLength(1);
 
@@ -99,11 +94,7 @@ describe("pasteAndOpen: a paste", () => {
       },
     };
     const started = unrefused(
-      await setup({ paste: () => Promise.resolve(pasted(Promise.resolve())) }, store).bops.paste(
-        SPOTIFY_LINK,
-        HOST,
-        notALink(),
-      ),
+      await setup({ paste: () => Promise.resolve(pasted(Promise.resolve())) }, store).bops.paste(SPOTIFY_LINK, HOST),
     );
     expect(started.bop).toBe(BOP);
     expect(started.headers).toEqual({ "X-Boppin-Cache": "MISS", "X-Boppin-Upstream-Calls": "2" });
@@ -111,7 +102,7 @@ describe("pasteAndOpen: a paste", () => {
     expect(asked).toEqual([]);
 
     const joined = unrefused(
-      await setup({ paste: () => Promise.resolve(pasted()) }, store).bops.paste(SPOTIFY_LINK, HOST, notALink()),
+      await setup({ paste: () => Promise.resolve(pasted()) }, store).bops.paste(SPOTIFY_LINK, HOST),
     );
     expect(await joined.looking()).toBe(true);
     expect(asked).toEqual([ID]);

@@ -1,8 +1,8 @@
 {
-  "rule": "A refusal is read whole or not at all: one value or other field that can't be read makes the whole answer unreadable, and it counts as musicAppNotAnswering with Try again. Every field of libs/paste/src/answers.ts has to be there and of its type, text as text and true or false without quotes; `pasteInstead` may be null, but not missing. These stay open: unknown fields are passed by, and a code, a kind to paste instead and a music app's id may be ones the boppin app doesn't know. `has` says what is special about the case's `answer`. `then` is \"the refusal\" or the code shown in its place; `reads` is the refusal as read, null where none is. `builds` names the builds that follow a case.",
+  "rule": "A refusal is read whole or not at all: one value or other field that can't be read makes the whole answer unreadable, and it counts as musicAppNotAnswering with Try again. Every field of libs/paste/src/answers.ts has to be there and of its type, text as text and true or false without quotes; `pasteInstead` may be null, but not missing. These stay open: unknown fields are passed by, and a code, a kind to paste instead and a music app's id may be ones the build doesn't know. `has` says what is special about the case's `answer`. `then` is \"the refusal\" or the code shown in its place; `reads` is the refusal as read, null where none is. `builds` names the builds that follow a case.",
   "cases": [
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "nothing unusual",
       "answer": {
         "refusal": {
@@ -49,7 +49,7 @@
       }
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "no values and nothing to paste instead",
       "answer": {
         "refusal": {
@@ -68,8 +68,8 @@
       }
     },
     {
-      "builds": ["ios", "android"],
-      "has": "a code the boppin app doesn't know",
+      "builds": ["website", "ios", "android"],
+      "has": "a code the build doesn't know",
       "answer": {
         "refusal": {
           "code": "aCodeNoAppKnows",
@@ -115,8 +115,8 @@
       }
     },
     {
-      "builds": ["ios", "android"],
-      "has": "a kind to paste instead the boppin app doesn't know",
+      "builds": ["website", "ios", "android"],
+      "has": "a kind to paste instead the build doesn't know",
       "answer": {
         "refusal": {
           "code": "notASourceMusicApp",
@@ -162,8 +162,8 @@
       }
     },
     {
-      "builds": ["ios", "android"],
-      "has": "a source music app the boppin app doesn't know",
+      "builds": ["website", "ios", "android"],
+      "has": "a source music app the build doesn't know",
       "answer": {
         "refusal": {
           "code": "notASourceMusicApp",
@@ -201,8 +201,8 @@
       }
     },
     {
-      "builds": ["ios", "android"],
-      "has": "fields the boppin app doesn't know",
+      "builds": ["website", "ios", "android"],
+      "has": "fields the build doesn't know",
       "answer": {
         "refusal": {
           "code": "notASourceMusicApp",
@@ -252,7 +252,7 @@
       }
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "no code",
       "answer": {
         "refusal": {
@@ -279,7 +279,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "no values",
       "answer": {
         "refusal": {
@@ -304,7 +304,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "no canRetry",
       "answer": {
         "refusal": {
@@ -331,7 +331,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "no pasteInstead",
       "answer": {
         "refusal": {
@@ -346,7 +346,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a code that is a number",
       "answer": {
         "refusal": {
@@ -374,7 +374,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a value that is a number",
       "answer": {
         "refusal": {
@@ -391,7 +391,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a value that is null",
       "answer": {
         "refusal": {
@@ -407,7 +407,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "values that are text",
       "answer": {
         "refusal": {
@@ -433,7 +433,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a canRetry that is \"true\", in quotes",
       "answer": {
         "refusal": {
@@ -461,7 +461,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a canRetry that is a list",
       "answer": {
         "refusal": {
@@ -489,7 +489,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a pasteInstead that is text",
       "answer": {
         "refusal": {
@@ -505,7 +505,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a pasteInstead without its kind",
       "answer": {
         "refusal": {
@@ -532,7 +532,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a pasteInstead without its music apps",
       "answer": {
         "refusal": {
@@ -550,7 +550,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a source music app without its name",
       "answer": {
         "refusal": {
@@ -573,7 +573,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a refusal that is null",
       "answer": {
         "refusal": null

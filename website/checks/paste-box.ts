@@ -64,4 +64,3 @@ export const toldNote = (page: Page) =>
 export const FINDING = "Finding songs";
 export const NO_SONG = "No song found. Try other words, or paste a link.";
 export const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
-export const BOP_BUTTON = "form.convert button[type=submit]";

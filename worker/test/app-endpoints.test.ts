@@ -3,7 +3,6 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { HEALTHY, madeId, recordedFetcher, testRouter } from "./helpers";
 import { expectExact, schemaOf } from "./answer-schemas";
-import { listWith } from "./matchers";
 import { expectSavedAnswer, expectSavedMessage } from "./saved-answers";
 import { REFUSAL_ANSWER, refused } from "@boppin/paste";
 import type { MusicAppsAnswer } from "@boppin/catalog";
@@ -177,7 +176,6 @@ describe("an address under /api/ that no endpoint answers", () => {
       ["/api/v1/no-such-endpoint", "POST"],
       ["/api/no-such-endpoint", "GET"],
       ["/api/", "GET"],
-      ["/api/v1/bop-pages/AAAAAAAA/no-such-endpoint", "GET"],
       ["/api/v9/music-apps", "GET"],
     ] as const) {
       const response = await request(path, { method });
@@ -188,10 +186,10 @@ describe("an address under /api/ that no endpoint answers", () => {
 });
 
 async function paste(link: string): Promise<string> {
-  const response = await request("/api/v1/paste", {
+  const response = await request("/api/v1/bops", {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ url: link }).toString(),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: link }),
   });
   return madeId(response);
 }
@@ -241,32 +239,6 @@ describe("GET /api/v1/bops/<id>/live", () => {
         message,
       });
     }
-  });
-});
-
-describe("a look both the boppin app and the bop page listen to", () => {
-  it("leaves boppin.de's bop page listening to the same look its own messages, naming the music app as musicApp", async () => {
-    const musicBrainz = musicBrainzHeld({ GBARL0600786: { body: musicBrainzJson } });
-    const id = await paste(SPOTIFY_LINK);
-    const page = await listen(`/api/v1/bop-pages/${id}/live`);
-    const boppinApp = await listen(`/api/v1/bops/${id}/live`);
-
-    musicBrainz.release();
-    await linesDrained();
-    await Promise.all([page.closed, boppinApp.closed]);
-    expect(page.messages).toEqual([
-      { type: "snapshot", links: listWith({ musicApp: "spotify", url: SPOTIFY_LINK }) },
-      {
-        type: "link",
-        links: [expect.objectContaining({ musicApp: "youtube" }), expect.objectContaining({ musicApp: "tidal" })],
-      },
-      { type: "done" },
-    ]);
-    expect(boppinApp.messages).toEqual([
-      { type: "snapshot", links: listWith({ id: "spotify", url: SPOTIFY_LINK }) },
-      { type: "link", links: [expect.objectContaining({ id: "youtube" }), expect.objectContaining({ id: "tidal" })] },
-      { type: "done" },
-    ]);
   });
 });
 

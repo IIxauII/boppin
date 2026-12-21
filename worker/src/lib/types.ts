@@ -1,5 +1,3 @@
-import type { Bop } from "@boppin/bop";
-
 export interface TrackMeta {
   readonly title: string;
   readonly artist: string;
@@ -19,8 +17,6 @@ export interface Candidate extends TrackMeta {
   /** Deezer's: false when the track can't be played from the caller's region. */
   readonly readable?: boolean | undefined;
 }
-
-export type FindBop = (id: string) => Promise<Bop | null>;
 
 export type SharedCache = Readonly<Pick<Cache, "match" | "put">>;
 

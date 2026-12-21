@@ -3,8 +3,7 @@ import { curlAnswer, smokeChecks, type Answer, type Expected } from "../smoke.ts
 
 const expected: Expected = { musicApps: ["spotify", "apple", "deezer"], claimFile: '{ "applinks": {} }\n' };
 
-const LANDING =
-  '<form class="convert" method="post" action="/api/v1/paste" novalidate><input id="url" name="url" type="text"></form>';
+const LANDING = '<form class="convert" novalidate><input id="url" type="text"></form>';
 const musicApps = (...ids: readonly string[]) =>
   JSON.stringify({ shown: 2, musicApps: ids.map((id) => ({ id, name: id })) });
 
@@ -66,19 +65,13 @@ describe("the smoke check", () => {
 describe("the smoke check of the landing page", () => {
   it.each([
     ["no form", "<h1>boppin</h1>"],
-    ["a form that posts elsewhere", LANDING.replace("/api/v1/paste", "/search")],
-    ["a form without the paste box", LANDING.replace('name="url"', 'name="q"')],
+    ["another form", LANDING.replace("convert", "search")],
+    ["a form without the paste box", LANDING.replace('id="url"', 'id="q"')],
   ])("fails a landing page with %s", async (_, body) => {
     expect((await checked({ "/": { body } }))["landing page"]).toMatchObject({
       passed: false,
       detail: "GET / -> 200, without the paste form",
     });
-  });
-
-  it("passes a paste form at a later version's address", async () => {
-    expect(
-      (await checked({ "/": { body: LANDING.replace("/api/v1/paste", "/api/v2/paste") } }))["landing page"]!.passed,
-    ).toBe(true);
   });
 });
 

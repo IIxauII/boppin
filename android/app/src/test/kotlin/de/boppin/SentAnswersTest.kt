@@ -22,7 +22,7 @@ class SentAnswersTest {
         return when {
             file["message"]?.jsonObject?.keys == setOf("type") -> SentLiveLinksDone.serializer()
             "message" in file -> SentLiveLinksMessage.serializer()
-            "body" !in file || address == "/api/v1/paste" -> null
+            "body" !in file -> null
             file.getValue("status").jsonPrimitive.int >= 400 -> SentRefusalAnswer.serializer()
             address == "/api/v1/music-apps" -> SentMusicAppsAnswer.serializer()
             address == "/api/v1/suggestions" -> SentSuggestionsAnswer.serializer()
@@ -32,7 +32,7 @@ class SentAnswersTest {
     }
 
     @Test
-    fun everyAnswerIsReadButTheWebsitesOwnAndNoAnswer() {
+    fun everyAnswerIsReadButNoAnswer() {
         val unread = files.filter { path ->
             val file = Answers.file(path)
             val type = typeOf(file)
@@ -44,11 +44,7 @@ class SentAnswersTest {
             type == null
         }
         assertEquals(
-            listOf(
-                "bop/answers/by-hand/v1/bops/read/no-answer.json",
-                "paste/answers/saved/v1/paste/music-app-not-answering.json",
-                "paste/answers/saved/v1/paste/unknown-site.json"
-            ),
+            listOf("bop/answers/by-hand/v1/bops/read/no-answer.json"),
             unread
         )
     }

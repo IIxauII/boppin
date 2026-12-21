@@ -45,30 +45,22 @@ export function asking(language: string | null, headers: Readonly<Record<string,
   return { headers: language === null ? headers : { ...headers, "Accept-Language": language } };
 }
 
-export function postForm(request: Requester, url: string): Promise<Response> {
-  return request("/api/paste", {
+export function postPaste(request: Requester, text: string): Promise<Response> {
+  return request("/api/v1/bops", {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ url }).toString(),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
   });
 }
 
-export function postAsScript(request: Requester, url: string): Promise<Response> {
-  return request("/api/paste", {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ url }).toString(),
-  });
-}
-
-export async function paste(request: Requester, url: string): Promise<string> {
-  const response = await postForm(request, url);
-  expect(response.status).toBe(303);
+export async function paste(request: Requester, text: string): Promise<string> {
+  const response = await postPaste(request, text);
+  expect(response.status).toBe(200);
   return madeId(response);
 }
 
 export async function listen(request: Requester, id: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
-  const response = await request(`/s/${id}/live`, { headers: { Upgrade: "websocket" } });
+  const response = await request(`/api/v1/bops/${id}/live`, { headers: { Upgrade: "websocket" } });
   expect(response.status).toBe(101);
   return listenTo(response.webSocket!);
 }

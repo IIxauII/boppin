@@ -1,12 +1,14 @@
+import { MUSIC_APP_NOT_ANSWERING } from "../rules/read-answers";
 import type { Wait } from "../rules/wait-rules";
 import { pageSays } from "./page-says";
 import type { Box } from "./paste-box";
+import { refusalSays } from "./refusal-says";
 
 type Note = NonNullable<Wait["note"]>;
 
 function reasonOf({ says }: Note): string | null {
   if (says === null) return null;
-  return says === "musicAppNotAnswering" ? pageSays("give-up") : says.reason;
+  return says === "musicAppNotAnswering" ? refusalSays(MUSIC_APP_NOT_ANSWERING) : says.reason;
 }
 
 function drawNote(reason: string | null, says: string, tryAgain: boolean): HTMLElement {

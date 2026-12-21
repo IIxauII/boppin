@@ -1,4 +1,4 @@
-import { BOP_ANSWER, BOPPIN_APP_LIVE_MESSAGE } from "@boppin/bop";
+import { BOP_ANSWER, LIVE_MESSAGE } from "@boppin/bop";
 import { MUSIC_APPS_ANSWER, NAMED_MUSIC_APP } from "@boppin/catalog";
 import { REFUSAL_ANSWER, SUGGESTIONS_ANSWER } from "@boppin/paste";
 import { toJsonSchemaDefs } from "@valibot/to-json-schema";
@@ -9,7 +9,7 @@ const WRITTEN_BY =
 
 const BOP = BOP_ANSWER.entries.bop;
 const REFUSAL = REFUSAL_ANSWER.entries.refusal;
-const [LINKS_MESSAGE, DONE_MESSAGE] = BOPPIN_APP_LIVE_MESSAGE.options;
+const [LINKS_MESSAGE, DONE_MESSAGE] = LIVE_MESSAGE.options;
 
 // `Sent`, as both boppin apps have a `Bop`, a `Refusal` and a `LiveLink` of their own.
 const TYPES = {

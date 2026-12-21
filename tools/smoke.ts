@@ -42,8 +42,8 @@ const LANDING = "/";
 const MUSIC_APPS = "/api/v1/music-apps";
 const CLAIM_FILE = "/.well-known/apple-app-site-association";
 
-const PASTE_FORM = /<form\b[^>]*\bmethod="post"[^>]*\baction="\/api\/v\d+\/paste"/u;
-const PASTE_BOX = /<input\b[^>]*\bname="url"/u;
+const PASTE_FORM = /<form\b[^>]*\bclass="convert"/u;
+const PASTE_BOX = /<input\b[^>]*\bid="url"/u;
 
 async function check(get: Get, name: string, path: string, read: (answer: Answer) => Outcome): Promise<Check> {
   try {

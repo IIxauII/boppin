@@ -1,32 +1,53 @@
 import { bopPageOutcome } from "../src/pages/bop-page-outcome";
 import { pageResponse } from "../src/components/layout";
 import { landingContext, landingPage } from "../src/pages/landing";
-import { suggestAnswer } from "../src/components/suggestions";
-import { songSearchWords, type SongRow, type SuggestRefusal } from "@boppin/paste";
+import {
+  readPasteBox,
+  REFUSAL_ANSWER,
+  SUGGESTIONS_ANSWER,
+  type RefusalAnswer,
+  type SongRow,
+  type SuggestionsAnswer,
+} from "@boppin/paste";
 import { arrivalUrl, changeDecision } from "../src/rules/saved-music-app";
 import { settingsPage } from "../src/pages/settings";
 import type { StoreListing } from "../src/rules/contact";
-import { pasteFailedPage } from "../src/pages/landing-route";
-import type { PasteAnswer } from "../src/components/paste-box";
+import { bopEndpoint, liveEndpoint } from "../src/rules/endpoints";
 import { CATALOG, type MusicAppInfo } from "@boppin/catalog";
-import { liveLinks, type Bop, type LinksAnswer, type LiveLink, type LiveMessage } from "@boppin/bop";
+import {
+  BOP_ANSWER,
+  LIVE_MESSAGE,
+  liveLinks,
+  type Bop,
+  type BopAnswer,
+  type LiveLink,
+  type LiveMessage,
+} from "@boppin/bop";
+import * as v from "valibot";
 import { searchLink } from "../test/bops";
 import { requestTo } from "../test/requests";
 import { SOURCE_MUSIC_APPS } from "../test/source-music-apps";
-import musicAppNotAnswering from "@boppin/paste/answers/saved/v1/paste/music-app-not-answering.json";
-import unknownSite from "@boppin/paste/answers/saved/v1/paste/unknown-site.json";
+import knownBop from "@boppin/bop/answers/saved/v1/bops/read/known-bop.json";
+import newSong from "@boppin/bop/answers/saved/v1/bops/new-song.json";
+import musicAppNotAnswering from "@boppin/paste/answers/saved/v1/bops/music-app-not-answering.json";
+import unknownSite from "@boppin/paste/answers/saved/v1/bops/unknown-site.json";
+import isrcTyped from "@boppin/paste/answers/saved/v1/suggestions/isrc.json";
+import linkTyped from "@boppin/paste/answers/saved/v1/suggestions/link.json";
+import songSearchDown from "@boppin/paste/answers/saved/v1/suggestions/song-search-down.json";
+import visitorLimit from "@boppin/paste/answers/saved/v1/suggestions/visitor-limit.json";
+import songsFound from "@boppin/paste/answers/saved/v1/suggestions/words.json";
 
 function exampleLinks(musicApp: MusicAppInfo): LiveLink[] {
   return (musicApp.linkHosts ?? []).map((host) => ({
-    musicApp: musicApp.id,
+    id: musicApp.id,
     url: `https://${host.replace(/^\*\./u, "artist.")}/track/1`,
   }));
 }
 
-export const ID = "Ab3dE9xZ";
+export const ID = newSong.body.bop.id;
 export const PAGE = `https://boppin.test/s/${ID}`;
-export const LIVE = `wss://boppin.test/api/v1/bop-pages/${ID}/live`;
-export const LINKS = `https://boppin.test/api/v1/bop-pages/${ID}/links`;
+export const LIVE = `wss://boppin.test${liveEndpoint(ID)}`;
+export const READ = `https://boppin.test${bopEndpoint(ID)}`;
 export const ARRIVAL = new URL(arrivalUrl(ID), PAGE).href;
 const track = { title: "Never Gonna Give You Up", artist: "Rick Astley" };
 const BOP: Bop = {
@@ -62,19 +83,29 @@ export const EVERY_MUSIC_APP_FOUND: readonly LiveLink[] = CATALOG.flatMap((music
 );
 
 export const APPLE_LINK: LiveLink = {
-  musicApp: "apple",
+  id: "apple",
   url: "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421",
 };
-export const TIDAL_LINK: LiveLink = { musicApp: "tidal", url: "https://tidal.com/track/1582390" };
+export const TIDAL_LINK: LiveLink = { id: "tidal", url: "https://tidal.com/track/1582390" };
+
+const message = (sent: LiveMessage): string => JSON.stringify(v.parse(LIVE_MESSAGE, sent));
 
 export const wire = {
   snapshot: (more: readonly LiveLink[] = []): string =>
-    JSON.stringify({ type: "snapshot", links: [...liveLinks(BOP.links), ...more] } satisfies LiveMessage),
-  found: (links: readonly LiveLink[]): string =>
-    JSON.stringify({ type: "link", links: [...links] } satisfies LiveMessage),
-  done: (): string => JSON.stringify({ type: "done" } satisfies LiveMessage),
-  links: (links: readonly LiveLink[] = []): string => JSON.stringify({ links: [...links] } satisfies LinksAnswer),
+    message({ type: "snapshot", links: [...liveLinks(BOP.links), ...more] }),
+  found: (links: readonly LiveLink[]): string => message({ type: "link", links: [...links] }),
+  done: (): string => message({ type: "done" }),
 } as const;
+
+/** The saved read of a bop, with `found` as its real links too. */
+export function readOfBop(found: readonly LiveLink[]): string {
+  const { bop, looking } = knownBop.body;
+  const musicApps = bop.musicApps.map((musicApp: BopAnswer["bop"]["musicApps"][number]) => {
+    const link = found.find(({ id }) => id === musicApp.id);
+    return link === undefined ? musicApp : { ...musicApp, url: link.url, real: true };
+  });
+  return JSON.stringify(v.parse(BOP_ANSWER, { bop: { ...bop, musicApps }, looking } satisfies BopAnswer));
+}
 
 export type Song = Partial<Pick<Bop["recording"], "title" | "artist" | "album" | "artworkUrl">>;
 
@@ -98,9 +129,7 @@ export function render(
 }
 
 export function renderLanding(url: string): Promise<Fulfilment> {
-  return fulfilment(
-    landingPage(landingContext(new Request(url), new URL(url), SOURCE_MUSIC_APPS, { shows: "paste-box" })),
-  );
+  return fulfilment(landingPage(landingContext(new Request(url), new URL(url), SOURCE_MUSIC_APPS)));
 }
 
 export function renderSettings(
@@ -117,86 +146,41 @@ export function renderChange(url: string, cookie: string | null): Promise<Fulfil
   );
 }
 
-export function renderPasteFailed(url: string, pasted: string): Promise<Fulfilment> {
-  return fulfilment(
-    landingPage(
-      landingContext(new Request(url), new URL(url), SOURCE_MUSIC_APPS, {
-        shows: "paste-failed",
-        pasted,
-        error: "No song found.",
-        englishError: "No song found.",
-      }),
-      404,
-    ),
-  );
-}
-
 export function renderPasted(): Promise<Fulfilment> {
-  return fulfilment(Response.json({ to: arrivalUrl(ID) } satisfies PasteAnswer));
+  return fulfilment(Response.json(newSong.body satisfies BopAnswer, { status: newSong.status }));
 }
 
-const REFUSALS = { "unknown site": unknownSite, "music app not answering": musicAppNotAnswering } as const;
+const REFUSALS = {
+  "unknown site": unknownSite,
+  "music app not answering": musicAppNotAnswering,
+  "visitor limit": visitorLimit,
+  "song search down": songSearchDown,
+} as const;
 export type RefusalName = keyof typeof REFUSALS;
 
-export function renderRefused(
-  byScript: boolean,
-  url: string,
-  pasted: string,
-  refusal: RefusalName,
-): Promise<Fulfilment> {
+export function renderRefused(refusal: RefusalName): Promise<Fulfilment> {
   const { status, body } = REFUSALS[refusal];
-  if (byScript) return fulfilment(Response.json(body satisfies PasteAnswer, { status }));
-  const request = new Request(url, { method: "POST" });
+  return fulfilment(Response.json(v.parse(REFUSAL_ANSWER, body) satisfies RefusalAnswer, { status }));
+}
+
+/** Another server between boppin and the page answers such a page. */
+export function renderUnreadable(): Promise<Fulfilment> {
   return fulfilment(
-    pasteFailedPage(request, new URL(url), {
-      pasted,
-      message: () => body.error,
-      status,
-      sourceMusicApps: SOURCE_MUSIC_APPS,
-    }),
+    new Response("<title>502 Bad Gateway</title>", { status: 502, headers: { "Content-Type": "text/html" } }),
   );
 }
 
-export const SUGGESTED_ROWS: readonly SongRow[] = [
-  {
-    link: "https://www.deezer.com/track/908604612",
-    title: "Blinding Lights",
-    artist: "The Weeknd",
-    album: null,
-    cover: null,
-  },
-  {
-    link: "https://www.deezer.com/track/3638278102",
-    title: "Blinding Lights",
-    artist: "Emily Dawn",
-    album: null,
-    cover: null,
-  },
-  {
-    link: "https://www.deezer.com/track/2695430402",
-    title: "Blinding Lights (Country Version)",
-    artist: "Tebey",
-    album: null,
-    cover: null,
-  },
-  {
-    link: "https://www.deezer.com/track/851937072",
-    title: "Blinding Lights (Acoustic Version)",
-    artist: "Victoria Voss",
-    album: null,
-    cover: null,
-  },
-  {
-    link: "https://www.deezer.com/track/1486911192",
-    title: "Blinding Lights",
-    artist: "Loi",
-    album: null,
-    cover: null,
-  },
-];
+/** Without their covers, so only a check that serves a cover sees one. */
+export const SUGGESTED_ROWS: readonly SongRow[] = songsFound.body.songs.map((song: SongRow) => ({
+  ...song,
+  cover: null,
+}));
 
-export function renderSuggestions(typed: string, answer: typeof SUGGESTED_ROWS | SuggestRefusal): Promise<Fulfilment> {
-  return fulfilment(suggestAnswer(songSearchWords(typed, new URL(PAGE).hostname) === null ? "paste" : answer));
+export function renderSuggestions(typed: string, songs: readonly SongRow[]): Promise<Fulfilment> {
+  const { kind } = readPasteBox(typed, new URL(PAGE).hostname);
+  if (kind === "link") return fulfilment(Response.json(linkTyped.body satisfies SuggestionsAnswer));
+  if (kind === "isrc") return fulfilment(Response.json(isrcTyped.body satisfies SuggestionsAnswer));
+  return fulfilment(Response.json(v.parse(SUGGESTIONS_ANSWER, { ...songsFound.body, songs })));
 }
 
 type Fulfilment = {

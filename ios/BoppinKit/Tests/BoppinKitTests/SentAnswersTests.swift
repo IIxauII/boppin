@@ -21,7 +21,7 @@ private func type(of file: [String: Any]) throws -> (any Decodable.Type)? {
     if let message = file["message"] as? [String: Any] {
         return message["links"] == nil ? SentLiveLinksDone.self : SentLiveLinksMessage.self
     }
-    if file["body"] == nil || address == "/api/v1/paste" { return nil }
+    if file["body"] == nil { return nil }
     if try #require(file["status"] as? Int) >= 400 { return SentRefusalAnswer.self }
     if address == "/api/v1/music-apps" { return SentMusicAppsAnswer.self }
     if address == "/api/v1/suggestions" { return SentSuggestionsAnswer.self }
@@ -29,7 +29,7 @@ private func type(of file: [String: Any]) throws -> (any Decodable.Type)? {
     return SentBopAnswer.self
 }
 
-@Test func everyAnswerIsReadButTheWebsitesOwnAndNoAnswer() throws {
+@Test func everyAnswerIsReadButNoAnswer() throws {
     var unread: [String] = []
     for path in try everyAnswer() {
         let file = try Answers.object(at: path)
@@ -40,10 +40,5 @@ private func type(of file: [String: Any]) throws -> (any Decodable.Type)? {
         let answer = try #require(file["message"] ?? file["body"])
         #expect(throws: Never.self, "\(path)") { try JSONDecoder().decode(type, from: json(answer)) }
     }
-    #expect(
-        unread == [
-            "bop/answers/by-hand/v1/bops/read/no-answer.json",
-            "paste/answers/saved/v1/paste/music-app-not-answering.json",
-            "paste/answers/saved/v1/paste/unknown-site.json",
-        ])
+    #expect(unread == ["bop/answers/by-hand/v1/bops/read/no-answer.json"])
 }

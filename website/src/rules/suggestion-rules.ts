@@ -1,4 +1,5 @@
 import { PASTE_BOX_RULES, type Arrived } from "./paste-box-rules";
+import type { SentRefusal } from "./refusal-sentence";
 
 export type Holds =
   | "nothing"
@@ -9,8 +10,7 @@ export type Holds =
   | "songSearchNone"
   | "songSearchShort"
   | "songSearchEmpty"
-  | "songSearchLimit"
-  | "songSearchDown";
+  | SentRefusal;
 
 export interface Suggestions {
   readonly box: string;
@@ -21,7 +21,7 @@ export interface Suggestions {
   readonly pausing: boolean;
 }
 
-export type SuggestionsAnswer = "songs" | "no songs" | "no answer" | "limit" | "down" | "paste";
+export type SearchAnswer = "songs" | "no songs" | "link" | "isrc" | "no answer" | SentRefusal;
 
 export interface Step {
   readonly suggestions: Suggestions;
@@ -33,7 +33,7 @@ interface SuggestionRules {
   readonly closed: (box: string) => Suggestions;
   readonly arrived: (suggestions: Suggestions, text: string, arrived: Arrived) => Suggestions;
   readonly paused: (suggestions: Suggestions) => Step;
-  readonly answered: (suggestions: Suggestions, words: string, answer: SuggestionsAnswer) => Suggestions;
+  readonly answered: (suggestions: Suggestions, words: string, answer: SearchAnswer) => Suggestions;
   readonly enter: (suggestions: Suggestions, noteShows: boolean) => Step;
   readonly escape: (suggestions: Suggestions) => Suggestions;
   readonly focused: (suggestions: Suggestions) => Suggestions;
@@ -55,11 +55,8 @@ export const SUGGESTION_RULES: SuggestionRules = {
     if (words === suggestions.rowsFor && (suggestions.holds === "songs" || suggestions.holds === "songSearchNone"))
       return Object.assign(at, { open: true, asking: null, pausing: false });
     if (words === suggestions.asking) return at;
-    // The limit's and Deezer's notes are about the moment, not the text, so new words keep them.
-    const kept =
-      suggestions.holds === "songs" ||
-      suggestions.holds === "songSearchLimit" ||
-      suggestions.holds === "songSearchDown";
+    // A refusal is about the moment, not the text, so new words keep it.
+    const kept = suggestions.holds === "songs" || typeof suggestions.holds === "object";
     return Object.assign(at, {
       holds: kept ? suggestions.holds : "nothing",
       rowsFor: kept ? suggestions.rowsFor : null,
@@ -75,13 +72,9 @@ export const SUGGESTION_RULES: SuggestionRules = {
     if (suggestions.asking !== words || suggestions.pausing) return suggestions;
     const at = Object.assign({}, suggestions, { asking: null, open: true });
     if (answer === "no answer") return Object.assign(at, { holds: "nothing", rowsFor: null, open: suggestions.open });
-    if (answer === "limit" || answer === "down")
-      return Object.assign(at, { holds: answer === "limit" ? "songSearchLimit" : "songSearchDown", rowsFor: null });
-    if (answer === "paste")
-      return Object.assign(at, {
-        holds: PASTE_BOX_RULES.onArrival(words, "typed") === "isrc row" ? "isrc row" : "link row",
-        rowsFor: words,
-      });
+    if (typeof answer === "object") return Object.assign(at, { holds: answer, rowsFor: null });
+    if (answer === "link" || answer === "isrc")
+      return Object.assign(at, { holds: answer === "link" ? "link row" : "isrc row", rowsFor: words });
     return Object.assign(at, { holds: answer === "songs" ? "songs" : "songSearchNone", rowsFor: words });
   },
   // A bop is only made from a row the person has seen, or of a link asked for already, so Enter picks only while the
