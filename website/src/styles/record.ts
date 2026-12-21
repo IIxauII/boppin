@@ -1,4 +1,4 @@
-import { CURVES, EMPTY_SLEEVE, RECORD, RULES, TIMES as T } from "../look";
+import { CURVES, EMPTY_SLEEVE, RECORD, RULES, TIMES as T } from "../rules/look";
 import { pc, px, s } from "./css";
 
 const VINYL_BANDS = [

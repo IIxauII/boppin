@@ -1,5 +1,5 @@
 import { type Mark, MARKS } from "@boppin/catalog";
-import { CURVES, MEASURES as M, TIMES as T } from "../look";
+import { CURVES, MEASURES as M, TIMES as T } from "../rules/look";
 import { pc, px, s } from "./css";
 import { EMPTY_SLEEVE_DRAWING } from "./record";
 

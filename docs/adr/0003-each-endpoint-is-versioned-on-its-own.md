@@ -16,7 +16,7 @@ app reads can break it without any test noticing, because the Worker's tests don
   `v1`. Paths and fields use the glossary's words.
 - **The browser's endpoints are versioned the same way** (#71): `/api/v1/paste`,
   `/api/v1/suggestion-rows`, `/api/v1/bop-pages/<id>/live` and `/api/v1/bop-pages/<id>/links`, named in
-  `website/src/endpoints.ts`, keep their own answers (a redirect target, HTML rows, texts in the
+  `website/src/rules/endpoints.ts`, keep their own answers (a redirect target, HTML rows, texts in the
   browser's language), and the pages call only those. Their unversioned addresses (`/api/paste`,
   `/api/suggest`, `/s/<id>/live`, `/s/<id>/links`) keep answering, for a page left open across a
   deploy. Page addresses (`/`, `/s/<id>`) are pages, not endpoints.

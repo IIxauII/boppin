@@ -1,11 +1,11 @@
-import { BASE_STYLES } from "./styles/base";
-import { BOP_PAGE_STYLES } from "./styles/bop-page";
-import { DOC_STYLES } from "./styles/doc";
-import { FIRST_SCREEN_STYLES } from "./styles/first-screen";
-import { MESSAGE_STYLES } from "./styles/message";
-import { PASTE_BOX_STYLES } from "./styles/paste-box";
-import { RECORD_STYLES } from "./styles/record";
-import { SETTINGS_STYLES } from "./styles/settings";
+import { BASE_STYLES } from "./base";
+import { BOP_PAGE_STYLES } from "./bop-page";
+import { DOC_STYLES } from "./doc";
+import { FIRST_SCREEN_STYLES } from "./first-screen";
+import { MESSAGE_STYLES } from "./message";
+import { PASTE_BOX_STYLES } from "./paste-box";
+import { RECORD_STYLES } from "./record";
+import { SETTINGS_STYLES } from "./settings";
 
 // The look has no shadows and no web font, and its only colour is the album covers and the music apps' marks.
 // The parts' order matters: where two rules weigh the same, the later one wins.

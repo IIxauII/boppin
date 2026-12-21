@@ -2,14 +2,14 @@
 
 import { musicAppName } from "@boppin/catalog";
 import { TEXTS, type Language } from "@boppin/texts/website";
-import { readerLanguage } from "./accept";
-import { SOURCE_CODE, STORE_LISTINGS, type StoreListing } from "./contact";
-import { html, trusted, type SafeHtml } from "./html";
-import { pageResponse, SITE_NAME } from "./layout";
-import { mdLink, mdText } from "./markdown";
-import { musicAppIcon } from "./music-app-icons";
-import { readerCountry } from "./reader-country";
-import { settingsDecision, type SettingsView } from "./saved-music-app";
+import { readerLanguage } from "../rules/accept";
+import { SOURCE_CODE, STORE_LISTINGS, type StoreListing } from "../rules/contact";
+import { html, trusted, type SafeHtml } from "../components/html";
+import { pageResponse, SITE_NAME } from "../components/layout";
+import { mdLink, mdText } from "../components/markdown";
+import { musicAppIcon } from "../components/music-app-icons";
+import { readerCountry } from "../rules/reader-country";
+import { settingsDecision, type SettingsView } from "../rules/saved-music-app";
 
 const icon = (path: string, className: string, size: number) =>
   trusted(

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { RULES } from "../src/look";
+import { RULES } from "../src/rules/look";
 
 /** The moves run in real time, whatever the page's clock says. */
 export const whenStill = (page: Page) =>

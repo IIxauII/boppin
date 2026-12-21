@@ -4,12 +4,12 @@ import longestPaste from "@boppin/paste/cases/longest-paste.json";
 import refusalSentences from "@boppin/paste/cases/refusal-sentences.json";
 import songSearchLetters from "@boppin/paste/cases/song-search-letters.json";
 import type { Language } from "@boppin/texts/website";
-import { pasteBoxData } from "../../src/paste-box";
-import { PASTE_BOX_RULES, type Arrived } from "../../src/paste-box-rules";
-import { SUGGESTION_RULES } from "../../src/suggestion-rules";
-import { suggestionsData } from "../../src/suggestions";
-import { RULES } from "../../src/look";
-import { WAIT_RULES } from "../../src/wait-rules";
+import { pasteBoxData } from "../../src/components/paste-box";
+import { PASTE_BOX_RULES, type Arrived } from "../../src/rules/paste-box-rules";
+import { SUGGESTION_RULES } from "../../src/rules/suggestion-rules";
+import { suggestionsData } from "../../src/components/suggestions";
+import { RULES } from "../../src/rules/look";
+import { WAIT_RULES } from "../../src/rules/wait-rules";
 import { quoted, eachCase, oneOf, ruleFile } from "./rule-case";
 
 eachCase(

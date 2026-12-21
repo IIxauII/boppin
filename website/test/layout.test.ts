@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ARTWORK_SOURCES } from "@boppin/catalog";
-import { html } from "../src/html";
-import { messagePage, pageResponse, type PageOptions } from "../src/layout";
-import { MEASURES } from "../src/look";
-import { WORDMARK_VIEW_BOX } from "../src/wordmark";
+import { html } from "../src/components/html";
+import { messagePage, pageResponse, type PageOptions } from "../src/components/layout";
+import { MEASURES } from "../src/rules/look";
+import { WORDMARK_VIEW_BOX } from "../src/components/wordmark";
 import { links, meta, pageOf, says, the } from "./page";
 import { askedInMarkdown, ORIGIN } from "./requests";
 

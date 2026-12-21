@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@boppin/catalog";
-import { musicAppIcon } from "../src/music-app-icons";
-import { MUSIC_APP_ID_PATTERN } from "../src/bop-page-rules";
+import { musicAppIcon } from "../src/components/music-app-icons";
+import { MUSIC_APP_ID_PATTERN } from "../src/rules/bop-page-rules";
 import { readPage, the } from "./page";
 
 describe.each(CATALOG.map((musicApp) => [musicApp.id] as const))("the catalog's %s", (id) => {

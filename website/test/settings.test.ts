@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HTMLElement } from "node-html-parser";
 import { CATALOG } from "@boppin/catalog";
-import { settingsPage } from "../src/settings";
+import { settingsPage } from "../src/pages/settings";
 import { meta, pageOf, says, textOf, the } from "./page";
 import { askedInMarkdown, ORIGIN, requestTo, type Visit } from "./requests";
 

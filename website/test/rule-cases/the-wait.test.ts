@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import theWait from "@boppin/paste/cases/the-wait.json";
-import { TURNTABLE } from "../../src/turntable";
-import { WAIT_RULES } from "../../src/wait-rules";
+import { TURNTABLE } from "../../src/rules/turntable";
+import { WAIT_RULES } from "../../src/rules/wait-rules";
 import { eachCase, REASON, ruleFile } from "./rule-case";
 
 type WaitStep = { readonly atS: number; readonly comes: string; readonly to?: number };

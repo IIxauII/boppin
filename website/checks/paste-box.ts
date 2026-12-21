@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { TIMES } from "../src/look";
+import { TIMES } from "../src/rules/look";
 
 export const REFUSED =
   "boppin doesn't know that site. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.";

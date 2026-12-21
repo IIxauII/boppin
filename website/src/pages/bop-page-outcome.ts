@@ -1,10 +1,10 @@
 import type { Bop } from "@boppin/bop";
-import { readerLanguage } from "./accept";
-import { isPreviewBot } from "./bots";
-import type { PageOptions } from "./layout";
-import { bopPageDecision } from "./saved-music-app";
+import { readerLanguage } from "../rules/accept";
+import { isPreviewBot } from "../rules/bots";
+import type { PageOptions } from "../components/layout";
+import { bopPageDecision } from "../rules/saved-music-app";
 import { bopPageOptions } from "./bop-page";
-import { readerCountry } from "./reader-country";
+import { readerCountry } from "../rules/reader-country";
 
 /** Pure, so warm-up can run it. */
 export function bopPageOutcome(request: Request, url: URL, bop: Bop, looking: boolean): Response | PageOptions {

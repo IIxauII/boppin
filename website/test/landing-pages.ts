@@ -1,4 +1,4 @@
-import { landingRoute, pasteFailedPage } from "../src/landing-route";
+import { landingRoute, pasteFailedPage } from "../src/pages/landing-route";
 import { ORIGIN, requestTo, type Visit } from "./requests";
 import { SWITCHED_ON } from "./source-music-apps";
 

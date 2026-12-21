@@ -11,7 +11,7 @@ import {
   type Values,
 } from "./common.ts";
 
-export const WEBSITE_LOOK = "website/src/look.ts";
+export const WEBSITE_LOOK = "website/src/rules/look.ts";
 
 function css({ r, g, b, a }: Rgba): string {
   if (a === 1) return `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;

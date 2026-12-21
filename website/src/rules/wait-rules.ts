@@ -49,7 +49,7 @@ export interface WaitRules {
 }
 
 // Inlined into a page script: each function below holds no named function and reads only its arguments
-// (src/inlined-rules.ts).
+// (src/rules/inlined-rules.ts).
 
 type ClockRules = Pick<WaitRules, "due" | "clock">;
 

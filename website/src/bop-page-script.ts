@@ -1,7 +1,7 @@
-import { bopPageRulesScript } from "./bop-page-rules";
-import { coverRetryScript, coverRulesScript } from "./cover-rules";
-import { saveOfferRulesScript } from "./save-offer-rules";
-import { ASKED_PATH } from "./saved-music-app";
+import { bopPageRulesScript } from "./rules/bop-page-rules";
+import { coverRetryScript, coverRulesScript } from "./rules/cover-rules";
+import { saveOfferRulesScript } from "./rules/save-offer-rules";
+import { ASKED_PATH } from "./rules/saved-music-app";
 import { pageScript } from "./scripts";
 
 // iOS kills a background page's socket within 12 s (#63), so a page coming back asks for the links found meanwhile and

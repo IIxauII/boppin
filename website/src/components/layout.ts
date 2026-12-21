@@ -1,10 +1,10 @@
 import { ARTWORK_SOURCES } from "@boppin/catalog";
 import { TEXTS, type Language } from "@boppin/texts/website";
-import { prefersMarkdown } from "./accept";
+import { prefersMarkdown } from "../rules/accept";
 import { html, trusted, type SafeHtml } from "./html";
 import { markdownResponse, mdLink, mdText } from "./markdown";
-import { COLOURS, RECORD } from "./look";
-import { STYLES } from "./styles";
+import { COLOURS, RECORD } from "../rules/look";
+import { STYLES } from "../styles/styles";
 import { WORDMARK_SHAPES, WORDMARK_VIEW_BOX } from "./wordmark";
 
 export const SITE_NAME = "boppin";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isPreviewBot } from "../src/bots";
-import { settingsDecision } from "../src/saved-music-app";
+import { isPreviewBot } from "../src/rules/bots";
+import { settingsDecision } from "../src/rules/saved-music-app";
 
 function savedMusicApp(cookie: string | null): string | null {
   const request = new Request("https://boppin.test/settings", { headers: cookie === null ? {} : { Cookie: cookie } });

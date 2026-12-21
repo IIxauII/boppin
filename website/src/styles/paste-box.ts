@@ -1,4 +1,4 @@
-import { MEASURES as M, TIMES as T } from "../look";
+import { MEASURES as M, TIMES as T } from "../rules/look";
 import { px, s } from "./css";
 import { EMPTY_SLEEVE_DRAWING } from "./record";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrivalUrl, changeDecision, bopPageDecision, settingsDecision, shownUrl } from "../src/saved-music-app";
+import { arrivalUrl, changeDecision, bopPageDecision, settingsDecision, shownUrl } from "../src/rules/saved-music-app";
 import type { Country } from "@boppin/catalog";
 import { shownPage } from "./bops";
 import {

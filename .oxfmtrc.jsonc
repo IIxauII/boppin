@@ -16,7 +16,7 @@
     "android/",
     "libs/texts/generated/",
     "libs/*/answers/saved/",
-    "website/src/look.ts",
+    "website/src/rules/look.ts",
     "libs/texts/test/fixtures/expected/",
     "worker/test/fixtures/",
     "website/public/",

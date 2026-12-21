@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { BrowserContext, Cookie, Page } from "@playwright/test";
-import type { StoreListing } from "../src/contact";
+import type { StoreListing } from "../src/rules/contact";
 import { PHONE, type Viewport } from "./screens";
 import type { Opener, Site } from "./serving";
 

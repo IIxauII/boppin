@@ -1,4 +1,4 @@
-import { COLOUR_PROPERTIES, GRAIN, MEASURES as M } from "../look";
+import { COLOUR_PROPERTIES, GRAIN, MEASURES as M } from "../rules/look";
 import { px } from "./css";
 
 function grain(ink: string, strength: number): string {

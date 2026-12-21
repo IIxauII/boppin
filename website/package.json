@@ -7,7 +7,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./wordmark": "./src/wordmark.ts",
+    "./wordmark": "./src/components/wordmark.ts",
     "./test/page": "./test/page.ts"
   },
   "scripts": {

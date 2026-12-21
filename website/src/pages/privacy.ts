@@ -3,10 +3,10 @@
 // its reader.
 
 import { TEXTS, type Language } from "@boppin/texts/website";
-import { CONTACT, TRACKER } from "./contact";
-import { html, link, withMarkup, type SafeHtml } from "./html";
-import { pageResponse, privacyLink, SITE_NAME, wordmark } from "./layout";
-import { docMarkdown } from "./markdown";
+import { CONTACT, TRACKER } from "../rules/contact";
+import { html, link, withMarkup, type SafeHtml } from "../components/html";
+import { pageResponse, privacyLink, SITE_NAME, wordmark } from "../components/layout";
+import { docMarkdown } from "../components/markdown";
 
 const LAST_UPDATED = new Date("2026-12-15T00:00:00Z");
 

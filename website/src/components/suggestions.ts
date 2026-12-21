@@ -1,7 +1,7 @@
 import { SUGGEST_MIN_CHARS, type SongRow, type SuggestRefusal } from "@boppin/paste";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { html, trusted, type SafeHtml } from "./html";
-import { MEASURES } from "./look";
+import { MEASURES } from "../rules/look";
 
 export const DRAWN_COVER = trusted('<span class="song-cover drawn"></span>');
 

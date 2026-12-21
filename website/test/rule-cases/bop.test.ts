@@ -4,10 +4,10 @@ import boppinLinkAddresses from "@boppin/bop/cases/boppin-link-addresses.json";
 import covers from "@boppin/bop/cases/covers.json";
 import liveLinks from "@boppin/bop/cases/live-links.json";
 import songLine from "@boppin/bop/cases/song-line.json";
-import { BOP_PAGE_RULES, type ButtonShows } from "../../src/bop-page-rules";
-import { bopPageOptions, songLine as writeSongLine } from "../../src/bop-page";
-import { COVER_RULES } from "../../src/cover-rules";
-import { bopPageDecision } from "../../src/saved-music-app";
+import { BOP_PAGE_RULES, type ButtonShows } from "../../src/rules/bop-page-rules";
+import { bopPageOptions, songLine as writeSongLine } from "../../src/pages/bop-page";
+import { COVER_RULES } from "../../src/rules/cover-rules";
+import { bopPageDecision } from "../../src/rules/saved-music-app";
 import { DEEZER_TRACK, BOP_WITH_DEEZERS_REAL_LINK, shownPage } from "../bops";
 import { type DeepReadonly, quoted, eachCase, oneOf, ruleFile } from "./rule-case";
 

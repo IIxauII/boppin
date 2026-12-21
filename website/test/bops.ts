@@ -1,9 +1,9 @@
 import { CATALOG, type MusicAppId } from "@boppin/catalog";
 import type { Bop, MusicAppLink } from "@boppin/bop";
 import type { HTMLElement } from "node-html-parser";
-import { bopPageOutcome } from "../src/bop-page-outcome";
-import { pageResponse } from "../src/layout";
-import type { BopPageView } from "../src/saved-music-app";
+import { bopPageOutcome } from "../src/pages/bop-page-outcome";
+import { pageResponse } from "../src/components/layout";
+import type { BopPageView } from "../src/rules/saved-music-app";
 import { pageOf } from "./page";
 import { ORIGIN, requestTo, type Visit } from "./requests";
 

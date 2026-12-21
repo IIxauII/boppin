@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { MEASURES } from "../src/look";
+import { MEASURES } from "../src/rules/look";
 import { expect, test } from "./pages";
 
 const order = (page: Page) =>
@@ -86,11 +86,16 @@ for (const [colorScheme, ink] of [
     await test.step(`${colorScheme}: a Tidal search link is named "Tidal search"`, async () => {
       expect.soft(await page.getByRole("link", { name: "Tidal search", exact: true }).count()).toBe(1);
     });
-    await test.step(`${colorScheme}: "More apps" shows no TIDAL mark`, async () => {
+    await test.step(`${colorScheme}: "More apps" stacks TIDAL's mark like any other, its diamond ${ink}`, async () => {
       const stack = await page
         .locator("details.more .stack > span")
         .evaluateAll((all: readonly HTMLElement[]) => all.map((span) => span.getAttribute("class")).join(" "));
-      expect.soft(stack).toBe("music-app-soundcloud music-app-qobuz music-app-audiomack music-app-bandcamp");
+      expect.soft(stack).toBe("music-app-tidal music-app-soundcloud music-app-qobuz music-app-audiomack");
+      const fill = await page
+        .locator("details.more .stack .music-app-tidal svg.ic path")
+        .first()
+        .evaluate((path) => getComputedStyle(path).fill);
+      expect.soft(fill).toBe(ink);
     });
   });
 }

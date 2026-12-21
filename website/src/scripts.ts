@@ -1,5 +1,5 @@
-import { RECORD as LOOK, TIMES } from "./look";
-import { turntableScript } from "./turntable";
+import { RECORD as LOOK, TIMES } from "./rules/look";
+import { turntableScript } from "./rules/turntable";
 
 // Every page must work without these scripts, but for the song search.
 

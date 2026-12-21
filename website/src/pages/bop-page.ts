@@ -1,17 +1,17 @@
-import { type Country, musicAppName } from "@boppin/catalog";
-import { inReaderOrder, marksOnMoreApps } from "./music-app-order";
-import type { BopPageView } from "./saved-music-app";
-import { MEASURES } from "./look";
+import { type Country, inReaderOrder, musicAppName } from "@boppin/catalog";
+import { marksOnMoreApps } from "../rules/more-apps";
+import type { BopPageView } from "../rules/saved-music-app";
+import { MEASURES } from "../rules/look";
 import { bopPagePath, isRealMatch, type MusicAppLink, type Bop } from "@boppin/bop";
-import { BOP_PAGE_SCRIPT } from "./bop-page-script";
+import { BOP_PAGE_SCRIPT } from "../bop-page-script";
 import { TEXTS, type Language } from "@boppin/texts/website";
-import { musicAppIcon } from "./music-app-icons";
-import { html, trusted, type SafeHtml } from "./html";
-import { privacyLink, RECORD_LABEL, record, SITE_NAME, wordmark, type PageOptions } from "./layout";
+import { musicAppIcon } from "../components/music-app-icons";
+import { html, trusted, type SafeHtml } from "../components/html";
+import { privacyLink, RECORD_LABEL, record, SITE_NAME, wordmark, type PageOptions } from "../components/layout";
 import { bopPageMarkdown } from "./markdown-pages";
-import { noticeText } from "./notice";
-import { BOP_PAGE_HEAD_SCRIPT } from "./record-landing";
-import { linksEndpoint, liveEndpoint } from "./endpoints";
+import { noticeText } from "../components/notice";
+import { BOP_PAGE_HEAD_SCRIPT } from "../record-landing";
+import { linksEndpoint, liveEndpoint } from "../rules/endpoints";
 
 // Both marks are always there, so a found real link can cross-fade the magnifier into the arrow.
 const END = trusted(

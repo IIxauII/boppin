@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bopPageDecision } from "../src/saved-music-app";
+import { bopPageDecision } from "../src/rules/saved-music-app";
 import { DEEZER_TRACK, shownPage } from "./bops";
 import { ID, SAVE_COOKIE, BOP, request, outcome, show, go, type Who, type Row } from "./reader";
 

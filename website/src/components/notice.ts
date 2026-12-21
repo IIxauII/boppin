@@ -1,6 +1,6 @@
 import { musicAppName } from "@boppin/catalog";
 import { TEXTS, type Language } from "@boppin/texts/website";
-import type { Notice } from "./saved-music-app";
+import type { Notice } from "../rules/saved-music-app";
 import { html, type SafeHtml } from "./html";
 
 export function noticeText(notice: Notice | null, language: Language): SafeHtml | string {
