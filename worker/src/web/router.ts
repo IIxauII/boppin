@@ -12,16 +12,12 @@ export function createRouter(options: RouterOptions): {
   app.use(readOnce);
   app.route("/api", api(options));
   app.route("/", pages(options));
-  // The first match builds one pattern from every route, about 3 ms of CPU. Here it counts towards start-up, as in
-  // `warmUp`, and not towards the first request's 10 ms.
+  // The first match builds one pattern from every route, some ms of CPU that count towards start-up here, as in `warmUp`.
   app.router.match("GET", "/");
   return { fetch: (request, env, ctx) => Promise.resolve(app.fetch(request, env, ctx)) };
 }
 
-/**
- * Hono decodes an address and each part it hands on, so `/s/%41b3dE9xZ` would open a bop. With each `%` encoded once
- * more, its decoding gives back what was written.
- */
+/** Hono decodes an address, so without each `%` encoded once more, `/s/%41b3dE9xZ` would be a bop's second address. */
 function pathAsWritten(request: Request): string {
   return new URL(request.url).pathname.replaceAll("%", "%25");
 }

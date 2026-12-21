@@ -1,6 +1,7 @@
 import { BOP_ANSWER, SHARE_ID_PATTERN } from "@boppin/bop";
 import { Refusal, refused } from "@boppin/paste";
 import { Hono } from "hono";
+import { LIVE_ADDRESS } from "../../bops/live-messages";
 import { pasteAndOpen } from "../../looks/paste-and-open";
 import { visitorOf } from "../request";
 import type { Api, RouterOptions } from "../types";
@@ -32,7 +33,7 @@ export function bops({ pasteAllowed }: Pick<RouterOptions, "pasteAllowed">): Hon
     return appAnswer(endpointName(c), BOP_ANSWER, bopAnswer(opened.bop, opened.looking, c.get("url").origin, country));
   });
 
-  app.all("/v1/bops/:id/live", only("GET"), async (c) => {
+  app.all(LIVE_ADDRESS, only("GET"), async (c) => {
     const id = c.req.param("id");
     if (!SHARE_ID_PATTERN.test(id)) throw refused("noSuchBop");
     if (c.req.header("Upgrade")?.toLowerCase() !== "websocket")

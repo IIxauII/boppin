@@ -31,7 +31,7 @@ export function api(options: RouterOptions): Hono<Api> {
   app.route("/", musicAppList());
   app.route("/", bops(options));
   app.route("/", suggestions(options));
-  // Not `notFound`, which Hono ignores on an app that is mounted. `/api` itself, which `*` takes too, is a page's.
+  // Not `notFound`, which Hono ignores on an app that is mounted, and not for `/api` itself, which is a page's.
   app.all("*", (c, next) =>
     c.req.path === "/api" ? next() : Promise.resolve(refusalAnswer(endpointName(c), refused("noSuchEndpoint"), [])),
   );
