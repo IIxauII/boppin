@@ -2,6 +2,8 @@ import type { RefusalAnswer } from "@boppin/paste";
 
 export type SentRefusal = RefusalAnswer["refusal"];
 
+export type ReasonOfRefusal = Pick<SentRefusal, "code" | "values" | "pasteInstead">;
+
 type PasteInstead = NonNullable<SentRefusal["pasteInstead"]>;
 
 /** Each text by its name in libs/texts, with a `{name}` for each value it takes. */
@@ -12,7 +14,6 @@ const PASTE_INSTEAD: RefusalTexts = {
   songLinkOrSong: "pasteInsteadSongLinkOrSong",
 };
 
-/** Null when the text is unknown or needs a value that isn't there. */
 function filled(text: string | undefined, values: Readonly<Record<string, string>>): string | null {
   let whole = text !== undefined;
   // oxlint-disable-next-line unicorn/prefer-string-replace-all -- Safari 12.1 has no replaceAll.
@@ -35,10 +36,7 @@ function pasteInsteadHint(texts: RefusalTexts, { kind, musicApps }: PasteInstead
   return filled(texts[/^[AEIOU]/u.test(list) ? `${text}An` : text], { musicApps: list });
 }
 
-export function refusalSentence(
-  texts: RefusalTexts,
-  { code, values, pasteInstead }: Pick<SentRefusal, "code" | "values" | "pasteInstead">,
-): string {
+export function refusalSentence(texts: RefusalTexts, { code, values, pasteInstead }: ReasonOfRefusal): string {
   const reason = filled(texts[code], values);
   if (reason === null) return texts["noSuchEndpoint"] ?? "";
   const hint = pasteInstead === null ? null : pasteInsteadHint(texts, pasteInstead);

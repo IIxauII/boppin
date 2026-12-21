@@ -35,7 +35,7 @@ export interface RouterOptions {
 
 type RequestParts = ReturnType<RouterOptions["looksFor"]>;
 
-const APP_ENDPOINTS = "/api/";
+const ENDPOINTS_PREFIX = "/api/";
 const BOP_PAGE_ROUTE = new RegExp(`^/${BOP_PAGE_FOLDER}/([^/]+)/?$`, "u");
 
 const PAGE_MISSING: Message = (language) => ({
@@ -81,13 +81,13 @@ async function route(call: Call): Promise<Response> {
   if (url.hostname.startsWith("www.")) return withoutWww(url);
   const { pathname } = url;
   try {
-    if (pathname.startsWith(APP_ENDPOINTS)) return await handleApp(call);
+    if (pathname.startsWith(ENDPOINTS_PREFIX)) return await handleEndpoint(call);
     if (request.method !== "GET" && request.method !== "HEAD")
       return plain("Method not allowed", 405, { Allow: "GET, HEAD" });
     return await readPage(call);
   } catch (error) {
     logError({ event: "unhandled", path: pathname, error: describe(error) });
-    if (pathname.startsWith(APP_ENDPOINTS)) return refusalAnswer(endpointName(pathname), refused("lookFailed"), []);
+    if (pathname.startsWith(ENDPOINTS_PREFIX)) return refusalAnswer(endpointName(pathname), refused("lookFailed"), []);
     return messagePage(languageOf(request), FAILED, 500);
   }
 }
@@ -105,7 +105,7 @@ function languageOf(request: Request): Language {
   return readerLanguage(request.headers.get("Accept-Language"));
 }
 
-function handleApp({ request, env, ctx, url, options }: Call): Promise<Response> {
+function handleEndpoint({ request, env, ctx, url, options }: Call): Promise<Response> {
   return appEndpoint(request, url.pathname, {
     endedVersions: options.endedVersions ?? ENDED_VERSIONS,
     ctx,

@@ -124,7 +124,7 @@ describe("a look's lock and when the bop was last checked", () => {
 
 async function connect(): Promise<{ readonly messages: readonly unknown[]; readonly closed: Promise<void> }> {
   const response = await object().fetch(
-    new Request(`https://boppin.test/s/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }),
+    new Request(`https://boppin.test/api/v1/bops/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }),
   );
   expect(response.status).toBe(101);
   return listenTo(response.webSocket!);
@@ -200,10 +200,12 @@ describe("a socket no look sends links to", () => {
 
   it("is refused for an ID with no bop, and for a request that isn't a socket", async () => {
     const none = await object().fetch(
-      new Request(`https://boppin.test/s/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }),
+      new Request(`https://boppin.test/api/v1/bops/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }),
     );
     expect(none.status).toBe(404);
     await object().record(RECORDING, [SPOTIFY], null);
-    expect((await object().fetch(new Request(`https://boppin.test/s/${RECORDING.id}/live`))).status).toBe(426);
+    expect((await object().fetch(new Request(`https://boppin.test/api/v1/bops/${RECORDING.id}/live`))).status).toBe(
+      426,
+    );
   });
 });

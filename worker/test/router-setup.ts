@@ -1,10 +1,9 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterAll, expect } from "vitest";
-import { SOURCE_MUSIC_APPS } from "../src/music-apps/source-music-apps";
 import type { Fetcher } from "../src/lib/types";
 import { listenTo, looksEnded } from "./bops";
-import { HEALTHY, madeId, recordedFetcher, testRouter } from "./helpers";
+import { HEALTHY, madeId, recordedFetcher, testRouter, textPost } from "./helpers";
 import { SPOTIFY_LINK } from "./song-links";
 
 afterAll(() => looksEnded());
@@ -16,10 +15,6 @@ export const EVERY_SOURCE_MUSIC_APP_ON = {
   TIDAL_CLIENT_SECRET: "test-secret",
   YOUTUBE_API_KEY: "test-key",
 };
-
-export const SPOTIFY_SWITCHED_OFF = SOURCE_MUSIC_APPS.map((musicApp) =>
-  musicApp.id === "spotify" ? { ...musicApp, secrets: ["TEST_SPOTIFY_KEY"] } : musicApp,
-);
 
 export type Requester = (path: string, init?: RequestInit) => Promise<Response>;
 
@@ -46,11 +41,7 @@ export function asking(language: string | null, headers: Readonly<Record<string,
 }
 
 export function postPaste(request: Requester, text: string): Promise<Response> {
-  return request("/api/v1/bops", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
-  });
+  return request("/api/v1/bops", textPost(text));
 }
 
 export async function paste(request: Requester, text: string): Promise<string> {

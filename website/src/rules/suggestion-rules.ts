@@ -21,7 +21,7 @@ export interface Suggestions {
   readonly pausing: boolean;
 }
 
-export type SearchAnswer = "songs" | "no songs" | "link" | "isrc" | "no answer" | SentRefusal;
+export type SongSearchAnswer = "songs" | "no songs" | "link" | "isrc" | "no answer" | SentRefusal;
 
 export interface Step {
   readonly suggestions: Suggestions;
@@ -33,7 +33,7 @@ interface SuggestionRules {
   readonly closed: (box: string) => Suggestions;
   readonly arrived: (suggestions: Suggestions, text: string, arrived: Arrived) => Suggestions;
   readonly paused: (suggestions: Suggestions) => Step;
-  readonly answered: (suggestions: Suggestions, words: string, answer: SearchAnswer) => Suggestions;
+  readonly answered: (suggestions: Suggestions, words: string, answer: SongSearchAnswer) => Suggestions;
   readonly enter: (suggestions: Suggestions, noteShows: boolean) => Step;
   readonly escape: (suggestions: Suggestions) => Suggestions;
   readonly focused: (suggestions: Suggestions) => Suggestions;

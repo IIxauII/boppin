@@ -2,7 +2,7 @@ import { BOP_ANSWER, LIVE_MESSAGE, type BopAnswer, type LiveMessage } from "@bop
 import { REFUSAL_ANSWER, SUGGESTIONS_ANSWER, type RefusalAnswer, type SongRow } from "@boppin/paste";
 import { safeParse, type GenericSchema, type InferOutput } from "valibot";
 import type { SentRefusal } from "./refusal-sentence";
-import type { SearchAnswer } from "./suggestion-rules";
+import type { SongSearchAnswer } from "./suggestion-rules";
 
 export const MUSIC_APP_NOT_ANSWERING: SentRefusal = {
   code: "musicAppNotAnswering",
@@ -32,7 +32,7 @@ export function readBop(body: string): BopAnswer | RefusalAnswer {
 }
 
 export interface ReadSuggestions {
-  readonly answer: SearchAnswer;
+  readonly answer: SongSearchAnswer;
   readonly songs: readonly SongRow[];
 }
 

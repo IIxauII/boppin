@@ -2,13 +2,13 @@ import { expect } from "vitest";
 import suggestions from "@boppin/paste/cases/suggestions.json";
 import { PASTE_BOX_RULES, type Arrived } from "../../src/rules/paste-box-rules";
 import { MUSIC_APP_NOT_ANSWERING } from "../../src/rules/read-answers";
-import { SUGGESTION_RULES, type SearchAnswer, type Step, type Suggestions } from "../../src/rules/suggestion-rules";
+import { SUGGESTION_RULES, type SongSearchAnswer, type Step, type Suggestions } from "../../src/rules/suggestion-rules";
 import { WAIT_RULES, type Wait } from "../../src/rules/wait-rules";
 import { quoted, eachCase, oneOf, REASON, ruleFile } from "./rule-case";
 
-const refusal = (code: string): SearchAnswer => ({ code, values: {}, canRetry: true, pasteInstead: null });
+const refusal = (code: string): SongSearchAnswer => ({ code, values: {}, canRetry: true, pasteInstead: null });
 
-const ANSWERS: Readonly<Record<string, SearchAnswer>> = {
+const ANSWERS: Readonly<Record<string, SongSearchAnswer>> = {
   songs: "songs",
   "no songs": "no songs",
   "no answer": "no answer",
@@ -78,7 +78,7 @@ function arrives(at: At, text: string, arrived: Arrived): At {
   return PASTE_BOX_RULES.onArrival(text, arrived) === "bop" ? bop(next, text) : next;
 }
 
-function answered(at: At, answer: SearchAnswer, to: number): At {
+function answered(at: At, answer: SongSearchAnswer, to: number): At {
   const words = at.asked[to - 1];
   if (words === undefined) throw new Error("nothing asked to answer");
   return { ...at, shown: SUGGESTION_RULES.answered(at.shown, words, answer) };

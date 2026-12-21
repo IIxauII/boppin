@@ -1,4 +1,3 @@
-/** What the Worker answered, or null when no answer came. */
 export async function postText(to: string, text: string, signal: AbortSignal): Promise<string | null> {
   try {
     const response = await fetch(to, {

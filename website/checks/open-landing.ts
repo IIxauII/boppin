@@ -9,9 +9,12 @@ import { noOutsideAddress, pageErrors, routeSocket, type Opener, type Site } fro
 
 type PasteAnswering = "bop" | "refused" | "refused, can be tried again" | "no answer" | "unreadable";
 
-type SearchRefusal = "visitor limit" | "song search down" | "unreadable";
+type SongSearchRefusal = "visitor limit" | "song search down" | "unreadable";
 /** A number for `delay` is in milliseconds. */
-type Suggested = { readonly rows: Site["SUGGESTED_ROWS"] | SearchRefusal; readonly delay: number | Promise<unknown> };
+type Suggested = {
+  readonly rows: Site["SUGGESTED_ROWS"] | SongSearchRefusal;
+  readonly delay: number | Promise<unknown>;
+};
 
 export interface LandingOptions {
   readonly script?: boolean;

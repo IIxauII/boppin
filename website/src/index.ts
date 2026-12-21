@@ -7,6 +7,5 @@ export { privacyPage } from "./pages/privacy";
 export { settingsPage } from "./pages/settings";
 export { supportPage } from "./pages/support";
 export { readerCountry } from "./rules/reader-country";
-export { redirect } from "./rules/redirect";
 export { arrivalUrl, changeDecision } from "./rules/saved-music-app";
 export { bopPageOutcome } from "./pages/bop-page-outcome";

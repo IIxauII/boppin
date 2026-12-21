@@ -261,3 +261,11 @@ export async function failureOf(pending: Promise<unknown>): Promise<unknown> {
   }
   throw new Error("expected the paste to fail");
 }
+
+export function textPost(text: string, headers: Readonly<Record<string, string>> = {}): RequestInit {
+  return {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify({ text }),
+  };
+}

@@ -175,7 +175,7 @@ describe("a line that can't be reached at the look's end", () => {
 
 async function connect(id: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
   const response = await env.BOPS.getByName(id).fetch(
-    new Request(`https://boppin.test/s/${id}/live`, { headers: { Upgrade: "websocket" } }),
+    new Request(`https://boppin.test/api/v1/bops/${id}/live`, { headers: { Upgrade: "websocket" } }),
   );
   return listenTo(response.webSocket!);
 }

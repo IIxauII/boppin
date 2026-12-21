@@ -13,7 +13,7 @@ import { looksEnded, resetBops } from "../bops";
 import searchPageHtml from "../fixtures/apple-search.html?raw";
 import songPageHtml from "../fixtures/apple-song.html?raw";
 import { itunesGate as newItunesGate } from "../../src/music-apps/apple/itunes";
-import { HEALTHY, madeId, recordedFetcher, testLooksFor, type Routes } from "../helpers";
+import { HEALTHY, madeId, recordedFetcher, testLooksFor, textPost, type Routes } from "../helpers";
 import { SPOTIFY_LINK } from "../song-links";
 
 const META: TrackMeta = {
@@ -101,11 +101,7 @@ describe("binding adapter: a lookup whose call is refused or cut off", () => {
 type Fetch = (request: Request) => Promise<Response>;
 
 function posted(text: string): Request {
-  return new Request("https://boppin.test/api/v1/bops", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
-  });
+  return new Request("https://boppin.test/api/v1/bops", textPost(text));
 }
 
 async function bopPage(fetch: Fetch, id: string): Promise<Record<string, string>> {

@@ -173,7 +173,7 @@
       }
     },
     {
-      "scenario": "A paste's answer that can't be read is a music service not answering, with Try again",
+      "scenario": "A paste's answer that can't be read is a music app not answering, with Try again",
       "builds": ["website", "ios", "android"],
       "tests": {
         "website": "website/checks/landing-to-bop-page.checks.ts#whose answer can't be read",

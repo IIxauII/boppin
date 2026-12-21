@@ -79,7 +79,7 @@ async function answerTo(ask: Ask): Promise<Answer> {
     name: ask.name,
     url: request.url,
     status: response.status,
-    headers: [...response.headers].map(([name, value]: readonly [string, string]) => [name, value]),
+    headers: [...response.headers],
     body: ask.posts === undefined ? body : withoutNewId(body),
   };
 }

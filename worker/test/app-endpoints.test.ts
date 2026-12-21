@@ -1,7 +1,7 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { HEALTHY, madeId, recordedFetcher, testRouter } from "./helpers";
+import { HEALTHY, madeId, recordedFetcher, testRouter, textPost } from "./helpers";
 import { expectExact, schemaOf } from "./answer-schemas";
 import { expectSavedAnswer, expectSavedMessage } from "./saved-answers";
 import { REFUSAL_ANSWER, refused } from "@boppin/paste";
@@ -186,12 +186,7 @@ describe("an address under /api/ that no endpoint answers", () => {
 });
 
 async function paste(link: string): Promise<string> {
-  const response = await request("/api/v1/bops", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: link }),
-  });
-  return madeId(response);
+  return madeId(await request("/api/v1/bops", textPost(link)));
 }
 
 async function listen(path: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {

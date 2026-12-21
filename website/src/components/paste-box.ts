@@ -9,10 +9,8 @@ function clearCross(): SafeHtml {
   return html`<svg viewBox="0 0 ${side} ${side}" width="${side}" height="${side}" aria-hidden="true"><path d="M${near} ${near}L${far} ${far}M${far} ${near}L${near} ${far}" stroke="currentColor" stroke-width="${clearGlyphStroke}" stroke-linecap="round"/></svg>`;
 }
 
-/**
- * No `autofocus`: a touch screen has to open on the first screen whole. The box has no name and the form no action, so
- * without the script nothing typed is sent or put in an address.
- */
+// No `autofocus`, as a touch screen has to open on the first screen whole, and no name or action, as nothing typed may end
+// up in an address without the script.
 export function pasteBox(language: Language): SafeHtml {
   const texts = TEXTS[language];
   return html`<form class="convert" novalidate>

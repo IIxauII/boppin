@@ -15,6 +15,7 @@ import {
   recordedFetcher,
   refusalOf,
   testRouter,
+  textPost,
   type Routes,
 } from "./helpers";
 
@@ -38,15 +39,7 @@ type Ended =
   | { readonly bop: false; readonly status: number; readonly code: string; readonly canRetry: boolean };
 
 const post = (router: Router, text: string, ctx: ExecutionContext): Promise<Response> =>
-  router.fetch(
-    new Request(`${ORIGIN}/api/v1/bops`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
-    }),
-    env,
-    ctx,
-  );
+  router.fetch(new Request(`${ORIGIN}/api/v1/bops`, textPost(text)), env, ctx);
 
 async function endOf(response: Response): Promise<Ended> {
   if (response.ok) {
@@ -183,11 +176,7 @@ describe("the song search's letters (libs/paste/cases/song-search-letters.json)"
       const router = testRouter(fake.fetch);
       const ctx = createExecutionContext();
       await router.fetch(
-        new Request(`${ORIGIN}/api/v1/suggestions`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "CF-Connecting-IP": crypto.randomUUID() },
-          body: JSON.stringify({ text: one.text }),
-        }),
+        new Request(`${ORIGIN}/api/v1/suggestions`, textPost(one.text, { "CF-Connecting-IP": crypto.randomUUID() })),
         env,
         ctx,
       );

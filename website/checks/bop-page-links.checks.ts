@@ -177,7 +177,7 @@ test("a found link swaps in for every Catalog music app with a link host", async
   expect(problems).toEqual([]);
 });
 
-test("links found under music app ids the Catalog doesn't have", async ({ openBopPage }) => {
+test("links found under music app ids the Catalog doesn't have", async ({ openBopPage, site }) => {
   const found = [
     { id: "qq-music", url: "https://y.qq.com/n/ryqq/songDetail/0039MnYb0qxYhV" },
     { id: "music163", url: "https://music.163.com/song?id=5221167" },
@@ -197,7 +197,7 @@ test("links found under music app ids the Catalog doesn't have", async ({ openBo
     { button: APPLE_BUTTON, ids: found.map((link) => link.id) },
   );
   // The unknown link goes first, so once the others have swapped in the page has had it.
-  ws.send(JSON.stringify({ type: "link", links: [unknown, ...found] }));
+  ws.send(site.wire.found([unknown, ...found]));
   for (const link of found) {
     await test.step(`a found link swaps in for the music app id ${link.id}`, async () => {
       await expect

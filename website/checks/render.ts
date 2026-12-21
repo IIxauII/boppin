@@ -14,19 +14,14 @@ import { settingsPage } from "../src/pages/settings";
 import type { StoreListing } from "../src/rules/contact";
 import { bopEndpoint, liveEndpoint } from "../src/rules/endpoints";
 import { CATALOG, type MusicAppInfo } from "@boppin/catalog";
-import {
-  BOP_ANSWER,
-  LIVE_MESSAGE,
-  liveLinks,
-  type Bop,
-  type BopAnswer,
-  type LiveLink,
-  type LiveMessage,
-} from "@boppin/bop";
+import { BOP_ANSWER, LIVE_MESSAGE, type Bop, type BopAnswer, type LiveLink } from "@boppin/bop";
 import * as v from "valibot";
 import { searchLink } from "../test/bops";
 import { requestTo } from "../test/requests";
 import { SOURCE_MUSIC_APPS } from "../test/source-music-apps";
+import savedDone from "@boppin/bop/answers/saved/v1/bops/live/done.json";
+import savedLink from "@boppin/bop/answers/saved/v1/bops/live/link.json";
+import savedSnapshot from "@boppin/bop/answers/saved/v1/bops/live/snapshot.json";
 import knownBop from "@boppin/bop/answers/saved/v1/bops/read/known-bop.json";
 import newSong from "@boppin/bop/answers/saved/v1/bops/new-song.json";
 import musicAppNotAnswering from "@boppin/paste/answers/saved/v1/bops/music-app-not-answering.json";
@@ -88,16 +83,18 @@ export const APPLE_LINK: LiveLink = {
 };
 export const TIDAL_LINK: LiveLink = { id: "tidal", url: "https://tidal.com/track/1582390" };
 
-const message = (sent: LiveMessage): string => JSON.stringify(v.parse(LIVE_MESSAGE, sent));
+const message = (sent: unknown): string => JSON.stringify(v.parse(LIVE_MESSAGE, sent));
+
+// The saved snapshot holds Apple Music's link too, which the checks send themselves.
+const LINKS_AT_OPENING = savedSnapshot.message.links.filter(({ id }: LiveLink) => id !== APPLE_LINK.id);
 
 export const wire = {
   snapshot: (more: readonly LiveLink[] = []): string =>
-    message({ type: "snapshot", links: [...liveLinks(BOP.links), ...more] }),
-  found: (links: readonly LiveLink[]): string => message({ type: "link", links: [...links] }),
-  done: (): string => message({ type: "done" }),
+    message({ ...savedSnapshot.message, links: [...LINKS_AT_OPENING, ...more] }),
+  found: (links: readonly LiveLink[]): string => message({ ...savedLink.message, links }),
+  done: (): string => message(savedDone.message),
 } as const;
 
-/** The saved read of a bop, with `found` as its real links too. */
 export function readOfBop(found: readonly LiveLink[]): string {
   const { bop, looking } = knownBop.body;
   const musicApps = bop.musicApps.map((musicApp: BopAnswer["bop"]["musicApps"][number]) => {
