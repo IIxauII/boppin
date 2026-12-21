@@ -6,24 +6,15 @@ import { recordLabel } from "./record-label";
 
 const STATUS_LINE = { pasteBoxBopping: "bopping", takingAWhile: "taking-a-while" } as const;
 
-// Enter and the rows by the box do all the bop button did, so a screen reader is told the wait in its place.
-function statusLine(form: HTMLFormElement): HTMLElement {
-  const told = document.createElement("span");
-  told.className = "bopping sr-only";
-  told.setAttribute("role", "status");
-  form.querySelector("button[type=submit]")?.replaceWith(told);
-  return told;
-}
-
 export function waitDrawing(box: Box, recordWaits: (waiting: boolean) => void): (wait: Wait) => void {
   const { form, input } = box;
-  const told = statusLine(form);
+  const told = form.querySelector(".bopping");
   const labelRecord = recordLabel();
   return (wait) => {
     const { boxHeld, waiting, statusLine: line, note, clearButton, label } = WAIT_RULES.shows(wait);
     form.classList.toggle("busy", boxHeld);
     input.readOnly = boxHeld;
-    told.textContent = line === null ? "" : pageSays(STATUS_LINE[line]);
+    if (told) told.textContent = line === null ? "" : pageSays(STATUS_LINE[line]);
     form.classList.toggle("clearable", clearButton);
     document.body.classList.toggle("record-waits", boxHeld);
     document.body.classList.toggle("record-lands", wait.is === "landed");

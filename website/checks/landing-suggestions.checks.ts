@@ -194,15 +194,3 @@ test("a newer call cancels the one still running", async ({ openLanding, site })
     shown: [rows[3]!.link, rows[4]!.link],
   });
 });
-
-test("without the script there is no combobox and no suggestion call, and Enter submits the words", async ({
-  openLanding,
-}) => {
-  const { page, submits, suggests } = await openLanding({ script: false });
-  await page.fill("#url", "blinding lig");
-  await page.waitForTimeout(700);
-  const combobox = await page.getByRole("combobox").count();
-  await page.keyboard.press("Enter");
-  await expect.poll(() => submits).toEqual(["blinding lig"]);
-  expect({ combobox, suggests }).toEqual({ combobox: 0, suggests: [] });
-});

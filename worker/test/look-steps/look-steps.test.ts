@@ -1,7 +1,7 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { musicAppButtons, pageOf, says } from "@boppin/website/test/page";
+import { musicAppButtons, pageOf } from "@boppin/website/test/page";
 import { createRouter } from "../../src/router";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Log } from "../../src/lib/log";
@@ -13,7 +13,7 @@ import { looksEnded, resetBops } from "../bops";
 import searchPageHtml from "../fixtures/apple-search.html?raw";
 import songPageHtml from "../fixtures/apple-song.html?raw";
 import { itunesGate as newItunesGate } from "../../src/music-apps/apple/itunes";
-import { HEALTHY, recordedFetcher, testLooksFor, type Routes } from "../helpers";
+import { HEALTHY, madeId, recordedFetcher, testLooksFor, textPost, type Routes } from "../helpers";
 import { SPOTIFY_LINK } from "../song-links";
 
 const META: TrackMeta = {
@@ -98,21 +98,14 @@ describe("binding adapter: a lookup whose call is refused or cut off", () => {
   });
 });
 
-const PASTE_FAILED = "A music service didn't answer. Try again in a minute.";
-
 type Fetch = (request: Request) => Promise<Response>;
 
-function form(url: string): Request {
-  return new Request("https://boppin.test/api/paste", {
-    method: "POST",
-    redirect: "manual",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ url }).toString(),
-  });
+function posted(text: string): Request {
+  return new Request("https://boppin.test/api/v1/bops", textPost(text));
 }
 
-async function bopPage(fetch: Fetch, location: string): Promise<Record<string, string>> {
-  const page = await pageOf(await fetch(new Request(`https://boppin.test${location}`)));
+async function bopPage(fetch: Fetch, id: string): Promise<Record<string, string>> {
+  const page = await pageOf(await fetch(new Request(`https://boppin.test/s/${id}?made=1`)));
   return Object.fromEntries(
     musicAppButtons(page).map(({ musicApp, search }) => [musicApp, search ? "search" : "real"] as const),
   );
@@ -159,10 +152,10 @@ describe("binding adapter in a paste", () => {
 
   it("keeps the bop when Apple's call is cut off after the answer: Apple keeps its search link", async () => {
     const { fetch, settled, logged } = musicAppOverBinding(appleCutOff);
-    const response = await fetch(form(SPOTIFY_LINK));
-    expect(response.status).toBe(303);
+    const response = await fetch(posted(SPOTIFY_LINK));
+    expect(response.status).toBe(200);
     await settled();
-    expect(await bopPage(fetch, response.headers.get("Location")!)).toMatchObject({
+    expect(await bopPage(fetch, await madeId(response))).toMatchObject({
       spotify: "real",
       deezer: "real",
       apple: "search",
@@ -172,23 +165,23 @@ describe("binding adapter in a paste", () => {
 
   it("answers a cut-off source step with the same 502 as a music app that doesn't answer", async () => {
     const { fetch, logged } = musicAppOverBinding(() => ({ source: cpu }));
-    const response = await fetch(form(SPOTIFY_LINK));
+    const response = await fetch(posted(SPOTIFY_LINK));
     expect(response.status).toBe(502);
-    expect(says(await pageOf(response), '[role="alert"]')).toBe(PASTE_FAILED);
+    expect(await response.json()).toMatchObject({ refusal: { code: "lookFailed", canRetry: true } });
     expect(logged).toContainEqual({ event: "step_failed", step: "source", error: "Worker exceeded CPU time limit." });
   });
 
   it("fails the paste when the record step is cut off", async () => {
     const { fetch } = musicAppOverBinding(() => ({ recordPaste: cpu }));
-    const response = await fetch(form(SPOTIFY_LINK));
+    const response = await fetch(posted(SPOTIFY_LINK));
     expect(response.status).toBe(502);
-    expect(says(await pageOf(response), '[role="alert"]')).toBe(PASTE_FAILED);
+    expect(await response.json()).toMatchObject({ refusal: { code: "lookFailed", canRetry: true } });
   });
 
   it("keeps the paste's answer when the look's record steps are cut off after it", async () => {
     const { fetch, settled, logged } = musicAppOverBinding(() => ({ recordFound: cpu, recordLook: cpu }));
-    const response = await fetch(form(SPOTIFY_LINK));
-    expect(response.status).toBe(303);
+    const response = await fetch(posted(SPOTIFY_LINK));
+    expect(response.status).toBe(200);
     await settled();
     expect(logged).toContainEqual(expect.objectContaining({ event: "found_write_failed" }));
     expect(logged).toContainEqual(
@@ -199,13 +192,13 @@ describe("binding adapter in a paste", () => {
 
 const throughWorker: Fetch = (request) => exports.default.fetch(request);
 
-async function onceAppleIsIn(location: string): Promise<Record<string, string>> {
+async function onceAppleIsIn(id: string): Promise<Record<string, string>> {
   for (let tries = 0; tries < 50; tries++) {
-    const shown = await bopPage(throughWorker, location);
+    const shown = await bopPage(throughWorker, id);
     if (shown.apple === "real") return shown;
     await scheduler.wait(50);
   }
-  return bopPage(throughWorker, location);
+  return bopPage(throughWorker, id);
 }
 
 /** Steps called over the STEPS binding run in this test's isolate, so they see this stub too. */
@@ -228,10 +221,10 @@ describe("production: the Worker over the STEPS binding", () => {
 
   it("pastes a Spotify link with each step an invocation of its own, and finds Apple's link after the answer", async () => {
     const fake = musicAppsAnswer(HEALTHY);
-    const response = await throughWorker(form(`${SPOTIFY_LINK}?si=abc`));
-    expect(response.status).toBe(303);
+    const response = await throughWorker(posted(`${SPOTIFY_LINK}?si=abc`));
+    expect(response.status).toBe(200);
     expect(response.headers.get("X-Boppin-Upstream-Calls")).toBe("2");
-    expect(await onceAppleIsIn(response.headers.get("Location")!)).toEqual({
+    expect(await onceAppleIsIn(await madeId(response))).toEqual({
       spotify: "real",
       apple: "real",
       deezer: "real",
@@ -254,9 +247,9 @@ describe("production: the Worker over the STEPS binding", () => {
       "https://music.apple.com/de/search": { body: searchPageHtml },
       "https://music.apple.com/de/song/": { body: songPageHtml },
     });
-    const response = await throughWorker(form(SPOTIFY_LINK));
-    expect(response.status).toBe(303);
-    expect((await onceAppleIsIn(response.headers.get("Location")!)).apple).toBe("real");
+    const response = await throughWorker(posted(SPOTIFY_LINK));
+    expect(response.status).toBe(200);
+    expect((await onceAppleIsIn(await madeId(response))).apple).toBe("real");
     expect(fake.calls.filter((url) => url.startsWith("https://music.apple.com/"))).toHaveLength(4);
   });
 });

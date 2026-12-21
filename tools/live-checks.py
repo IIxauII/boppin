@@ -49,7 +49,12 @@ def ok(n, name, passed, detail):
     print(f"[{'PASS' if passed else 'FAIL'}] check {n} · {name}: {detail}")
 
 def post(link):
-    return curl(f"{base}/api/paste", "-X", "POST", "--data-urlencode", f"url={link}")
+    st, h, body = curl(f"{base}/api/v1/bops", "-X", "POST", "-H", "Content-Type: application/json", "--data-binary", json.dumps({"text": link}))
+    try:
+        sid = json.loads(body)["bop"]["id"]
+    except (ValueError, KeyError, TypeError):
+        sid = None
+    return st, h, sid
 
 def bop_page(sid):
     st, _, page = curl(f"{base}/s/{sid}")
@@ -72,17 +77,14 @@ def after_look(sid):
 shares = {}
 print(f"== {base} {' '.join(pin)}")
 for svc, link in links.items():
-    st, h, _ = post(link)
-    loc = h.get("location", "")
-    m = re.fullmatch(r"/s/([0-9A-Za-z]{8})\?made=1", loc)
-    if not m:
-        ok(1, svc, False, f"POST /api/paste -> {st}, location={loc!r}"); continue
-    sid = m.group(1)
-    st2, _, page = curl(f"{base}{loc}")
+    st, h, sid = post(link)
+    if not re.fullmatch(r"[0-9A-Za-z]{8}", sid or ""):
+        ok(1, svc, False, f"POST /api/v1/bops -> {st}, bop id {sid!r}"); continue
+    st2, _, page = curl(f"{base}/s/{sid}?made=1")
     short = f"{base}/s/{sid}"
     shown = f'class="round filled" type="button" data-copy="{short}"' in page
     shares[svc] = sid
-    ok(1, svc, st == 303 and st2 == 200 and shown, f"POST form -> {st} Location {loc} (cache {h.get('x-boppin-cache')}, upstream calls {h.get('x-boppin-upstream-calls')}); bop page {st2} with Copy filled for {short}: {shown}")
+    ok(1, svc, st == 200 and st2 == 200 and shown, f"POST /api/v1/bops -> {st} bop {sid} (cache {h.get('x-boppin-cache')}, upstream calls {h.get('x-boppin-upstream-calls')}); bop page {st2} with Copy filled for {short}: {shown}")
 
 pages = {svc: after_look(sid) for svc, sid in shares.items()}
 
@@ -146,9 +148,9 @@ for name, ua in [("iMessage", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) A
         ok(5, f"{name}/{svc}", passed, f"GET /s/{sid} (UA {name}, Cookie saved-music-app=deezer) -> {st}; og:title={htmlmod.unescape(og['title'] or '')!r} og:image={og['image']} og:url={og['url']}")
 
 for svc, sid in shares.items():
-    st, h, _ = post(links[svc] + ("&" if "?" in links[svc] else "?") + "utm_source=again")
-    passed = st == 303 and h.get("location") == f"/s/{sid}?made=1" and h.get("x-boppin-cache") == "HIT" and h.get("x-boppin-upstream-calls") == "0"
-    ok(6, svc, passed, f"POST again -> {st} Location {h.get('location')} X-Boppin-Cache: {h.get('x-boppin-cache')} X-Boppin-Upstream-Calls: {h.get('x-boppin-upstream-calls')}")
+    st, h, again = post(links[svc] + ("&" if "?" in links[svc] else "?") + "utm_source=again")
+    passed = st == 200 and again == sid and h.get("x-boppin-cache") == "HIT" and h.get("x-boppin-upstream-calls") == "0"
+    ok(6, svc, passed, f"POST again -> {st} bop {again} X-Boppin-Cache: {h.get('x-boppin-cache')} X-Boppin-Upstream-Calls: {h.get('x-boppin-upstream-calls')}")
 
 print("SUMMARY " + " ".join(f"{n}:{'PASS' if all(v) else 'FAIL'}" for n, v in sorted(results.items())) + " ids=" + json.dumps(shares))
 sys.exit(0 if len(results) == 6 and all(all(v) for v in results.values()) else 1)

@@ -1,8 +1,12 @@
-import type { ButtonShows, SentLink } from "../rules/bop-page-rules";
+import type { LiveLink } from "@boppin/bop";
+import type { ButtonShows } from "../rules/bop-page-rules";
 import { pageSays } from "./page-says";
 
-function buttonOf(musicApp: string): HTMLAnchorElement | null {
-  return document.querySelector<HTMLAnchorElement>(`a.music-app[data-music-app="${musicApp}"]`);
+// Compared, not put in the selector, as any text the answer sends has to be safe here.
+function buttonOf(musicApp: string): HTMLAnchorElement | undefined {
+  return Array.from(document.querySelectorAll<HTMLAnchorElement>("a.music-app")).find(
+    (button) => button.dataset.musicApp === musicApp,
+  );
 }
 
 export function shows(musicApp: string): ButtonShows {
@@ -19,8 +23,8 @@ function srOnly(text: string): HTMLElement[] {
   return [span];
 }
 
-export function turnReal({ musicApp, url }: SentLink): void {
-  const button = buttonOf(musicApp);
+export function turnReal({ id, url }: LiveLink): void {
+  const button = buttonOf(id);
   if (!button) return;
   button.href = url;
   button

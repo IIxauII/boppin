@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import type { MusicAppId } from "@boppin/catalog";
 import { isRealMatch, liveLinks, type LiveMessage, type MusicAppLink, type Recording } from "@boppin/bop";
 import { BopRows, type LookedDetails, type QueuedPlan, type StoredBop } from "./bop-rows";
-import { listenerOf, listenerTagged, liveMessageText, socketTags } from "./live-messages";
+import { liveMessageText } from "./live-messages";
 
 export interface ReadBop extends StoredBop {
   readonly lookUntil: number | null;
@@ -125,9 +125,8 @@ export class BopsObject extends DurableObject<Env> {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
       return new Response("Expected a WebSocket", { status: 426 });
     const { 0: client, 1: server } = new WebSocketPair();
-    const listener = listenerOf(request);
-    this.ctx.acceptWebSocket(server, socketTags(listener));
-    server.send(liveMessageText({ type: "snapshot", links: liveLinks(bop.links) }, listener));
+    this.ctx.acceptWebSocket(server);
+    server.send(liveMessageText({ type: "snapshot", links: liveLinks(bop.links) }));
     if (!lookRunning(await this.ctx.storage.getAlarm(), Date.now())) this.sendDone();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -155,9 +154,10 @@ export class BopsObject extends DurableObject<Env> {
 
   private send(message: LiveMessage): void {
     if (message.type !== "done" && message.links.length === 0) return;
+    const text = liveMessageText(message);
     for (const socket of this.ctx.getWebSockets()) {
       try {
-        socket.send(liveMessageText(message, listenerTagged(this.ctx.getTags(socket))));
+        socket.send(text);
       } catch {
         // The page went away, and its close arrives on its own.
       }

@@ -40,11 +40,8 @@ describe("a saved answer", () => {
     expectExact(file.schema!, file.answer, file.path);
   });
 
-  it("has a schema, but for those of boppin.de's own paste endpoint", () => {
-    expect(withoutSchema(files)).toEqual([
-      "paste/answers/saved/v1/paste/music-app-not-answering.json",
-      "paste/answers/saved/v1/paste/unknown-site.json",
-    ]);
+  it("has a schema", () => {
+    expect(withoutSchema(files)).toEqual([]);
   });
 });
 

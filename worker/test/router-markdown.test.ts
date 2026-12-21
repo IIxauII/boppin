@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetBops } from "./bops";
-import { madeId } from "./helpers";
 import { SPOTIFY_LINK } from "./song-links";
 import { ORIGIN, setup, paste, markdownOf } from "./router-setup";
 
@@ -42,7 +41,7 @@ describe("markdown for agents", () => {
 
   it("leaves answers that are not pages as they are", async () => {
     const { request } = setup();
-    expect((await request("/s/AAAAAAAA/links", { headers: MARKDOWN })).headers.get("Content-Type")).toBe(
+    expect((await request("/api/v1/bops/AAAAAAAA", { headers: MARKDOWN })).headers.get("Content-Type")).toBe(
       "application/json",
     );
   });
@@ -67,50 +66,9 @@ describe("a bop page in markdown", () => {
     const text = await markdownOf(await request(`/s/${id}`, { headers: MARKDOWN }));
     expect(text).toContain("boppin is still looking for direct links. Ask again in 35 seconds for the ones it finds.");
   });
-
-  it("answers a form post the way the paste box does, and the bop page it leads to with the short link", async () => {
-    const { request } = setup();
-    const posted = await request("/api/paste", {
-      method: "POST",
-      headers: { ...MARKDOWN, "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ url: SPOTIFY_LINK }).toString(),
-    });
-    expect(posted.status).toBe(303);
-    const location = posted.headers.get("Location")!;
-    const id = madeId(posted);
-    const text = await markdownOf(await request(location, { headers: MARKDOWN }));
-    expect(text).toContain(`# Never Gonna Give You Up\n\n- Artist: Rick Astley\n`);
-    expect(text).toContain(`- Short link: ${ORIGIN}/s/${id}\n`);
-  });
 });
 
-describe("a Refusal or a missing page in markdown", () => {
-  it("answers a refused paste with its message and status, and none of the paste", async () => {
-    const { request } = setup();
-    const response = await request("/api/paste", {
-      method: "POST",
-      headers: { ...MARKDOWN, "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ url: "https://example.com/<b>x</b>" }).toString(),
-    });
-    expect(response.status).toBe(422);
-    const text = await markdownOf(response);
-    expect(text).toContain("boppin doesn't know that site.");
-    expect(text).not.toContain("example.com");
-  });
-
-  it("writes a refused paste's message in English when German is asked for", async () => {
-    const { request } = setup();
-    const response = await request("/api/paste", {
-      method: "POST",
-      headers: { ...MARKDOWN, "Accept-Language": "de", "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ url: "https://example.com/x" }).toString(),
-    });
-    expect(response.status).toBe(422);
-    const text = await markdownOf(response);
-    expect(text).toContain("boppin doesn't know that site. Paste a Spotify,");
-    expect(text).not.toContain("kennt diese Website");
-  });
-
+describe("a missing page in markdown", () => {
   it("answers a missing page and a missing bop in markdown, with their 404", async () => {
     const { request } = setup();
     for (const [path, heading] of [

@@ -194,18 +194,11 @@ describe("POST /api/v1/suggestions while the Song search is down", () => {
   });
 });
 
-describe("the limit POST /api/v1/suggestions shares with the browser", () => {
-  it("refuses the 61st suggestion call in a minute, counting the browser's and the boppin app's together, asking Deezer nothing", async () => {
-    const { suggestions, request, calls } = setup({ [BLINDING_LIG]: { body: blindingLigJson } });
+describe("the Visitor limit on POST /api/v1/suggestions", () => {
+  it("refuses a visitor's 61st suggestion call in a minute, asking Deezer nothing", async () => {
+    const { suggestions, calls } = setup({ [BLINDING_LIG]: { body: blindingLigJson } });
     const visitor = crypto.randomUUID();
-    const fromBrowser = () =>
-      request("/api/v1/suggestion-rows", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded", "CF-Connecting-IP": visitor },
-        body: "q=blinding+lig",
-      });
-    for (let i = 0; i < 30; i++) expect((await fromBrowser()).status).toBe(200);
-    for (let i = 0; i < 30; i++) expect((await suggestions("blinding lig", visitor)).status).toBe(200);
+    for (let i = 0; i < 60; i++) expect((await suggestions("blinding lig", visitor)).status).toBe(200);
 
     const response = await suggestions("blinding lig", visitor);
 
@@ -214,7 +207,6 @@ describe("the limit POST /api/v1/suggestions shares with the browser", () => {
       refusal: { code: "songSearchLimit", values: {}, canRetry: true, pasteInstead: null },
     });
     expect(calls).toHaveLength(60);
-    expect((await fromBrowser()).status).toBe(429);
     expect((await suggestions("blinding lig")).status).toBe(200);
     await expectSavedAnswer(`${SAVED}/visitor-limit.json`, { request: REQUEST, response });
   });

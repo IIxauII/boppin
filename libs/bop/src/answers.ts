@@ -31,8 +31,7 @@ export type BopAnswer = v.InferOutput<typeof BOP_ANSWER>;
 
 const LIVE_LINK = v.pipe(v.object({ id: v.string(), url: v.string() }), v.readonly());
 
-/** boppin.de's own pages still get a `LiveMessage`, which has no schema, as it goes when they listen here too. */
-export const BOPPIN_APP_LIVE_MESSAGE = v.pipe(
+export const LIVE_MESSAGE = v.pipe(
   v.variant("type", [
     v.object({ type: v.picklist(["snapshot", "link"]), links: v.pipe(v.array(LIVE_LINK), v.readonly()) }),
     v.object({ type: v.literal("done") }),
@@ -40,4 +39,6 @@ export const BOPPIN_APP_LIVE_MESSAGE = v.pipe(
   v.readonly(),
 );
 
-export type BoppinAppLiveMessage = v.InferOutput<typeof BOPPIN_APP_LIVE_MESSAGE>;
+export type LiveLink = v.InferOutput<typeof LIVE_LINK>;
+
+export type LiveMessage = v.InferOutput<typeof LIVE_MESSAGE>;

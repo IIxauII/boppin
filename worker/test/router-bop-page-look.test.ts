@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { LinksAnswer, LiveMessage } from "@boppin/bop";
+import type { LiveMessage } from "@boppin/bop";
 import { bodyData, musicAppButtons, pageOf } from "@boppin/website/test/page";
-import { resetBops, storedTables, testStart } from "./bops";
+import { resetBops, testStart } from "./bops";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
 import { appleHeld, HEALTHY, recordedFetcher } from "./helpers";
@@ -21,8 +21,8 @@ describe("a bop page while a look runs", () => {
 
     const during = await pageOf(await request(`/s/${id}`));
     expect(bodyData(during)).toMatchObject({
-      live: `/api/v1/bop-pages/${id}/live`,
-      links: `/api/v1/bop-pages/${id}/links`,
+      live: `/api/v1/bops/${id}/live`,
+      bop: `/api/v1/bops/${id}`,
     });
     expect(musicAppButtons(during).find((button) => button.musicApp === "apple")?.search).toBe(true);
 
@@ -91,7 +91,7 @@ describe("a bop page shown before its real links are found", () => {
     await settled();
 
     const shown = await pageOf(await request(`/s/${id}`));
-    expect(bodyData(shown)).toMatchObject({ live: `/api/v1/bop-pages/${id}/live` });
+    expect(bodyData(shown)).toMatchObject({ live: `/api/v1/bops/${id}/live` });
     expect(
       musicAppButtons(shown)
         .filter((button) => button.search)
@@ -108,8 +108,8 @@ describe("a bop page shown before its real links are found", () => {
       {
         type: "link",
         links: [
-          { musicApp: "youtube", url: "https://music.youtube.com/watch?v=Om61naQC8is" },
-          { musicApp: "tidal", url: "https://tidal.com/track/490851477" },
+          { id: "youtube", url: "https://music.youtube.com/watch?v=Om61naQC8is" },
+          { id: "tidal", url: "https://tidal.com/track/490851477" },
         ],
       },
       { type: "done" },
@@ -142,39 +142,11 @@ describe("opening a due bop's page", () => {
     expect(fake.calls).toHaveLength(calls);
 
     const byPerson = await pageOf(await request(`/s/${id}`));
-    expect(bodyData(byPerson)).toMatchObject({ live: `/api/v1/bop-pages/${id}/live` });
+    expect(bodyData(byPerson)).toMatchObject({ live: `/api/v1/bops/${id}/live` });
     await settled();
     expect(fake.calls.slice(calls)).toEqual([expect.stringContaining("https://itunes.apple.com/search")]);
     expect(
       musicAppButtons(await pageOf(await request(`/s/${id}`))).find((button) => button.musicApp === "apple")?.search,
     ).toBe(false);
-  });
-});
-
-describe("a bop page's links and socket", () => {
-  it("gives the bop's real links as JSON at /s/<id>/links", async () => {
-    const { request, settled } = setup();
-    const id = await paste(request, SPOTIFY_LINK);
-    await settled();
-    const response = await request(`/s/${id}/links`);
-    expect(response.status).toBe(200);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    const { links } = await response.json<LinksAnswer>();
-    expect(links.map((link) => link.musicApp).toSorted()).toEqual(["apple", "deezer", "spotify"]);
-    expect((await request("/s/AAAAAAAA/links")).status).toBe(404);
-  });
-
-  it("opens the bop page's socket to the bop's object at /s/<id>/live, for a bop that exists", async () => {
-    const { request, settled } = setup();
-    const id = await paste(request, SPOTIFY_LINK);
-    await settled();
-    const upgrade = { headers: { Upgrade: "websocket" } };
-    const response = await request(`/s/${id}/live`, upgrade);
-    expect(response.status).toBe(101);
-    response.webSocket?.accept();
-    response.webSocket?.close();
-    expect((await request("/s/AAAAAAAA/live", upgrade)).status).toBe(404);
-    expect((await request("/s/nope/live", upgrade)).status).toBe(404);
-    expect(await storedTables("AAAAAAAA")).toEqual([]);
   });
 });

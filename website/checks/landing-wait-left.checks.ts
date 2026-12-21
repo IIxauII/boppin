@@ -27,7 +27,7 @@ test("a page brought back from the browser's cache after it was left during a wa
 }) => {
   // Playwright's Chromium may give a fresh page on a real back/forward, so the check fires pageshow itself.
   const answer = held();
-  const { page, posts, loads, problems } = await openLanding({ held: answer.until });
+  const { page, submits, loads, problems } = await openLanding({ held: answer.until });
   await paste(page, SPOTIFY_LINK);
   await page.clock.runFor(RECORD_SETTLES);
   const waiting = await holds(page);
@@ -60,9 +60,9 @@ test("a page brought back from the browser's cache after it was left during a wa
   await typeUntilSuggested(page, "blinding lig");
   await rowsShow(page);
   await page.keyboard.press("Enter");
-  await expect.poll(() => posts.length).toBe(2);
-  expect({ second: posts[1], problems }).toEqual({
-    second: { by: "script", url: site.SUGGESTED_ROWS[0]!.link },
+  await expect.poll(() => submits.length).toBe(2);
+  expect({ second: submits[1], problems }).toEqual({
+    second: site.SUGGESTED_ROWS[0]!.link,
     problems: [],
   });
 });

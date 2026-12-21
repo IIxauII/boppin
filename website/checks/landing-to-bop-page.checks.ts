@@ -3,7 +3,6 @@ import {
   PHONE_WITH_TOUCH,
   LANDING,
   NOT_ANSWERING,
-  REFUSED,
   SPOTIFY_LINK,
   appleState,
   appleTurnsReal,
@@ -30,7 +29,7 @@ const copyLook = (page: Page) =>
   });
 
 test("a pasted link ends on its bop page", async ({ openLanding, site }) => {
-  const { page, posts, loads, problems } = await openLanding();
+  const { page, submits, loads, problems } = await openLanding();
   await paste(page, SPOTIFY_LINK);
   await test.step("a pasted link ends on its bop page, opened once, with Copy filled and the address bar showing the plain short link", async () => {
     await expect(page).toHaveURL(site.PAGE);
@@ -42,7 +41,7 @@ test("a pasted link ends on its bop page", async ({ openLanding, site }) => {
         filled: maker.filled,
         inkBackground: maker.inkBackground,
         visible: maker.visible,
-        posts,
+        submits,
         problems,
       })
       .toEqual({
@@ -50,7 +49,7 @@ test("a pasted link ends on its bop page", async ({ openLanding, site }) => {
         filled: true,
         inkBackground: true,
         visible: true,
-        posts: [{ by: "script", url: SPOTIFY_LINK }],
+        submits: [SPOTIFY_LINK],
         problems: [],
       });
   });
@@ -67,7 +66,7 @@ test("a picked Suggestion ends on its bop page, opened once, with Copy filled an
   openLanding,
   site,
 }) => {
-  const { page, posts, loads, problems } = await openLanding();
+  const { page, submits, loads, problems } = await openLanding();
   await typeUntilSuggested(page, "blinding lig");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(site.PAGE);
@@ -76,12 +75,12 @@ test("a picked Suggestion ends on its bop page, opened once, with Copy filled an
   expect({
     bopPageLoads: loads.filter((url) => url.startsWith(site.PAGE)).length,
     filled: maker.filled,
-    posts,
+    submits,
     problems,
   }).toEqual({
     bopPageLoads: 1,
     filled: true,
-    posts: [{ by: "script", url: site.SUGGESTED_ROWS[0]!.link }],
+    submits: [site.SUGGESTED_ROWS[0]!.link],
     problems: [],
   });
 });
@@ -111,46 +110,6 @@ test("a Maker with a Saved music app stays on the bop page when that music app's
     href: APPLE_LINK.url,
     problems: [],
   });
-});
-
-for (const [answer, message] of [
-  ["refused", REFUSED],
-  ["refused, can be tried again", NOT_ANSWERING],
-] as const) {
-  test(`without the script on a phone a refused paste shows its message above the box, which rests low, with the paste still in it and no Try again, when trying again ${answer === "refused" ? "can't" : "can"} help`, async ({
-    openLanding,
-  }) => {
-    const { page, posts } = await openLanding({ script: false, screen: PHONE_WITH_TOUCH, answer });
-    await page.fill("#url", "https://example.com/x");
-    await page.keyboard.press("Enter");
-    await expect(page.locator("#error")).toHaveText(message);
-    const at = await page.evaluate(() => ({
-      note: document.querySelector("#error")!.getBoundingClientRect().bottom,
-      field: document.querySelector(".field")!.getBoundingClientRect(),
-      height: innerHeight,
-    }));
-    expect({
-      text: await page.inputValue("#url"),
-      tryAgain: await page.getByRole("button", { name: "Try again" }).count(),
-      posts,
-      gap: Math.round(at.field.top - at.note),
-      low: at.height - at.field.bottom < 80,
-    }).toEqual({
-      text: "https://example.com/x",
-      tryAgain: 0,
-      posts: [{ by: "form", url: "https://example.com/x" }],
-      gap: 8,
-      low: true,
-    });
-  });
-}
-
-test("without the script a submitted link ends on its bop page", async ({ openLanding }) => {
-  const { page, posts } = await openLanding({ script: false });
-  await page.fill("#url", SPOTIFY_LINK);
-  await page.keyboard.press("Enter");
-  await expect(page.locator("h1.title")).toHaveText("Never Gonna Give You Up");
-  expect(posts).toEqual([{ by: "form", url: SPOTIFY_LINK }]);
 });
 
 async function atRest(page: Page) {
@@ -205,54 +164,53 @@ const noAnswerNote = (page: Page) =>
     };
   });
 
-for (const [without, answer] of [
-  ["without an answer", "fail-fetch"],
-  ["whose answer can't be read", "error page"],
-] as const) {
-  test(`a paste ${without} shows Try again alone, posts no plain form, and Try again asks once more`, async ({
-    openLanding,
-  }) => {
-    const { page, posts, problems } = await openLanding({ answer });
-    await paste(page, SPOTIFY_LINK);
-    await expect(page.locator(".error .try-again")).toBeVisible();
-    const note = await noAnswerNote(page);
-    await page.click(".error .try-again");
-    await expect.poll(() => posts.length).toBe(2);
-    expect({
-      note,
-      posts,
-      now: page.url(),
-      problems: problems.filter((problem) => !problem.includes("net::")),
-    }).toEqual({
-      note: { alone: true, tryAgain: "Try again", sentenceSeen: false },
-      posts: [
-        { by: "script", url: SPOTIFY_LINK },
-        { by: "script", url: SPOTIFY_LINK },
-      ],
-      now: LANDING,
-      problems: [],
-    });
+test("a paste without an answer shows Try again alone, and Try again asks once more", async ({ openLanding }) => {
+  const { page, submits, problems } = await openLanding({ answer: "no answer" });
+  await paste(page, SPOTIFY_LINK);
+  await expect(page.locator(".error .try-again")).toBeVisible();
+  const note = await noAnswerNote(page);
+  await page.click(".error .try-again");
+  await expect.poll(() => submits.length).toBe(2);
+  expect({
+    note,
+    submits,
+    now: page.url(),
+    problems: problems.filter((problem) => !problem.includes("net::")),
+  }).toEqual({
+    note: { alone: true, tryAgain: "Try again", sentenceSeen: false },
+    submits: [SPOTIFY_LINK, SPOTIFY_LINK],
+    now: LANDING,
+    problems: [],
   });
-}
+});
 
-test("a picked song without an answer shows Try again alone, the words kept in the box, posts no plain form, and Try again asks for the song once more", async ({
+test("a paste whose answer can't be read says a music app isn't answering, with Try again, which asks once more", async ({
   openLanding,
   site,
 }) => {
-  const { page, posts } = await openLanding({ answer: "fail-fetch" });
+  const { page, submits, problems } = await openLanding({ answer: (post) => (post === 0 ? "unreadable" : "bop") });
+  await paste(page, SPOTIFY_LINK);
+  await expect(page.locator("#error")).toHaveText(NOT_ANSWERING);
+  await page.click(".error .try-again");
+  await expect(page).toHaveURL(site.PAGE);
+  expect({ submits, problems }).toEqual({ submits: [SPOTIFY_LINK, SPOTIFY_LINK], problems: [] });
+});
+
+test("a picked song without an answer shows Try again alone, the words kept in the box, and Try again asks for the song once more", async ({
+  openLanding,
+  site,
+}) => {
+  const { page, submits } = await openLanding({ answer: "no answer" });
   await typeUntilSuggested(page, "blinding lig");
   await page.keyboard.press("Enter");
   const link = site.SUGGESTED_ROWS[0]!.link;
   await expect(page.locator(".error .try-again")).toBeVisible();
   const note = await noAnswerNote(page);
   await page.click(".error .try-again");
-  await expect.poll(() => posts.length).toBe(2);
-  expect({ note, box: await page.inputValue("#url"), posts }).toEqual({
+  await expect.poll(() => submits.length).toBe(2);
+  expect({ note, box: await page.inputValue("#url"), submits }).toEqual({
     note: { alone: true, tryAgain: "Try again", sentenceSeen: false },
     box: "blinding lig",
-    posts: [
-      { by: "script", url: link },
-      { by: "script", url: link },
-    ],
+    submits: [link, link],
   });
 });

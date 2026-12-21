@@ -1,22 +1,22 @@
 import { expect } from "vitest";
 import suggestions from "@boppin/paste/cases/suggestions.json";
 import { PASTE_BOX_RULES, type Arrived } from "../../src/rules/paste-box-rules";
-import {
-  SUGGESTION_RULES,
-  type Step,
-  type Suggestions,
-  type SuggestionsAnswer,
-} from "../../src/rules/suggestion-rules";
+import { MUSIC_APP_NOT_ANSWERING } from "../../src/rules/read-answers";
+import { SUGGESTION_RULES, type SongSearchAnswer, type Step, type Suggestions } from "../../src/rules/suggestion-rules";
 import { WAIT_RULES, type Wait } from "../../src/rules/wait-rules";
 import { quoted, eachCase, oneOf, REASON, ruleFile } from "./rule-case";
 
-const ANSWERS: Readonly<Record<string, SuggestionsAnswer>> = {
+const refusal = (code: string): SongSearchAnswer => ({ code, values: {}, canRetry: true, pasteInstead: null });
+
+const ANSWERS: Readonly<Record<string, SongSearchAnswer>> = {
   songs: "songs",
   "no songs": "no songs",
   "no answer": "no answer",
-  "a link": "paste",
-  "the Visitor limit": "limit",
-  "a Song search that is down": "down",
+  "a link": "link",
+  "an ISRC": "isrc",
+  "the Visitor limit": refusal("songSearchLimit"),
+  "a Song search that is down": refusal("songSearchDown"),
+  "an answer that can't be read": MUSIC_APP_NOT_ANSWERING,
 };
 
 type SuggestionsStep = { readonly comes: string; readonly text?: string; readonly to?: number };
@@ -78,7 +78,7 @@ function arrives(at: At, text: string, arrived: Arrived): At {
   return PASTE_BOX_RULES.onArrival(text, arrived) === "bop" ? bop(next, text) : next;
 }
 
-function answered(at: At, answer: SuggestionsAnswer, to: number): At {
+function answered(at: At, answer: SongSearchAnswer, to: number): At {
   const words = at.asked[to - 1];
   if (words === undefined) throw new Error("nothing asked to answer");
   return { ...at, shown: SUGGESTION_RULES.answered(at.shown, words, answer) };
@@ -102,8 +102,9 @@ eachCase(
     let at: At = { shown: SUGGESTION_RULES.closed(""), wait: WAIT_RULES.atRest(""), asked: [], bops: [] };
     const steps: readonly SuggestionsStep[] = then;
     for (const step of steps) at = comesNext(at, step);
+    const shows = SUGGESTION_RULES.shows(at.shown);
     expect({
-      shows: SUGGESTION_RULES.shows(at.shown),
+      shows: typeof shows === "string" ? shows : shows.code,
       note: WAIT_RULES.shows(at.wait).note === null ? null : REASON,
       box: at.shown.box,
       asked: at.asked,

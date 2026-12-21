@@ -14,7 +14,6 @@ export const PASTE_BOX_STYLES = `.wrap{flex:1;width:100%;max-width:${px(M.column
 .field .clear{display:none;flex:none;align-items:center;justify-content:center;width:${px(M.clearButton)};height:${px(M.clearButton)};margin-left:-6px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--clear-glyph);cursor:pointer}
 .field .clear:hover{color:var(--fg);background:var(--fill-strong)}
 .clearable .field .clear{display:flex}
-.field .btn.primary{min-height:${px(M.pasteBoxField)};padding:0 26px;font-size:16px;font-weight:600}
 .busy .field input{color:var(--muted);cursor:progress}
 .error{margin-top:${px(M.suggestionsGap)};padding:${px(M.notePaddingVertical)} ${px(M.notePaddingHorizontal)};border-radius:${px(M.noteRadius)};border:${px(M.noteEdge)} solid var(--refusal-note-edge);
   background:var(--paper);font-size:${px(M.noteText)};line-height:1.45;text-align:center;animation:note-in ${s(T.noteFadeIn)} ease-out}
@@ -41,10 +40,4 @@ export const PASTE_BOX_STYLES = `.wrap{flex:1;width:100%;max-width:${px(M.column
 .song-title,.song-artist,.song-album{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .song-title{font-size:${px(M.suggestionTitle)};font-weight:600;line-height:${M.suggestionTitleLineHeight};letter-spacing:${M.suggestionTitleTracking}em}
 .song-artist{font-size:${px(M.suggestionArtist)};line-height:${M.suggestionArtistLineHeight};color:var(--muted)}
-.song-album{font-size:${px(M.suggestionAlbum)};line-height:${M.suggestionArtistLineHeight};color:var(--muted);font-style:italic}
-
-@media (max-width:519px){
-  .landing .convert:not(.scripted) .field{flex-wrap:wrap}
-  .landing .field input{flex-basis:60%}
-  .landing .field .btn.primary{flex:1 0 100%;min-height:54px}
-}`;
+.song-album{font-size:${px(M.suggestionAlbum)};line-height:${M.suggestionArtistLineHeight};color:var(--muted);font-style:italic}`;

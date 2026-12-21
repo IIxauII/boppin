@@ -35,10 +35,10 @@ async function serveBopPage(page: Page, site: Site, options: BopPageOptions, onL
   await page.route(`${site.PAGE}*`, async (route) =>
     route.fulfill(await site.render(route.request().url(), cookie, looking, country, everyMusicAppASearch, song)),
   );
-  await page.route(site.LINKS, async (route) => {
+  await page.route(site.READ, async (route) => {
     onLinkFetch();
     await options.linksHeld;
-    await route.fulfill({ status: 200, contentType: "application/json", body: site.wire.links(options.links ?? []) });
+    await route.fulfill({ status: 200, contentType: "application/json", body: site.readOfBop(options.links ?? []) });
   });
 }
 

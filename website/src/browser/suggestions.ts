@@ -8,7 +8,7 @@ import type { Box, PasteBox, SuggestionsByTheBox } from "./paste-box";
 import { retrySuggestionCovers } from "./suggestion-covers";
 import { addSuggestionPanel, type SuggestionPanel } from "./suggestion-panel";
 import { revealPanel } from "./suggestion-place";
-import { highlight, highlightedRow, rowByArrow, setRows, suggestionRows } from "./suggestion-rows";
+import { highlight, highlightedRow, rowByArrow, setSongRows, suggestionRows } from "./suggestion-rows";
 
 interface Asked {
   readonly words: string;
@@ -43,11 +43,11 @@ function paused(shown: SuggestionPanel): void {
 async function ask(shown: SuggestionPanel, words: string): Promise<void> {
   const asked: Asked = { words, call: new AbortController() };
   pending = asked;
-  const { kind, markup } = await askForSongs(words, asked.call.signal);
+  const { answer, songs } = await askForSongs(words, asked.call.signal);
   if (pending !== asked) return;
   pending = null;
-  const next = SUGGESTION_RULES.answered(suggested, words, kind);
-  if (next.holds === "songs" && next.rowsFor === words) setRows(shown, markup, words);
+  const next = SUGGESTION_RULES.answered(suggested, words, answer);
+  if (next.holds === "songs" && next.rowsFor === words) setSongRows(shown, songs, words);
   move(shown, next);
 }
 

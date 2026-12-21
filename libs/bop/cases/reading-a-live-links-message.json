@@ -2,7 +2,7 @@
   "rule": "A Live links message is read whole or not at all: one link or other field that can't be read makes the bop page skip the whole message, and listening goes on. A `snapshot` or `link` message has to have its links, each with an id and a url that are text; a `done` message has none, so a links field there is unknown. Unknown fields are passed by, a message of an unknown type is skipped, and a link for a music app the bop has no link for changes nothing. Text that is no address, with a scheme and a host, is unreadable too where the build holds an address, as the iOS boppin app does. `has` says what is special about the case's `messages`, which reach one open socket in order, on a bop page that shows search links for Deezer and TIDAL alone. `reads` lists the ids of the music apps that show a real link after them, in the bop's order, and `listening` is whether the page still listens. How long a page listens is live-links.json's. `builds` names the builds that follow a case.",
   "cases": [
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "nothing unusual",
       "messages": [
         {
@@ -19,7 +19,7 @@
       "listening": true
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a snapshot, then a link",
       "messages": [
         {
@@ -45,7 +45,7 @@
       "listening": true
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "no links",
       "messages": [
         {
@@ -66,7 +66,7 @@
       "listening": true
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "the look's end",
       "messages": [
         {
@@ -86,7 +86,7 @@
       "listening": false
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "the look's end with a links field, which is unknown there",
       "messages": [
         {
@@ -107,8 +107,8 @@
       "listening": false
     },
     {
-      "builds": ["ios", "android"],
-      "has": "fields the boppin app doesn't know",
+      "builds": ["website", "ios", "android"],
+      "has": "fields the build doesn't know",
       "messages": [
         {
           "type": "link",
@@ -130,7 +130,7 @@
       "listening": false
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a music app the bop has no link for",
       "messages": [
         {
@@ -160,7 +160,7 @@
       "listening": true
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link without its url",
       "messages": [
         {
@@ -189,7 +189,7 @@
       "listening": true
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link without its id",
       "messages": [
         {
@@ -218,7 +218,7 @@
       "listening": true
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link whose url is a number",
       "messages": [
         {
@@ -248,7 +248,7 @@
       "listening": true
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link whose id is a number, in a snapshot",
       "messages": [
         {
@@ -278,7 +278,7 @@
       "listening": true
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link that is null",
       "messages": [
         {
@@ -305,7 +305,7 @@
       "listening": true
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "no links field in a link message",
       "messages": [
         {
@@ -325,7 +325,7 @@
       "listening": true
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "no links field in a snapshot",
       "messages": [
         {
@@ -345,7 +345,7 @@
       "listening": true
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "links that are text",
       "messages": [
         {
@@ -366,7 +366,7 @@
       "listening": true
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "no type",
       "messages": [
         {
@@ -391,7 +391,7 @@
       "listening": true
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a type that is null",
       "messages": [
         {
@@ -417,8 +417,8 @@
       "listening": true
     },
     {
-      "builds": ["ios", "android"],
-      "has": "a type the boppin app doesn't know",
+      "builds": ["website", "ios", "android"],
+      "has": "a type the build doesn't know",
       "messages": [
         {
           "type": "a-new-type",
@@ -443,7 +443,7 @@
       "listening": true
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "text in place of an object",
       "messages": [
         "done",

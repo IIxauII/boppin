@@ -1,10 +1,9 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterAll, expect } from "vitest";
-import { SOURCE_MUSIC_APPS } from "../src/music-apps/source-music-apps";
 import type { Fetcher } from "../src/lib/types";
 import { listenTo, looksEnded } from "./bops";
-import { HEALTHY, madeId, recordedFetcher, testRouter } from "./helpers";
+import { HEALTHY, madeId, recordedFetcher, testRouter, textPost } from "./helpers";
 import { SPOTIFY_LINK } from "./song-links";
 
 afterAll(() => looksEnded());
@@ -16,10 +15,6 @@ export const EVERY_SOURCE_MUSIC_APP_ON = {
   TIDAL_CLIENT_SECRET: "test-secret",
   YOUTUBE_API_KEY: "test-key",
 };
-
-export const SPOTIFY_SWITCHED_OFF = SOURCE_MUSIC_APPS.map((musicApp) =>
-  musicApp.id === "spotify" ? { ...musicApp, secrets: ["TEST_SPOTIFY_KEY"] } : musicApp,
-);
 
 export type Requester = (path: string, init?: RequestInit) => Promise<Response>;
 
@@ -45,30 +40,18 @@ export function asking(language: string | null, headers: Readonly<Record<string,
   return { headers: language === null ? headers : { ...headers, "Accept-Language": language } };
 }
 
-export function postForm(request: Requester, url: string): Promise<Response> {
-  return request("/api/paste", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ url }).toString(),
-  });
+export function postPaste(request: Requester, text: string): Promise<Response> {
+  return request("/api/v1/bops", textPost(text));
 }
 
-export function postAsScript(request: Requester, url: string): Promise<Response> {
-  return request("/api/paste", {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ url }).toString(),
-  });
-}
-
-export async function paste(request: Requester, url: string): Promise<string> {
-  const response = await postForm(request, url);
-  expect(response.status).toBe(303);
+export async function paste(request: Requester, text: string): Promise<string> {
+  const response = await postPaste(request, text);
+  expect(response.status).toBe(200);
   return madeId(response);
 }
 
 export async function listen(request: Requester, id: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
-  const response = await request(`/s/${id}/live`, { headers: { Upgrade: "websocket" } });
+  const response = await request(`/api/v1/bops/${id}/live`, { headers: { Upgrade: "websocket" } });
   expect(response.status).toBe(101);
   return listenTo(response.webSocket!);
 }

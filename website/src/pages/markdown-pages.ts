@@ -6,25 +6,22 @@ import { SITE_NAME } from "../components/layout";
 import { mdLink, mdText } from "../components/markdown";
 import { sourceMusicAppNames } from "@boppin/paste";
 import type { BopPageContext } from "./bop-page";
-import { PASTE_ENDPOINT } from "../rules/endpoints";
+import { BOPS_ENDPOINT, SUGGESTIONS_ENDPOINT } from "../rules/endpoints";
 
 function makeALink(context: LandingContext): string {
   const { origin } = context;
   return `## Make a link
 
-Post the form field \`url\` (\`application/x-www-form-urlencoded\`) to ${origin}${PASTE_ENDPOINT}: a song link from ${mdText(sourceMusicAppNames(context.sourceMusicApps))}.
+Both addresses take JSON (\`Content-Type: application/json\`) and answer JSON.
 
-- A song link answers with a redirect to its bop page, which gives its short link.
-- A song's name is refused: finding a song by name takes the landing page's script.
+- To find songs by name: \`POST ${origin}${SUGGESTIONS_ENDPOINT}\` with \`{"text": "<song name>"}\`. Each song in the answer has a \`link\`.
+- To make the bop: \`POST ${origin}${BOPS_ENDPOINT}\` with \`{"text": "<song link>"}\`, a found song's \`link\` or a song link from ${mdText(sourceMusicAppNames(context.sourceMusicApps))}. The answer's \`bop.shortLink\` is the link to share.
 
 ${mdLink(TEXTS.en.privacyTitle, `${origin}/privacy`)}`;
 }
 
-export function landingMarkdown(context: LandingContext, error: string | null): string {
-  const parts = [`# ${SITE_NAME}`, TEXTS.en.sitePitch];
-  if (error !== null) parts.push(mdText(error));
-  parts.push(makeALink(context));
-  return parts.join("\n\n");
+export function landingMarkdown(context: LandingContext): string {
+  return [`# ${SITE_NAME}`, TEXTS.en.sitePitch, makeALink(context)].join("\n\n");
 }
 
 function duration(ms: number): string {

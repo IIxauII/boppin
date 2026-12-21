@@ -167,13 +167,13 @@
       "builds": ["website", "ios", "android"],
       "cases": ["the-wait.json"],
       "tests": {
-        "website": "website/checks/landing-to-bop-page.checks.ts#shows Try again alone, posts no plain form, and Try again asks once more",
+        "website": "website/checks/landing-to-bop-page.checks.ts#shows Try again alone, and Try again asks once more",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/ShareCardTests.swift#noAnswerShowsTryAgainAloneAndTellsAScreenReaderTryAgain",
         "android": "android/app/src/test/kotlin/de/boppin/PasteScreenTest.kt#noAnswerShowsTryAgainAlone"
       }
     },
     {
-      "scenario": "An answer that can't be read is no answer on boppin.de, and a music service not answering in the boppin apps",
+      "scenario": "A paste's answer that can't be read is a music app not answering, with Try again",
       "builds": ["website", "ios", "android"],
       "tests": {
         "website": "website/checks/landing-to-bop-page.checks.ts#whose answer can't be read",
@@ -183,28 +183,29 @@
     },
     {
       "scenario": "One value that can't be read makes a whole refusal unreadable",
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "cases": ["reading-a-refusal.json"],
       "tests": {
+        "website": "website/test/rule-cases/paste.test.ts#reading a refusal (reading-a-refusal.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/BopsTests.swift#aRefusalIsReadWholeOrNotAtAllAsTheRuleCasesSay",
         "android": "android/app/src/test/kotlin/de/boppin/BopsTest.kt#aRefusalIsReadWholeOrNotAtAllAsTheRuleCasesSay"
       }
     },
     {
       "scenario": "One song that can't be read makes a Song search's whole answer unreadable",
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "cases": ["reading-suggestions.json"],
       "tests": {
+        "website": "website/test/rule-cases/paste.test.ts#reading Suggestions (reading-suggestions.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/SuggestionsTests.swift#aSongSearchsAnswerIsReadWholeOrNotAtAllAsTheRuleCasesSay",
         "android": "android/app/src/test/kotlin/de/boppin/SuggestionsTest.kt#aSongSearchsAnswerIsReadWholeOrNotAtAllAsTheRuleCasesSay"
       }
     },
     {
       "scenario": "A refusal says its reason in each build's words",
-      "builds": ["worker", "website", "ios", "android"],
+      "builds": ["website", "ios", "android"],
       "cases": ["refusal-sentences.json"],
       "tests": {
-        "worker": "worker/test/refusal-text.test.ts#the refusal sentences (libs/paste/cases/refusal-sentences.json)",
         "website": "website/test/rule-cases/paste.test.ts#the refusal sentences (refusal-sentences.json)",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/RefusalTextTests.swift#aRefusalSaysWhatTheRefusalSentenceRuleCasesSay",
         "android": "android/app/src/test/kotlin/de/boppin/RefusalTextTest.kt#aRefusalSaysWhatTheRefusalSentenceRuleCasesSay"

@@ -1,10 +1,9 @@
+import type { SongRow } from "@boppin/paste";
 import { pageSays } from "./page-says";
+import { fromTemplate } from "./page-template";
 import type { SuggestionPanel } from "./suggestion-panel";
 import { scrollToRow } from "./suggestion-place";
 import { widePage } from "./wide-page";
-
-const LINK_ROW =
-  '<li class="song" role="option" id="suggest-link" aria-selected="false"><span class="song-cover link-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="song-text"><span class="song-title"></span><span class="song-artist"></span></span></li>';
 
 export function suggestionRows({ list }: SuggestionPanel): readonly HTMLElement[] {
   return Array.from(list.querySelectorAll<HTMLElement>("[role=option]"));
@@ -37,20 +36,49 @@ export function rowByArrow(shown: SuggestionPanel, key: "ArrowDown" | "ArrowUp")
   return rows[(rows.indexOf(on) + (forward ? 1 : -1) + rows.length) % rows.length] ?? null;
 }
 
-export function setRows(shown: SuggestionPanel, markup: string, words: string): void {
-  shown.list.innerHTML = markup;
+function setRows(shown: SuggestionPanel, rows: readonly HTMLElement[], words: string): void {
+  shown.list.innerHTML = "";
+  shown.list.append(...rows);
   shown.panel.dataset.words = words;
   highlight(shown, null);
 }
 
+function songRow({ link, title, artist, album, cover }: SongRow, index: number): HTMLElement[] {
+  const row = fromTemplate("song-row");
+  if (!row) return [];
+  row.id = `suggest-${index}`;
+  row.dataset.link = link;
+  row.querySelector(".song-title")?.append(title);
+  row.querySelector(".song-artist")?.append(artist);
+  if (album === null) row.querySelector(".song-album")?.remove();
+  else row.querySelector(".song-album")?.append(album);
+  const picture = row.querySelector("img");
+  if (cover === null) picture?.replaceWith(...drawnCover());
+  else picture?.setAttribute("src", cover);
+  return [row];
+}
+
+export function drawnCover(): HTMLElement[] {
+  const drawn = fromTemplate("drawn-cover");
+  return drawn ? [drawn] : [];
+}
+
+export function setSongRows(shown: SuggestionPanel, songs: readonly SongRow[], words: string): void {
+  setRows(
+    shown,
+    songs.flatMap((song, index) => songRow(song, index)),
+    words,
+  );
+}
+
 export function setLinkRow(shown: SuggestionPanel, link: string, holds: "link row" | "isrc row"): void {
   if (shown.panel.dataset.words === link && shown.list.querySelector("#suggest-link")) return;
-  setRows(shown, LINK_ROW, link);
-  const [row] = suggestionRows(shown);
+  const row = fromTemplate("link-row");
   if (!row) return;
   row.dataset.link = link;
   row.querySelector(".song-title")?.append(pageSays(holds === "link row" ? "link-row" : "isrc-row"));
   row.querySelector(".song-artist")?.append(link);
+  setRows(shown, [row], link);
 }
 
 export function clearRows({ panel, list }: SuggestionPanel): void {

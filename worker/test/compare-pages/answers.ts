@@ -51,20 +51,21 @@ async function store({ bop, looking }: Ask): Promise<void> {
   if (looking === true) await testBopStore(() => Date.now()).startLook(ID);
 }
 
-function requestOf({ path, headers = {}, form }: Ask): Request {
+function requestOf({ path, headers = {}, posts }: Ask): Request {
   const url = new URL(path, ORIGIN);
   const cf = { country: "DE" };
-  if (form === undefined) return new Request(url, { headers, redirect: "manual", cf });
+  if (posts === undefined) return new Request(url, { headers, redirect: "manual", cf });
   return new Request(url, {
     method: "POST",
-    headers: { ...headers, "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams(form).toString(),
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(posts),
     redirect: "manual",
     cf,
   });
 }
 
-const withoutNewId = (text: string) => text.replaceAll(/\/s\/[0-9A-Za-z]{8}\?made=1/gu, `/s/${ID}?made=1`);
+const withoutNewId = (text: string) =>
+  text.replaceAll(/("id":"|\/s\/)[0-9A-Za-z]{8}"/gu, (_, before: string) => `${before}${ID}"`);
 
 async function answerTo(ask: Ask): Promise<Answer> {
   await store(ask);
@@ -78,8 +79,8 @@ async function answerTo(ask: Ask): Promise<Answer> {
     name: ask.name,
     url: request.url,
     status: response.status,
-    headers: [...response.headers].map(([name, value]: readonly [string, string]) => [name, withoutNewId(value)]),
-    body: ask.form === undefined ? body : withoutNewId(body),
+    headers: [...response.headers],
+    body: ask.posts === undefined ? body : withoutNewId(body),
   };
 }
 

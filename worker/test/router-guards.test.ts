@@ -45,15 +45,9 @@ describe("a HEAD of a bop's two reads, as a link checker sends", () => {
 describe("a method an address doesn't take", () => {
   it.each([
     ["GET, HEAD", ["POST", "PUT", "DELETE", "OPTIONS"], ["/", "/settings", "/privacy", "/support", "/change"]],
-    ["GET, HEAD", ["POST", "DELETE"], ["/s/AAAAAAAA", "/s/AAAAAAAA/links", "/s/AAAAAAAA/live"]],
-    [
-      "GET, HEAD",
-      ["POST", "DELETE"],
-      ["/nothing-here", "/api/v1/bop-pages/AAAAAAAA/links", "/api/v1/bop-pages/AAAAAAAA/live"],
-    ],
+    ["GET, HEAD", ["POST", "DELETE"], ["/s/AAAAAAAA"]],
+    ["GET, HEAD", ["POST", "DELETE"], ["/nothing-here"]],
     ["GET, HEAD", ["POST", "DELETE", "OPTIONS"], ["/api/v1/music-apps"]],
-    ["POST", ["GET", "HEAD", "PUT", "OPTIONS"], ["/api/v1/paste", "/api/paste"]],
-    ["POST", ["GET", "HEAD", "PUT", "OPTIONS"], ["/api/v1/suggestion-rows", "/api/suggest"]],
     ["POST", ["GET", "HEAD", "PUT", "OPTIONS"], ["/api/v1/bops", "/api/v1/suggestions"]],
     ["GET", ["HEAD", "POST", "DELETE", "OPTIONS"], ["/api/v1/bops/AAAAAAAA", "/api/v1/bops/AAAAAAAA/live"]],
   ] as const)("gets 405 and Allow: %s, for %j at %j", async (allow, methods, paths) => {
@@ -67,7 +61,7 @@ describe("a method an address doesn't take", () => {
 });
 
 describe("a slash at the end of an address", () => {
-  it("changes nothing on a bop page: the same page, links and 404 as without it", async () => {
+  it("changes nothing on a bop page: the same page and 404 as without it", async () => {
     const { id, request } = await seeded();
     const slashed = await request(`/s/${id}/`);
     expect(slashed.status).toBe(200);
@@ -75,7 +69,6 @@ describe("a slash at the end of an address", () => {
     expect((await request(`/s/${id}/`, { method: "HEAD" })).status).toBe(200);
     const opened = await request(`/s/${id}/`, { headers: { Cookie: "saved-music-app=deezer" } });
     expect(opened.status).toBe(302);
-    expect(await (await request(`/s/${id}/links/`)).json()).toEqual(await (await request(`/s/${id}/links`)).json());
 
     const missing = await request("/s/AAAAAAAA/");
     expect(missing.status).toBe(404);
@@ -86,14 +79,8 @@ describe("a slash at the end of an address", () => {
     ["GET", "/api/v1/music-apps/"],
     ["GET", "/api/v1/bops/AAAAAAAA/"],
     ["GET", "/api/v1/bops/AAAAAAAA/live/"],
-    ["GET", "/api/v1/bop-pages/AAAAAAAA/links/"],
-    ["GET", "/api/v1/bop-pages/AAAAAAAA/live/"],
     ["POST", "/api/v1/bops/"],
     ["POST", "/api/v1/suggestions/"],
-    ["POST", "/api/v1/paste/"],
-    ["POST", "/api/paste/"],
-    ["POST", "/api/v1/suggestion-rows/"],
-    ["POST", "/api/suggest/"],
   ] as const)("makes an endpoint's address one no endpoint answers: %s %s", async (method, path) => {
     const { request } = setup();
     const response = await request(path, { method });
@@ -103,27 +90,47 @@ describe("a slash at the end of an address", () => {
   });
 });
 
-const FORM = "application/x-www-form-urlencoded";
-const JSON_TEXT = "application/json";
-
 describe("a body over its cap", () => {
   it.each([
-    ["/api/v1/paste", FORM, 18],
-    ["/api/paste", FORM, 18],
-    ["/api/v1/suggestion-rows", FORM, 18],
-    ["/api/suggest", FORM, 18],
-    ["/api/v1/bops", JSON_TEXT, 8],
-    ["/api/v1/suggestions", JSON_TEXT, 8],
-  ] as const)(
-    "is read by %s, sent as %s, until it passes the cap of %i kB, and no further",
-    async (path, type, cap) => {
-      const { request } = setup();
-      const body = trackedBody(Array.from({ length: 64 }, () => "a".repeat(1024)));
-      const init = { method: "POST", headers: { "Content-Type": type }, body: body.stream, duplex: "half" };
-      const response = await request(path, init);
-      expect(response.status).toBe(400);
-      expect(body.cancelled()).toBe(true);
-      expect(body.pulls()).toBe(cap + 1);
+    ["/api/v1/bops", 8],
+    ["/api/v1/suggestions", 8],
+  ] as const)("is read by %s until it passes the cap of %i kB, and no further", async (path, cap) => {
+    const { request } = setup();
+    const body = trackedBody(Array.from({ length: 64 }, () => "a".repeat(1024)));
+    const init = { method: "POST", headers: { "Content-Type": "application/json" }, body: body.stream, duplex: "half" };
+    const response = await request(path, init);
+    expect(response.status).toBe(400);
+    expect(body.cancelled()).toBe(true);
+    expect(body.pulls()).toBe(cap + 1);
+  });
+});
+
+describe("an address boppin.de's pages called before they called the boppin apps' endpoints", () => {
+  it.each(["/api/paste", "/api/v1/paste", "/api/suggest", "/api/v1/suggestion-rows", "/api/resolve"])(
+    "takes no post as any unknown one, and asks no music app: %s",
+    async (path) => {
+      const fake = recordedFetcher(HEALTHY);
+      const { request } = setup(fake.fetch);
+      const response = await request(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ url: SPOTIFY_LINK, q: "blinding lights" }).toString(),
+      });
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual(NO_SUCH_ENDPOINT);
+      expect(fake.calls).toEqual([]);
     },
   );
+
+  it("gives no links and opens no socket, for a bop that exists too", async () => {
+    const { id, request } = await seeded();
+    for (const name of ["live", "links"]) {
+      const underApi = await request(`/api/v1/bop-pages/${id}/${name}`, { headers: { Upgrade: "websocket" } });
+      expect(underApi.status, name).toBe(404);
+      expect(await underApi.json(), name).toEqual(NO_SUCH_ENDPOINT);
+      const underPage = await request(`/s/${id}/${name}`, { headers: { Upgrade: "websocket" } });
+      expect(underPage.status, name).toBe(404);
+      expect(says(await pageOf(underPage), "h1"), name).toBe("404");
+    }
+  });
 });

@@ -1,6 +1,5 @@
 import { LONGEST_PASTE } from "@boppin/paste";
 import {
-  BOP_BUTTON,
   FINDING,
   NO_SONG,
   PHONE_AND_DESKTOP,
@@ -57,7 +56,7 @@ for (const words of ["Bohemian Rhapsody Queen", "will.i.am", "Mr.Brightside/Kill
 test(`pasting a link and words of over ${LONGEST_PASTE} characters keeps them whole in the box, and posts and asks nothing`, async ({
   openLanding,
 }) => {
-  // Cut to the box's maxlength the paste would make a bop, and the held post keeps the landing page to look at.
+  // Cut short the paste would make a bop, and the held post keeps the landing page to look at.
   const { page, submits, suggests } = await openLanding({ held: new Promise(() => {}) });
   const long = `${SPOTIFY_LINK} ${"a".repeat(LONGEST_PASTE)}`;
   await paste(page, long);
@@ -210,17 +209,8 @@ for (const typed of ["", "   "]) {
   });
 }
 
-test("without the script Enter submits the paste box", async ({ openLanding }) => {
-  const { page, submits } = await openLanding({ script: false });
-  await page.fill("#url", "Bohemian Rhapsody Queen");
-  await page.keyboard.press("Enter");
-  await expect.poll(() => submits).toEqual(["Bohemian Rhapsody Queen"]);
-});
-
 for (const viewport of PHONE_AND_DESKTOP) {
-  test(`at ${viewport.width} px the paste box has no bop button with the script, only the clear button`, async ({
-    openLanding,
-  }) => {
+  test(`at ${viewport.width} px the paste box has no button but the clear button`, async ({ openLanding }) => {
     const { page, problems } = await openLanding({ viewport });
     await page.fill("#url", "blinding lig");
     const buttons = await page
@@ -228,29 +218,14 @@ for (const viewport of PHONE_AND_DESKTOP) {
       .evaluateAll((all: readonly HTMLElement[]) =>
         all.map((button) => button.getAttribute("aria-label") ?? button.textContent.trim()),
       );
-    expect({ buttons, bopButtons: await page.locator(BOP_BUTTON).count(), problems }).toEqual({
-      buttons: ["Clear"],
-      bopButtons: 0,
-      problems: [],
-    });
-  });
-}
-
-for (const viewport of PHONE_AND_DESKTOP) {
-  test(`at ${viewport.width} px without the script the bop button shows and submits a link`, async ({
-    openLanding,
-  }) => {
-    const { page, submits } = await openLanding({ script: false, viewport });
-    const shown = await page.locator(BOP_BUTTON).isVisible();
-    await page.fill("#url", SPOTIFY_LINK);
-    await page.click(BOP_BUTTON);
-    await expect.poll(() => submits).toEqual([SPOTIFY_LINK]);
-    expect(shown).toBe(true);
+    expect({ buttons, problems }).toEqual({ buttons: ["Clear"], problems: [] });
   });
 }
 
 test("typing removes an old error line", async ({ openLanding }) => {
-  const { page } = await openLanding({ failed: "qwxzv" });
+  const { page } = await openLanding({ answer: "refused" });
+  await paste(page, SPOTIFY_LINK);
+  await expect(page.locator("#error")).toBeVisible();
   const before = await page.locator("#error").count();
   await page.focus("#url");
   await page.keyboard.press("End");

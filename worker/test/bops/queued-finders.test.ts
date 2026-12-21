@@ -175,7 +175,7 @@ describe("a line that can't be reached at the look's end", () => {
 
 async function connect(id: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
   const response = await env.BOPS.getByName(id).fetch(
-    new Request(`https://boppin.test/s/${id}/live`, { headers: { Upgrade: "websocket" } }),
+    new Request(`https://boppin.test/api/v1/bops/${id}/live`, { headers: { Upgrade: "websocket" } }),
   );
   return listenTo(response.webSocket!);
 }
@@ -191,9 +191,9 @@ describe("a bop page open while queued finders are asked", () => {
     await linesDrained();
     await page.closed;
     expect(page.messages).toEqual<LiveMessage[]>([
-      { type: "snapshot", links: [{ musicApp: "spotify", url: SPOTIFY.url }] },
-      { type: "link", links: [{ musicApp: "tidal", url: "https://tidal.com/track/490851477" }] },
-      { type: "link", links: [{ musicApp: "youtube", url: SEARCHED.url }] },
+      { type: "snapshot", links: [{ id: "spotify", url: SPOTIFY.url }] },
+      { type: "link", links: [{ id: "tidal", url: "https://tidal.com/track/490851477" }] },
+      { type: "link", links: [{ id: "youtube", url: SEARCHED.url }] },
       { type: "done" },
     ]);
   });
@@ -207,14 +207,14 @@ describe("a bop page open while queued finders are asked", () => {
     await scheduler.wait(50);
     expect(page.messages.at(-1)).toEqual<LiveMessage>({
       type: "link",
-      links: [{ musicApp: "youtube", url: SEARCHED.url }],
+      links: [{ id: "youtube", url: SEARCHED.url }],
     });
 
     musicBrainz.release();
     await linesDrained();
     await page.closed;
     expect(page.messages.slice(-2)).toEqual<LiveMessage[]>([
-      { type: "link", links: [{ musicApp: "tidal", url: "https://tidal.com/track/490851477" }] },
+      { type: "link", links: [{ id: "tidal", url: "https://tidal.com/track/490851477" }] },
       { type: "done" },
     ]);
   });

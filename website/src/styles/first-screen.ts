@@ -19,7 +19,7 @@ export const FIRST_SCREEN_STYLES = `@media ${WIDE_PAGE}{
   .landing .hero{margin-top:${M.wordmarkAtRestPlace};transition:margin-top var(--wordmark-move)}
   .landing .hero .wordmark{transition:font-size var(--wordmark-move)}
   .landing .convert{margin-top:auto;transition:transform var(--ride)}
-  .landing .suggest,.landing .convert>.error{position:absolute;z-index:10;left:0;right:0;top:auto;bottom:calc(100% + ${px(M.suggestionsGap)});margin:0;max-height:var(--room);
+  .landing .suggest,.landing .convert .error{position:absolute;z-index:10;left:0;right:0;top:auto;bottom:calc(100% + ${px(M.suggestionsGap)});margin:0;max-height:var(--room);
     overflow-y:auto;overscroll-behavior:contain}
   /* Drawn upward, so the best match is next to the box and still first in the page. */
   .landing .suggest,.landing .suggest ul{display:flex;flex-direction:column-reverse}

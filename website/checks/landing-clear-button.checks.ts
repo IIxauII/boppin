@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { REFUSED, SPOTIFY_LINK, expect, held, paste, test, typeUntilSuggested, BOP_BUTTON } from "./pages";
+import { REFUSED, SPOTIFY_LINK, expect, held, paste, test, typeUntilSuggested } from "./pages";
 import { COLOURS, MEASURES } from "../src/rules/look";
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(", ")})`;
@@ -78,18 +78,6 @@ test("the clear button drops the suggestion call that was about to go, and typin
   await expect.poll(() => suggests.length).toBe(1);
   await page.waitForTimeout(200);
   expect(suggests).toEqual(["blinding lights"]);
-});
-
-test("without the script there is no clear button, and the bop button is never disabled", async ({ openLanding }) => {
-  const { page } = await openLanding({ script: false });
-  const submit = page.locator(BOP_BUTTON);
-  const emptyDisabled = await submit.isDisabled();
-  await page.fill("#url", "blinding lig");
-  expect({
-    emptyDisabled,
-    disabled: await submit.isDisabled(),
-    clear: await page.locator("[data-clear]").isVisible(),
-  }).toEqual({ emptyDisabled: false, disabled: false, clear: false });
 });
 
 test("the clear button empties the box and closes the Suggestions, and hides during a wait", async ({

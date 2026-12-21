@@ -21,7 +21,8 @@
     "@boppin/bop": "workspace:*",
     "@boppin/catalog": "workspace:*",
     "@boppin/paste": "workspace:*",
-    "@boppin/texts": "workspace:*"
+    "@boppin/texts": "workspace:*",
+    "valibot": "^1.6.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

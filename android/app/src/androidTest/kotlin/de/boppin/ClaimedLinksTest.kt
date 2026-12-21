@@ -76,7 +76,7 @@ class ClaimedLinksTest {
         assumeFalse("a dark pass takes pictures alone", picturesOnly)
         assertTrue(LINK, opensInBoppin(LINK))
         assertTrue("$LINK?utm=chat", opensInBoppin("$LINK?utm=chat"))
-        for (address in listOf("$LINK/live", "$LINK/links", "https://boppin.de/privacy")) {
+        for (address in listOf("$LINK/more", "https://boppin.de/privacy")) {
             assertEquals(
                 address,
                 false,

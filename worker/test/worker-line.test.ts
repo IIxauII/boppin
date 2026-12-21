@@ -51,13 +51,12 @@ const refusing = (refusedUrl: string) => (url: string) => (url === refusedUrl ? 
 
 async function deezerGateClosed(asked: readonly string[]): Promise<boolean> {
   const before = asked.length;
-  const body = new URLSearchParams({ q: "blinding lig" });
   // A visitor of its own each time: the local limiter keeps its counts for the whole run.
   await exports.default.fetch(
-    new Request("https://boppin.test/api/suggest", {
+    new Request("https://boppin.test/api/v1/suggestions", {
       method: "POST",
-      body,
-      headers: { "CF-Connecting-IP": crypto.randomUUID() },
+      body: JSON.stringify({ text: "blinding lig" }),
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": crypto.randomUUID() },
     }),
   );
   return !asked.slice(before).includes(DEEZER_SUGGEST);

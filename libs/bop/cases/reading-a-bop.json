@@ -1,8 +1,8 @@
 {
-  "rule": "A bop's answer is read whole or not at all: one link, cover or other field that can't be read makes the whole answer unreadable, and it counts as no bop's answer (musicAppNotAnswering). Every field of libs/bop/src/answers.ts has to be there and of its type, text as text, a number as a whole number and true or false without quotes. Two stay open: unknown fields are passed by, and a music app's id may be one the boppin app doesn't know. A missing or null album or cover reads as none. Text that is no address, with a scheme and a host, is unreadable too where the build holds an address: the iOS boppin app holds a link, a cover and the short link as one. `has` says what is special about the case's `answer`. `then` is \"the bop\" or the refusal's code; `reads` lists the ids of the music apps read, in order, and `album` and `cover` are those read, all null where no bop is read. `builds` names the builds that follow a case.",
+  "rule": "A bop's answer is read whole or not at all: one link, cover or other field that can't be read makes the whole answer unreadable, and it counts as no bop's answer (musicAppNotAnswering). Every field of libs/bop/src/answers.ts has to be there and of its type, text as text, a number as a whole number and true or false without quotes. Two stay open: unknown fields are passed by, and a music app's id may be one the build doesn't know. A missing or null album or cover reads as none. Text that is no address, with a scheme and a host, is unreadable too where the build holds an address: the iOS boppin app holds a link, a cover and the short link as one. `has` says what is special about the case's `answer`. `then` is \"the bop\" or the refusal's code; `reads` lists the ids of the music apps read, in order, and `album` and `cover` are those read, all null where no bop is read. `builds` names the builds that follow a case.",
   "cases": [
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "nothing unusual",
       "answer": {
         "bop": {
@@ -36,7 +36,7 @@
       "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "no links",
       "answer": {
         "bop": {
@@ -57,8 +57,8 @@
       "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
     },
     {
-      "builds": ["ios", "android"],
-      "has": "a music app the boppin app doesn't know",
+      "builds": ["website", "ios", "android"],
+      "has": "a music app the build doesn't know",
       "answer": {
         "bop": {
           "id": "Ab3dE9xZ",
@@ -91,8 +91,8 @@
       "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
     },
     {
-      "builds": ["ios", "android"],
-      "has": "fields the boppin app doesn't know",
+      "builds": ["website", "ios", "android"],
+      "has": "fields the build doesn't know",
       "answer": {
         "bop": {
           "id": "Ab3dE9xZ",
@@ -130,7 +130,7 @@
       "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "no album",
       "answer": {
         "bop": {
@@ -163,7 +163,7 @@
       "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "an album that is null",
       "answer": {
         "bop": {
@@ -197,7 +197,7 @@
       "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "no cover",
       "answer": {
         "bop": {
@@ -230,7 +230,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a cover that is null",
       "answer": {
         "bop": {
@@ -264,7 +264,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "an album that is a number",
       "answer": {
         "bop": {
@@ -298,7 +298,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a cover that is a number",
       "answer": {
         "bop": {
@@ -332,7 +332,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a cover that is an object",
       "answer": {
         "bop": {
@@ -368,7 +368,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link without its id",
       "answer": {
         "bop": {
@@ -401,7 +401,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link without its name",
       "answer": {
         "bop": {
@@ -434,7 +434,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link without its url",
       "answer": {
         "bop": {
@@ -467,7 +467,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link without its real",
       "answer": {
         "bop": {
@@ -500,7 +500,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link whose id is a number",
       "answer": {
         "bop": {
@@ -534,7 +534,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link whose name is null",
       "answer": {
         "bop": {
@@ -568,7 +568,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link whose url is a number",
       "answer": {
         "bop": {
@@ -602,7 +602,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link whose real is \"yes\"",
       "answer": {
         "bop": {
@@ -636,7 +636,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link whose real is \"true\", in quotes",
       "answer": {
         "bop": {
@@ -670,7 +670,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link whose real is a list",
       "answer": {
         "bop": {
@@ -704,7 +704,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link that is text",
       "answer": {
         "bop": {
@@ -733,7 +733,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link that is null",
       "answer": {
         "bop": {
@@ -768,7 +768,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "links that are text",
       "answer": {
         "bop": {
@@ -789,7 +789,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "links that are null",
       "answer": {
         "bop": {
@@ -810,7 +810,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a bop without its id",
       "answer": {
         "bop": {
@@ -843,7 +843,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a bop without its shortLink",
       "answer": {
         "bop": {
@@ -876,7 +876,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a bop without its title",
       "answer": {
         "bop": {
@@ -909,7 +909,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a bop without its artist",
       "answer": {
         "bop": {
@@ -942,7 +942,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a bop without its shown",
       "answer": {
         "bop": {
@@ -975,7 +975,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a bop without its musicApps",
       "answer": {
         "bop": {
@@ -995,7 +995,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a title that is null",
       "answer": {
         "bop": {
@@ -1029,7 +1029,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a shown that is \"5\", in quotes",
       "answer": {
         "bop": {
@@ -1063,7 +1063,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a shown that is no whole number",
       "answer": {
         "bop": {
@@ -1097,7 +1097,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a shown that is a list",
       "answer": {
         "bop": {
@@ -1131,7 +1131,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "no bop",
       "answer": {
         "looking": false
@@ -1142,7 +1142,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a bop without looking",
       "answer": {
         "bop": {
@@ -1175,7 +1175,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a looking that is \"false\", in quotes",
       "answer": {
         "bop": {
@@ -1209,7 +1209,7 @@
       "cover": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a looking that is an object",
       "answer": {
         "bop": {

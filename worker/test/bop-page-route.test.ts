@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { linksRoute, liveRoute } from "../src/bop-page-route";
-import type { LinksAnswer } from "@boppin/bop";
 import { bodyData, pageOf, says } from "@boppin/website/test/page";
-import { ORIGIN, ID, BOP, store, type Visit, visit } from "./bop-page-visits";
+import { ID, store, type Visit, visit } from "./bop-page-visits";
 import { SPOTIFY_LINK } from "./song-links";
 
 describe("bopPageRoute: GET /s/<id>", () => {
@@ -58,37 +56,8 @@ describe("bopPageRoute: a bop page while a look runs", () => {
   it("tells the page where to listen while a look runs", async () => {
     const page = await pageOf(await visit(ID, store(true).open));
     expect(bodyData(page)).toMatchObject({
-      live: `/api/v1/bop-pages/${ID}/live`,
-      links: `/api/v1/bop-pages/${ID}/links`,
+      live: `/api/v1/bops/${ID}/live`,
+      bop: `/api/v1/bops/${ID}`,
     });
-  });
-});
-
-describe("liveRoute: GET /s/<id>/live", () => {
-  it("hands a well-formed id's socket to the bop's object, and refuses any other", async () => {
-    const asked: string[] = [];
-    const connect = (id: string) => {
-      asked.push(id);
-      return Promise.resolve(new Response(null, { status: 204 }));
-    };
-    const request = new Request(`${ORIGIN}/s/x/live`, { headers: { Upgrade: "websocket" } });
-    expect((await liveRoute(request, "nope", connect)).status).toBe(404);
-    expect((await liveRoute(request, ID, connect)).status).toBe(204);
-    expect(asked).toEqual([ID]);
-  });
-});
-
-const findBop = (id: string) => Promise.resolve(id === ID ? BOP : null);
-
-describe("linksRoute: GET /s/<id>/links", () => {
-  it("gives the bop's real links, not its search links", async () => {
-    const response = await linksRoute(ID, findBop);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(await response.json()).toEqual<LinksAnswer>({ links: [{ musicApp: "spotify", url: SPOTIFY_LINK }] });
-  });
-
-  it("answers 404 for an unknown or malformed id", async () => {
-    expect((await linksRoute("AAAAAAAA", findBop)).status).toBe(404);
-    expect((await linksRoute("nope", () => Promise.resolve(BOP))).status).toBe(404);
   });
 });

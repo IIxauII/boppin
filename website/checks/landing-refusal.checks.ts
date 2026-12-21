@@ -8,19 +8,21 @@ import {
   expect,
   held,
   paste,
+  postedText,
   rowsShow,
   shownRows,
   test,
   type,
   typeUntilSuggested,
 } from "./pages";
+import { BOPS_ENDPOINT } from "../src/rules/endpoints";
 import { holds } from "./waiting";
 
 async function holdAfterFirst(page: Page) {
   const later = held();
   const asked: (string | null)[] = [];
-  await page.route(`${LANDING}api/v1/paste`, async (route) => {
-    asked.push(new URLSearchParams(route.request().postData() ?? "").get("url"));
+  await page.route(new URL(BOPS_ENDPOINT, LANDING).href, async (route) => {
+    asked.push(postedText(route.request()));
     if (asked.length > 1) await later.until;
     await route.fallback();
   });
@@ -40,11 +42,11 @@ test("a refusal that trying again can help", async ({ openLanding, site }) => {
   await expect.poll(() => second.asked.length).toBe(2);
   const again = await holds(page);
   await test.step("the note shows the reason with Try again under it and takes no focus; Try again takes the note away and waits again with the paste", () => {
-    expect.soft({ refused, describedBy, again, posts: second.asked }).toEqual({
+    expect.soft({ refused, describedBy, again, asked: second.asked }).toEqual({
       refused: { box: SPOTIFY_LINK, ink: "full", told: "", note: NOT_ANSWERING, tryAgain: "Try again", focused: false },
       describedBy: "error",
       again: { box: SPOTIFY_LINK, ink: "grey", told: "bopping", note: null, tryAgain: null, focused: false },
-      posts: [SPOTIFY_LINK, SPOTIFY_LINK],
+      asked: [SPOTIFY_LINK, SPOTIFY_LINK],
     });
   });
   second.release();
@@ -53,7 +55,7 @@ test("a refusal that trying again can help", async ({ openLanding, site }) => {
 });
 
 test("a refusal that trying again can't help", async ({ openLanding }) => {
-  const { page, posts, problems } = await openLanding({ answer: "refused" });
+  const { page, submits, problems } = await openLanding({ answer: "refused" });
   await paste(page, "https://example.com/x");
   await expect(page.locator("#error")).toHaveText(REFUSED);
   const refused = await holds(page);
@@ -64,14 +66,14 @@ test("a refusal that trying again can't help", async ({ openLanding }) => {
         role: await page.locator("#error").getAttribute("role"),
         describedBy: await page.locator("#url").getAttribute("aria-describedby"),
         now: page.url(),
-        posts: posts.length,
+        submits: submits.length,
       })
       .toEqual({
         refused: { box: "https://example.com/x", ink: "full", told: "", note: REFUSED, tryAgain: null, focused: false },
         role: "alert",
         describedBy: "error",
         now: LANDING,
-        posts: 1,
+        submits: 1,
       });
   });
   await page.locator("#url").click();

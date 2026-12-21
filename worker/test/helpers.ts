@@ -1,4 +1,5 @@
 import { createExecutionContext } from "cloudflare:test";
+import type { BopAnswer } from "@boppin/bop";
 import { parseLink, Refusal, REFUSAL_CODES, type SourceMusicAppId, type TrackOf } from "@boppin/paste";
 import { createRouter, type RouterOptions } from "../src/router";
 import type { BopStore } from "../src/bops/bop-store";
@@ -185,8 +186,9 @@ export function matched(pattern: RegExp, text: string): string {
   return match[1] ?? match[0];
 }
 
-export function madeId(answer: Response): string {
-  return matched(/^\/s\/([0-9A-Za-z]{8})\?made=1$/u, answer.headers.get("Location")!);
+export async function madeId(answer: Response): Promise<string> {
+  const { bop } = await answer.clone().json<BopAnswer>();
+  return matched(/^[0-9A-Za-z]{8}$/u, bop.id);
 }
 
 export function keptContext(): { ctx: ExecutionContext; kept: Promise<unknown>[] } {
@@ -258,4 +260,12 @@ export async function failureOf(pending: Promise<unknown>): Promise<unknown> {
     return error;
   }
   throw new Error("expected the paste to fail");
+}
+
+export function textPost(text: string, headers: Readonly<Record<string, string>> = {}): RequestInit {
+  return {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify({ text }),
+  };
 }

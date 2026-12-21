@@ -124,7 +124,7 @@ describe("a look's lock and when the bop was last checked", () => {
 
 async function connect(): Promise<{ readonly messages: readonly unknown[]; readonly closed: Promise<void> }> {
   const response = await object().fetch(
-    new Request(`https://boppin.test/s/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }),
+    new Request(`https://boppin.test/api/v1/bops/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }),
   );
   expect(response.status).toBe(101);
   return listenTo(response.webSocket!);
@@ -137,13 +137,11 @@ describe("an open bop page's socket", () => {
     await object().record(RECORDING, [SPOTIFY], lock(T0));
     const page = await connect();
     await settle();
-    expect(page.messages).toEqual<LiveMessage[]>([
-      { type: "snapshot", links: [{ musicApp: "spotify", url: SPOTIFY.url }] },
-    ]);
+    expect(page.messages).toEqual<LiveMessage[]>([{ type: "snapshot", links: [{ id: "spotify", url: SPOTIFY.url }] }]);
 
     await object().found([APPLE]);
     await settle();
-    expect(page.messages.at(-1)).toEqual<LiveMessage>({ type: "link", links: [{ musicApp: "apple", url: APPLE.url }] });
+    expect(page.messages.at(-1)).toEqual<LiveMessage>({ type: "link", links: [{ id: "apple", url: APPLE.url }] });
 
     await object().finishLook(DETAILS, [APPLE]);
     await page.closed;
@@ -158,7 +156,7 @@ describe("an open bop page's socket", () => {
     await Promise.all(pages.map((page) => page.closed));
     for (const page of pages) {
       expect(page.messages.slice(1)).toEqual<LiveMessage[]>([
-        { type: "link", links: [{ musicApp: "apple", url: APPLE.url }] },
+        { type: "link", links: [{ id: "apple", url: APPLE.url }] },
         { type: "done" },
       ]);
     }
@@ -174,7 +172,7 @@ describe("an open bop page's socket", () => {
     await object().finishLook(DETAILS, [APPLE]);
     await page.closed;
     expect(page.messages.slice(1)).toEqual<LiveMessage[]>([
-      { type: "link", links: [{ musicApp: "apple", url: APPLE.url }] },
+      { type: "link", links: [{ id: "apple", url: APPLE.url }] },
       { type: "done" },
     ]);
   });
@@ -186,7 +184,7 @@ describe("a socket no look sends links to", () => {
     const page = await connect();
     await page.closed;
     expect(page.messages).toEqual<LiveMessage[]>([
-      { type: "snapshot", links: [{ musicApp: "spotify", url: SPOTIFY.url }] },
+      { type: "snapshot", links: [{ id: "spotify", url: SPOTIFY.url }] },
       { type: "done" },
     ]);
   });
@@ -202,10 +200,12 @@ describe("a socket no look sends links to", () => {
 
   it("is refused for an ID with no bop, and for a request that isn't a socket", async () => {
     const none = await object().fetch(
-      new Request(`https://boppin.test/s/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }),
+      new Request(`https://boppin.test/api/v1/bops/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }),
     );
     expect(none.status).toBe(404);
     await object().record(RECORDING, [SPOTIFY], null);
-    expect((await object().fetch(new Request(`https://boppin.test/s/${RECORDING.id}/live`))).status).toBe(426);
+    expect((await object().fetch(new Request(`https://boppin.test/api/v1/bops/${RECORDING.id}/live`))).status).toBe(
+      426,
+    );
   });
 });

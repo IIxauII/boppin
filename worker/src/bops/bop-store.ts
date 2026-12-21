@@ -18,13 +18,12 @@ import {
 import type { Line, LineStore } from "../lines/line";
 import { LOOK_LOCK_MS, newShareId, type Bop, type MusicAppLink, type Recording } from "@boppin/bop";
 import type { TrackMeta } from "../lib/types";
-import { LIVE_LISTENER_HEADER, type LiveListener } from "./live-messages";
 
 /** Search links are built on read and never stored, so a music app added to the Catalog reaches old bops. */
 export interface BopStore extends LineStore {
   readonly find: (way: WayIn, pastedLinks?: readonly string[]) => Promise<Bop | null>;
   readonly open: (id: string) => Promise<{ readonly bop: Bop; readonly looking: boolean } | null>;
-  readonly connect: (id: string, request: Request, listener: LiveListener) => Promise<Response>;
+  readonly connect: (id: string, request: Request) => Promise<Response>;
   readonly isDue: (bop: Bop) => boolean;
   readonly recheckAsk: (bop: Bop, source: TrackMeta | null) => RecheckAsk;
   readonly startLook: (id: string) => Promise<boolean>;
@@ -107,11 +106,7 @@ export function bopStore({ db, bops, lines, finders, now, log }: BopStoreDeps): 
       };
     },
 
-    connect(id, request, listener) {
-      const forListener = new Request(request);
-      forListener.headers.set(LIVE_LISTENER_HEADER, listener);
-      return object(id).fetch(forListener);
-    },
+    connect: (id, request) => object(id).fetch(request),
 
     startLook(id) {
       const lock = lookLock(now());

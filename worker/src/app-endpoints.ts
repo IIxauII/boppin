@@ -1,7 +1,6 @@
 import { BOP_ANSWER, SHARE_ID_PATTERN } from "@boppin/bop";
 import { MUSIC_APPS_ANSWER } from "@boppin/catalog";
 import {
-  notALink,
   readPasteBox,
   Refusal,
   refused,
@@ -76,7 +75,7 @@ async function pastedText(request: Request): Promise<string> {
 
 async function makeBop(request: Request, { endpoint, url, bops, pasteAllowed }: AppCall): Promise<Response> {
   if (!(await pasteAllowed())) throw refused("pasteLimit");
-  const pasted = await bops.paste(await pastedText(request), url.hostname, notALink());
+  const pasted = await bops.paste(await pastedText(request), url.hostname);
   if (pasted instanceof Refusal) throw pasted;
   const answer = bopAnswer(pasted.bop, await pasted.looking(), url.origin, readerCountry(request));
   return appAnswer(endpoint, BOP_ANSWER, answer, { headers: pasted.headers });
@@ -134,7 +133,7 @@ async function bopLive(request: Request, { endpoint, parts }: AppCall, id: strin
       headers: { Upgrade: "websocket" },
     });
   }
-  const response = await parts.store.connect(id, request, "boppinApp");
+  const response = await parts.store.connect(id, request);
   if (response.status === 404) throw refused("noSuchBop");
   return response;
 }

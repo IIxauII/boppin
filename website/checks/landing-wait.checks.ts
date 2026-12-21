@@ -92,7 +92,7 @@ const GIVES_UP_AT = `${RULES.giveUp / 1000} s`;
 
 test(`the give-up at ${GIVES_UP_AT}`, async ({ openLanding, site }) => {
   const late = held();
-  const { page, posts, loads, problems } = await openLanding({ held: late.until });
+  const { page, submits, loads, problems } = await openLanding({ held: late.until });
   const start = await now(page);
   await paste(page, SPOTIFY_LINK);
   await runClockTo(page, start + 1 + RULES.giveUp - 100);
@@ -126,11 +126,8 @@ test(`the give-up at ${GIVES_UP_AT}`, async ({ openLanding, site }) => {
   });
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page).toHaveURL(site.PAGE);
-  expect({ posts, problems }).toEqual({
-    posts: [
-      { by: "script", url: SPOTIFY_LINK },
-      { by: "script", url: SPOTIFY_LINK },
-    ],
+  expect({ submits, problems }).toEqual({
+    submits: [SPOTIFY_LINK, SPOTIFY_LINK],
     problems: [],
   });
 });

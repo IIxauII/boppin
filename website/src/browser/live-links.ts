@@ -1,4 +1,6 @@
+import type { LiveLink, LiveMessage } from "@boppin/bop";
 import { BOP_PAGE_RULES } from "../rules/bop-page-rules";
+import { readBop } from "../rules/read-answers";
 import { atTime } from "./at-time";
 import { autoOpenOrHold, personCameBack, personLeft } from "./auto-open";
 import { connect, disconnect } from "./live-socket";
@@ -13,12 +15,7 @@ function stop(): void {
   disconnect();
 }
 
-function fieldOf(sent: unknown, name: string): unknown {
-  return typeof sent === "object" && sent !== null ? Reflect.get(sent, name) : undefined;
-}
-
-function apply(links: unknown, sentAt: number): void {
-  if (!Array.isArray(links)) return;
+function apply(links: readonly LiveLink[], sentAt: number): void {
   for (const link of links) {
     if (!BOP_PAGE_RULES.replaces(link, sentAt, doneAt, shows)) continue;
     turnReal(link);
@@ -26,16 +23,21 @@ function apply(links: unknown, sentAt: number): void {
   }
 }
 
-function receive(message: unknown): void {
+function receive(message: LiveMessage): void {
   const now = performance.now();
-  if (fieldOf(message, "type") === "done") doneAt = now;
-  apply(BOP_PAGE_RULES.linksIn(message), now);
+  if (message.type === "done") doneAt = now;
+  else apply(message.links, now);
   if (now >= BOP_PAGE_RULES.stopsListeningAt(doneAt)) stop();
 }
 
 async function askForLinks(): Promise<void> {
-  const response = await fetch(pageSays("links"), { headers: { Accept: "application/json" } });
-  if (response.ok) apply(fieldOf(await response.json(), "links"), performance.now());
+  const response = await fetch(pageSays("bop"));
+  const read = readBop(await response.text());
+  if (!("bop" in read)) return;
+  apply(
+    read.bop.musicApps.filter((musicApp) => musicApp.real),
+    performance.now(),
+  );
 }
 
 // iOS kills a background page's socket within 12 s (#63), so a page coming back asks for the links found meanwhile and

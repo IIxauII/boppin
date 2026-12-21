@@ -1,6 +1,6 @@
 import { COVER_RULES, type Cover } from "../rules/cover-rules";
-import { DRAWN_COVER } from "../rules/drawn-cover";
 import { retryCover } from "./cover-retry";
+import { drawnCover } from "./suggestion-rows";
 
 const tries = new WeakMap<HTMLImageElement, Cover>();
 
@@ -13,9 +13,7 @@ function coverFailed(cover: HTMLImageElement): void {
   tries.set(cover, tried);
   const drawn = tried.shows === "the drawn record";
   if (drawn && tried.nextTryAt === null) {
-    const record = document.createElement("template");
-    record.innerHTML = DRAWN_COVER;
-    cover.replaceWith(record.content);
+    cover.replaceWith(...drawnCover());
     return;
   }
   cover.classList.toggle("drawn", drawn);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Bop } from "@boppin/bop";
-import { landingPage, REFUSED, refusedPaste } from "./landing-pages";
+import { landingPage } from "./landing-pages";
 import { bopPage, bopPageResponse, COVER, DEEZER_TRACK, FULL_BOP, RECORDING } from "./bops";
 import { musicAppButtons } from "./page";
 import { askedInMarkdown, ORIGIN } from "./requests";
@@ -13,20 +13,11 @@ describe("the landing page in markdown", () => {
     expect(text).toContain(
       `---\ntitle: "boppin"\ndescription: "Paste a song link from Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp, or search for a song, and get one short link that opens in every music app."\nimage: "${ORIGIN}/og.png"\n---\n\n# boppin\n\nPaste a song link or search for a song, get one short link that opens in every music app.`,
     );
-    expect(text).toContain(
-      `## Make a link\n\nPost the form field \`url\` (\`application/x-www-form-urlencoded\`) to ${ORIGIN}/api/v1/paste`,
-    );
+    expect(text).toContain("## Make a link\n\n");
+    expect(text).toContain(`${ORIGIN}/api/v1/bops`);
     expect(text).toContain("a song link from Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp.");
     expect(text).toContain(`[Privacy policy and terms](${ORIGIN}/privacy)`);
-    expect(text).not.toMatch(/<[a-z]/u);
-  });
-
-  it("says why a paste was refused in English, and none of the paste", async () => {
-    const page = refusedPaste("https://example.com/<b>x</b>", "/api/v1/paste", { headers: GERMAN });
-    const text = await askedInMarkdown(page, GERMAN);
-    expect(text).toContain(REFUSED.en);
-    expect(text).not.toContain(REFUSED.de);
-    expect(text).not.toContain("example.com");
+    expect(text.replaceAll(/`[^`]*`/gu, "")).not.toMatch(/<[a-z]/u);
   });
 });
 

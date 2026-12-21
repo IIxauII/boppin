@@ -1,8 +1,8 @@
 {
-  "rule": "The answer to a Song search is read whole or not at all: one song or other field that can't be read makes the whole answer unreadable, and it counts as musicAppNotAnswering. Every field of libs/paste/src/answers.ts has to be there and of its type. These stay open: unknown fields are passed by, and an answer of a kind the boppin app doesn't know shows its songs. A song's missing or null album or cover reads as none. Text that is no address, with a scheme and a host, is unreadable too where the build holds an address: the iOS boppin app holds a cover as one. `has` says what is special about the case's `answer`. `then` is \"songs\", \"link\", \"isrc\" or the refusal's code; `reads` lists the songs as read, null where `then` isn't \"songs\". `builds` names the builds that follow a case.",
+  "rule": "The answer to a Song search is read whole or not at all: one song or other field that can't be read makes the whole answer unreadable, and it counts as musicAppNotAnswering. Every field of libs/paste/src/answers.ts has to be there and of its type. These stay open: unknown fields are passed by, and an answer of a kind the build doesn't know shows its songs. A song's missing or null album or cover reads as none. Text that is no address, with a scheme and a host, is unreadable too where the build holds an address: the iOS boppin app holds a cover as one. `has` says what is special about the case's `answer`. `then` is \"songs\", \"link\", \"isrc\" or the refusal's code; `reads` lists the songs as read, null where `then` isn't \"songs\". `builds` names the builds that follow a case.",
   "cases": [
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "nothing unusual",
       "answer": {
         "kind": "words",
@@ -42,7 +42,7 @@
       ]
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "no songs",
       "answer": {
         "kind": "words",
@@ -52,7 +52,7 @@
       "reads": []
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link for words",
       "answer": {
         "kind": "link",
@@ -62,7 +62,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "an ISRC for words",
       "answer": {
         "kind": "isrc",
@@ -72,8 +72,8 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
-      "has": "a kind the boppin app doesn't know",
+      "builds": ["website", "ios", "android"],
+      "has": "a kind the build doesn't know",
       "answer": {
         "kind": "aKindNoAppKnows",
         "songs": [
@@ -98,8 +98,8 @@
       ]
     },
     {
-      "builds": ["ios", "android"],
-      "has": "fields the boppin app doesn't know",
+      "builds": ["website", "ios", "android"],
+      "has": "fields the build doesn't know",
       "answer": {
         "kind": "words",
         "songs": [
@@ -126,7 +126,7 @@
       ]
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a song without its album and cover",
       "answer": {
         "kind": "words",
@@ -150,7 +150,7 @@
       ]
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a song without its title",
       "answer": {
         "kind": "words",
@@ -174,7 +174,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a song without its artist",
       "answer": {
         "kind": "words",
@@ -198,7 +198,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a song without its link",
       "answer": {
         "kind": "words",
@@ -222,7 +222,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a title that is a number",
       "answer": {
         "kind": "words",
@@ -240,7 +240,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "an album that is a number",
       "answer": {
         "kind": "words",
@@ -258,7 +258,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a cover that is an object",
       "answer": {
         "kind": "words",
@@ -278,7 +278,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a song that is null",
       "answer": {
         "kind": "words",
@@ -297,7 +297,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "no kind",
       "answer": {
         "songs": [
@@ -314,7 +314,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a kind that is null",
       "answer": {
         "kind": null,
@@ -332,7 +332,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "no songs field",
       "answer": {
         "kind": "words"
@@ -341,7 +341,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "a link's row without songs",
       "answer": {
         "kind": "link"
@@ -350,7 +350,7 @@
       "reads": null
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["website", "ios", "android"],
       "has": "songs that are null",
       "answer": {
         "kind": "words",

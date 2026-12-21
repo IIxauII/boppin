@@ -1,8 +1,9 @@
-import { BOP_PAGE_RULES, type SentLink } from "../rules/bop-page-rules";
+import type { LiveLink } from "@boppin/bop";
+import { BOP_PAGE_RULES } from "../rules/bop-page-rules";
 import { pageSays } from "./page-says";
 
 interface Found {
-  readonly link: SentLink;
+  readonly link: LiveLink;
   readonly at: number;
 }
 
@@ -11,10 +12,10 @@ interface Found {
 let leftAt: number | null = null;
 let held: Found[] = [];
 
-function autoOpen({ musicApp, url }: SentLink, takenAt: number): void {
+function autoOpen({ id, url }: LiveLink, takenAt: number): void {
   const saved = pageSays("auto-open");
   const reader = { savedMusicApp: saved === "" ? null : saved, maker: document.body.dataset.address !== undefined };
-  if (BOP_PAGE_RULES.autoOpens(reader, { musicApp, real: true }, takenAt)) location.replace(url);
+  if (BOP_PAGE_RULES.autoOpens(reader, { musicApp: id, real: true }, takenAt)) location.replace(url);
 }
 
 function take(found: Found, backAt: number | null): void {
@@ -23,7 +24,7 @@ function take(found: Found, backAt: number | null): void {
   else autoOpen(found.link, takenAt);
 }
 
-export function autoOpenOrHold(link: SentLink): void {
+export function autoOpenOrHold(link: LiveLink): void {
   take({ link, at: performance.now() }, null);
 }
 

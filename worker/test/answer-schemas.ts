@@ -1,32 +1,22 @@
 import { expect } from "vitest";
 import * as v from "valibot";
-import { BOP_ANSWER, BOP_PAGE_ENDPOINT_NAMES, BOPPIN_APP_LIVE_MESSAGE } from "@boppin/bop";
+import { BOP_ANSWER, LIVE_MESSAGE } from "@boppin/bop";
 import { MUSIC_APPS_ANSWER } from "@boppin/catalog";
 import { REFUSAL_ANSWER, SUGGESTIONS_ANSWER } from "@boppin/paste";
-import { PASTE_ENDPOINT, SUGGESTION_ROWS_ENDPOINT } from "@boppin/website";
 import type { createRouter } from "../src/router";
 
 type Router = ReturnType<typeof createRouter>;
-
-const WEBSITE_ENDPOINTS: ReadonlySet<string> = new Set([
-  PASTE_ENDPOINT,
-  SUGGESTION_ROWS_ENDPOINT,
-  "/api/paste",
-  "/api/suggest",
-]);
-const BOP_PAGE_ENDPOINTS = new RegExp(`^/api/v1/bop-pages/[^/]+/(?:${BOP_PAGE_ENDPOINT_NAMES.join("|")})$`, "u");
 
 const SCHEMAS: readonly (readonly [RegExp, v.GenericSchema])[] = [
   [/^\/api\/v1\/music-apps$/u, MUSIC_APPS_ANSWER],
   [/^\/api\/v1\/suggestions$/u, SUGGESTIONS_ANSWER],
   [/^\/api\/v1\/bops(?:\/[^/]+)?$/u, BOP_ANSWER],
-  [/^\/api\/v1\/bops\/[^/]+\/live$/u, BOPPIN_APP_LIVE_MESSAGE],
+  [/^\/api\/v1\/bops\/[^/]+\/live$/u, LIVE_MESSAGE],
 ];
 
-/** Null for a page and for boppin.de's own endpoints, whose answers have no schema. */
+/** Null for a page or a redirect. */
 export function schemaOf(pathname: string, status: number): v.GenericSchema | null {
-  if (!pathname.startsWith("/api/") || WEBSITE_ENDPOINTS.has(pathname) || BOP_PAGE_ENDPOINTS.test(pathname))
-    return null;
+  if (!pathname.startsWith("/api/") || (status >= 300 && status < 400)) return null;
   if (status >= 400) return REFUSAL_ANSWER;
   const schema = SCHEMAS.find(([address]) => address.test(pathname))?.[1];
   if (schema === undefined) throw new Error(`no schema for what ${pathname} answers`);

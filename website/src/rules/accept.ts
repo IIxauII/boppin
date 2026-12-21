@@ -25,15 +25,6 @@ export function prefersMarkdown(accept: string | null): boolean {
   return markdown > 0 && markdown >= html;
 }
 
-/** The paste box's script asks for JSON by name; a browser's own form post never does. */
-export function asksForJson(accept: string | null): boolean {
-  if (accept === null) return false;
-  return accept.split(",").some((entry) => {
-    const [range = "", ...params] = entry.split(";").map((part) => part.trim().toLowerCase());
-    return range === "application/json" && (quality(params) ?? 0) > 0;
-  });
-}
-
 /** On a tie the language listed first wins: browsers send the reader's picks in order, often without a q. */
 export function readerLanguage(acceptLanguage: string | null): Language {
   const asked: Record<"de" | "en" | "*", { q: number; at: number } | undefined> = {

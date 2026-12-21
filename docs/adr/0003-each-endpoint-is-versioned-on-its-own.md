@@ -14,12 +14,10 @@ app reads can break it without any test noticing, because the Worker's tests don
 - **An app endpoint lives at `/api/v<N>/<endpoint>`**, and `N` counts that one endpoint's
   versions, not the API's. `GET /api/v1/music-apps` can reach `v2` while `/api/v1/bops` stays at
   `v1`. Paths and fields use the glossary's words.
-- **The browser's endpoints are versioned the same way** (#71): `/api/v1/paste`,
-  `/api/v1/suggestion-rows`, `/api/v1/bop-pages/<id>/live` and `/api/v1/bop-pages/<id>/links`, named in
-  `website/src/rules/endpoints.ts`, keep their own answers (a redirect target, HTML rows, texts in the
-  browser's language), and the pages call only those. Their unversioned addresses (`/api/paste`,
-  `/api/suggest`, `/s/<id>/live`, `/s/<id>/links`) keep answering, for a page left open across a
-  deploy. Page addresses (`/`, `/s/<id>`) are pages, not endpoints.
+- **boppin.de calls the boppin apps' endpoints and has none of its own** (#516). It moves to a new
+  version in the PR that adds it, and the old version stays for installed boppin apps. No address is kept
+  only for a page left open across a deploy, as a reload fixes it. Page addresses (`/`, `/s/<id>`) are
+  pages, not endpoints.
 - **Adding a field needs no new version.** The boppin apps pass unknown fields by.
 - **Removing a field, or changing what one means, needs a new version**, even when every test is
   green: the tests don't run installed boppin apps.
@@ -38,6 +36,9 @@ app reads can break it without any test noticing, because the Worker's tests don
 - **One version number for the whole API** (`/api/v2/…` for everything): a change to one
   endpoint would force a new version of every other, and the boppin apps would have to move all at
   once.
+- **Answers of the browser's own** (a redirect target, HTML rows, texts in the browser's language), as
+  boppin.de had until #516: each thing a paste, a Song search or a Live link can say was written and tested
+  twice in the Worker.
 
 ## What it costs
 

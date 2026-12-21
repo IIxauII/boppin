@@ -173,18 +173,16 @@ test("a found link swaps in for every Catalog music app with a link host", async
           all.map((a) => [a.dataset.musicApp!, a.classList.contains("is-search") ? "still a search link" : a.href]),
         ),
       );
-  await expect
-    .poll(hrefs)
-    .toMatchObject(Object.fromEntries(EVERY_MUSIC_APP_FOUND.map((link) => [link.musicApp, link.url])));
+  await expect.poll(hrefs).toMatchObject(Object.fromEntries(EVERY_MUSIC_APP_FOUND.map((link) => [link.id, link.url])));
   expect(problems).toEqual([]);
 });
 
-test("links found under music app ids the Catalog doesn't have", async ({ openBopPage }) => {
+test("links found under music app ids the Catalog doesn't have", async ({ openBopPage, site }) => {
   const found = [
-    { musicApp: "qq-music", url: "https://y.qq.com/n/ryqq/songDetail/0039MnYb0qxYhV" },
-    { musicApp: "music163", url: "https://music.163.com/song?id=5221167" },
+    { id: "qq-music", url: "https://y.qq.com/n/ryqq/songDetail/0039MnYb0qxYhV" },
+    { id: "music163", url: "https://music.163.com/song?id=5221167" },
   ] as const;
-  const refused = { musicApp: 'apple"]', url: "https://evil.example/" };
+  const unknown = { id: 'apple"]', url: "https://evil.example/" };
   const { page, problems, live } = await openBopPage();
   const ws = await test.step("the page opens its socket", () => live);
   await page.evaluate(
@@ -196,26 +194,51 @@ test("links found under music app ids the Catalog doesn't have", async ({ openBo
         apple.after(copy);
       }
     },
-    { button: APPLE_BUTTON, ids: found.map((link) => link.musicApp) },
+    { button: APPLE_BUTTON, ids: found.map((link) => link.id) },
   );
-  // The refused link goes first, so once the others have swapped in the page has had it.
-  ws.send(JSON.stringify({ type: "link", links: [refused, ...found] }));
+  // The unknown link goes first, so once the others have swapped in the page has had it.
+  ws.send(site.wire.found([unknown, ...found]));
   for (const link of found) {
-    await test.step(`a found link swaps in for the music app id ${link.musicApp}`, async () => {
+    await test.step(`a found link swaps in for the music app id ${link.id}`, async () => {
       await expect
-        .soft(page.locator(`a.music-app[data-music-app="${link.musicApp}"]:not(.is-search)`))
+        .soft(page.locator(`a.music-app[data-music-app="${link.id}"]:not(.is-search)`))
         .toHaveAttribute("href", link.url);
     });
   }
-  await test.step("a link under an id the check refuses changes nothing, with no error", async () => {
+  await test.step("a link under an id no button has changes nothing, with no error", async () => {
     const taken = await page
       .locator("a.music-app")
-      .evaluateAll((all: readonly HTMLAnchorElement[], url) => all.filter((a) => a.href === url).length, refused.url);
+      .evaluateAll((all: readonly HTMLAnchorElement[], url) => all.filter((a) => a.href === url).length, unknown.url);
     expect
       .soft({ search: (await appleState(page)).search, taken, problems })
       .toEqual({ search: true, taken: 0, problems: [] });
   });
 });
+
+for (const [what, message] of [
+  ["not JSON", "<title>502 Bad Gateway</title>"],
+  ["of a type the page doesn't know", { type: "links", links: [] }],
+  ["without its links", { type: "link" }],
+  ["with a link that has no address beside one that has", "one link broken"],
+] as const) {
+  test(`a Live links message ${what} is skipped whole, and the page goes on listening`, async ({
+    openBopPage,
+    site,
+  }) => {
+    const { APPLE_LINK, TIDAL_LINK, wire } = site;
+    const { page, problems, seen, live } = await openBopPage({ country: "DE" });
+    const ws = await live;
+    const broken = message === "one link broken" ? { type: "link", links: [APPLE_LINK, { id: "tidal" }] } : message;
+    ws.send(typeof broken === "string" ? broken : JSON.stringify(broken));
+    ws.send(wire.found([TIDAL_LINK]));
+    await expect(page.locator('a.music-app[data-music-app="tidal"]')).toHaveAttribute("href", TIDAL_LINK.url);
+    expect({ apple: (await appleState(page)).search, closed: seen.closedByPage, problems }).toEqual({
+      apple: true,
+      closed: false,
+      problems: [],
+    });
+  });
+}
 
 test("with no look running the page opens no socket", async ({ openBopPage }) => {
   const { page, seen } = await openBopPage({ looking: false });

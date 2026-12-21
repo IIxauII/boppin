@@ -16,7 +16,7 @@ a malformed link cost that link alone, so a fault of ours could stay unseen.
   schema beside the old one.
 - **Reading is strict**: one malformed link, cover or Refusal value makes the whole answer unreadable, on
   purpose, and the reader shows `musicAppNotAnswering`. The boppin apps read so from #515 on, and boppin.de
-  once it calls the same endpoints. Installed boppin apps stay lenient. A Live links message with a malformed
+  since it calls the same endpoints (#516). Installed boppin apps stay lenient. A Live links message with a malformed
   link is skipped whole, and listening goes on. The iOS boppin app holds a bop's
   links, its short link and covers as `URL`, so text that is no address is malformed there too, though the
   schemas take any text.
@@ -26,7 +26,6 @@ a malformed link cost that link alone, so a fault of ours could stay unseen.
 - **The Worker checks each answer as it sends it.** One that doesn't fit is logged as an error and still
   sent, as an installed boppin app may read it. The entry names the endpoint and the field, never the value
   and never Valibot's message, which can quote it: a value can be what a person typed.
-- **boppin.de's own endpoints have no schema**, as they go when it moves to the boppin apps'.
 
 ## Rejected
 

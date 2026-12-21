@@ -11,6 +11,7 @@ import {
   toldNote,
   type,
   NO_SONG,
+  NOT_ANSWERING,
 } from "./pages";
 
 const KEEP_TYPING = "Keep typing: a song search needs 3 letters.";
@@ -62,12 +63,13 @@ test("words that fit no song say so in the panel while typing and after Enter, r
 });
 
 for (const [refusal, note, why] of [
-  ["limit", "Hold your horses. Try again in a minute, or paste a link.", "past the visitor limit"],
+  ["visitor limit", "Hold your horses. Try again in a minute, or paste a link.", "past the visitor limit"],
   [
-    "down",
+    "song search down",
     "Song search isn't working right now. Try again in a minute, or paste a link.",
     "while Deezer isn't answering",
   ],
+  ["unreadable", NOT_ANSWERING, "while the answer can't be read"],
 ] as const) {
   test(`${why} the panel says "${note}" while typing and after Enter, read out, with no option to highlight or pick; it stays while typing on, and new words that get rows show the rows`, async ({
     openLanding,

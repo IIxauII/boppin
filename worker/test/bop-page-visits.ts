@@ -2,11 +2,11 @@ import { bopPageRoute } from "../src/bop-page-route";
 import type { Bop } from "@boppin/bop";
 import { SPOTIFY_LINK } from "./song-links";
 
-export const ORIGIN = "https://boppin.test";
+const ORIGIN = "https://boppin.test";
 
 export const ID = "Ab3dE9xZ";
 
-export const BOP: Bop = {
+const BOP: Bop = {
   recording: {
     id: ID,
     isrc: null,
