@@ -1,3 +1,4 @@
+import { LONGEST_PASTE } from "@boppin/paste";
 import {
   BOP_BUTTON,
   FINDING,
@@ -52,6 +53,21 @@ for (const words of ["Bohemian Rhapsody Queen", "will.i.am", "Mr.Brightside/Kill
     expect({ afterPaste, submits, suggests }).toEqual({ afterPaste: 0, submits: [], suggests: [words] });
   });
 }
+
+test(`pasting a link and words of over ${LONGEST_PASTE} characters keeps them whole in the box, and posts and asks nothing`, async ({
+  openLanding,
+}) => {
+  // Cut to the box's maxlength the paste would make a bop, and the held post keeps the landing page to look at.
+  const { page, submits, suggests } = await openLanding({ held: new Promise(() => {}) });
+  const long = `${SPOTIFY_LINK} ${"a".repeat(LONGEST_PASTE)}`;
+  await paste(page, long);
+  await runOn(page, 500);
+  expect({ box: await page.locator("#url").inputValue(), submits, suggests }).toEqual({
+    box: long,
+    submits: [],
+    suggests: [],
+  });
+});
 
 for (const [typed, says] of [
   [BARE_LINK, "Bop this link"],

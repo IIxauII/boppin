@@ -5,6 +5,7 @@
   "description": "Reading a paste: link and ISRC patterns, each source music app's link facts, refusals, what the Suggestions share, and the Paste box's rule cases.",
   "license": "AGPL-3.0-only",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./cases/*": "./cases/*",

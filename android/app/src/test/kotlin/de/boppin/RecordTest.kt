@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RecordTest {
-    // The expected numbers come from running drawDust (../website/src/scripts.ts) in Node for a 438-pixel record.
+    // The expected numbers come from running drawDust (../website/src/browser/dust.ts) in Node for a 438-pixel record.
     @Test
     fun theDustLiesWhereBoppinDesDoesOnARecordOfTheSameSize() {
         val dust = Dust(diameter = 438.0)

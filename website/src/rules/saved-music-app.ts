@@ -1,4 +1,5 @@
 import { isPreviewBot } from "./bots";
+import { ASKED, CHANGE_PATH } from "./endpoints";
 import { redirect } from "./redirect";
 import { countryOrder, isMusicAppId, type Country, type MusicAppId } from "@boppin/catalog";
 import {
@@ -14,9 +15,8 @@ import {
 } from "@boppin/bop";
 import { BOP_PAGE_RULES, type AutoOpenReader } from "./bop-page-rules";
 
+/** `ASKED` is kept in it too, as the privacy page promises that boppin sets no other cookie. */
 const COOKIE = "saved-music-app";
-/** Kept in the same cookie, as the privacy page promises that boppin sets no other. */
-const ASKED = "asked";
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 
 export type Notice =
@@ -89,9 +89,7 @@ function musicAppToSave(url: URL, who: Reader): MusicAppId | null {
   return who.bot ? null : musicAppParam(url, MUSIC_APP_PARAM);
 }
 
-const CHANGE_PATH = "/change";
 export const SETTINGS_PATH = "/settings";
-export const ASKED_PATH = `${CHANGE_PATH}?${ASKED}=1`;
 
 export function arrivalUrl(shareId: string): string {
   return `${bopPagePath(shareId)}?${MADE}=1`;

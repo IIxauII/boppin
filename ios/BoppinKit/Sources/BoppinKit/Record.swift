@@ -1,6 +1,6 @@
 import Foundation
 
-/// The same dust as `drawDust` in ../website/src/scripts.ts draws, so the random numbers are taken in its order.
+/// The same dust as `drawDust` in ../website/src/browser/dust.ts draws, so the random numbers are taken in its order.
 public struct Dust: Equatable, Sendable {
     public struct Scratch: Equatable, Sendable {
         public let radius: Double

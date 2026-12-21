@@ -6,13 +6,13 @@ import { isMusicAppId } from "@boppin/catalog";
 import type { Bop } from "@boppin/bop";
 import { marksOnMoreApps } from "../../src/rules/more-apps";
 import {
-  ASKED_PATH,
   bopPageDecision,
   changeDecision,
   settingsDecision,
   SETTINGS_PATH,
   type BopPageView,
 } from "../../src/rules/saved-music-app";
+import { ASKED_PATH } from "../../src/rules/endpoints";
 import { SAVE_OFFER_RULES } from "../../src/rules/save-offer-rules";
 import { RECORDING, BOP_WITH_DEEZERS_REAL_LINK, shownPage } from "../bops";
 import { eachCase, ruleFile } from "./rule-case";

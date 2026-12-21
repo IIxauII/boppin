@@ -5,6 +5,7 @@
   "description": "Every translated text, one file per language, and the script that writes each build's texts from them.",
   "license": "AGPL-3.0-only",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     "./website": "./generated/website.ts",
     "./worker": "./generated/worker.ts",

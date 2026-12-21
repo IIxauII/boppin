@@ -5,13 +5,10 @@ import { TEXTS, type Language } from "@boppin/texts/website";
 import { readerLanguage } from "../rules/accept";
 import { deck, pageResponse, SITE_NAME, wordmark, type PageOptions } from "../components/layout";
 import { landingMarkdown } from "./markdown-pages";
-import { PASTE_BOX_SCRIPT, pasteBox, pasteBoxData } from "../components/paste-box";
+import { pasteBox, pasteBoxData } from "../components/paste-box";
 import type { SourceMusicAppId } from "@boppin/paste";
-import { pageScript } from "../scripts";
 import { suggestionsData } from "../components/suggestions";
-import { SUGGESTIONS_SCRIPT } from "../suggestions-script";
-import { KEYBOARD_RIDE_SCRIPT } from "../first-screen";
-import { LANDING_HEAD_SCRIPT } from "../record-landing";
+import { SCRIPTS } from "../built-scripts";
 
 export type SourceMusicAppsOnPage = readonly { readonly id: SourceMusicAppId }[];
 
@@ -61,11 +58,6 @@ function musicAppList(language: Language, musicApps: SourceMusicAppsOnPage): str
   return names.length === 0 ? last : TEXTS[language].orList({ list: names.join(", "), last });
 }
 
-const SCRIPT = pageScript(`${PASTE_BOX_SCRIPT}
-${SUGGESTIONS_SCRIPT}
-${KEYBOARD_RIDE_SCRIPT}
-setup();`);
-
 export function landingPage(context: LandingContext, status = 200): Response {
   return pageResponse(landingPageOptions(context), status);
 }
@@ -88,8 +80,8 @@ export function landingPageOptions(context: LandingContext): PageOptions {
       image: `${context.origin}/og.png`,
       url: `${context.origin}/`,
     },
-    script: SCRIPT,
-    viewTransition: { script: LANDING_HEAD_SCRIPT },
+    script: SCRIPTS.landing,
+    viewTransition: { script: SCRIPTS.landingHead },
     data: { ...pasteBoxData(language), ...suggestionsData(language) },
     markdownMeta: {
       title: SITE_NAME,

@@ -1,27 +1,22 @@
 import { SUGGEST_MIN_CHARS, type SongRow, type SuggestRefusal } from "@boppin/paste";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { html, trusted, type SafeHtml } from "./html";
+import { PASTE_HEADER } from "../rules/endpoints";
 import { MEASURES } from "../rules/look";
-
-export const DRAWN_COVER = trusted('<span class="song-cover drawn"></span>');
+import { DRAWN_COVER } from "../rules/drawn-cover";
 
 function suggestionRows(rows: readonly SongRow[]): SafeHtml {
   return html`${rows.map(
     (row, i) =>
       html`<li class="song" role="option" id="suggest-${i}" aria-selected="false" data-link="${row.link}">${
         row.cover === null
-          ? DRAWN_COVER
+          ? trusted(DRAWN_COVER)
           : html`<img class="song-cover" src="${row.cover}" alt="" width="${MEASURES.suggestionCover}" height="${MEASURES.suggestionCover}" referrerpolicy="no-referrer">`
       }<span class="song-text"><span class="song-title">${row.title}</span><span class="song-artist">${row.artist}</span>${
         row.album === null ? "" : html`<span class="song-album">${row.album}</span>`
       }</span></li>`,
   )}`;
 }
-
-export const LINK_ROW = html`<li class="song" role="option" id="suggest-link" aria-selected="false"><span class="song-cover link-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="song-text"><span class="song-title"></span><span class="song-artist"></span></span></li>`;
-
-// Only the server can tell a bare host and path that is a link (deezer.com/track/1) from words (example.com/song).
-export const PASTE_HEADER = "X-Boppin-Paste";
 
 export function suggestAnswer(answer: readonly SongRow[] | "paste" | SuggestRefusal): Response {
   const headers = new Headers({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });

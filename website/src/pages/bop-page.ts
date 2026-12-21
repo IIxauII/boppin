@@ -3,14 +3,13 @@ import { marksOnMoreApps } from "../rules/more-apps";
 import type { BopPageView } from "../rules/saved-music-app";
 import { MEASURES } from "../rules/look";
 import { bopPagePath, isRealMatch, type MusicAppLink, type Bop } from "@boppin/bop";
-import { BOP_PAGE_SCRIPT } from "../bop-page-script";
+import { SCRIPTS } from "../built-scripts";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { musicAppIcon } from "../components/music-app-icons";
 import { html, trusted, type SafeHtml } from "../components/html";
 import { privacyLink, RECORD_LABEL, record, SITE_NAME, wordmark, type PageOptions } from "../components/layout";
 import { bopPageMarkdown } from "./markdown-pages";
 import { noticeText } from "../components/notice";
-import { BOP_PAGE_HEAD_SCRIPT } from "../record-landing";
 import { linksEndpoint, liveEndpoint } from "../rules/endpoints";
 
 // Both marks are always there, so a found real link can cross-fade the magnifier into the arrow.
@@ -182,9 +181,9 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
       ...(context.looking ? liveData(recording.id, context) : {}),
       ...(savedMusicAppView.maker === null ? {} : { address: savedMusicAppView.maker.address }),
     },
-    script: BOP_PAGE_SCRIPT,
+    script: SCRIPTS.bopPage,
     // A view transition has to find the record and the sleeve in the Bop page's first frame.
-    viewTransition: { script: BOP_PAGE_HEAD_SCRIPT, awaits: "sleeve" },
+    viewTransition: { script: SCRIPTS.bopPageHead, awaits: "sleeve" },
     markdown: () => bopPageMarkdown(bop, context),
     body: html`<main class="bop-page-wrap">
   ${artwork(bop, shortLink, language)}

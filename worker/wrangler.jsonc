@@ -10,6 +10,11 @@
   // search engines would index a second copy of the site.
   "workers_dev": false,
   "preview_urls": false,
+  // Writes the pages' scripts, which are not committed, before `wrangler dev`, `deploy` and `types`.
+  "build": {
+    "command": "node ../website/build/main.ts",
+    "watch_dir": ["../website/src", "../libs/bop/src", "../libs/catalog/src", "../libs/look/src", "../libs/paste/src"]
+  },
   "assets": { "directory": "../website/public" },
   "routes": [
     { "pattern": "boppin.de", "custom_domain": true },
