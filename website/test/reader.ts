@@ -2,6 +2,7 @@ import { expect } from "vitest";
 import type { Bop } from "@boppin/bop";
 import { DEEZERS_REAL_LINK, RECORDING } from "./bops";
 import type { Reader } from "../src/rules/reader";
+import { responseWithoutPage, type WithoutPage } from "../src/rules/redirect";
 import { ORIGIN, PREVIEW_BOT, readerOf } from "./requests";
 
 export const ID = RECORDING.id;
@@ -49,15 +50,17 @@ function noticeLabel(notice: { readonly kind: string; readonly musicApp: string 
 export function outcome(
   decision:
     | Response
+    | WithoutPage
     | {
         readonly savedMusicApp: string | null;
         readonly notice: { readonly kind: string; readonly musicApp: string } | null;
       },
 ): Outcome {
-  if (decision instanceof Response) {
-    expect(decision.status).toBe(302);
-    expect(decision.headers.get("Cache-Control")).toBe("private, no-store");
-    return { redirect: decision.headers.get("Location") ?? "", setCookie: decision.headers.get("Set-Cookie") };
+  if (!("savedMusicApp" in decision)) {
+    const { status, headers } = decision instanceof Response ? decision : responseWithoutPage(decision);
+    expect(status).toBe(302);
+    expect(headers.get("Cache-Control")).toBe("private, no-store");
+    return { redirect: headers.get("Location") ?? "", setCookie: headers.get("Set-Cookie") };
   }
   return { show: { savedMusicApp: decision.savedMusicApp, notice: noticeLabel(decision.notice) } };
 }

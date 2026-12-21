@@ -96,7 +96,7 @@ function warmPages(bop: Bop): boolean {
   const looking = true;
   answerText("/api/v1/bops", BOP_ANSWER, bopAnswer(bop, looking, url.origin, null));
   const outcome = bopPageOutcome(reader, url, bop, looking);
-  if (outcome instanceof Response) return false;
+  if ("redirect" in outcome) return false;
   renderPage(outcome, "warm");
   return true;
 }

@@ -1,6 +1,6 @@
 import { ASKED, CHANGE_PATH } from "./endpoints";
 import type { Reader } from "./reader";
-import { redirect, responseWithoutPage } from "./redirect";
+import { redirect, responseWithoutPage, type Redirect } from "./redirect";
 import { clearedCookie, savedCookie } from "./saved-cookie";
 import { countryOrder, isMusicAppId, type MusicAppId } from "@boppin/catalog";
 import {
@@ -76,11 +76,11 @@ function hasBrowserMeaning(query: URLSearchParams, name: (typeof BROWSER_MEANING
   return query.getAll(name).some((value) => value !== "");
 }
 
-export function bopPageDecision(reader: Reader, url: URL, bop: Bop): Response | BopPageView {
+export function bopPageDecision(reader: Reader, url: URL, bop: Bop): Redirect | BopPageView {
   const id = bop.recording.id;
 
   const chosen = musicAppToSave(url, reader);
-  if (chosen !== null) return responseWithoutPage(redirect(`${shownUrl(id)}&saved=${chosen}`, savedCookie(chosen)));
+  if (chosen !== null) return redirect(`${shownUrl(id)}&saved=${chosen}`, savedCookie(chosen));
 
   const made = hasBrowserMeaning(url.searchParams, MADE);
   // The apps' claims leave `?show=` and `?music-app=` to the browser, so such an address must not Auto-open here.
@@ -90,7 +90,7 @@ export function bopPageDecision(reader: Reader, url: URL, bop: Bop): Response | 
     hasBrowserMeaning(url.searchParams, MUSIC_APP_PARAM);
   const autoOpenReader = { savedMusicApp: held ? null : reader.savedMusicApp, maker: made };
   const link = autoOpenLink(bop, autoOpenReader);
-  if (link !== null) return responseWithoutPage(redirect(link.url));
+  if (link !== null) return redirect(link.url);
   const autoOpen = made ? null : autoOpenReader.savedMusicApp;
 
   const savedMusicApp = reader.previewBot ? null : reader.savedMusicApp;

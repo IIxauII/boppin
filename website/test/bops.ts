@@ -2,10 +2,11 @@ import { CATALOG, type MusicAppId } from "@boppin/catalog";
 import type { Bop, MusicAppLink } from "@boppin/bop";
 import type { HTMLElement } from "node-html-parser";
 import { bopPageOutcome } from "../src/pages/bop-page-outcome";
-import { pageResponse } from "../src/components/page-renderer";
+import type { PageOptions } from "../src/components/layout";
+import type { Redirect } from "../src/rules/redirect";
 import type { BopPageView } from "../src/rules/saved-music-app";
 import { pageOf } from "./page";
-import { ORIGIN, readerOf, type Visit } from "./requests";
+import { answered, ORIGIN, readerOf, type Visit } from "./requests";
 
 export const RECORDING: Bop["recording"] = {
   id: "Ab3dE9xZ",
@@ -63,22 +64,22 @@ export const FULL_BOP: Bop = {
   links: CATALOG.map(({ id }) => REAL_LINKS.find(({ musicApp }) => musicApp === id) ?? searchLink(id, RECORDING)),
 };
 
-export function bopPageResponse(
+export function bopPageData(
   bop: Bop,
   query = "",
   { looking = false, ...visit }: Visit & { readonly looking?: boolean } = {},
-): Response {
+): PageOptions {
   const url = new URL(`${ORIGIN}/s/${bop.recording.id}${query}`);
   const outcome = bopPageOutcome(readerOf(visit), url, bop, looking);
-  if (outcome instanceof Response) throw new TypeError("not the bop page");
-  return pageResponse(outcome);
+  if ("redirect" in outcome) throw new TypeError("not the bop page");
+  return outcome;
 }
 
-export function bopPage(...asked: Readonly<Parameters<typeof bopPageResponse>>): Promise<HTMLElement> {
-  return pageOf(bopPageResponse(...asked));
+export function bopPage(...asked: Readonly<Parameters<typeof bopPageData>>): Promise<HTMLElement> {
+  return pageOf(answered(bopPageData(...asked)));
 }
 
-export function shownPage(decision: Response | BopPageView): BopPageView {
-  if (decision instanceof Response) throw new TypeError("not the bop page");
+export function shownPage(decision: Redirect | BopPageView): BopPageView {
+  if ("redirect" in decision) throw new TypeError("not the bop page");
   return decision;
 }

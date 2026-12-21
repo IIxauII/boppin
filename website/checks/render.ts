@@ -1,6 +1,6 @@
 import { bopPageOutcome } from "../src/pages/bop-page-outcome";
 import type { PageOptions } from "../src/components/layout";
-import { inAskedFormat, pageRenderer, pageResponse } from "../src/components/page-renderer";
+import { inAskedFormat, pageRenderer } from "../src/components/page-renderer";
 import { landingRoute } from "../src/pages/landing-route";
 import {
   readPasteBox,
@@ -10,6 +10,7 @@ import {
   type SongRow,
   type SuggestionsAnswer,
 } from "@boppin/paste";
+import type { WithoutPage } from "../src/rules/redirect";
 import { arrivalUrl, changeDecision } from "../src/rules/saved-music-app";
 import { messagePage } from "../src/pages/message";
 import { privacyPage } from "../src/pages/privacy";
@@ -108,6 +109,11 @@ export function readOfBop(found: readonly LiveLink[]): string {
   return JSON.stringify(v.parse(BOP_ANSWER, { bop: { ...bop, musicApps }, looking } satisfies BopAnswer));
 }
 
+type SentHeaders = Readonly<Record<string, string>>;
+
+const rendered = (page: PageOptions | WithoutPage, url: string, headers: SentHeaders = {}): Promise<Fulfilment> =>
+  fulfilment(pageRenderer(asked(headers.accept ?? null, new URL(url).origin))(page));
+
 export type Song = Partial<Pick<Bop["recording"], "title" | "artist" | "album" | "artworkUrl">>;
 
 export function render(
@@ -125,19 +131,14 @@ export function render(
     { ...bop, recording: { ...bop.recording, ...song } },
     looking,
   );
-  return fulfilment(outcome instanceof Response ? outcome : pageResponse(outcome));
+  return rendered(outcome, url);
 }
-
-type SentHeaders = Readonly<Record<string, string>>;
 
 export function renderLanding(url: string, headers: SentHeaders = {}): Promise<Fulfilment> {
   const at = new URL(url);
   const page = landingRoute(at, readerOf({ headers }), SOURCE_MUSIC_APPS);
   return fulfilment(inAskedFormat(page, asked(headers.accept ?? null, at.origin)));
 }
-
-const rendered = (page: PageOptions, url: string, headers: SentHeaders): Promise<Fulfilment> =>
-  fulfilment(pageRenderer(asked(headers.accept ?? null, new URL(url).origin))(page));
 
 export function renderPrivacy(url: string, headers: SentHeaders): Promise<Fulfilment> {
   return rendered(privacyPage(readerOf({ headers }).language), url, headers);

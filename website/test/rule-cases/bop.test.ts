@@ -49,7 +49,7 @@ eachCase(
       headers: { Cookie: "saved-music-app=deezer", "User-Agent": "Mozilla/5.0 (Macintosh) Safari/604.1" },
     });
     const decision = bopPageDecision(reader, new URL(address), BOP_WITH_DEEZERS_REAL_LINK);
-    const autoOpens = decision instanceof Response && decision.headers.get("Location") === DEEZER_TRACK;
+    const autoOpens = "redirect" in decision && decision.redirect === DEEZER_TRACK;
     expect(autoOpens ? "claimed" : "opened without Auto-open").toBe(is);
   },
 );

@@ -48,6 +48,8 @@ describe("a bop page while a look runs", () => {
     const page = await pageOf(waiting);
     expect(bodyData(page)).toMatchObject({ "saved-music-app": "apple", "auto-open": "apple" });
     expect(page.querySelectorAll(".notice")).toEqual([]);
+    const known = await request(`/s/${id}`, { headers: { Cookie: "saved-music-app=spotify" } });
+    expect([known.status, known.headers.get("Location")]).toEqual([302, SPOTIFY_LINK]);
 
     apple.release();
     await settled();
