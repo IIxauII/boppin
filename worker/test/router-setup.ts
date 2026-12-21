@@ -66,7 +66,6 @@ export async function seeded(): Promise<{ id: string; request: Requester }> {
 export async function markdownOf(response: Response): Promise<string> {
   expect(response.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
   expect(response.headers.get("Vary")).toBe("Accept");
-  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
   expect(response.headers.get("Content-Signal")).toBe("search=yes, ai-input=yes, ai-train=yes");
   expect(response.headers.get("Content-Security-Policy")).toBeNull();

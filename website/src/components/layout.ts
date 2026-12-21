@@ -1,6 +1,7 @@
 import { ARTWORK_SOURCES } from "@boppin/catalog";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { prefersMarkdown } from "../rules/accept";
+import { cacheControl } from "../rules/cache-control";
 import { html, trusted, type SafeHtml } from "./html";
 import { markdownResponse, mdLink, mdText } from "./markdown";
 import { COLOURS, RECORD } from "../rules/look";
@@ -44,6 +45,8 @@ export interface PageOptions {
    */
   readonly viewTransition?: { readonly script: string; readonly awaits?: string };
   readonly variesOn?: readonly string[];
+  /** Only for a page that is the same for every reader of a language: the browser shows its own copy for an hour. */
+  readonly kept?: boolean;
 }
 
 // The styles' Reduce Motion rule doesn't reach a view transition's pseudo-elements.
@@ -139,8 +142,8 @@ export function pageResponse(options: PageOptions, status = 200): Response {
   );
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  // Pages depend on the reader's cookie, so shared caches must not keep them.
-  headers.set("Cache-Control", "private, no-store");
+  // Never for shared caches: a page can depend on the reader's cookie, and its nonce is for one reader alone.
+  headers.set("Cache-Control", cacheControl(options.kept));
   headers.set("Vary", ["Accept", "Accept-Language", ...(options.variesOn ?? [])].join(", "));
   const response = new Response(renderPage(options, nonce), { status, headers });
   PAGES.set(response, options);

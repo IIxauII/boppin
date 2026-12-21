@@ -1,5 +1,5 @@
 import { bopPageOutcome } from "../src/pages/bop-page-outcome";
-import { pageResponse } from "../src/components/layout";
+import { inAskedFormat, pageResponse } from "../src/components/layout";
 import { landingContext, landingPage } from "../src/pages/landing";
 import {
   readPasteBox,
@@ -125,8 +125,9 @@ export function render(
   return fulfilment(outcome instanceof Response ? outcome : pageResponse(outcome));
 }
 
-export function renderLanding(url: string): Promise<Fulfilment> {
-  return fulfilment(landingPage(landingContext(new Request(url), new URL(url), SOURCE_MUSIC_APPS)));
+export function renderLanding(url: string, headers: Readonly<Record<string, string>> = {}): Promise<Fulfilment> {
+  const request = new Request(url, { headers });
+  return fulfilment(inAskedFormat(request, landingPage(landingContext(request, new URL(url), SOURCE_MUSIC_APPS))));
 }
 
 export function renderSettings(

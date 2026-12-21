@@ -88,9 +88,9 @@ export const test: TestType<Fixtures, WorkerFixtures> = base.extend<Fixtures, Wo
   openSite: async ({ newContext, site }: Opener, use) => {
     const servers: Server[] = [];
     await use(async (options: SiteOptions = {}) => {
-      const server = await startSite(site, options.storeListings);
-      servers.push(server);
-      return openSite(newContext, server, options);
+      const started = await startSite(site, options.storeListings);
+      servers.push(started.server);
+      return openSite(newContext, started, options);
     });
     await Promise.all(
       servers.map(

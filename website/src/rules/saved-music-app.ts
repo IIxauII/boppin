@@ -1,4 +1,5 @@
 import { isPreviewBot } from "./bots";
+import { NOT_KEPT } from "./cache-control";
 import { ASKED, CHANGE_PATH } from "./endpoints";
 import { redirect } from "./redirect";
 import { countryOrder, isMusicAppId, type Country, type MusicAppId } from "@boppin/catalog";
@@ -160,7 +161,7 @@ export function changeDecision(request: Request, url: URL): Response {
   const who = reader(request);
   if (url.searchParams.has(ASKED)) {
     const headers: Record<string, string> = who.asked || who.bot ? {} : { "Set-Cookie": savedCookie(ASKED) };
-    return new Response(null, { status: 204, headers: { ...headers, "Cache-Control": "private, no-store" } });
+    return new Response(null, { status: 204, headers: { ...headers, "Cache-Control": NOT_KEPT } });
   }
   if (url.searchParams.has(MUSIC_APP_PARAM)) {
     const chosen = musicAppToSave(url, who);

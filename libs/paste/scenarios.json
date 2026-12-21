@@ -22,6 +22,13 @@
       }
     },
     {
+      "scenario": "On boppin.de, Back after a paste shows the browser's own copy of the landing page, and its Paste box takes the next paste",
+      "builds": ["website"],
+      "tests": {
+        "website": "website/checks/landing-kept.checks.ts#Back after a paste shows the browser's own copy of the landing page"
+      }
+    },
+    {
       "scenario": "On boppin.de the Suggestions stay open when the box loses the focus",
       "builds": ["website"],
       "cases": ["suggestions.json"],

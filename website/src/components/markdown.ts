@@ -1,6 +1,7 @@
 // The layout follows Cloudflare's "Markdown for Agents" converter, so an agent gets the same shape as from a zone that
 // has it switched on.
 
+import { cacheControl } from "../rules/cache-control";
 import type { PageOptions } from "./layout";
 
 const MARKDOWN_SPECIALS = /[\\`*_[\]<>|~&]/gu;
@@ -45,7 +46,7 @@ export function markdownResponse(options: PageOptions, markdown: string, status:
   headers.set("Content-Type", "text/markdown; charset=utf-8");
   headers.set("Vary", "Accept");
   headers.set("X-Content-Type-Options", "nosniff");
-  headers.set("Cache-Control", "private, no-store");
+  headers.set("Cache-Control", cacheControl(options.kept));
   headers.set("Content-Signal", CONTENT_SIGNAL);
   if (options.noindex === true) headers.set("X-Robots-Tag", "noindex");
   // Bytes over four, rounded down: the estimate Cloudflare's converter uses, not a tokenizer's count.
