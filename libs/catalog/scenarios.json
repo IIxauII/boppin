@@ -11,7 +11,7 @@
       }
     },
     {
-      "scenario": "More apps shows the marks of the first 4 music apps behind it, never TIDAL's",
+      "scenario": "More apps shows the marks of the first 4 music apps behind it",
       "builds": ["website", "ios", "android"],
       "cases": ["saved-music-app-first.json"],
       "tests": {

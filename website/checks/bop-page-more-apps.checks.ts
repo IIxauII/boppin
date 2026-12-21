@@ -86,11 +86,11 @@ for (const [colorScheme, ink] of [
     await test.step(`${colorScheme}: a Tidal search link is named "Tidal search"`, async () => {
       expect.soft(await page.getByRole("link", { name: "Tidal search", exact: true }).count()).toBe(1);
     });
-    await test.step(`${colorScheme}: "More apps" shows no TIDAL mark`, async () => {
+    await test.step(`${colorScheme}: "More apps" stacks TIDAL's mark like any other`, async () => {
       const stack = await page
         .locator("details.more .stack > span")
         .evaluateAll((all: readonly HTMLElement[]) => all.map((span) => span.getAttribute("class")).join(" "));
-      expect.soft(stack).toBe("music-app-soundcloud music-app-qobuz music-app-audiomack music-app-bandcamp");
+      expect.soft(stack).toBe("music-app-tidal music-app-soundcloud music-app-qobuz music-app-audiomack");
     });
   });
 }

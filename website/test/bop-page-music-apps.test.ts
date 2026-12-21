@@ -81,18 +81,18 @@ describe('the music apps behind "More apps"', () => {
     expect(says(summary, ".count")).toBe("6");
   });
 
-  it("shows the marks of the music apps behind \"More apps\" on it, but never TIDAL's, whose diamond mustn't be overlapped", async () => {
+  it('shows the marks of the first 4 music apps behind "More apps" on it, TIDAL\'s like any other', async () => {
     expect(await stackedMarks("DE")).toEqual([
+      "music-app-tidal",
       "music-app-soundcloud",
       "music-app-qobuz",
       "music-app-audiomack",
-      "music-app-bandcamp",
     ]);
     expect(await stackedMarks("KE")).toEqual([
       "music-app-soundcloud",
       "music-app-bandcamp",
       "music-app-amazon",
-      "music-app-qobuz",
+      "music-app-tidal",
     ]);
   });
 });
