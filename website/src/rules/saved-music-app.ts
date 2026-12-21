@@ -1,7 +1,6 @@
-import { NOT_KEPT } from "./cache-control";
 import { ASKED, CHANGE_PATH } from "./endpoints";
 import type { Reader } from "./reader";
-import { redirect } from "./redirect";
+import { redirect, responseWithoutPage } from "./redirect";
 import { clearedCookie, savedCookie } from "./saved-cookie";
 import { countryOrder, isMusicAppId, type MusicAppId } from "@boppin/catalog";
 import {
@@ -81,7 +80,7 @@ export function bopPageDecision(reader: Reader, url: URL, bop: Bop): Response | 
   const id = bop.recording.id;
 
   const chosen = musicAppToSave(url, reader);
-  if (chosen !== null) return redirect(`${shownUrl(id)}&saved=${chosen}`, 302, { "Set-Cookie": savedCookie(chosen) });
+  if (chosen !== null) return responseWithoutPage(redirect(`${shownUrl(id)}&saved=${chosen}`, savedCookie(chosen)));
 
   const made = hasBrowserMeaning(url.searchParams, MADE);
   // The apps' claims leave `?show=` and `?music-app=` to the browser, so such an address must not Auto-open here.
@@ -91,7 +90,7 @@ export function bopPageDecision(reader: Reader, url: URL, bop: Bop): Response | 
     hasBrowserMeaning(url.searchParams, MUSIC_APP_PARAM);
   const autoOpenReader = { savedMusicApp: held ? null : reader.savedMusicApp, maker: made };
   const link = autoOpenLink(bop, autoOpenReader);
-  if (link !== null) return redirect(link.url, 302);
+  if (link !== null) return responseWithoutPage(redirect(link.url));
   const autoOpen = made ? null : autoOpenReader.savedMusicApp;
 
   const savedMusicApp = reader.previewBot ? null : reader.savedMusicApp;
@@ -120,20 +119,19 @@ function bopPageNotice(url: URL, bop: Bop, savedMusicApp: MusicAppId | null): Bo
 
 export function changeDecision(reader: Reader, url: URL): Response {
   if (url.searchParams.has(ASKED)) {
-    const headers: Record<string, string> =
-      reader.asked || reader.previewBot ? {} : { "Set-Cookie": savedCookie(ASKED) };
-    return new Response(null, { status: 204, headers: { ...headers, "Cache-Control": NOT_KEPT } });
+    return responseWithoutPage({
+      status: 204,
+      ...(reader.asked || reader.previewBot ? {} : { cookie: savedCookie(ASKED) }),
+    });
   }
   if (url.searchParams.has(MUSIC_APP_PARAM)) {
     const chosen = musicAppToSave(url, reader);
-    return chosen === null
-      ? redirect(SETTINGS_PATH, 302)
-      : redirect(SETTINGS_PATH, 302, { "Set-Cookie": savedCookie(chosen) });
+    return responseWithoutPage(redirect(SETTINGS_PATH, chosen === null ? undefined : savedCookie(chosen)));
   }
   const id = url.searchParams.get("id");
   const query = reader.savedMusicApp === null ? "" : `?stopped=${reader.savedMusicApp}`;
   const back = id !== null && SHARE_ID_PATTERN.test(id) ? `${bopPagePath(id)}${query}` : SETTINGS_PATH;
-  return redirect(back, 302, { "Set-Cookie": clearedCookie() });
+  return responseWithoutPage(redirect(back, clearedCookie()));
 }
 
 /** The saved music app keeps its place in the order, as in the boppin apps' picker. */
