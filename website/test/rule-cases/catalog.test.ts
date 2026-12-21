@@ -93,7 +93,7 @@ eachCase(
         offer = opened.offer;
         if (opened.writesAsked) {
           const { reader, url } = visit(ASKED_PATH, cookie);
-          keep(changeDecision(reader, url).headers.get("Set-Cookie") ?? "");
+          keep(changeDecision(reader, url).cookie);
         }
       } else if (step.comes === "Yes") {
         if (offer.offers === null || !isMusicAppId(offer.offers)) continue;

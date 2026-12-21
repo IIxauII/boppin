@@ -85,6 +85,16 @@ describe("GET /change", () => {
     );
   });
 
+  it("remembers that the bop page asked its question, and shows nothing", async () => {
+    const { request } = setup();
+    const response = await request("/change?asked=1");
+    expect(response.status).toBe(204);
+    expect(response.headers.get("Set-Cookie")).toBe(
+      "saved-music-app=asked; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax",
+    );
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  });
+
   it("says which music app stopped auto-opening on the bop page, and nothing on the landing page", async () => {
     const { request } = setup();
     const id = await paste(request, SPOTIFY_LINK);

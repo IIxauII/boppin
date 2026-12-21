@@ -3,7 +3,15 @@ import { parseLink } from "@boppin/paste";
 import { parseSearchPage, parseSongPage } from "./music-apps/apple/apple-pages";
 import { searchLink } from "./music-apps/music-app-links";
 import { parseTrackPage } from "./music-apps/spotify";
-import { arrivalUrl, bopPageOutcome, landingPageOptions, privacyPage, readerFrom, renderPage } from "@boppin/website";
+import {
+  arrivalUrl,
+  bopPageOutcome,
+  landingPageOptions,
+  privacyPage,
+  readerFrom,
+  renderPage,
+  settingsPage,
+} from "@boppin/website";
 import { SOURCE_MUSIC_APPS } from "./music-apps/source-music-apps";
 import { BOP_ANSWER, type Bop } from "@boppin/bop";
 import { bopAnswer } from "./web/api/answers";
@@ -96,6 +104,7 @@ function warmPages(bop: Bop): boolean {
   const url = new URL(`https://boppin.de${arrivalUrl(bop.recording.id)}&stopped=tidal`);
   // Its date is the first to load the languages' formats, which took a first privacy page over 10 ms.
   renderPage(privacyPage(language), "warm");
+  renderPage(settingsPage(reader), "warm");
   const looking = true;
   answerText("/api/v1/bops", BOP_ANSWER, bopAnswer(bop, looking, url.origin, null));
   for (let draw = 0; draw < DRAWS; draw++) {

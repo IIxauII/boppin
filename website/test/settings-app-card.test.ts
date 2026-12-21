@@ -3,7 +3,8 @@ import { STORE_LISTINGS, type StoreListing } from "../src/rules/contact";
 import { settingsPage } from "../src/pages/settings";
 import type { HTMLElement } from "node-html-parser";
 import { pageOf, says, textOf, the } from "./page";
-import { askedInMarkdown, readerOf } from "./requests";
+import type { PageOptions } from "../src/components/layout";
+import { answered, askedInMarkdown, readerOf } from "./requests";
 
 const USER_AGENTS = {
   "Safari on an iPhone":
@@ -170,7 +171,7 @@ const READERS: readonly Reader[] = [
   { reader: "no user agent", language: "en", onePublic: bothTestCards("en"), twoPublic: bothCards("en") },
 ];
 
-function visit(userAgent: string | null, language: string, listings: readonly StoreListing[]): Response {
+function visit(userAgent: string | null, language: string, listings: readonly StoreListing[]): PageOptions {
   const headers = { "Accept-Language": language, ...(userAgent === null ? {} : { "User-Agent": userAgent }) };
   return settingsPage(readerOf({ headers }), listings);
 }
@@ -199,7 +200,7 @@ describe("the Settings page's card for the boppin app", () => {
     ] as const)(
       "with %s, shows the cards due, one per phone, last under Source code, and varies on the user agent",
       async (_, listings, due) => {
-        const response = visit(USER_AGENTS[reader], language, listings);
+        const response = answered(visit(USER_AGENTS[reader], language, listings));
         expect(response.headers.get("Vary")).toBe("Accept, Accept-Language, User-Agent");
         expect(response.headers.get("Cache-Control")).toBe("private, no-store");
         const { cards, last } = cardsIn(await pageOf(response));
@@ -210,7 +211,7 @@ describe("the Settings page's card for the boppin app", () => {
   });
 
   it("shows the boppin app's icon, served from boppin.de", async () => {
-    const icons = (await pageOf(visit(null, "en", ONE_PUBLIC))).querySelectorAll(
+    const icons = (await pageOf(answered(visit(null, "en", ONE_PUBLIC)))).querySelectorAll(
       "section.app-card > img.icon:first-child",
     );
     expect(icons.map((icon) => [icon.getAttribute("src"), icon.getAttribute("alt")])).toEqual([
@@ -220,7 +221,7 @@ describe("the Settings page's card for the boppin app", () => {
   });
 
   it("shows no card when no store listing is public or in a test", async () => {
-    const page = await pageOf(visit(USER_AGENTS["Chrome on a computer"], "en", NONE_SHOWN));
+    const page = await pageOf(answered(visit(USER_AGENTS["Chrome on a computer"], "en", NONE_SHOWN)));
     expect(page.querySelectorAll(".app-card")).toEqual([]);
   });
 });

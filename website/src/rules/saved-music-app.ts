@@ -1,6 +1,6 @@
 import { ASKED, CHANGE_PATH } from "./endpoints";
 import type { Reader } from "./reader";
-import { redirect, responseWithoutPage, type Redirect } from "./redirect";
+import { redirect, type Redirect, type WithoutPage } from "./redirect";
 import { clearedCookie, savedCookie } from "./saved-cookie";
 import { countryOrder, isMusicAppId, type MusicAppId } from "@boppin/catalog";
 import {
@@ -117,21 +117,18 @@ function bopPageNotice(url: URL, bop: Bop, savedMusicApp: MusicAppId | null): Bo
     : { kind: "opens-here", musicApp: savedMusicApp };
 }
 
-export function changeDecision(reader: Reader, url: URL): Response {
+export function changeDecision(reader: Reader, url: URL): WithoutPage {
   if (url.searchParams.has(ASKED)) {
-    return responseWithoutPage({
-      status: 204,
-      ...(reader.asked || reader.previewBot ? {} : { cookie: savedCookie(ASKED) }),
-    });
+    return { status: 204, ...(reader.asked || reader.previewBot ? {} : { cookie: savedCookie(ASKED) }) };
   }
   if (url.searchParams.has(MUSIC_APP_PARAM)) {
     const chosen = musicAppToSave(url, reader);
-    return responseWithoutPage(redirect(SETTINGS_PATH, chosen === null ? undefined : savedCookie(chosen)));
+    return redirect(SETTINGS_PATH, chosen === null ? undefined : savedCookie(chosen));
   }
   const id = url.searchParams.get("id");
   const query = reader.savedMusicApp === null ? "" : `?stopped=${reader.savedMusicApp}`;
   const back = id !== null && SHARE_ID_PATTERN.test(id) ? `${bopPagePath(id)}${query}` : SETTINGS_PATH;
-  return responseWithoutPage(redirect(back, clearedCookie()));
+  return redirect(back, clearedCookie());
 }
 
 /** The saved music app keeps its place in the order, as in the boppin apps' picker. */
