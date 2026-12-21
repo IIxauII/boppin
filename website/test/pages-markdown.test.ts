@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Bop } from "@boppin/bop";
 import { landingAnswer } from "./landing-pages";
-import { bopPage, bopPageResponse, COVER, DEEZER_TRACK, FULL_BOP, RECORDING } from "./bops";
+import { bopPage, bopPageData, COVER, DEEZER_TRACK, FULL_BOP, RECORDING } from "./bops";
 import { musicAppButtons } from "./page";
 import { askedInMarkdown, ORIGIN } from "./requests";
 
@@ -22,7 +22,7 @@ describe("the landing page in markdown", () => {
 });
 
 const markdownOf = (bop: Bop, options: Parameters<typeof bopPage>[2] = {}) =>
-  askedInMarkdown(bopPageResponse(bop, "", options));
+  askedInMarkdown(bopPageData(bop, "", options));
 
 describe("a bop page in markdown", () => {
   it("gives the song, its short link and every music app's link, search links marked", async () => {

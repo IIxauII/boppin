@@ -1,6 +1,6 @@
 import { bopPageOutcome } from "../src/pages/bop-page-outcome";
 import type { PageOptions } from "../src/components/layout";
-import { pageRenderer, pageResponse } from "../src/components/page-renderer";
+import { pageRenderer } from "../src/components/page-renderer";
 import { landingRoute } from "../src/pages/landing-route";
 import {
   readPasteBox,
@@ -126,7 +126,7 @@ export function render(
     { ...bop, recording: { ...bop.recording, ...song } },
     looking,
   );
-  return fulfilment(outcome instanceof Response ? outcome : pageResponse(outcome));
+  return rendered(outcome, url, {});
 }
 
 type SentHeaders = Readonly<Record<string, string>>;

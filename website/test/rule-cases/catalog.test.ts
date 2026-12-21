@@ -99,7 +99,7 @@ eachCase(
         if (offer.offers === null || !isMusicAppId(offer.offers)) continue;
         const { reader, url } = visit(page.saveUrl(offer.offers), cookie);
         const decision = bopPageDecision(reader, url, BOP_WITH_DEEZERS_REAL_LINK);
-        if (decision instanceof Response) keep(decision.headers.get("Set-Cookie") ?? "");
+        if ("redirect" in decision) keep(decision.cookie);
         page = open();
         offer = SAVE_OFFER_RULES.start();
       } else if (step.comes === "Not now") offer = SAVE_OFFER_RULES.notNow(offer);

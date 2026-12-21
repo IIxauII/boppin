@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-import json, re, subprocess, sys, html as htmlmod, tempfile, time, os, urllib.parse
+import json, re, subprocess, sys, tempfile, time, os, urllib.parse
+from html.parser import HTMLParser
 
 args = sys.argv[1:]
 base = args.pop(0)
@@ -56,14 +57,54 @@ def post(link):
         sid = None
     return st, h, sid
 
+class Elements(HTMLParser):
+    VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+    def __init__(self, page):
+        super().__init__()
+        self.found, self.open = [], []
+        self.feed(page)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        attrs = {name: value or "" for name, value in attrs}
+        element = {"tag": tag, "attrs": attrs, "classes": attrs.get("class", "").split(), "text": "", "inside": list(self.open)}
+        self.found.append(element)
+        if tag not in self.VOID:
+            self.open.append(element)
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in self.VOID:
+            self.open.pop()
+
+    def handle_endtag(self, tag):
+        while any(element["tag"] == tag for element in self.open):
+            if self.open.pop()["tag"] == tag:
+                break
+
+    def handle_data(self, data):
+        for element in self.open:
+            element["text"] += data
+
+    def all(self, tag, *classes, inside=None, **attrs):
+        wanted = {name.replace("_", "-"): value for name, value in attrs.items()}
+        return [e for e in self.found if e["tag"] == tag and set(classes) <= set(e["classes"])
+                and (inside is None or any(inside in outer["classes"] for outer in e["inside"]))
+                and all(e["attrs"].get(name) == value for name, value in wanted.items())]
+
+def text_of(elements):
+    return " ".join(elements[0]["text"].split()) if elements else None
+
+def attr_of(elements, name):
+    return elements[0]["attrs"].get(name) if elements else None
+
 def bop_page(sid):
     st, _, page = curl(f"{base}/s/{sid}")
-    title = re.search(r'<h1 class="title">(.*?)</h1>', page)
-    artist = re.search(r'<p class="artist">(.*?)</p>', page)
-    cover = re.search(r'<div class="art"><img src="([^"]+)"', page)
-    buttons = [{"music_app": b[0], "search": bool(b[1]), "url": htmlmod.unescape(b[2])} for b in re.findall(r'<a class="music-app music-app-(\w+)( is-search)?" href="([^"]+)"', page)]
-    return {"status": st, "title": htmlmod.unescape(title.group(1)) if title else None, "artist": htmlmod.unescape(artist.group(1)) if artist else None,
-            "cover": htmlmod.unescape(cover.group(1)) if cover else None, "buttons": buttons, "looking": "data-live=" in page}
+    elements = Elements(page)
+    buttons = [{"music_app": b["attrs"].get("data-music-app", ""), "search": "is-search" in b["classes"], "url": b["attrs"].get("href", "")} for b in elements.all("a", "music-app")]
+    return {"status": st, "title": text_of(elements.all("h1", "title")), "artist": text_of(elements.all("p", "artist")),
+            "cover": attr_of(elements.all("img", inside="art"), "src"), "buttons": buttons, "looking": attr_of(elements.all("body"), "data-live") is not None}
 
 def after_look(sid):
     # Apple's link is found only after the paste's answer.
@@ -82,7 +123,7 @@ for svc, link in links.items():
         ok(1, svc, False, f"POST /api/v1/bops -> {st}, bop id {sid!r}"); continue
     st2, _, page = curl(f"{base}/s/{sid}?made=1")
     short = f"{base}/s/{sid}"
-    shown = f'class="round filled" type="button" data-copy="{short}"' in page
+    shown = bool(Elements(page).all("button", "filled", data_copy=short))
     shares[svc] = sid
     ok(1, svc, st == 200 and st2 == 200 and shown, f"POST /api/v1/bops -> {st} bop {sid} (cache {h.get('x-boppin-cache')}, upstream calls {h.get('x-boppin-upstream-calls')}); bop page {st2} with Copy filled for {short}: {shown}")
 
@@ -143,9 +184,10 @@ for name, ua in [("iMessage", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) A
         raw = subprocess.run(cmd, capture_output=True, text=True).stdout
         head, _, page = raw.partition("\n\n")
         st = int(head.split()[1])
-        og = {k: (re.search(rf'<meta property="og:{k}" content="([^"]*)"', page) or [None, None])[1] for k in ("title", "image", "url")}
+        elements = Elements(page)
+        og = {k: attr_of(elements.all("meta", property=f"og:{k}"), "content") for k in ("title", "image", "url")}
         passed = st == 200 and all(og.values()) and og["url"] == f"{base}/s/{sid}"
-        ok(5, f"{name}/{svc}", passed, f"GET /s/{sid} (UA {name}, Cookie saved-music-app=deezer) -> {st}; og:title={htmlmod.unescape(og['title'] or '')!r} og:image={og['image']} og:url={og['url']}")
+        ok(5, f"{name}/{svc}", passed, f"GET /s/{sid} (UA {name}, Cookie saved-music-app=deezer) -> {st}; og:title={og['title']!r} og:image={og['image']} og:url={og['url']}")
 
 for svc, sid in shares.items():
     st, h, again = post(links[svc] + ("&" if "?" in links[svc] else "?") + "utm_source=again")

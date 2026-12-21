@@ -1,10 +1,9 @@
 import { BOP_PAGE_FOLDER } from "@boppin/bop";
 import { Refusal } from "@boppin/paste";
-import { bopPageOutcome, messagePage, pageResponse, type Reader } from "@boppin/website";
+import { bopPageOutcome, messagePage } from "@boppin/website";
 import { Hono } from "hono";
-import { pasteAndOpen, type OpenedBop } from "../../looks/paste-and-open";
+import { pasteAndOpen } from "../../looks/paste-and-open";
 import type { RouterOptions, Web } from "../types";
-import { sendPage } from "./send-page";
 
 const ADDRESS = `/${BOP_PAGE_FOLDER}/:id` as const;
 
@@ -15,15 +14,12 @@ export function bopPage({ looksFor }: Pick<RouterOptions, "looksFor">): Hono<Web
     app.get(address, async (c) => {
       const reader = c.get("reader");
       const opened = await pasteAndOpen(looksFor(c.env), c.executionCtx).open(c.req.param("id"), !reader.previewBot);
-      return opened instanceof Refusal
-        ? c.render(messagePage(reader.language, "bopMissing"))
-        : sendPage(c, bopPageRoute(reader, c.get("url"), opened));
+      return c.render(
+        opened instanceof Refusal
+          ? messagePage(reader.language, "bopMissing")
+          : bopPageOutcome(reader, c.get("url"), opened.bop, opened.looking),
+      );
     });
   }
   return app;
-}
-
-export function bopPageRoute(reader: Reader, url: URL, opened: OpenedBop): Response {
-  const outcome = bopPageOutcome(reader, url, opened.bop, opened.looking);
-  return outcome instanceof Response ? outcome : pageResponse(outcome);
 }
