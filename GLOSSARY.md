@@ -73,7 +73,7 @@ The song's cover on the bop page, drawn as the record's sleeve.
 _Avoid_: Cover (for the drawing), artwork, album art
 
 **Maker**:
-The person who just made a bop and lands on its bop page.
+The person who just made or found a bop and lands on its bop page.
 _Avoid_: Sender, author, owner
 
 **Receiver**:
@@ -103,7 +103,7 @@ A later look for the real links a bop is still missing.
 _Avoid_: Refresh, re-resolve
 
 **Due**:
-Said of a bop whose last look is long enough ago for a re-check.
+Said of a bop missing a real link a finder covers, whose last look is long enough ago for a re-check.
 _Avoid_: Stale, expired
 
 **Finder**:
