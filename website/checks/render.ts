@@ -1,6 +1,6 @@
 import { bopPageOutcome } from "../src/pages/bop-page-outcome";
 import { inAskedFormat, pageResponse } from "../src/components/layout";
-import { landingPage } from "../src/pages/landing";
+import { landingRoute } from "../src/pages/landing-route";
 import {
   readPasteBox,
   REFUSAL_ANSWER,
@@ -125,10 +125,9 @@ export function render(
 }
 
 export function renderLanding(url: string, headers: Readonly<Record<string, string>> = {}): Promise<Fulfilment> {
-  const { origin } = new URL(url);
-  const { language } = readerOf({ headers });
-  const page = landingPage({ origin, language, sourceMusicApps: SOURCE_MUSIC_APPS });
-  return fulfilment(inAskedFormat(page, { accept: headers.accept ?? null, origin }));
+  const at = new URL(url);
+  const page = landingRoute(at, readerOf({ headers }), SOURCE_MUSIC_APPS);
+  return fulfilment(inAskedFormat(page, { accept: headers.accept ?? null, origin: at.origin }));
 }
 
 export function renderSettings(
