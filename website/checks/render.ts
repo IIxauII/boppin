@@ -109,8 +109,6 @@ export function readOfBop(found: readonly LiveLink[]): string {
   return JSON.stringify(v.parse(BOP_ANSWER, { bop: { ...bop, musicApps }, looking } satisfies BopAnswer));
 }
 
-type SentHeaders = Readonly<Record<string, string>>;
-
 export type Song = Partial<Pick<Bop["recording"], "title" | "artist" | "album" | "artworkUrl">>;
 
 export function render(
@@ -130,6 +128,8 @@ export function render(
   );
   return rendered(outcome, url, {});
 }
+
+type SentHeaders = Readonly<Record<string, string>>;
 
 export function renderLanding(url: string, headers: SentHeaders = {}): Promise<Fulfilment> {
   const at = new URL(url);
