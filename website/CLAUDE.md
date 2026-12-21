@@ -1,2 +1,2 @@
 - After changing a page or its scripts, also run `mise run page-checks`: `mise run check` never runs the scripts.
-- Pages work without JavaScript, but for the Song search.
+- Pages work without JavaScript, except for the Song search.
