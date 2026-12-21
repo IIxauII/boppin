@@ -3,9 +3,9 @@ import type { HTMLElement } from "node-html-parser";
 import { CATALOG } from "@boppin/catalog";
 import { settingsPage } from "../src/pages/settings";
 import { meta, pageOf, says, textOf, the } from "./page";
-import { askedInMarkdown, ORIGIN, readerOf, type Visit } from "./requests";
+import { answered, askedInMarkdown, ORIGIN, readerOf, type Visit } from "./requests";
 
-const settings = (visit: Visit = {}): Promise<HTMLElement> => pageOf(settingsPage(readerOf(visit)));
+const settings = (visit: Visit = {}): Promise<HTMLElement> => pageOf(answered(settingsPage(readerOf(visit))));
 
 const openLinksInSays = (page: HTMLElement) => says(page, "details.open-links > summary.row .value");
 

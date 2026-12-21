@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { arrivalUrl, changeDecision, bopPageDecision, settingsDecision, shownUrl } from "../src/rules/saved-music-app";
 import type { Country } from "@boppin/catalog";
+import type { WithoutPage } from "../src/rules/redirect";
 import { shownPage } from "./bops";
 import {
   ID,
@@ -157,20 +158,18 @@ describe("changeDecision: /change", () => {
     expect(outcome(changeDecision(reader, url))).toEqual(expected);
   });
 
-  it.each<[string, string | null, Who, string | null]>([
-    ["no music app: remembered in the same cookie", null, "person", SAVE_COOKIE("asked")],
-    ["an unknown music app saved: remembered", "saved-music-app=napster", "person", SAVE_COOKIE("asked")],
-    ["already asked: nothing to write", "saved-music-app=asked", "person", null],
-    ["Deezer saved: Deezer stays saved", "saved-music-app=deezer", "person", null],
-    ["a Preview bot: nothing", null, "bot", null],
-  ])("the page asked its question, %s", (_name, cookie, who, setCookie) => {
+  const REMEMBERED = { status: 204, cookie: SAVE_COOKIE("asked") } as const;
+  const NOTHING_TO_WRITE = { status: 204 } as const;
+
+  it.each<[string, string | null, Who, WithoutPage]>([
+    ["no music app: remembered in the same cookie", null, "person", REMEMBERED],
+    ["an unknown music app saved: remembered", "saved-music-app=napster", "person", REMEMBERED],
+    ["already asked: nothing to write", "saved-music-app=asked", "person", NOTHING_TO_WRITE],
+    ["Deezer saved: Deezer stays saved", "saved-music-app=deezer", "person", NOTHING_TO_WRITE],
+    ["a Preview bot: nothing", null, "bot", NOTHING_TO_WRITE],
+  ])("the page asked its question, %s", (_name, cookie, who, expected) => {
     const { reader, url } = visit("/change?asked=1", cookie, who);
-    const answer = changeDecision(reader, url);
-    expect({
-      status: answer.status,
-      setCookie: answer.headers.get("Set-Cookie"),
-      cache: answer.headers.get("Cache-Control"),
-    }).toEqual({ status: 204, setCookie, cache: "private, no-store" });
+    expect(changeDecision(reader, url)).toEqual(expected);
   });
 });
 

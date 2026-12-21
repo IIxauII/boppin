@@ -76,8 +76,8 @@ eachCase(
     `Saved music app ${savedMusicApp ?? "none"}${asked ? ", asked" : ""}${then.map((step) => `, ${step.comes}${step.musicApp === undefined ? "" : ` ${step.musicApp}`}`).join("")} → ${asking ? "asking" : "not asking"}, saved ${savedAfter ?? "none"}`,
   ({ savedMusicApp, asked, then, ...holds }) => {
     let cookie = savedMusicApp ?? (asked ? "asked" : null);
-    const keep = (response: Response): void => {
-      const set = /^saved-music-app=([^;]+)?/u.exec(response.headers.get("Set-Cookie") ?? "");
+    const keep = (setCookie = ""): void => {
+      const set = /^saved-music-app=([^;]+)?/u.exec(setCookie);
       if (set) cookie = set[1] ?? null;
     };
     const open = (): BopPageView => {
@@ -93,13 +93,13 @@ eachCase(
         offer = opened.offer;
         if (opened.writesAsked) {
           const { reader, url } = visit(ASKED_PATH, cookie);
-          keep(changeDecision(reader, url));
+          keep(changeDecision(reader, url).cookie);
         }
       } else if (step.comes === "Yes") {
         if (offer.offers === null || !isMusicAppId(offer.offers)) continue;
         const { reader, url } = visit(page.saveUrl(offer.offers), cookie);
         const decision = bopPageDecision(reader, url, BOP_WITH_DEEZERS_REAL_LINK);
-        if (decision instanceof Response) keep(decision);
+        if (decision instanceof Response) keep(decision.headers.get("Set-Cookie") ?? "");
         page = open();
         offer = SAVE_OFFER_RULES.start();
       } else if (step.comes === "Not now") offer = SAVE_OFFER_RULES.notNow(offer);
