@@ -3,8 +3,10 @@
  * except in a class (`[a-z]`), which has to name both itself.
  */
 export function anyCase(pattern: RegExp): RegExp {
-  const source = pattern.source.replaceAll(/\\.|\[(?:\\.|[^\]\\])*\]|[A-Za-z]/gu, (part) =>
-    part.length === 1 ? `[${part.toLowerCase()}${part.toUpperCase()}]` : part,
+  // Not `replaceAll`: this runs in boppin.de's pages too, and Safari has that only from 13.1.
+  const parts = pattern.source.split(/(\\.|\[(?:\\.|[^\]\\])*\]|[A-Za-z])/u);
+  const source = parts.map((part) =>
+    /^[A-Za-z]$/u.test(part) ? `[${part.toLowerCase()}${part.toUpperCase()}]` : part,
   );
-  return new RegExp(source, pattern.flags);
+  return new RegExp(source.join(""), pattern.flags);
 }

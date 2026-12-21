@@ -11,10 +11,11 @@
     "./test/page": "./test/page.ts"
   },
   "scripts": {
+    "build": "node build/main.ts",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "lint": "oxlint",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p test && tsc --noEmit -p checks"
+    "lint": "pnpm run build && oxlint",
+    "typecheck": "pnpm run build && tsc --noEmit && tsc --noEmit -p test && tsc --noEmit -p checks"
   },
   "dependencies": {
     "@boppin/bop": "workspace:*",

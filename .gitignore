@@ -11,5 +11,6 @@ coverage/
 __pycache__/
 .DS_Store
 worker-configuration.d.ts
+website/src/built-scripts.ts*
 mise.local.toml
 mise.local.lock

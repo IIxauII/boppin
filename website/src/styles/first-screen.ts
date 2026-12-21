@@ -1,4 +1,4 @@
-import { PHONES_PICK, WIDE_PAGE } from "../first-screen";
+import { PHONES_PICK, WIDE_PAGE } from "../rules/wide-page";
 import { CURVES, MEASURES as M, TIMES as T } from "../rules/look";
 import { px, s } from "./css";
 
@@ -8,7 +8,7 @@ export const FIRST_SCREEN_STYLES = `@media ${WIDE_PAGE}{
   .landing .wrap{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 }
 /* --rest-height and --rest-inset are the window's height and bottom safe area that the keyboard's script
-   (src/first-screen.ts) read at rest, as a keyboard changes both. */
+   (src/browser/keyboard-ride.ts) read at rest, as a keyboard changes both. */
 @media ${PHONES_PICK}{
   .landing{--h:var(--rest-height,100dvh);--rest:calc(${px(M.restGap)} + var(--rest-inset,env(safe-area-inset-bottom,0px)));--box-top:calc(var(--h) - var(--rest) - ${px(M.pasteBoxHeight)});
     --top-row:calc(max(16px,env(safe-area-inset-top)) + ${px(M.topRow)});--ride:.28s ${CURVES.move};--wordmark-move:${s(T.wordmarkMove)} ${CURVES.move};

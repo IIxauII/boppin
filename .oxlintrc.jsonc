@@ -43,6 +43,17 @@
           "WebSocket",
           "Buffer",
           "Uint8Array",
+          "AbortSignal",
+          "ErrorEvent",
+          "Event",
+          "HTMLCanvasElement",
+          "HTMLInputElement",
+          "InputEvent",
+          "KeyboardEvent",
+          "MouseEvent",
+          "PageTransitionEvent",
+          "SubmitEvent",
+          "VisualViewport",
           "Animation",
           "ChildNode",
           "CSSStyleDeclaration",
@@ -101,6 +112,22 @@
     {
       "files": ["**/test/**", "website/checks/**"],
       "rules": { "typescript/no-non-null-assertion": "off" }
+    },
+    {
+      "files": ["website/src/browser/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../**", "!../rules/**", "hono", "hono/**"],
+                "message": "browser/ imports only rules/ and the libraries: a page, a component or Hono would be sent along inside the page."
+              }
+            ]
+          }
+        ]
+      }
     },
     // The Worker's folders from the top down: a new one gets an entry in its place, and its name in each entry above.
     {

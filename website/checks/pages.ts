@@ -45,8 +45,6 @@ type WorkerFixtures = { readonly site: Site };
 export const test: TestType<Fixtures, WorkerFixtures> = base.extend<Fixtures, WorkerFixtures>({
   site: [
     async ({}: object, use) => {
-      // Playwright's own loader would rewrite the functions a page script inlines, so playwright.config.ts keeps it off
-      // this bundle, by its name.
       const bundleDir = mkdtempSync(join(tmpdir(), "page-checks-"));
       const bundle = join(bundleDir, "render.mjs");
       // src/ imports without file extensions, which Node can't load.
@@ -55,8 +53,6 @@ export const test: TestType<Fixtures, WorkerFixtures> = base.extend<Fixtures, Wo
         bundle: true,
         format: "esm",
         platform: "node",
-        // As the Worker's bundler has it, since a page script inlines the source of a function.
-        keepNames: true,
         outfile: bundle,
         logLevel: "warning",
       });

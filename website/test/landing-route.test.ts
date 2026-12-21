@@ -27,10 +27,9 @@ describe("landingRoute: GET /", () => {
     },
   );
 
-  it(`takes at most ${LONGEST_PASTE} characters in the box without the page's script, and the script lifts that`, async () => {
+  it(`takes at most ${LONGEST_PASTE} characters in the box as sent`, async () => {
     const page = await pageOf(landingPage("/"));
     expect(the(page, "input#url").getAttribute("maxlength")).toBe(String(LONGEST_PASTE));
-    expect(the(page, "body script").rawText).toContain('form.elements.url.removeAttribute("maxlength")');
   });
 });
 

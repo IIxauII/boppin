@@ -17,6 +17,7 @@ export default defineConfig(async () => {
       }),
     ],
     test: {
+      globalSetup: ["../website/build/browser-scripts.ts"],
       setupFiles: ["./test/setup.ts"],
       // Istanbul, since the Workers runtime can't report V8's own coverage.
       coverage: { provider: "istanbul" as const, include: ["src/**"], allowExternal: true, reporter: ["text", "html"] },

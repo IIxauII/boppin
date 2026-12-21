@@ -1,4 +1,4 @@
-// ES2022, not the base's ES2023: the pages inline some of these functions, so a browser runs them.
+// ES2022, not the base's ES2023: a browser runs src/browser/ and the rules it imports.
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {

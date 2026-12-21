@@ -110,7 +110,7 @@ jobs:
       - name: Typecheck and test
         run: mise run check
 
-      # The pages' inlined script is a string to tsc and never runs in vitest, so a typo in it passes the step above.
+      # The pages' scripts never run in vitest, so a fault in what one does passes the step above.
       - name: Page checks in Chromium
         id: page-checks
         run: |

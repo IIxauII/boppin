@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "checks",
+  globalSetup: "./build/browser-scripts.ts",
   // Not *.test.ts or *.spec.ts: vitest takes those for its own.
   testMatch: "*.checks.ts",
   outputDir: "checks/results",
@@ -13,8 +14,6 @@ export default defineConfig({
     (process.env.GITHUB_ACTIONS ?? "") === ""
       ? [["list", { printSteps: true }]]
       : [["list", { printSteps: true }], ["github"]],
-  // Playwright rewrites every file a check imports, but the bundle of render.ts has to load as esbuild wrote it.
-  build: { external: ["**/page-checks-*/render.mjs"] },
   expect: { timeout: 10_000, toPass: { timeout: 10_000 } },
   use: { trace: { mode: "retain-on-failure", screenshots: false }, screenshot: "only-on-failure" },
 });
