@@ -1,4 +1,4 @@
-import { type Asked, inAskedFormat, pageRenderer } from "@boppin/website";
+import { type Asked, pageRenderer } from "@boppin/website";
 import type { Context, MiddlewareHandler } from "hono";
 import { describe, logError } from "../../lib/log";
 import type { Web } from "../types";
@@ -18,8 +18,3 @@ export const setPageRenderer: MiddlewareHandler<Web> = (c, next) => {
   c.setRenderer(pageRenderer(asked(c)));
   return next();
 };
-
-/** Called by each route, not by a middleware: Hono copies the answer to a HEAD, and a copy has lost its Markdown. */
-export function sendPage(c: Context<Web>, page: Response): Response {
-  return inAskedFormat(page, asked(c));
-}

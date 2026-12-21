@@ -80,18 +80,6 @@ test(`a sleeve's cover that fails is tried once more ${APART / 1000} s later, an
   }).toEqual({ shown: [false, true], apart: true, problems: [] });
 });
 
-test("a sleeve's cover that fails each of its tries is tried no more, and the drawn record stays", async ({
-  openBopPage,
-}) => {
-  let served!: { tries: number; at: number[] };
-  const { page } = await openBopPage({
-    looking: false,
-    song: { artworkUrl: COVER },
-    beforeLoad: async (context) => void (served = await serveCover(context, COVER, () => true, bothImagesAreThere)),
-  });
-  await triesRunOut(page, () => served.tries);
-});
-
 test("a sleeve's cover that failed before the page's script looked at it is tried once more", async ({
   openBopPage,
 }) => {

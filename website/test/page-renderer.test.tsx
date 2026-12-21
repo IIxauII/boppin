@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { ARTWORK_SOURCES } from "@boppin/catalog";
-import { raw } from "hono/html";
 import type { PageOptions } from "../src/components/layout";
 import { pageRenderer } from "../src/components/page-renderer";
 import { MEASURES } from "../src/rules/look";
@@ -14,7 +13,7 @@ const OPTIONS: PageOptions = {
   title: "A page",
   description: "What it is",
   bodyClass: "plain",
-  body: raw("<main>Hi</main>"),
+  body: <main>Hi</main>,
   script: "void 0;",
   markdown: () => "Hi",
 };

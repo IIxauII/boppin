@@ -84,7 +84,6 @@
           // Readonly already, but TypeScript declares them with methods.
           "ReadonlyMap",
           "ReadonlySet",
-          "TemplateStringsArray",
           // Written by wrangler.
           "Env",
           // node-html-parser's HTMLElement, by the name it is exported under.

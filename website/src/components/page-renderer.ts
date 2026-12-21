@@ -63,17 +63,3 @@ function pageHeaders(page: PageOptions, nonce: string): Headers {
   headers.set("Vary", ["Accept", "Accept-Language", ...(page.variesOn ?? [])].join(", "));
   return headers;
 }
-
-// A page not moved to JSX yet is built without the request, so its options wait here for the route to pick the format.
-const PAGES = new WeakMap<Response, PageOptions>();
-
-export function pageResponse(page: PageOptions): Response {
-  const response = htmlResponse(page);
-  PAGES.set(response, page);
-  return response;
-}
-
-export function inAskedFormat(response: Response, asked: Asked): Response {
-  const page = PAGES.get(response);
-  return page === undefined ? response : (markdownIfAsked(page, asked) ?? response);
-}

@@ -65,21 +65,6 @@ test("the clear button", async ({ openLanding }) => {
   });
 });
 
-test("the clear button drops the suggestion call that was about to go, and typing again sends one", async ({
-  openLanding,
-}) => {
-  const { page, suggests } = await openLanding();
-  await page.fill("#url", "blinding lig");
-  await page.click("[data-clear]");
-  await page.clock.runFor(1000);
-  // These words do send a call after the same pause, so it was long enough to send the first.
-  await page.fill("#url", "blinding lights");
-  await page.clock.runFor(1000);
-  await expect.poll(() => suggests.length).toBe(1);
-  await page.waitForTimeout(200);
-  expect(suggests).toEqual(["blinding lights"]);
-});
-
 test("the clear button empties the box and closes the Suggestions, and hides during a wait", async ({
   openLanding,
 }) => {

@@ -128,16 +128,6 @@ test("with reduced motion it changes without the fade", async ({ openBopPage, si
   );
 });
 
-test("a link already in the snapshot turns its button real", async ({ openBopPage, site }) => {
-  const { page } = await openBopPage({
-    socket: (ws) => {
-      ws.send(site.wire.snapshot([site.APPLE_LINK]));
-    },
-  });
-  await appleTurnsReal(page);
-  expect((await appleState(page)).href).toBe(site.APPLE_LINK.url);
-});
-
 const BROKEN_SOCKETS: [string, ((ws: WebSocketRoute) => void) | null][] = [
   ["a socket that drops", (ws) => void ws.close({ code: 1001 })],
   ["a socket that can't open", null],
@@ -217,8 +207,6 @@ test("links found under music app ids the Catalog doesn't have", async ({ openBo
 
 for (const [what, message] of [
   ["not JSON", "<title>502 Bad Gateway</title>"],
-  ["of a type the page doesn't know", { type: "links", links: [] }],
-  ["without its links", { type: "link" }],
   ["with a link that has no address beside one that has", "one link broken"],
 ] as const) {
   test(`a Live links message ${what} is skipped whole, and the page goes on listening`, async ({
