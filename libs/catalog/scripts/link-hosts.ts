@@ -44,10 +44,10 @@ ${rows((id, hosts) => `            ${id} to listOf(${hosts}),`)}
 `;
 }
 
-// No android:autoVerify, as only the hosts' owners could pass Android's check: each person adds the addresses instead.
+// Not verified, as only the hosts' owners could pass Android's check: each person adds the addresses instead.
 function catching(): string {
   const hosts = CATALOG.flatMap(({ linkHosts = [] }) => linkHosts);
-  return `            <intent-filter>
+  return `            <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />

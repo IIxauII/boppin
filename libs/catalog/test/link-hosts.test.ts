@@ -35,6 +35,6 @@ describe("the intent filter that catches the music apps' song links on Android",
   });
 
   it("asks for no verification, as the addresses are other companies'", () => {
-    expect(filter).toMatch(/^<intent-filter>/u);
+    expect(filter).toMatch(/^<intent-filter android:autoVerify="false">/u);
   });
 });

@@ -114,7 +114,7 @@
             </intent-filter>
 
             <!-- Written by `mise run //libs/catalog:marks` from CATALOG in libs/catalog/src/catalog.ts: a change goes there. -->
-            <intent-filter>
+            <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
