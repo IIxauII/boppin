@@ -1,9 +1,5 @@
 package de.boppin
 
-import android.content.res.Configuration
-import android.content.res.Resources
-import android.os.LocaleList
-import java.util.Locale
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -17,19 +13,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class RefusalTextTest {
-    private val english = resources("en-US")
-    private val german = resources("de-DE")
-
-    private fun resources(language: String): Resources {
-        val app = RuntimeEnvironment.getApplication()
-        val configuration = Configuration(app.resources.configuration)
-        configuration.setLocales(LocaleList(Locale.forLanguageTag(language)))
-        return app.createConfigurationContext(configuration).resources
-    }
+    private val english = resourcesIn("en-US")
+    private val german = resourcesIn("de-DE")
 
     @Test
     fun aRefusalSaysWhatTheRefusalSentenceRuleCasesSay() {

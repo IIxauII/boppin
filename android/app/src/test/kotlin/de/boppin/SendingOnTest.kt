@@ -1,8 +1,5 @@
 package de.boppin
 
-import android.content.res.Configuration
-import android.os.LocaleList
-import java.util.Locale
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -26,7 +23,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 
 private const val LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
 private const val LIVE = "bop/answers/saved/v1/bops/live"
@@ -265,11 +261,5 @@ class SendingOnTest {
             said
         )
         sendingOn.stop()
-    }
-
-    private fun resourcesIn(language: String) = RuntimeEnvironment.getApplication().let { app ->
-        val configuration = Configuration(app.resources.configuration)
-        configuration.setLocales(LocaleList(Locale.forLanguageTag(language)))
-        app.createConfigurationContext(configuration).resources
     }
 }

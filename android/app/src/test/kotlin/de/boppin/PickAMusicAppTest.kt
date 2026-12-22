@@ -29,11 +29,9 @@ class PickAMusicAppTest {
 
     private val app = RuntimeEnvironment.getApplication()
     private val openLinksIn = hasText("Open links in") and isHeading()
-    private val settings by lazy {
-        SettingsModel(app) {
-            musicAppsOutcome(Answers.file("catalog/answers/saved/v1/music-apps/DE.json").getValue("body").toString())
-        }
-    }
+    private var listed: MusicAppsOutcome =
+        musicAppsOutcome(Answers.file("catalog/answers/saved/v1/music-apps/DE.json").getValue("body").toString())
+    private val settings by lazy { SettingsModel(app) { listed } }
     private val box =
         PasteBox(
             CoroutineScope(Dispatchers.Unconfined),
@@ -65,5 +63,13 @@ class PickAMusicAppTest {
         compose.onNodeWithText("Not now").performClick()
         compose.onNodeWithTag("paste-box").assertIsDisplayed()
         compose.onNode(openLinksIn).assertDoesNotExist()
+    }
+
+    @Test
+    fun onAFirstOpenWhoseSlidesCantListTheMusicAppsItIsPickedAfterThem() {
+        listed = MusicAppsOutcome.Refused(Refusal.noConnection)
+        askedForAMusicApp()
+        compose.onNodeWithText("Next").performClick()
+        compose.onNode(openLinksIn).assertIsDisplayed()
     }
 }

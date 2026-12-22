@@ -7,7 +7,9 @@ import android.content.pm.PackageManager
 import androidx.core.net.toUri
 
 object LinkOut {
-    fun intent(url: String): Intent = Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
+    /** Android matches a scheme only in small letters, and a shared link can come in capitals. */
+    fun intent(url: String): Intent =
+        Intent(Intent.ACTION_VIEW, url.toUri().normalizeScheme()).addCategory(Intent.CATEGORY_BROWSABLE)
 
     fun open(context: Context, url: String, ownTask: Boolean = false): Boolean = try {
         val call = intent(url).apply { if (ownTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }

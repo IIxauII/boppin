@@ -2,7 +2,6 @@ package de.boppin
 
 import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -130,10 +129,7 @@ class ShareEntryTest {
 
         @Suppress("DEPRECATION")
         val excluded = checkNotNull(chooser.getParcelableArrayExtra(Intent.EXTRA_EXCLUDE_COMPONENTS))
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(app.packageName)
-        val offered =
-            app.packageManager.queryIntentActivities(send, PackageManager.MATCH_ALL)
-                .map { ComponentName(it.activityInfo.packageName, it.activityInfo.name) }
+        val offered = boppinInTheShareSheet().map { ComponentName(it.activityInfo.packageName, it.activityInfo.name) }
         assertEquals(3, offered.size)
         assertEquals(offered.toSet(), excluded.toSet())
     }

@@ -27,10 +27,7 @@ class OpenInMyMusicAppTest {
 
     @Test
     fun theShareSheetNamesItByItsTitle() {
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(app.packageName)
-        val entry =
-            app.packageManager.queryIntentActivities(send, 0)
-                .single { it.activityInfo.name == OpenInMyMusicAppActivity::class.java.name }
+        val entry = boppinInTheShareSheet().single { it.activityInfo.name == OpenInMyMusicAppActivity::class.java.name }
         assertEquals("Open in my music app", entry.loadLabel(app.packageManager))
     }
 

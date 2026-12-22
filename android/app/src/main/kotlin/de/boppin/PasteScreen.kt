@@ -156,18 +156,23 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
             settings.firstOpen.leftBopPage()
         }
     }
+    var pickAfterSlides by rememberSaveable { mutableStateOf(false) }
+    val pickAMusicApp = {
+        howToShare = false
+        inSettings = true
+        pickingAMusicApp.value = true
+    }
     LaunchedEffect(settings) {
-        settings.picks.collect {
-            // On a first open, slide 2 asks for the music app.
-            if (slides) return@collect
-            howToShare = false
-            inSettings = true
-            pickingAMusicApp.value = true
-        }
+        settings.picks.collect { if (slides) pickAfterSlides = true else pickAMusicApp() }
     }
     if (slides) {
         LaunchedEffect(Unit) { settings.firstOpen.slidesOpened() }
-        FirstOpenSlides(settings.firstOpen, settings.musicApps, done = { slides = false })
+        FirstOpenSlides(settings.firstOpen, settings.musicApps, done = {
+            slides = false
+            // Slide 2 asks for the music app, unless it was skipped.
+            if (pickAfterSlides && FirstOpen.skipsWhereLinksOpen(settings.musicApps.listed.value)) pickAMusicApp()
+            pickAfterSlides = false
+        })
         return
     }
     if (howToShare) {
@@ -179,7 +184,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
             settings.saved,
             settings.musicApps,
             onBack = { inSettings = false },
-            pickingShown = pickingAMusicApp
+            pickingAMusicApp = pickingAMusicApp
         )
         return
     }

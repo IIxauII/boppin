@@ -13,7 +13,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.rules.TestRule
 
-/** One of boppin's see-through screens, started with the `ACTION_SEND` a chat sends. */
 class SharedInto<A : ComponentActivity>(private val screen: Class<A>) {
     private var scenario: ActivityScenario<A>? = null
 

@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 
-/** The rule for a shared link in libs/bop/cases/sending-a-song-link-on.json, from the moment boppin got it. */
+/** The rule for a shared link in ../libs/bop/cases/sending-a-song-link-on.json, from the moment boppin got it. */
 class SendingOn(
     private val scope: CoroutineScope,
     private val handedIn: String,
@@ -93,7 +93,6 @@ class SendingOn(
         }
     }
 
-    /** Null once the look is done without one. */
     private suspend fun realLink(made: PasteOutcome.Made, musicApp: MusicApp, gotAt: TimeMark): State? = flow {
         emit(made.bop)
         if (made.looking) emitAll(liveBop(made.bop, gotAt))

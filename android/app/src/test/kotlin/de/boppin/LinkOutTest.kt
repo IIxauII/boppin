@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.net.Uri
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,13 +28,15 @@ class LinkOutTest {
 
     @Test
     fun privacyAndTermsOpensBoppinDesPageInTheBrowserNotInsideTheApp() {
+        // Robolectric reads boppin's claim as all of boppin.de, so it takes boppin for one that opens this page.
+        installed("de.browser", host = null)
         LinkOut.open(activity, Boppin.PRIVACY)
         val opened = checkNotNull(shadowOf(activity).nextStartedActivity)
         assertEquals(Intent.ACTION_VIEW, opened.action)
         assertEquals(Uri.parse("https://boppin.de/privacy"), opened.data)
         assertTrue(opened.hasCategory(Intent.CATEGORY_BROWSABLE))
         assertNull(opened.component)
-        assertNull(opened.`package`)
+        assertNotEquals(app.packageName, opened.`package`)
         assertNull(opened.extras)
     }
 
@@ -55,6 +58,12 @@ class LinkOutTest {
         assertEquals(Uri.parse(deezer), opened.data)
         assertTrue(opened.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
         assertNull("boppin doesn't take it, so Android picks", opened.`package`)
+    }
+
+    @Test
+    fun aLinkInCapitalsOpensToo() {
+        LinkOut.open(activity, "HTTPS://WWW.DEEZER.COM/track/14408104")
+        assertEquals("https", checkNotNull(shadowOf(activity).nextStartedActivity).data?.scheme)
     }
 
     private fun installed(packageName: String, host: String?) {

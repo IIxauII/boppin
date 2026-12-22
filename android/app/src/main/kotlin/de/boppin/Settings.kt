@@ -75,7 +75,6 @@ class SettingsModel(
 
     private val pick = Channel<Unit>(Channel.CONFLATED)
 
-    /** Open in my music app asks for one when none is saved. */
     val picks: Flow<Unit> = pick.receiveAsFlow()
 
     fun pickAMusicApp() {
@@ -125,9 +124,9 @@ fun SettingsScreen(
     saved: SavedMusicApp,
     musicApps: MusicAppsList,
     onBack: () -> Unit,
-    pickingShown: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }
+    pickingAMusicApp: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }
 ) {
-    var picking by pickingShown
+    var picking by pickingAMusicApp
     var howToShare by rememberSaveable { mutableStateOf(false) }
     // Saved, so turning the phone doesn't read the list again.
     var read by rememberSaveable { mutableStateOf(false) }
