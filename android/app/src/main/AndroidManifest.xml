@@ -4,12 +4,15 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Lets boppin see which app Android would open a web link in, to name one other than itself (LinkOut.kt). -->
+    <!-- Lets boppin see which app Android would open a web link in, to name one other than itself (LinkOut.kt), and which
+         addresses an installed music app keeps (OpenByDefault.kt). Without the host, only browsers would show. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
-            <data android:scheme="https" />
+            <data
+                android:host="*"
+                android:scheme="https" />
         </intent>
     </queries>
 

@@ -1,5 +1,6 @@
 package de.boppin
 
+import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -45,6 +46,8 @@ class OpenByDefault(boppin: LinkStates, otherApps: () -> List<LinkStates>) {
     companion object {
         private val EVERY_HOST = MusicAppLinkHosts.BY_MUSIC_APP.values.flatten().toSet()
 
+        // The apps it misses open no web links: `<queries>` in the manifest shows boppin each one that does.
+        @SuppressLint("QueryPermissionsNeeded")
         fun read(context: Context): OpenByDefault {
             val packages = context.packageManager
             val links = context.getSystemService(DomainVerificationManager::class.java)

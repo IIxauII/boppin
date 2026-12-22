@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 
+private val STEP_NUMBER = 15.sp
+
 @get:StringRes
 val OpenByDefault.State.text: Int
     get() = when (this) {
@@ -124,8 +126,8 @@ fun CatchingSetupPage(
 /** The number and its words are one element for a screen reader, and the button follows them. */
 @Composable
 private fun SetupStep(number: Int, done: Boolean, title: String, detail: String, button: @Composable () -> Unit = {}) {
-    // In sp, so the circle grows with the number in it.
-    val circle = with(LocalDensity.current) { 28.sp.toDp() }
+    // From the text's own size, so the circle grows with the number in it: Android enlarges small text more than large.
+    val circle = with(LocalDensity.current) { STEP_NUMBER.toDp() } * 1.9f
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
@@ -143,7 +145,7 @@ private fun SetupStep(number: Int, done: Boolean, title: String, detail: String,
                         modifier = Modifier.size(circle * 0.6f)
                     )
                 } else {
-                    Text("$number", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text("$number", fontSize = STEP_NUMBER, lineHeight = STEP_NUMBER, fontWeight = FontWeight.SemiBold)
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
