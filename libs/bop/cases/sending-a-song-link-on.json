@@ -1,0 +1,589 @@
+{
+  "rule": "Auto-open sends a Receiver who hands boppin a music app's song link to their Saved music app: `way` is \"shared\", through Open in my music app, or \"caught\", by Catching. What was shared with no link in it ends without a word, before anything else counts: words, a bare host and path, which link-row.json takes for words, and an ISRC. Text longer than longest-paste.json takes is never sent on: shared, it ends the same way, and caught, it steps aside. Then, with no Saved music app, a shared link has a music app picked in the boppin app and isn't opened afterwards, and a caught link steps aside. A link already in the Saved music app, its host one of that music app's link hosts in the Catalog, needs no bop, whatever it points to: shared, it opens as it is, and caught, it steps aside, both at once and without asking the Worker. Every other link goes to the Worker as a paste, a boppin short link too, and the bop's real link for the Saved music app opens if it is there less than 10 s after boppin got the link, stored in the bop or sent as a Live link. With only a Search link at 10 s, or before that with the look done or none running, the Bop page shows, as a Receiver's and never Auto-opened. With no bop, a caught link steps aside, at once or at 10 s, and for a shared link the Share card says what the note says in the-wait.json: at a refusal, which a link that is no song link gets too, why, with Try again where trying again can help; at no answer, Try again alone; at 10 s, the give-up. Try again starts a new 10 s. Close, Back or Home ends it with nothing opened, and whatever comes after the end is dropped. To step aside is to leave the link as if boppin weren't there: it opens in the browser on Android, and the page shows on the iPhone, where an address that is plainly an album, a playlist or an artist is left alone before this rule begins. `handedIn` is the text boppin got, and `events` what `comes` after it, in order, `atS` seconds after boppin got it: the Worker's answers, a Live link (\"a real link\" is for the Saved music app), or what the person does. `asksTheWorker` is whether the Worker is asked at all. `then` is what it ends in, at the case's own `atS`. `builds` names the builds that follow a case.",
+  "cases": [
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [{ "atS": 0.5, "comes": "the bop with a real link" }],
+      "asksTheWorker": true,
+      "then": "open the bop's link",
+      "atS": 0.5
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [{ "atS": 9.9, "comes": "the bop with a real link" }],
+      "asksTheWorker": true,
+      "then": "open the bop's link",
+      "atS": 9.9
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 0.5, "comes": "the bop with a Search link, its look running" },
+        { "atS": 4, "comes": "a real link" }
+      ],
+      "asksTheWorker": true,
+      "then": "open the bop's link",
+      "atS": 4
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 0.5, "comes": "the bop with a Search link, its look running" },
+        { "atS": 9.9, "comes": "a real link" }
+      ],
+      "asksTheWorker": true,
+      "then": "open the bop's link",
+      "atS": 9.9
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 0.5, "comes": "the bop with a Search link, its look running" },
+        { "atS": 10, "comes": "a real link" }
+      ],
+      "asksTheWorker": true,
+      "then": "show the bop page",
+      "atS": 10
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 0.5, "comes": "the bop with a Search link, its look running" },
+        { "atS": 4, "comes": "a real link for another music app" }
+      ],
+      "asksTheWorker": true,
+      "then": "show the bop page",
+      "atS": 10
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [{ "atS": 9.9, "comes": "the bop with a Search link, its look running" }],
+      "asksTheWorker": true,
+      "then": "show the bop page",
+      "atS": 10
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 0.5, "comes": "the bop with a Search link, its look running" },
+        { "atS": 6, "comes": "the look's done" }
+      ],
+      "asksTheWorker": true,
+      "then": "show the bop page",
+      "atS": 6
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [{ "atS": 0.5, "comes": "the bop with a Search link, no look running" }],
+      "asksTheWorker": true,
+      "then": "show the bop page",
+      "atS": 0.5
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "Listen: https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [{ "atS": 0.5, "comes": "the bop with a real link" }],
+      "asksTheWorker": true,
+      "then": "open the bop's link",
+      "atS": 0.5
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://boppin.de/s/Ab3dE9xZ",
+      "events": [{ "atS": 0.5, "comes": "the bop with a real link" }],
+      "asksTheWorker": true,
+      "then": "open the bop's link",
+      "atS": 0.5
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://boppin.de/s/Ab3dE9xZ",
+      "events": [{ "atS": 0.5, "comes": "the bop with a Search link, no look running" }],
+      "asksTheWorker": true,
+      "then": "show the bop page",
+      "atS": 0.5
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://www.deezer.com/track/908604612",
+      "events": [],
+      "asksTheWorker": false,
+      "then": "open the link as it is",
+      "atS": 0
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "Listen: https://www.deezer.com/track/908604612",
+      "events": [],
+      "asksTheWorker": false,
+      "then": "open the link as it is",
+      "atS": 0
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://www.deezer.com/album/119606442",
+      "events": [],
+      "asksTheWorker": false,
+      "then": "open the link as it is",
+      "atS": 0
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": null,
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [],
+      "asksTheWorker": false,
+      "then": "pick a music app",
+      "atS": 0
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": null,
+      "handedIn": "https://www.deezer.com/track/908604612",
+      "events": [],
+      "asksTheWorker": false,
+      "then": "pick a music app",
+      "atS": 0
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": null,
+      "handedIn": "https://boppin.de/s/Ab3dE9xZ",
+      "events": [],
+      "asksTheWorker": false,
+      "then": "pick a music app",
+      "atS": 0
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "never gonna give you up",
+      "events": [],
+      "asksTheWorker": false,
+      "then": "end without a word",
+      "atS": 0
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "deezer.com/track/908604612",
+      "events": [],
+      "asksTheWorker": false,
+      "then": "end without a word",
+      "atS": 0
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "USUG11904206",
+      "events": [],
+      "asksTheWorker": false,
+      "then": "end without a word",
+      "atS": 0
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": null,
+      "handedIn": "never gonna give you up",
+      "events": [],
+      "asksTheWorker": false,
+      "then": "end without a word",
+      "atS": 0
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/album/6XzL8pm5mrOR6ceQvkDyIw",
+      "events": [{ "atS": 0.5, "comes": "a refusal" }],
+      "asksTheWorker": true,
+      "then": "say why",
+      "atS": 0.5
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://example.com/a-song",
+      "events": [{ "atS": 0.5, "comes": "a refusal" }],
+      "asksTheWorker": true,
+      "then": "say why",
+      "atS": 0.5
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [{ "atS": 3, "comes": "a refusal that can be tried again" }],
+      "asksTheWorker": true,
+      "then": "say why, with Try again",
+      "atS": 3
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [{ "atS": 1, "comes": "no answer" }],
+      "asksTheWorker": true,
+      "then": "show Try again alone",
+      "atS": 1
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [],
+      "asksTheWorker": true,
+      "then": "say why, with Try again",
+      "atS": 10
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [{ "atS": 10, "comes": "the bop with a real link" }],
+      "asksTheWorker": true,
+      "then": "say why, with Try again",
+      "atS": 10
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 3, "comes": "a refusal that can be tried again" },
+        { "atS": 5, "comes": "Try again" },
+        { "atS": 14.9, "comes": "the bop with a real link" }
+      ],
+      "asksTheWorker": true,
+      "then": "open the bop's link",
+      "atS": 14.9
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 3, "comes": "a refusal that can be tried again" },
+        { "atS": 5, "comes": "Try again" }
+      ],
+      "asksTheWorker": true,
+      "then": "say why, with Try again",
+      "atS": 15
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 12, "comes": "Try again" },
+        { "atS": 13, "comes": "the bop with a real link" }
+      ],
+      "asksTheWorker": true,
+      "then": "open the bop's link",
+      "atS": 13
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 2, "comes": "Close, Back or Home" },
+        { "atS": 4, "comes": "the bop with a real link" }
+      ],
+      "asksTheWorker": true,
+      "then": "nothing",
+      "atS": 2
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "shared",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 0.5, "comes": "the bop with a Search link, its look running" },
+        { "atS": 2, "comes": "Close, Back or Home" },
+        { "atS": 4, "comes": "a real link" }
+      ],
+      "asksTheWorker": true,
+      "then": "nothing",
+      "atS": 2
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [{ "atS": 0.5, "comes": "the bop with a real link" }],
+      "asksTheWorker": true,
+      "then": "open the bop's link",
+      "atS": 0.5
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [{ "atS": 9.9, "comes": "the bop with a real link" }],
+      "asksTheWorker": true,
+      "then": "open the bop's link",
+      "atS": 9.9
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 0.5, "comes": "the bop with a Search link, its look running" },
+        { "atS": 4, "comes": "a real link" }
+      ],
+      "asksTheWorker": true,
+      "then": "open the bop's link",
+      "atS": 4
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 0.5, "comes": "the bop with a Search link, its look running" },
+        { "atS": 9.9, "comes": "a real link" }
+      ],
+      "asksTheWorker": true,
+      "then": "open the bop's link",
+      "atS": 9.9
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 0.5, "comes": "the bop with a Search link, its look running" },
+        { "atS": 10, "comes": "a real link" }
+      ],
+      "asksTheWorker": true,
+      "then": "show the bop page",
+      "atS": 10
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 0.5, "comes": "the bop with a Search link, its look running" },
+        { "atS": 4, "comes": "a real link for another music app" }
+      ],
+      "asksTheWorker": true,
+      "then": "show the bop page",
+      "atS": 10
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [{ "atS": 9.9, "comes": "the bop with a Search link, its look running" }],
+      "asksTheWorker": true,
+      "then": "show the bop page",
+      "atS": 10
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 0.5, "comes": "the bop with a Search link, its look running" },
+        { "atS": 6, "comes": "the look's done" }
+      ],
+      "asksTheWorker": true,
+      "then": "show the bop page",
+      "atS": 6
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [{ "atS": 0.5, "comes": "the bop with a Search link, no look running" }],
+      "asksTheWorker": true,
+      "then": "show the bop page",
+      "atS": 0.5
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://www.deezer.com/track/908604612",
+      "events": [],
+      "asksTheWorker": false,
+      "then": "step aside",
+      "atS": 0
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://www.deezer.com/album/119606442",
+      "events": [],
+      "asksTheWorker": false,
+      "then": "step aside",
+      "atS": 0
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": null,
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [],
+      "asksTheWorker": false,
+      "then": "step aside",
+      "atS": 0
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": null,
+      "handedIn": "https://www.deezer.com/track/908604612",
+      "events": [],
+      "asksTheWorker": false,
+      "then": "step aside",
+      "atS": 0
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/album/6XzL8pm5mrOR6ceQvkDyIw",
+      "events": [{ "atS": 0.5, "comes": "a refusal" }],
+      "asksTheWorker": true,
+      "then": "step aside",
+      "atS": 0.5
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [{ "atS": 3, "comes": "a refusal that can be tried again" }],
+      "asksTheWorker": true,
+      "then": "step aside",
+      "atS": 3
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [{ "atS": 1, "comes": "no answer" }],
+      "asksTheWorker": true,
+      "then": "step aside",
+      "atS": 1
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [],
+      "asksTheWorker": true,
+      "then": "step aside",
+      "atS": 10
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [{ "atS": 10, "comes": "the bop with a real link" }],
+      "asksTheWorker": true,
+      "then": "step aside",
+      "atS": 10
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 2, "comes": "Close, Back or Home" },
+        { "atS": 4, "comes": "the bop with a real link" }
+      ],
+      "asksTheWorker": true,
+      "then": "nothing",
+      "atS": 2
+    },
+    {
+      "builds": ["ios", "android"],
+      "way": "caught",
+      "savedMusicApp": "deezer",
+      "handedIn": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "events": [
+        { "atS": 0.5, "comes": "the bop with a Search link, its look running" },
+        { "atS": 2, "comes": "Close, Back or Home" },
+        { "atS": 4, "comes": "a real link" }
+      ],
+      "asksTheWorker": true,
+      "then": "nothing",
+      "atS": 2
+    }
+  ]
+}

@@ -34,10 +34,32 @@ const READ = [
   "../../libs/paste/cases/the-wait.json",
 ];
 
+const PAGE_HAS_THE_LIST = "boppin.de's Settings page comes with its list of music apps.";
+
+const NOT_FOLLOWED: Readonly<Record<string, string>> = {
+  "../../libs/bop/cases/sending-a-song-link-on.json": "Open in my music app and Catching are the boppin apps' alone.",
+  "../../libs/catalog/cases/first-open-slides.json": "boppin.de has no First-open slides.",
+  "../../libs/catalog/cases/music-app-list.json": PAGE_HAS_THE_LIST,
+  "../../libs/catalog/cases/reading-the-music-app-list.json": PAGE_HAS_THE_LIST,
+  "../../libs/catalog/cases/version.json": "boppin.de has no version to show.",
+  "../../libs/paste/cases/typed-or-pasted.json": "The browser tells boppin.de a paste from typing.",
+};
+
+const files = Object.entries(import.meta.glob("../../libs/*/cases/*.json", { eager: true, import: "default" }));
+
+const caseFiles = ({ namingTheWebsite }: { readonly namingTheWebsite: boolean }) =>
+  files
+    .filter(
+      ([, { cases }]: readonly [string, CaseFile]) =>
+        cases.some(({ builds }) => builds.includes("website")) === namingTheWebsite,
+    )
+    .map(([path]: readonly [string, CaseFile]) => path)
+    .toSorted();
+
 it("reads every rule case in the libraries that names the website", () => {
-  const files = import.meta.glob("../../libs/*/cases/*.json", { eager: true, import: "default" });
-  const followed = Object.entries(files).filter(([, { cases }]: readonly [string, CaseFile]) =>
-    cases.some(({ builds }) => builds.includes("website")),
-  );
-  expect(followed.map(([path]: readonly [string, CaseFile]) => path).toSorted()).toEqual(READ);
+  expect(caseFiles({ namingTheWebsite: true })).toEqual(READ);
+});
+
+it("lists every rule case in the libraries that it doesn't follow, and why", () => {
+  expect(caseFiles({ namingTheWebsite: false })).toEqual(Object.keys(NOT_FOLLOWED));
 });

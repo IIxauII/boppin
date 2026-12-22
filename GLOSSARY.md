@@ -43,7 +43,7 @@ A song the paste box offers for the words in it.
 _Avoid_: Autocomplete, typeahead, hint
 
 **Wait**:
-The time between giving boppin a song and getting its bop or a refusal.
+The time between giving boppin a song and getting its bop, the song in the Saved music app, or a refusal.
 _Avoid_: Loading, busy state, spinner
 
 **Refusal**:
@@ -144,12 +144,20 @@ _Avoid_: Share action, link action, action extension
 The share sheet entry that opens the shared song's bop page in the boppin app.
 _Avoid_: Open action, app action, action extension
 
+**Open in my music app**:
+The share sheet entry that opens the shared song in the Saved music app.
+_Avoid_: Open action, receive action
+
+**Catching**:
+Taking a music app's song link that the phone opens, and opening the song in the Saved music app instead.
+_Avoid_: Hijacking, redirecting, intercepting, deep link
+
 **Claimed link**:
 A short link that the phone opens in the boppin app instead of the browser.
 _Avoid_: Deep link, universal link, app link
 
 **Share card**:
-boppin's own small card over the app a song was shared from, shown for the wait and its refusal.
+boppin's own small card over the app a song came from, shown for the wait and its refusal.
 _Avoid_: Share screen, share sheet (for boppin's own card), popup
 
 **Second share sheet**:

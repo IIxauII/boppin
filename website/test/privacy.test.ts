@@ -92,6 +92,22 @@ describe("what the privacy page says is kept", () => {
   });
 });
 
+describe("what the privacy page says of a song link someone was sent", () => {
+  it("says one sent on or opened by a boppin app is a paste, and that one already for the saved music app isn't sent", async () => {
+    const pasted = says(await privacy(), "#pasted + p + p");
+    expect(pasted).toContain(
+      "A music app's song link that you send on with “Open in my music app”, or that a boppin app opens for you once “Links from other music apps” is set up, counts as pasted: the boppin app sends it to boppin, which finds the song and keeps the link as above.",
+    );
+    expect(pasted).toContain("A link the boppin app recognises as already for your saved music app isn't sent.");
+  });
+
+  it("says the Safari extension reads only the address of music apps' pages, and neither keeps it nor sends anything else", async () => {
+    expect(says(await privacy(), "#pasted + p + p")).toContain(
+      "On the iPhone, “Links from other music apps” is boppin's Safari extension: it runs only on music apps' sites, reads only the address of a page you open there, doesn't keep it, and sends nothing else.",
+    );
+  });
+});
+
 describe("what the privacy page says about its reader alone", () => {
   it.each(["en", "de"] as const)(
     "says nothing of how boppin works that is not about its reader, in %s",
@@ -138,7 +154,7 @@ const YOUTUBE = "https://www.youtube.com/t/terms";
 const GERMAN = {
   language: "de",
   title: "Datenschutzerklärung und Nutzungsbedingungen",
-  updated: "Zuletzt aktualisiert am 15. Dezember 2026",
+  updated: "Zuletzt aktualisiert am 22. Dezember 2026",
   headings: {
     contact: "Kontakt",
     "saved-music-app": "Deine gespeicherte Musik-App",
@@ -151,6 +167,7 @@ const GERMAN = {
     "etwa indem es begrenzt, wie viele Songsuchen eine IP-Adresse machen kann.",
     "Die Logs und Aufzeichnungen werden nach 7 Tagen gelöscht.",
     "Er wird ohne alles gespeichert, was nach seiner Adresse kommt, etwa einen Teilen-Code, und ohne etwas, das sagt, von wem er kommt.",
+    "Sie läuft nur auf den Websites der Musik-Apps, liest nur die Adresse einer Seite, die du dort öffnest, speichert sie nicht und sendet sonst nichts.",
     "Die boppin-Apps speichern dort noch ein paar weitere Einstellungen, etwa ob du die Folien beim ersten Öffnen gesehen hast.",
     "Cover werden direkt von der Musik-App geladen, von der sie kommen",
     "boppin nutzt die YouTube API Services, um Songs in YouTube Music zu finden.",
@@ -172,7 +189,7 @@ const GERMAN = {
 const ENGLISH = {
   language: "en",
   title: "Privacy policy and terms",
-  updated: "Last updated 15 December 2026",
+  updated: "Last updated 22 December 2026",
   headings: { contact: "Contact", "saved-music-app": "Your saved music app", pasted: "What you paste, share or type" },
   sentences: [
     "in a browser as a cookie named saved-music-app, kept for one year, and in a boppin app as a setting.",
@@ -220,7 +237,7 @@ describe("Privacy policy and terms in markdown", () => {
     const english = await askedInMarkdown(privacyPage("en"));
     expect(await askedInMarkdown(privacyPage("de"))).toBe(english);
     expect(english).toContain('title: "Privacy policy and terms · boppin"');
-    expect(english).toContain("# Privacy policy and terms\n\nLast updated 15 December 2026");
+    expect(english).toContain("# Privacy policy and terms\n\nLast updated 22 December 2026");
   });
 
   it("has every heading, every text and every link the page has", async () => {

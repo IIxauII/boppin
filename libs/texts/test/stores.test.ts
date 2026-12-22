@@ -22,8 +22,14 @@ describe("a text for a store", () => {
     ).resolves.toBeDefined();
 
     const long = "x".repeat(4001);
-    await expect(generate(await both("storeDescription", ["appStore", "googlePlay"], long, "kurz"))).rejects.toThrow(
-      "- storeDescription: 4001 characters in en.json, over the App Store's 4000 for description\n- storeDescription: 4001 characters in en.json, over Google Play's 4000 for full_description",
+    await expect(generate(await both("appStoreDescription", ["appStore"], long, "kurz"))).rejects.toThrow(
+      "appStoreDescription: 4001 characters in en.json, over the App Store's 4000 for description",
+    );
+    await expect(generate(await both("googlePlayDescription", ["googlePlay"], long, "kurz"))).rejects.toThrow(
+      "googlePlayDescription: 4001 characters in en.json, over Google Play's 4000 for full_description",
+    );
+    await expect(generate(await both("storeReleaseNote", ["appStore", "googlePlay"], long, "kurz"))).rejects.toThrow(
+      "- storeReleaseNote: 4001 characters in en.json, over the App Store's 4000 for release_notes\n- storeReleaseNote: 4001 characters in en.json, over Google Play's 500 for changelogs/default",
     );
 
     await expect(
@@ -36,7 +42,7 @@ describe("a text for a store", () => {
 
   it("fails on a store text that fills no field of its store's listing, or that holds a value", async () => {
     await expect(generate(await both("appStoreSubtitle", ["googlePlay"], "One link"))).rejects.toThrow(
-      "appStoreSubtitle: no field of Google Play's listing, named in en.json: those are googlePlayName, googlePlayShortDescription, storeDescription, storeReleaseNote",
+      "appStoreSubtitle: no field of Google Play's listing, named in en.json: those are googlePlayName, googlePlayShortDescription, googlePlayDescription, storeReleaseNote",
     );
     await expect(generate(await both("appStoreSubtitle", ["appStore"], "One link for {name}"))).rejects.toThrow(
       "appStoreSubtitle: a value in en.json, which the App Store would show as it is",

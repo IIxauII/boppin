@@ -11,8 +11,12 @@
   "noAnswer": { "builds": ["android"], "refusal": true, "text": "No answer." },
   "appStoreSubtitle": { "builds": ["appStore"], "text": "Every song, one link" },
   "appStoreKeywords": { "builds": ["appStore"], "text": "song,listen,hear" },
-  "storeDescription": {
-    "builds": ["appStore", "googlePlay"],
+  "appStoreDescription": {
+    "builds": ["appStore"],
+    "text": "One link.\n\nEVERY APP\nIt opens where you listen."
+  },
+  "googlePlayDescription": {
+    "builds": ["googlePlay"],
     "text": "One link.\n\nEVERY APP\nIt opens where you listen."
   },
   "storeReleaseNote": { "builds": ["appStore", "googlePlay"], "text": "Fixes and improvements." },

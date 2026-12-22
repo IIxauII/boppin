@@ -17,6 +17,36 @@
   "storeTest": { "builds": ["website"], "text": "{store} (Test)" },
   "testGroup": { "builds": ["website"], "text": "Testgruppe" },
   "changeMenuLabel": { "builds": ["website", "ios", "android"], "text": "Links öffnen in" },
+  "catchingTitle": { "builds": ["ios"], "text": "Links aus anderen Musik-Apps" },
+  "catchingOff": { "builds": ["ios"], "text": "Aus" },
+  "catchingOneStepLeft": { "builds": ["ios"], "text": "Noch ein Schritt" },
+  "catchingOn": { "builds": ["ios"], "text": "An" },
+  "catchingWhat": {
+    "builds": ["ios"],
+    "text": "Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in {musicApp}."
+  },
+  "catchingWhatNoneSaved": {
+    "builds": ["ios"],
+    "text": "Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in deiner Musik-App."
+  },
+  "catchingPickMusicApp": { "builds": ["ios"], "text": "Wähl deine Musik-App" },
+  "catchingPickMusicAppWhy": { "builds": ["ios"], "text": "Songs, die du geschickt bekommst, öffnen sich dort." },
+  "catchingTurnOn": { "builds": ["ios"], "text": "Schalte boppin für Safari ein" },
+  "catchingTurnOnPath": {
+    "builds": ["ios"],
+    "text": "Einstellungen > Apps > Safari > Erweiterungen > boppin > Erweiterung erlauben"
+  },
+  "catchingOpenSettings": { "builds": ["ios"], "text": "Einstellungen öffnen" },
+  "catchingAllowSites": { "builds": ["ios"], "text": "Erlaub es auf Songseiten" },
+  "catchingAllowSitesHow": {
+    "builds": ["ios"],
+    "text": "Öffne auf der Songseite Safaris Seitenmenü, tippe auf boppin, dann Immer erlauben … > Auf jeder Website immer erlauben."
+  },
+  "catchingOpenASong": { "builds": ["ios"], "text": "Song in Safari öffnen" },
+  "catchingSafariWarning": {
+    "builds": ["ios"],
+    "text": "Safari warnt, dass boppin Webseiten lesen kann. Es läuft nur auf den Seiten der Musik-Apps und liest nur den Link. Links im eingebauten Browser einer anderen App bleiben dort."
+  },
   "askEachTime": { "builds": ["website", "ios", "android"], "text": "Jedes Mal fragen" },
   "pageMissingTitle": { "builds": ["website"], "text": "404" },
   "pageMissingText": { "builds": ["website"], "text": "Diese Seite gibt es nicht." },
@@ -115,6 +145,7 @@
   "boppinTakingAWhile": { "builds": ["ios", "android"], "text": "boppin braucht gerade etwas länger." },
   "shareBoppinLinkTitle": { "builds": ["ios", "iosShareLink"], "text": "boppin-Link teilen" },
   "openInBoppinTitle": { "builds": ["ios", "iosOpen", "android"], "text": "In boppin öffnen" },
+  "openInMyMusicAppTitle": { "builds": ["ios"], "text": "In meiner Musik-App öffnen" },
   "openingIn": { "builds": ["ios", "android"], "text": "Wird in {musicApp} geöffnet" },
   "pasteInsteadSongLink": {
     "builds": ["website", "ios", "android"],
@@ -186,6 +217,10 @@
   },
   "howToShareLine": { "builds": ["ios"], "text": "Teile einen Song und tippe auf boppin." },
   "howToShareMore": { "builds": ["ios"], "text": "Kein boppin zu sehen? Tippe auf Mehr." },
+  "howToShareSentASong": {
+    "builds": ["ios"],
+    "text": "Wurde er dir geschickt? Tippe auf {openInMyMusicApp}. Oder richte es einmal ein: {linksFromOtherMusicApps}."
+  },
   "howToSharePicture": {
     "builds": ["ios"],
     "text": "Das Teilen-Menü, mit boppin in der Reihe der Apps und {shareLink} und {open} in der Liste der Aktionen."
@@ -193,6 +228,16 @@
   "next": { "builds": ["ios", "android"], "text": "Weiter" },
   "done": { "builds": ["ios", "android"], "text": "Fertig" },
   "whereLinksOpen": { "builds": ["ios", "android"], "text": "Wo sollen sich boppin-Links öffnen?" },
+  "sentASongTitle": { "builds": ["ios"], "text": "Einen Song aus einer anderen Musik-App bekommen?" },
+  "sentASongShareIt": {
+    "builds": ["ios"],
+    "text": "Teile den Song, den du bekommen hast, und tippe hierauf. Er öffnet sich in {musicApp}."
+  },
+  "sentASongTapTheLink": {
+    "builds": ["ios"],
+    "text": "Tippe auf einen Songlink, und er öffnet sich von selbst in {musicApp}. Für Musik-Apps, die du nicht hast."
+  },
+  "setUp": { "builds": ["ios"], "text": "Einrichten" },
   "nextTimeQuestion": { "builds": ["ios", "android"], "text": "Nächstes Mal direkt zu {musicApp}?" },
   "nextTimeDetail": { "builds": ["ios", "android"], "text": "boppin-Links überspringen dann diese Seite." },
   "notNow": { "builds": ["ios", "android"], "text": "Jetzt nicht" },
@@ -268,6 +313,10 @@
     "builds": ["website"],
     "text": "Ein Songlink, den du einfügst oder teilst, wird gespeichert, solange es boppin gibt, damit sein boppin-Kurzlink weiter funktioniert. Er wird ohne alles gespeichert, was nach seiner Adresse kommt, etwa einen Teilen-Code, und ohne etwas, das sagt, von wem er kommt. Wörter, die du tippst, um einen Song zu finden, gehen an Deezer, das die Suche übernimmt, ohne etwas, das sagt, wer sie getippt hat. boppin speichert sie nicht, abgesehen von der Aufzeichnung oben."
   },
+  "privacySongLinkSentWhat": {
+    "builds": ["website"],
+    "text": "Ein Songlink einer Musik-App, den du mit „In meiner Musik-App öffnen“ weitergibst oder den eine boppin-App für dich öffnet, nachdem du „Links aus anderen Musik-Apps“ eingerichtet hast, zählt als eingefügt: Die boppin-App sendet ihn an boppin, das den Song findet und den Link wie oben speichert. Erkennt die boppin-App, dass ein Link schon zu deiner gespeicherten Musik-App führt, sendet sie ihn nicht. Auf dem iPhone ist „Links aus anderen Musik-Apps“ die Safari-Erweiterung von boppin: Sie läuft nur auf den Websites der Musik-Apps, liest nur die Adresse einer Seite, die du dort öffnest, speichert sie nicht und sendet sonst nichts."
+  },
   "privacyCoverArtHeading": { "builds": ["website"], "text": "Cover" },
   "privacyCoverArtWhat": {
     "builds": ["website"],
@@ -339,8 +388,12 @@
     "builds": ["appStore"],
     "text": "teilen,senden,lied,song,titel,musik,streaming,umwandeln,wechseln,freunde,kurz,url,hören,bop"
   },
-  "storeDescription": {
-    "builds": ["appStore", "googlePlay"],
+  "appStoreDescription": {
+    "builds": ["appStore"],
+    "text": "Ohrwurm gefunden? Mit boppin teilen, und alle hören ihn in ihrer Musik-App."
+  },
+  "googlePlayDescription": {
+    "builds": ["googlePlay"],
     "text": "Ohrwurm gefunden? Mit boppin teilen, und alle hören ihn in ihrer Musik-App."
   },
   "storeReleaseNote": { "builds": ["appStore", "googlePlay"], "text": "Fehlerbehebungen und Verbesserungen." },
