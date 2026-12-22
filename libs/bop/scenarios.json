@@ -31,9 +31,10 @@
       "scenario": "A song link shared through Open in my music app opens in the Saved music app, or the person is told why not",
       "builds": ["ios", "android"],
       "cases": ["sending-a-song-link-on.json"],
-      "tests": {},
+      "tests": {
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/SendingOnTests.swift#aSharedSongLinkIsSentOnAsTheRuleCasesSay"
+      },
       "gaps": {
-        "ios": "The iOS boppin app has no Open in my music app yet: #420 adds the module that follows these cases, and its test.",
         "android": "The Android boppin app has no Open in my music app yet: #416 adds the module that follows these cases, and its test."
       }
     },

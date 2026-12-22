@@ -1,12 +1,13 @@
 import Foundation
 
+/// An action's one call to iOS to open an address.
 @MainActor
-public final class OpenInBoppin {
+public final class OpenCall {
     public enum State: Equatable, Sendable {
         case opening
-        /// iOS took the address, which doesn't mean that the boppin app is up.
+        /// iOS took the address, which doesn't mean that the app it opens is up.
         case opened
-        case notTaken
+        case nothingToOpen
         case didNotOpen
     }
 
@@ -37,14 +38,14 @@ public final class OpenInBoppin {
         self.changed = changed
     }
 
-    public func open(_ shared: String, with open: Open) {
+    public func open(_ address: URL?, with open: Open) {
         guard !asked else { return }
         asked = true
-        guard let address = PasteAddress(text: shared) else {
-            state = .notTaken
+        guard let address else {
+            state = .nothingToOpen
             return
         }
-        let reached = open(address.url) { opened in
+        let reached = open(address) { opened in
             Task { @MainActor in self.heard(opened) }
         }
         guard reached == .asked else {

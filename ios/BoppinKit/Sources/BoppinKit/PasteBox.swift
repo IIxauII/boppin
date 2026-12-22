@@ -42,6 +42,11 @@ public final class PasteBox {
         static func ended(by refusal: Refusal) -> Told {
             refusal.isNoAnswer ? .tryAgain : .refused(refusal)
         }
+
+        /// Without `pasteInstead`, or `Texts.spoken` would read out the hint the card leaves out.
+        static func endedOnTheShareCard(by refusal: Refusal) -> Told {
+            ended(by: Refusal(code: refusal.code, values: refusal.values, canRetry: refusal.canRetry))
+        }
     }
 
     public enum Note: Equatable, Sendable {
@@ -204,6 +209,11 @@ public final class PasteBox {
         } else if let words = PasteBoxRules.songsAskedFor(pasted) {
             await ask(words, after: .zero)
         }
+    }
+
+    public func leftForMusicApps() {
+        arrivals += 1
+        startAfresh(holding: "")
     }
 
     public func open(_ opening: ClaimedLinkOpening) async {
@@ -436,8 +446,17 @@ public enum PasteBoxRules {
     }
 
     // Copies `LINK_PATTERN` in ../libs/paste/src/link-url.ts: a bare host and path is no link here, as on boppin.de.
+    private static var linkPattern: Regex<Substring> { /(?i)https?:\/\/[^\s<>"']+/ }
+
     static func isLink(_ text: String) -> Bool {
-        text.contains(/(?i)https?:\/\/[^\s<>"']+/) || text.hasPrefix("spotify:") || isIsrc(text)
+        text.contains(linkPattern) || text.hasPrefix("spotify:") || isIsrc(text)
+    }
+
+    // Copies `linkTextIn` in ../libs/paste/src/link-url.ts.
+    static func link(in text: String) -> URL? {
+        text.firstMatch(of: linkPattern).flatMap {
+            URL(string: String($0.output).replacing(/[.,;:!?)\]}]+$/, with: ""))
+        }
     }
 
     // Copies `ISRC_PATTERN` in ../libs/paste/src/isrc.ts.

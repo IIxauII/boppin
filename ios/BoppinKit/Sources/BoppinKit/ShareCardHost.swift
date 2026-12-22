@@ -1,0 +1,65 @@
+#if canImport(UIKit)
+import SwiftUI
+import UIKit
+
+/// What each of boppin's entries in the share sheet does around its Share card.
+@MainActor
+open class ShareCardHost: UIViewController {
+    let stage = ShareCardStage()
+    private(set) var leaving = false
+    private(set) var appeared = false
+
+    func shareCard() -> ShareCardView {
+        ShareCardView(didNotOpen: stage, leave: { [weak self] in self?.leave() })
+    }
+
+    func take(_ shared: String) {}
+
+    func raiseCard() {}
+
+    open override func viewDidLoad() {
+        super.viewDidLoad()
+        // Only this view is cleared, no superview: where iOS ignores `NSExtension…WantsFullScreenPresentation`, the
+        // card sits at the foot of the system's own sheet.
+        view.backgroundColor = .clear
+        let screen = UIHostingController(rootView: shareCard())
+        screen.view.backgroundColor = .clear
+        addChild(screen)
+        screen.view.frame = view.bounds
+        screen.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(screen.view)
+        screen.didMove(toParent: self)
+
+        let items = extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
+        SharedText.read(items) { shared in
+            Task { @MainActor in self.take(shared) }
+        }
+    }
+
+    open override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        appeared = true
+        raiseCard()
+    }
+
+    func leave() {
+        guard !leaving else { return }
+        leaving = true
+        stage.up = false
+        Task {
+            try? await Task.sleep(for: ShareCardStage.leaving)
+            self.end()
+        }
+    }
+
+    func leaveWithNoCard() {
+        guard !leaving else { return }
+        leaving = true
+        end()
+    }
+
+    func end() {
+        extensionContext?.completeRequest(returningItems: nil)
+    }
+}
+#endif

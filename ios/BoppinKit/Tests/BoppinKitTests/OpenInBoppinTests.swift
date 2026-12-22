@@ -6,16 +6,16 @@ import Testing
 private let rickAstley =
     "Never Gonna Give You Up by Rick Astley\nhttps://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"
 
-@MainActor private final class OpenCall {
+@MainActor private final class IOS {
     private(set) var addresses: [URL] = []
     private var answers: [@Sendable (Bool) -> Void] = []
-    let reached: OpenInBoppin.Reached
+    let reached: OpenCall.Reached
 
-    init(reached: OpenInBoppin.Reached = .asked) {
+    init(reached: OpenCall.Reached = .asked) {
         self.reached = reached
     }
 
-    var open: OpenInBoppin.Open {
+    var open: OpenCall.Open {
         { address, answered in
             self.addresses.append(address)
             self.answers.append(answered)
@@ -29,30 +29,30 @@ private let rickAstley =
 }
 
 private final class Seen: Sendable {
-    private let states = Mutex<[OpenInBoppin.State]>([])
-    func add(_ state: OpenInBoppin.State) { states.withLock { $0.append(state) } }
-    var all: [OpenInBoppin.State] { states.withLock { $0 } }
+    private let states = Mutex<[OpenCall.State]>([])
+    func add(_ state: OpenCall.State) { states.withLock { $0.append(state) } }
+    var all: [OpenCall.State] { states.withLock { $0 } }
 }
 
-@MainActor private func opening(on moments: Moments = Moments(), seen: Seen = Seen()) -> OpenInBoppin {
-    OpenInBoppin(sleep: moments.sleep) { seen.add($0) }
+@MainActor private func opening(on moments: Moments = Moments(), seen: Seen = Seen()) -> OpenCall {
+    OpenCall(sleep: moments.sleep) { seen.add($0) }
 }
 
 @Test @MainActor func theBoppinAppIsAskedToOpenWhatWasSharedAsAPasteAddressAndNothingShowsMeanwhile() throws {
-    let call = OpenCall()
+    let call = IOS()
     let action = opening()
 
-    action.open(rickAstley, with: call.open)
+    action.open(PasteAddress(text: rickAstley)?.url, with: call.open)
 
     #expect(call.addresses == [try #require(PasteAddress(text: rickAstley)).url])
     #expect(action.state == .opening)
 }
 
 @Test @MainActor func aYesEndsTheAction() async {
-    let call = OpenCall()
+    let call = IOS()
     let seen = Seen()
     let action = opening(seen: seen)
-    action.open(rickAstley, with: call.open)
+    action.open(PasteAddress(text: rickAstley)?.url, with: call.open)
 
     call.answer(true)
 
@@ -61,10 +61,10 @@ private final class Seen: Sendable {
 }
 
 @Test @MainActor func aNoSaysSomethingWentWrong() async {
-    let call = OpenCall()
+    let call = IOS()
     let seen = Seen()
     let action = opening(seen: seen)
-    action.open(rickAstley, with: call.open)
+    action.open(PasteAddress(text: rickAstley)?.url, with: call.open)
 
     call.answer(false)
 
@@ -72,13 +72,13 @@ private final class Seen: Sendable {
     #expect(seen.all == [.didNotOpen])
 }
 
-@Test(arguments: [OpenInBoppin.Reached.noApplication, .noCall])
-@MainActor func noApplicationUpTheChainOrNoSuchCallOnItSaysSomethingWentWrongAtOnce(reached: OpenInBoppin.Reached) {
-    let call = OpenCall(reached: reached)
+@Test(arguments: [OpenCall.Reached.noApplication, .noCall])
+@MainActor func noApplicationUpTheChainOrNoSuchCallOnItSaysSomethingWentWrongAtOnce(reached: OpenCall.Reached) {
+    let call = IOS(reached: reached)
     let seen = Seen()
     let action = opening(seen: seen)
 
-    action.open(rickAstley, with: call.open)
+    action.open(PasteAddress(text: rickAstley)?.url, with: call.open)
 
     #expect(action.state == .didNotOpen)
     #expect(seen.all == [.didNotOpen])
@@ -87,9 +87,9 @@ private final class Seen: Sendable {
 @Test @MainActor func fiveSecondsOfSilenceSaySomethingWentWrong() async {
     let moments = Moments()
     let action = opening(on: moments)
-    action.open(rickAstley, with: OpenCall().open)
-    #expect(await eventually { moments.waiting == [OpenInBoppin.givesUpAfter] })
-    #expect(OpenInBoppin.givesUpAfter == .seconds(5))
+    action.open(PasteAddress(text: rickAstley)?.url, with: IOS().open)
+    #expect(await eventually { moments.waiting == [OpenCall.givesUpAfter] })
+    #expect(OpenCall.givesUpAfter == .seconds(5))
 
     moments.pass(to: .milliseconds(4999))
     try? await Task.sleep(for: .milliseconds(20))
@@ -101,10 +101,10 @@ private final class Seen: Sendable {
 
 @Test @MainActor func aYesAfterSomethingWentWrongEndsTheActionToo() async {
     let moments = Moments()
-    let call = OpenCall()
+    let call = IOS()
     let seen = Seen()
     let action = opening(on: moments, seen: seen)
-    action.open(rickAstley, with: call.open)
+    action.open(PasteAddress(text: rickAstley)?.url, with: call.open)
     #expect(await eventually { !moments.waiting.isEmpty })
     moments.pass(to: .seconds(5))
     #expect(await eventually { action.state == .didNotOpen })
@@ -117,10 +117,10 @@ private final class Seen: Sendable {
 
 @Test @MainActor func aYesInTimeIsNotUndoneWhenTheFiveSecondsPass() async {
     let moments = Moments()
-    let call = OpenCall()
+    let call = IOS()
     let seen = Seen()
     let action = opening(on: moments, seen: seen)
-    action.open(rickAstley, with: call.open)
+    action.open(PasteAddress(text: rickAstley)?.url, with: call.open)
     #expect(await eventually { !moments.waiting.isEmpty })
     call.answer(true)
     #expect(await eventually { action.state == .opened })
@@ -134,10 +134,10 @@ private final class Seen: Sendable {
 
 @Test @MainActor func aNoAfterGivingUpChangesNothing() async {
     let moments = Moments()
-    let call = OpenCall()
+    let call = IOS()
     let seen = Seen()
     let action = opening(on: moments, seen: seen)
-    action.open(rickAstley, with: call.open)
+    action.open(PasteAddress(text: rickAstley)?.url, with: call.open)
     #expect(await eventually { !moments.waiting.isEmpty })
     moments.pass(to: .seconds(5))
     #expect(await eventually { action.state == .didNotOpen })
@@ -152,14 +152,14 @@ private final class Seen: Sendable {
     let cases = try longestPasteCases(via: "share")
     #expect(cases.count >= 4)
     for rule in cases {
-        let call = OpenCall()
+        let call = IOS()
         let seen = Seen()
         let action = opening(seen: seen)
         let taken = rule.then == "a wait"
-        let state: OpenInBoppin.State = taken ? .opening : .notTaken
-        let changes: [OpenInBoppin.State] = taken ? [] : [.notTaken]
+        let state: OpenCall.State = taken ? .opening : .nothingToOpen
+        let changes: [OpenCall.State] = taken ? [] : [.nothingToOpen]
 
-        action.open(rule.padded, with: call.open)
+        action.open(PasteAddress(text: rule.padded)?.url, with: call.open)
 
         let said = "\(rule.padded.utf16.count) code units: \(rule.then)"
         #expect(call.addresses.count == (taken ? 1 : 0), "\(said)")
@@ -169,11 +169,11 @@ private final class Seen: Sendable {
 }
 
 @Test @MainActor func iOSIsAskedOnceThoughOpenIsCalledAgain() {
-    let call = OpenCall()
+    let call = IOS()
     let action = opening()
 
-    action.open(rickAstley, with: call.open)
-    action.open(rickAstley, with: call.open)
+    action.open(PasteAddress(text: rickAstley)?.url, with: call.open)
+    action.open(PasteAddress(text: rickAstley)?.url, with: call.open)
 
     #expect(call.addresses.count == 1)
 }

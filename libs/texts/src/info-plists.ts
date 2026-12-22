@@ -10,6 +10,7 @@ export interface InfoPlist {
 export const INFO_PLISTS = {
   iosShareLink: { name: "Share boppin link", keys: { shareBoppinLinkTitle: "CFBundleDisplayName" } },
   iosOpen: { name: "Open in boppin", keys: { openInBoppinTitle: "CFBundleDisplayName" } },
+  iosOpenMusicApp: { name: "Open in my music app", keys: { openInMyMusicAppTitle: "CFBundleDisplayName" } },
 } satisfies Record<string, InfoPlist>;
 
 export function infoPlistProblems(plist: InfoPlist, key: string, text: string, language: Language): string[] {

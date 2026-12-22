@@ -113,7 +113,7 @@ jobs:
             || { echo "::error::The Share entry has no BoppinKit texts"; find "$share" -maxdepth 3; exit 1; }
           echo "The Share entry: $name, a $point extension, full screen, with BoppinKit's texts"
 
-      - name: Share boppin link and Open in boppin are in the boppin app, actions with their titles, symbols, full screen and texts
+      - name: Share boppin link, Open in boppin and Open in my music app are in the boppin app, actions with their titles, symbols, full screen and texts
         run: |
           plugins="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Boppin.app/PlugIns"
           while IFS='|' read -r bundle text meant_symbol name; do
@@ -140,6 +140,7 @@ jobs:
           done <<'ACTIONS'
           ShareLink|shareBoppinLinkTitle|square.and.arrow.up|Share boppin link
           Open|openInBoppinTitle|arrow.up.forward.app|Open in boppin
+          OpenMusicApp|openInMyMusicAppTitle|music.note|Open in my music app
           ACTIONS
 
   texts:
