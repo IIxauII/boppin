@@ -240,6 +240,7 @@ final class ScreensTests: XCTestCase {
         try withSafari { safari in
             saveDeezer(in: XCUIApplication())
             turnOnTheSafariExtension(allowingItOn: try standIn(noSongPage))
+            letTheNativePartStart(on: try standIn(noSongPage))
             openInSafariFromAChat(try standIn("song-page?to=https://stand-in.test/bop/v1/bops/new-song"))
             let cover = waitUntilTheSongPageShows(.theCover, within: 60)
             if let cover { keep(cover, as: "catching-cover", in: "LOOKED_AT_DIR") }

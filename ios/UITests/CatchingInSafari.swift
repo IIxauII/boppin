@@ -85,6 +85,12 @@ extension XCTestCase {
         safari.terminate()
     }
 
+    /// The native part's first start took 15 s on a runner, past the cover's 10 s. It ends with Safari.
+    @MainActor func letTheNativePartStart(on page: URL) {
+        openInSafariFromAChat(page)
+        Thread.sleep(forTimeInterval: 25)
+    }
+
     @MainActor private func allowTheExtensionInSettings() {
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.terminate()
@@ -92,8 +98,12 @@ extension XCTestCase {
         defer { settings.terminate() }
         for row in ["Apps", "Safari", "Extensions", "boppin"] {
             let found = labelled(row, in: settings)
+            // Under the search bar at the bottom a row counts as hittable, and the bar takes its tap.
+            let clearOfTheSearchBar = settings.frame.height * 0.85
             for _ in 1...12 {
-                if found.waitForExistence(timeout: 3), found.isHittable { break }
+                if found.waitForExistence(timeout: 3), found.isHittable, found.frame.maxY < clearOfTheSearchBar {
+                    break
+                }
                 settings.swipeUp()
             }
             XCTAssertTrue(found.exists, "no \(row) in Settings")
