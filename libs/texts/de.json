@@ -229,7 +229,7 @@
   "howToShareLine": { "builds": ["ios"], "text": "Teile einen Song und tippe auf boppin." },
   "howToShareMore": { "builds": ["ios"], "text": "Kein boppin zu sehen? Tippe auf Mehr." },
   "howToShareSentASong": {
-    "builds": ["ios"],
+    "builds": ["ios", "android"],
     "text": "Wurde er dir geschickt? Tippe auf {openInMyMusicApp}. Oder richte es einmal ein: {linksFromOtherMusicApps}."
   },
   "howToSharePicture": {
@@ -239,16 +239,16 @@
   "next": { "builds": ["ios", "android"], "text": "Weiter" },
   "done": { "builds": ["ios", "android"], "text": "Fertig" },
   "whereLinksOpen": { "builds": ["ios", "android"], "text": "Wo sollen sich boppin-Links öffnen?" },
-  "sentASongTitle": { "builds": ["ios"], "text": "Einen Song aus einer anderen Musik-App bekommen?" },
+  "sentASongTitle": { "builds": ["ios", "android"], "text": "Einen Song aus einer anderen Musik-App bekommen?" },
   "sentASongShareIt": {
-    "builds": ["ios"],
+    "builds": ["ios", "android"],
     "text": "Teile den Song, den du bekommen hast, und tippe hierauf. Er öffnet sich in {musicApp}."
   },
   "sentASongTapTheLink": {
-    "builds": ["ios"],
+    "builds": ["ios", "android"],
     "text": "Tippe auf einen Songlink, und er öffnet sich von selbst in {musicApp}. Für Musik-Apps, die du nicht hast."
   },
-  "setUp": { "builds": ["ios"], "text": "Einrichten" },
+  "setUp": { "builds": ["ios", "android"], "text": "Einrichten" },
   "nextTimeQuestion": { "builds": ["ios", "android"], "text": "Nächstes Mal direkt zu {musicApp}?" },
   "nextTimeDetail": { "builds": ["ios", "android"], "text": "boppin-Links überspringen dann diese Seite." },
   "notNow": { "builds": ["ios", "android"], "text": "Jetzt nicht" },
@@ -405,7 +405,7 @@
   },
   "googlePlayDescription": {
     "builds": ["googlePlay"],
-    "text": "Ohrwurm gefunden? Mit boppin teilen, und alle hören ihn in ihrer Musik-App."
+    "text": "Ohrwurm gefunden? Mit boppin teilen, und alle hören ihn in ihrer Musik-App. Einen aus einer anderen Musik-App bekommen? boppin öffnet ihn in deiner, über das Teilen-Fenster oder direkt aus dem Link."
   },
   "storeReleaseNote": { "builds": ["appStore", "googlePlay"], "text": "Fehlerbehebungen und Verbesserungen." },
   "privacyUrl": { "builds": ["appStore"], "text": "https://boppin.de/privacy" },

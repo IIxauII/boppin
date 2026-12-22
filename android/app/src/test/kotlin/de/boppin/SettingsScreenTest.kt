@@ -5,10 +5,12 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollTo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +41,16 @@ class SettingsScreenTest {
                 MusicAppsOutcome.Refused(Refusal.noConnection)
             }
         compose.setContent { BoppinTheme { SettingsScreen(saved, musicApps, onBack = {}) } }
+    }
+
+    @Test
+    fun howToShareLeadsToTheSwitchForLinksFromOtherMusicApps() {
+        settings()
+        compose.onNodeWithText("How to share").performClick()
+        compose.onNode(hasText("Tap Open in my music app.", substring = true)).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("Links from other music apps", substring = true)).performFirstLinkClick()
+        compose.onNodeWithText("Done").assertDoesNotExist()
+        compose.onNode(hasText("Links from other music apps") and isToggleable()).assertIsDisplayed()
     }
 
     private fun paneTitled(title: String) = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)

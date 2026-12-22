@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -51,6 +52,23 @@ class PickAMusicAppTest {
         compose.onNode(openLinksIn).assertIsDisplayed()
         compose.onNodeWithText("Deezer").performScrollTo().performClick()
         assertEquals(MusicApp("deezer", "Deezer"), settings.saved.musicApp.value)
+        compose.onNodeWithText("Sent a song from another music app?").assertDoesNotExist()
+    }
+
+    @Test
+    fun setUpOnSlide3OpensSettingsWithTheCardForAndroidsSettingsOpen() {
+        askedForAMusicApp()
+        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("Deezer").performScrollTo().performClick()
+        compose.onNodeWithText("Set up").performClick()
+        compose.onNodeWithText("Links from other music apps").assertIsDisplayed()
+        compose.onNodeWithText("Allow it in Android's settings").performScrollTo().assertIsDisplayed()
+
+        compose.onNodeWithText("Open links in").performClick()
+        compose.onNodeWithText("Tidal").performScrollTo().performClick()
+        compose.onNodeWithText("Allow it in Android's settings").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithTag("paste-box").assertIsDisplayed()
     }
 
     @Test

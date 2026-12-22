@@ -139,6 +139,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     val panel by box.panel.collectAsState()
     var inSettings by rememberSaveable { mutableStateOf(false) }
     val pickingAMusicApp = rememberSaveable { mutableStateOf(false) }
+    val settingUpCatching = rememberSaveable { mutableStateOf(false) }
     var pickAfterSlides by rememberSaveable { mutableStateOf(false) }
     var howToShare by rememberSaveable { mutableStateOf(false) }
     var slides by rememberSaveable { mutableStateOf(!settings.firstOpen.slidesShown) }
@@ -153,6 +154,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
         box.arrivals.collect {
             inSettings = false
             pickingAMusicApp.value = false
+            settingUpCatching.value = false
             pickAfterSlides = false
             howToShare = false
             settings.firstOpen.leftBopPage()
@@ -168,16 +170,32 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     }
     if (slides) {
         LaunchedEffect(Unit) { settings.firstOpen.slidesOpened() }
-        FirstOpenSlides(settings.firstOpen, settings.musicApps, done = {
-            slides = false
-            // Slide 2 asks for the music app, unless it was skipped.
-            if (pickAfterSlides && FirstOpen.skipsWhereLinksOpen(settings.musicApps.listed.value)) pickAMusicApp()
-            pickAfterSlides = false
-        })
+        FirstOpenSlides(
+            settings.firstOpen,
+            settings.musicApps,
+            setUpCatching = {
+                slides = false
+                pickAfterSlides = false
+                inSettings = true
+                settingUpCatching.value = true
+            },
+            done = {
+                slides = false
+                // Slide 2 asks for the music app, unless it was skipped.
+                if (pickAfterSlides && FirstOpen.skipsWhereLinksOpen(settings.musicApps.listed.value)) pickAMusicApp()
+                pickAfterSlides = false
+            }
+        )
         return
     }
     if (howToShare) {
-        HowToShareAlone(done = { howToShare = false })
+        HowToShareAlone(
+            openCatchingSetting = {
+                howToShare = false
+                inSettings = true
+            },
+            done = { howToShare = false }
+        )
         return
     }
     if (inSettings) {
@@ -185,7 +203,8 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
             settings.saved,
             settings.musicApps,
             onBack = { inSettings = false },
-            pickingAMusicApp = pickingAMusicApp
+            pickingAMusicApp = pickingAMusicApp,
+            settingUpCatching = settingUpCatching
         )
         return
     }

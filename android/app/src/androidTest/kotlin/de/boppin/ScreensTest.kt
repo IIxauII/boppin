@@ -8,12 +8,14 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -40,6 +42,9 @@ class ScreensTest {
     val pastTheSlides = PastTheSlides()
 
     @get:Rule(order = 1)
+    val language = TheTestsLanguage()
+
+    @get:Rule(order = 2)
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Before
@@ -265,20 +270,56 @@ class ScreensTest {
     }
 
     @Test
+    @LargestText
     @NewPerson
-    fun theFirstOpenSlides() {
-        compose.waitUntilAtLeastOneExists(hasText("How to share"), 5_000)
-        compose.onNodeWithText("Tap boppin, and send the link it gives you.").assertExists()
-        compose.capture("first-open-how-to-share")
-        compose.onNodeWithText("Next").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Where should boppin links open?"), 5_000)
+    fun theFirstOpenSlides() = capturesTheFirstOpenSlides()
+
+    @Test
+    @LargestText
+    @NewPerson
+    @InGerman
+    fun theFirstOpenSlidesInGerman() = capturesTheFirstOpenSlides()
+
+    private fun capturesTheFirstOpenSlides() {
+        checkShownIn(language.language, compose.activity)
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.howToShare)), 5_000)
+        compose.onNodeWithText(text(R.string.howToShareTapBoppin)).assertExists()
+        compose.capture("first-open-how-to-share-${language.language}")
+        compose.onNodeWithText(text(R.string.next)).performClick()
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.whereLinksOpen)), 5_000)
         compose.waitUntilAtLeastOneExists(hasText("Deezer"), ANSWER_TIMEOUT_MILLIS)
-        compose.capture("first-open-where-links-open")
+        compose.capture("first-open-where-links-open-${language.language}")
+        compose.onNodeWithText("Deezer").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.sentASongTitle)), 5_000)
+        compose.capture("first-open-sent-a-song-${language.language}")
         if (picturesOnly) return
 
-        compose.onNodeWithText("Not now").performClick()
-        compose.waitUntilAtLeastOneExists(hasContentDescription(Boppin.NAME), 5_000)
-        compose.onNodeWithTag("paste-box").assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.setUp)).performClick()
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.catchingAllowInSettings)), 5_000)
+        compose.onNodeWithText(text(R.string.catchingOpenSettings)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    @LargestText
+    fun howToShare() = capturesHowToShare()
+
+    @Test
+    @LargestText
+    @InGerman
+    fun howToShareInGerman() = capturesHowToShare()
+
+    private fun capturesHowToShare() {
+        checkShownIn(language.language, compose.activity)
+        compose.openSettings()
+        compose.onNodeWithText(text(R.string.howToShare)).performClick()
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.done)), 5_000)
+        val sentASong = compose.onNode(hasText(text(R.string.catchingTitle), substring = true))
+        sentASong.performScrollTo()
+        compose.capture("how-to-share-${language.language}")
+        if (picturesOnly) return
+
+        sentASong.performFirstLinkClick()
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.catchingTitle)) and isToggleable(), 5_000)
     }
 
     @Test
@@ -320,6 +361,8 @@ class ScreensTest {
         compose.waitForIdle()
         compose.onNode(question).assertDoesNotExist()
     }
+
+    private fun text(id: Int): String = compose.activity.getString(id)
 
     private fun leaveAndComeBack() {
         val activity = compose.activity

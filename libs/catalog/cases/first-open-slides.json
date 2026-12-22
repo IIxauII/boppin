@@ -1,5 +1,5 @@
 {
-  "rule": "The First-open slides open the first time the boppin app opens, on slide 1, and never again once they opened. When the system ended the boppin app while a slide showed, they come back on that slide; when the person closed the boppin app themselves, they don't come back. `then` lists the steps in order: the boppin app `opens`, `Next` on slide 1 with the list of music apps read, `Not now` or a pick of `a music app` on slide 2, `the system ends boppin` in the background, or `the person closes boppin`. After the last step, `shows` is \"slide 1\", \"slide 2\" or \"the first screen\". `builds` names the builds that follow a case.",
+  "rule": "The First-open slides open the first time the boppin app opens, on slide 1, and never again once they opened. When the system ended the boppin app while a slide showed, they come back on that slide; when the person closed the boppin app themselves, they don't come back. `then` lists the steps in order: the boppin app `opens`, `Next` on slide 1 with the list of music apps read, `Not now` or a pick of `a music app` on slide 2, `Not now` on slide 3, which follows a pick, `the system ends boppin` in the background, or `the person closes boppin`. After the last step, `shows` is \"slide 1\", \"slide 2\", \"slide 3\" or \"the first screen\". `builds` names the builds that follow a case.",
   "cases": [
     { "builds": ["ios", "android"], "then": [{ "comes": "opens" }], "shows": "slide 1" },
     { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "Next" }], "shows": "slide 2" },
@@ -9,8 +9,40 @@
       "shows": "the first screen"
     },
     {
-      "builds": ["ios", "android"],
+      "builds": ["ios"],
       "then": [{ "comes": "opens" }, { "comes": "Next" }, { "comes": "a music app" }],
+      "shows": "the first screen"
+    },
+    {
+      "builds": ["android"],
+      "then": [{ "comes": "opens" }, { "comes": "Next" }, { "comes": "a music app" }],
+      "shows": "slide 3"
+    },
+    {
+      "builds": ["android"],
+      "then": [{ "comes": "opens" }, { "comes": "Next" }, { "comes": "a music app" }, { "comes": "Not now" }],
+      "shows": "the first screen"
+    },
+    {
+      "builds": ["android"],
+      "then": [
+        { "comes": "opens" },
+        { "comes": "Next" },
+        { "comes": "a music app" },
+        { "comes": "the system ends boppin" },
+        { "comes": "opens" }
+      ],
+      "shows": "slide 3"
+    },
+    {
+      "builds": ["android"],
+      "then": [
+        { "comes": "opens" },
+        { "comes": "Next" },
+        { "comes": "a music app" },
+        { "comes": "the person closes boppin" },
+        { "comes": "opens" }
+      ],
       "shows": "the first screen"
     },
     {

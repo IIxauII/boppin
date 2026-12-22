@@ -127,6 +127,7 @@ fun SettingsScreen(
     musicApps: MusicAppsList,
     onBack: () -> Unit,
     pickingAMusicApp: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) },
+    settingUpCatching: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) },
     readOpenByDefault: (Context) -> OpenByDefault = OpenByDefault::read
 ) {
     var picking by pickingAMusicApp
@@ -143,7 +144,7 @@ fun SettingsScreen(
     }
     // Held by Settings, or coming back would count as Settings opening and read the list again.
     if (howToShare) {
-        HowToShareAlone(done = { howToShare = false })
+        HowToShareAlone(openCatchingSetting = { howToShare = false }, done = { howToShare = false })
         return
     }
     BackHandler(onBack = onBack)
@@ -154,7 +155,7 @@ fun SettingsScreen(
         SettingsRow(stringResource(R.string.changeMenuLabel), onClick = { picking = true }) {
             Text(chosen?.name ?: stringResource(R.string.askEachTime), color = muted, fontSize = 17.sp)
         }
-        CatchingSetting(chosen, readOpenByDefault)
+        CatchingSetting(chosen, readOpenByDefault, settingUpCatching)
         HorizontalDivider(thickness = 1.dp, color = Look.Colours.current.line)
         SettingsRow(stringResource(R.string.howToShare), onClick = { howToShare = true }) {}
         LinkOutRow(stringResource(R.string.privacyLink)) { LinkOut.open(context, Boppin.PRIVACY) }

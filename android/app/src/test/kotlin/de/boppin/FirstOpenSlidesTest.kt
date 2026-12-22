@@ -7,6 +7,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
@@ -57,7 +58,9 @@ class FirstOpenSlidesTest {
 
     private fun slides(ask: suspend () -> MusicAppsOutcome) {
         val musicApps = MusicAppsList(CoroutineScope(Dispatchers.Unconfined), saved, ask)
-        compose.setContent { BoppinTheme { FirstOpenSlides(firstOpen, musicApps, done = { done = true }) } }
+        compose.setContent {
+            BoppinTheme { FirstOpenSlides(firstOpen, musicApps, setUpCatching = {}, done = { done = true }) }
+        }
         compose.onNodeWithText("How to share").assertIsDisplayed()
         compose.onNodeWithText("Tap boppin, and send the link it gives you.").performScrollTo().assertIsDisplayed()
     }
@@ -78,8 +81,25 @@ class FirstOpenSlidesTest {
         compose.onNodeWithText("Where should boppin links open?").assertIsDisplayed()
         assertFalse(done)
         compose.onNodeWithText("Deezer").performScrollTo().performClick()
-        assertTrue(done)
         assertEquals(MusicApp("deezer", "Deezer"), saved.musicApp.value)
+    }
+
+    @Test
+    fun slide3NamesBothWaysToOpenASongInTheMusicAppPickedOnSlide2() {
+        slides { listed() }
+        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("Deezer").performScrollTo().performClick()
+        compose.onNodeWithText("Sent a song from another music app?").assertIsDisplayed()
+        assertFalse(done)
+        compose.onNodeWithText("Open in my music app").performScrollTo().assertIsDisplayed()
+        compose
+            .onNodeWithText("Share the song you were sent, then tap this. It opens in Deezer.")
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose.onNodeWithText("Links from other music apps").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("opens in Deezer by itself.", substring = true)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Not now").performClick()
+        assertTrue(done)
     }
 
     @Test
@@ -88,6 +108,7 @@ class FirstOpenSlidesTest {
         compose.onNodeWithText("Next").performClick()
         compose.onNodeWithText("Not now").performClick()
         assertTrue(done)
+        compose.onNodeWithText("Sent a song from another music app?").assertDoesNotExist()
         assertNull(saved.musicApp.value)
     }
 
@@ -149,6 +170,7 @@ class FirstOpenSlidesTest {
                 when {
                     shows(hasText("How to share")) -> "slide 1"
                     shows(hasText("Where should boppin links open?")) -> "slide 2"
+                    shows(hasText("Sent a song from another music app?")) -> "slide 3"
                     shows(hasTestTag("paste-box")) -> "the first screen"
                     else -> "nothing"
                 }
@@ -166,6 +188,17 @@ class FirstOpenSlidesTest {
             .onNodeWithText("To see the song in boppin first, tap Open in boppin.")
             .performScrollTo()
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun onSlide1TheSetupIsNamedButNoLinkLeavesTheSlides() {
+        slides { listed() }
+        val sent = compose.onNode(hasText("set it up once: Links from other music apps.", substring = true))
+        sent.performScrollTo().assertIsDisplayed()
+        val links = sent.fetchSemanticsNode().config[SemanticsProperties.Text].flatMap {
+            it.getLinkAnnotations(0, it.length)
+        }
+        assertTrue(links.isEmpty())
     }
 
     @Test
