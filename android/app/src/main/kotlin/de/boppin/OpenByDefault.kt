@@ -31,7 +31,7 @@ class OpenByDefault(boppin: LinkStates, otherApps: () -> List<LinkStates>) {
             missing
         } else {
             val taken = otherApps().flatMap { app -> app.hosts { it == DOMAIN_STATE_VERIFIED } }
-            missing.filterNot { host -> taken.any { covers(it, host) } }.toSet()
+            missing.filterNot { host -> taken.any { it.owns(host) } }.toSet()
         }
 
     val state: State = when {
@@ -57,6 +57,9 @@ class OpenByDefault(boppin: LinkStates, otherApps: () -> List<LinkStates>) {
                     .mapNotNull { links.statesOf(it.packageName) }
             }
         }
+
+        /** As `DomainVerificationService` decides it: `*.deezer.com` owns `deezer.com` as well. */
+        private fun String.owns(host: String): Boolean = host == this || startsWith("*.") && host.endsWith(drop(2))
 
         /** An app switched off in Android's settings stays verified, but its addresses can be ticked. */
         private val ApplicationInfo.opensLinks: Boolean

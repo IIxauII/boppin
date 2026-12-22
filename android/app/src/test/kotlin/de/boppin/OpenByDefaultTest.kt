@@ -56,10 +56,10 @@ class OpenByDefaultTest {
 
     @Test
     fun anAddressUnderAnInstalledMusicAppsWildcardIsNotWaitedForEither() {
-        val wildcard = otherApp("*.tidal.com", DOMAIN_STATE_VERIFIED)
-        assertEquals(OpenByDefault.State.OneStepLeft, openByDefault(everyLinkHost - "tidal.com", wildcard).state)
         val deezer = otherApp("*.deezer.com", DOMAIN_STATE_VERIFIED)
-        assertEquals(OpenByDefault.State.On, openByDefault(everyLinkHost - "www.deezer.com", deezer).state)
+        val deezersHosts = setOf("deezer.com", "www.deezer.com")
+        assertEquals(OpenByDefault.State.On, openByDefault(everyLinkHost - deezersHosts, deezer).state)
+        assertEquals(OpenByDefault.State.OneStepLeft, openByDefault(everyLinkHost - "tidal.com", deezer).state)
     }
 
     @Test
