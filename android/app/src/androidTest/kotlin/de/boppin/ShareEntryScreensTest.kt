@@ -4,7 +4,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -80,8 +79,5 @@ class ShareEntryScreensTest {
         compose.capture("share-entry-refusal-try-again")
     }
 
-    /** The emulator can show the window 2 s after the wait began, when the record has moved on to its second line. */
-    private val waiting =
-        hasTestTag("record") and
-            (hasContentDescription("bopping") or hasContentDescription("A music app is taking a while."))
+    private val waiting = hasTestTag("record") and waitSaying("bopping")
 }

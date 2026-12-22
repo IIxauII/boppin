@@ -72,13 +72,13 @@ class ScreensTest {
     @WideWindow
     fun aWaitWithThePasteBoxHoldingThePaste() {
         compose.paste("bop/v1/bops/answers-after-20-s")
-        compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
+        compose.waitUntilAtLeastOneExists(waitSaying("bopping"), ANSWER_TIMEOUT_MILLIS)
         compose.onNode(hasText("bopping", substring = true)).assertDoesNotExist()
         compose.capture("paste-box-wait")
         if (picturesOnly) return
 
         shell("input keyevent KEYCODE_BACK")
-        compose.waitUntilDoesNotExist(hasContentDescription("bopping"), 5_000)
+        compose.waitUntilDoesNotExist(waitSaying("bopping"), 5_000)
         compose.onNodeWithTag("paste-box").assert(hasText("https://stand-in.test/bop/v1/bops/answers-after-20-s"))
         assertTrue("boppin was left", !compose.activity.isFinishing)
     }
@@ -93,13 +93,13 @@ class ScreensTest {
         box.performTextInput("stand-in.test/paste/v1/suggestions/slow")
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
         compose.onNodeWithText("Never Gonna Give You Up").performClick()
-        compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
+        compose.waitUntilAtLeastOneExists(waitSaying("bopping"), ANSWER_TIMEOUT_MILLIS)
         compose.waitForTheKeyboardToGo()
         compose.capture("paste-box-wait-pick")
         if (picturesOnly) return
 
         shell("input keyevent KEYCODE_BACK")
-        compose.waitUntilDoesNotExist(hasContentDescription("bopping"), 5_000)
+        compose.waitUntilDoesNotExist(waitSaying("bopping"), 5_000)
     }
 
     @Test

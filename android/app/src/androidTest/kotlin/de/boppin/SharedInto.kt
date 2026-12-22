@@ -1,6 +1,5 @@
 package de.boppin
 
-import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
@@ -12,6 +11,12 @@ import androidx.test.runner.lifecycle.Stage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.rules.TestRule
+
+/** The `ACTION_SEND` a chat sends. */
+fun sending(text: String, screen: Class<out ComponentActivity>): Intent = Intent(Intent.ACTION_SEND)
+    .setClass(InstrumentationRegistry.getInstrumentation().targetContext, screen)
+    .setType("text/plain")
+    .putExtra(Intent.EXTRA_TEXT, text)
 
 class SharedInto<A : ComponentActivity>(private val screen: Class<A>) {
     private var scenario: ActivityScenario<A>? = null
@@ -31,17 +36,8 @@ class SharedInto<A : ComponentActivity>(private val screen: Class<A>) {
             val fontScale = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.fontScale
             check(fontScale >= 2f) { "the pass at the largest text size runs at font scale $fontScale, not 2" }
         }
-        scenario = ActivityScenario.launch(sending("https://stand-in.test/$answer"))
+        scenario = ActivityScenario.launch(sending("https://stand-in.test/$answer", screen))
     }
-
-    /** For a share that ends at once, which `ActivityScenario` would wait to see on screen. */
-    fun shareFrom(context: Context, text: String) =
-        context.startActivity(sending(text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-
-    private fun sending(text: String): Intent = Intent(Intent.ACTION_SEND)
-        .setClass(InstrumentationRegistry.getInstrumentation().targetContext, screen)
-        .setType("text/plain")
-        .putExtra(Intent.EXTRA_TEXT, text)
 
     fun assertItEnded() {
         val ended = checkNotNull(scenario)
