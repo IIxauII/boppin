@@ -740,8 +740,8 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(
             waitForAnswer(app.staticTexts["Never Gonna Give You Up"], in: app, timeout: answered), "no Bop page")
 
-        handAddress(try XCTUnwrap(URL(string: "boppin://music-app")), to: app)
-        pickDeezerInOpenLinksIn(in: app)
+        handMusicAppPickerAddress(to: app)
+        pickDeezerInOpenLinksIn(in: app, picture: "open-links-in-over-a-bop-page")
         XCTAssertFalse(app.staticTexts["Never Gonna Give You Up"].exists, "the Bop page is still showing")
         openSettings(in: app)
         let openLinksIn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch
@@ -756,17 +756,17 @@ final class ScreensTests: XCTestCase {
         handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/HeldLong")), to: app)
         Thread.sleep(forTimeInterval: 2)
 
-        handAddress(try XCTUnwrap(URL(string: "boppin://music-app")), to: app)
-        pickDeezerInOpenLinksIn(in: app)
+        handMusicAppPickerAddress(to: app)
+        pickDeezerInOpenLinksIn(in: app, picture: "open-links-in-during-a-claimed-links-wait")
         XCTAssertFalse(
             app.buttons["Try again"].appears(within: 12), "the Claimed link's wait went on after the address")
     }
 
-    @MainActor private func pickDeezerInOpenLinksIn(in app: XCUIApplication) {
+    @MainActor private func pickDeezerInOpenLinksIn(in app: XCUIApplication, picture: String) {
         let deezer = app.buttons["Deezer"]
         XCTAssertTrue(deezer.appears(within: answered), "the address didn't open Open links in")
         XCTAssertTrue(app.buttons["Ask each time"].exists, "not Open links in")
-        lookAt("open-links-in-by-address")
+        lookAt(picture)
         deezer.tap()
         XCTAssertTrue(deezer.waitForNonExistence(timeout: 5), "picking a music app didn't close Open links in")
         XCTAssertTrue(app.textFields.firstMatch.isHittable, "no Paste box after the pick")
@@ -778,7 +778,7 @@ final class ScreensTests: XCTestCase {
         let app = firstOpen()
         XCTAssertTrue(app.staticTexts["How to share"].appears(within: 10), "no slide 1 on first open")
 
-        handAddress(try XCTUnwrap(URL(string: "boppin://music-app")), to: app)
+        handMusicAppPickerAddress(to: app)
         let next = app.buttons["Next"]
         XCTAssertTrue(next.appears(within: 10), "the slides didn't stay over the address")
         let slide2 = app.staticTexts["Where should boppin links open?"]

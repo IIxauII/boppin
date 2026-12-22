@@ -24,7 +24,7 @@ open class OpeningController: ShareCardHost {
     }
 
     private func openOnceReady() {
-        guard appearing, let address else { return }
+        guard appearing, !leaving, let address else { return }
         call.open(address) { [weak self] address, answered in
             self?.open(address, answered: answered) ?? .noApplication
         }
