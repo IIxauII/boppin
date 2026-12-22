@@ -67,6 +67,35 @@
       }
     },
     {
+      "scenario": "Settings shows whether Catching is on, read again each time the boppin app comes to the front",
+      "builds": ["ios", "android"],
+      "tests": {
+        "android": "android/app/src/test/kotlin/de/boppin/CatchingTest.kt#itIsReadAgainWhenTheBoppinAppComesBackToTheFront"
+      },
+      "gaps": { "ios": "The iOS boppin app has no such row yet: #422 adds it." }
+    },
+    {
+      "scenario": "With Catching switched off in Settings, a tapped song link opens in the browser and a shared one still in the Saved music app",
+      "builds": ["android"],
+      "tests": {
+        "android": "android/app/src/test/kotlin/de/boppin/OpenInMyMusicAppTest.kt#switchedOffInSettingsACaughtLinkOpensInTheBrowserAndASharedOneStillInTheMusicApp"
+      }
+    },
+    {
+      "scenario": "An address an installed music app keeps isn't offered as missing from Catching",
+      "builds": ["android"],
+      "tests": {
+        "android": "android/app/src/test/kotlin/de/boppin/OpenByDefaultTest.kt#anAddressAnInstalledMusicAppKeepsIsNotMissing"
+      }
+    },
+    {
+      "scenario": "A link for an installed music app opens in it, and not in the browser",
+      "builds": ["android"],
+      "tests": {
+        "android": "android/app/src/androidTest/kotlin/de/boppin/WhereASongLinkOpensTest.kt#aLinkForAMusicAppOfSomeoneElsesOpensThere"
+      }
+    },
+    {
       "scenario": "A bop's link on an address added to boppin never opens in boppin again",
       "builds": ["android"],
       "tests": {

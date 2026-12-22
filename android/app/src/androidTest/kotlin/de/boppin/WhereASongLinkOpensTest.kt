@@ -19,6 +19,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -196,6 +197,17 @@ class WhereASongLinkOpensTest {
         tapInAChat(DEEZERS_REAL_LINK)
         assertShows("Deezer didn't open its own link", By.text(MusicAppStandIn.OPENED + DEEZERS_REAL_LINK))
         assertEquals("boppin caught it", emptyList<Pair<String?, String?>>(), openCalls.made)
+    }
+
+    /** A stand-in is part of the tests, which boppin always sees; an app of someone else's only through `<queries>`. */
+    @Test
+    fun aLinkForAMusicAppOfSomeoneElsesOpensThere() {
+        assumeTrue("this Android has no YouTube Music", shell("pm path $YOUTUBE_MUSIC").isNotBlank())
+        approveClaim(YOUTUBE_MUSIC, "music.youtube.com")
+        val link = "https://music.youtube.com/watch?v=dQw4w9WgXcQ"
+        LinkOut.open(instrumentation.targetContext, link, ownTask = true)
+        shell("am force-stop $YOUTUBE_MUSIC")
+        assertEquals(listOf(YOUTUBE_MUSIC to link), openCalls.made)
     }
 
     private fun onlyBoppinTakesDeezersLinks() {

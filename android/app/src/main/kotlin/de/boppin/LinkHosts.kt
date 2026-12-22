@@ -13,3 +13,5 @@ fun isOnLinkHost(link: String, musicAppId: String): Boolean {
         if (it.startsWith("*.")) host.endsWith(it.drop(1)) else host == it
     }
 }
+
+val everyLinkHost: Set<String> = MusicAppLinkHosts.BY_MUSIC_APP.values.flatten().toSet()

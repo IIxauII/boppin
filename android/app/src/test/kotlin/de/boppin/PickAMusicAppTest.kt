@@ -29,8 +29,7 @@ class PickAMusicAppTest {
 
     private val app = RuntimeEnvironment.getApplication()
     private val openLinksIn = hasText("Open links in") and isHeading()
-    private var listed: MusicAppsOutcome =
-        musicAppsOutcome(Answers.file("catalog/answers/saved/v1/music-apps/DE.json").getValue("body").toString())
+    private var listed: MusicAppsOutcome = Answers.musicApps()
     private val settings by lazy { SettingsModel(app) { listed } }
     private val box =
         PasteBox(

@@ -5,6 +5,9 @@ fun approveClaim(packageName: String, host: String) = shell("pm set-app-links --
 
 fun withdrawClaims(packageName: String) = shell("pm set-app-links --package $packageName 0 all")
 
+/** A real music app on Google's emulator images. */
+const val YOUTUBE_MUSIC = "com.google.android.apps.youtube.music"
+
 /** What a person does under boppin's "Open by default". */
 fun addAddress(packageName: String, host: String) = pickAddress(packageName, host, added = true)
 

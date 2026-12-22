@@ -214,7 +214,7 @@ class ScreensTest {
         compose.onNode(hasContentDescription("Tidal search")).assertDoesNotExist()
 
         backToTheFirstScreen()
-        openSettings()
+        compose.openSettings()
         compose.onNode(hasText("Open links in")).assertIsDisplayed()
         compose.onNode(hasText("Ask each time")).assertIsDisplayed()
         compose.onNode(hasText("Privacy and terms")).assertIsDisplayed()
@@ -236,7 +236,7 @@ class ScreensTest {
         compose.onNode(hasContentDescription("Open in Deezer")).assertDoesNotExist()
 
         backToTheFirstScreen()
-        openSettings()
+        compose.openSettings()
         compose.onNodeWithText("Open links in").performClick()
         compose.onNodeWithText("Ask each time").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
@@ -251,8 +251,7 @@ class ScreensTest {
     @Test
     fun settingsFromThePasteScreen() {
         if (picturesOnly) return
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
+        compose.openSettings()
         compose.onNodeWithText("Open links in").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Tidal"), ANSWER_TIMEOUT_MILLIS)
         compose.onNodeWithText("Tidal").performScrollTo().performClick()
@@ -294,7 +293,7 @@ class ScreensTest {
         compose.onNode(hasText("Settings")).assertDoesNotExist()
 
         backToTheFirstScreen()
-        openSettings()
+        compose.openSettings()
         compose.onNodeWithText("How to share").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Tap boppin, and send the link it gives you."), 5_000)
         compose.onNodeWithText("Done").performClick()
@@ -345,11 +344,6 @@ class ScreensTest {
             Thread.sleep(100)
         }
         assertTrue("the activity is $current, not $state", current == state)
-    }
-
-    private fun openSettings() {
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
     }
 
     private fun backToTheFirstScreen() {

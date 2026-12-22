@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -63,16 +64,28 @@ fun Modifier.tappableRow(
     role: Role? = Role.Button,
     onClickLabel: String? = null,
     onClick: () -> Unit
-): Modifier {
+): Modifier = clip(shape).clickable(
+    interactionSource = null,
+    indication = pressedRow(),
+    onClickLabel = onClickLabel,
+    role = role,
+    onClick = onClick
+)
+
+@Composable
+fun Modifier.switchRow(on: Boolean, enabled: Boolean, turn: (Boolean) -> Unit): Modifier = toggleable(
+    value = on,
+    interactionSource = null,
+    indication = pressedRow(),
+    enabled = enabled,
+    role = Role.Switch,
+    onValueChange = turn
+)
+
+@Composable
+private fun pressedRow(): IndicationNodeFactory {
     val grey = Look.Colours.current.pressedRow
-    val indication = remember(grey) { PressedRow(grey) }
-    return clip(shape).clickable(
-        interactionSource = null,
-        indication = indication,
-        onClickLabel = onClickLabel,
-        role = role,
-        onClick = onClick
-    )
+    return remember(grey) { PressedRow(grey) }
 }
 
 private class PressedRow(private val grey: Color) : IndicationNodeFactory {
