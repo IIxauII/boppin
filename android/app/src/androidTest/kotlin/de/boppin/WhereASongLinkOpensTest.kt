@@ -22,6 +22,7 @@ import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 
 private const val DEEZERS_REAL_LINK = "https://www.deezer.com/track/14408104"
@@ -59,11 +60,14 @@ class WhereASongLinkOpensTest {
         checkNotNull(opens) { "this Android has no browser" }.activityInfo.packageName
     }
 
-    @get:Rule
-    val pastTheSlides = PastTheSlides()
+    /** A rule, as after a skip in `@Before` the `@After` would still run, with nothing to undo. */
+    @get:Rule(order = 0)
+    val notInADarkPass = object : ExternalResource() {
+        override fun before() = assumeFalse("a dark pass takes pictures alone", picturesOnly)
+    }
 
-    @Before
-    fun notInADarkPass() = assumeFalse("a dark pass takes pictures alone", picturesOnly)
+    @get:Rule(order = 1)
+    val pastTheSlides = PastTheSlides()
 
     @Before
     fun reachTheStandIn() = letTheAppReachTheStandIn()
