@@ -27,16 +27,27 @@ internal fun boppinInTheShareSheet(): List<ResolveInfo> {
 
 /** With no host, a browser. */
 internal fun installed(packageName: String, host: String?) {
-    val activity = ComponentName(packageName, "$packageName.Main")
-    val takes = IntentFilter(Intent.ACTION_VIEW)
-    takes.addCategory(Intent.CATEGORY_DEFAULT)
-    takes.addCategory(Intent.CATEGORY_BROWSABLE)
-    takes.addDataScheme("https")
-    if (host != null) takes.addDataAuthority(host, null)
+    val activity = mainActivityOf(packageName)
     with(shadowOf(RuntimeEnvironment.getApplication().packageManager)) {
         addActivityIfNotPresent(activity)
-        addIntentFilterForActivity(activity, takes)
+        addIntentFilterForActivity(activity, webLinks(host))
     }
+}
+
+internal fun makeTheDefaultBrowser(packageName: String) {
+    val activity = mainActivityOf(packageName)
+    @Suppress("DEPRECATION")
+    RuntimeEnvironment.getApplication().packageManager
+        .addPreferredActivity(webLinks(host = null), IntentFilter.MATCH_CATEGORY_SCHEME, arrayOf(activity), activity)
+}
+
+private fun mainActivityOf(packageName: String) = ComponentName(packageName, "$packageName.Main")
+
+private fun webLinks(host: String?) = IntentFilter(Intent.ACTION_VIEW).apply {
+    addCategory(Intent.CATEGORY_DEFAULT)
+    addCategory(Intent.CATEGORY_BROWSABLE)
+    addDataScheme("https")
+    if (host != null) addDataAuthority(host, null)
 }
 
 internal fun linksOnEveryLinkHost(): List<String> =

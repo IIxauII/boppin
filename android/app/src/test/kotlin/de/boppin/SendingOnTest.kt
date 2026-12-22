@@ -73,15 +73,15 @@ class SendingOnTest {
     private fun live(name: String) = check(messages.tryEmit(Answers.message("$LIVE/$name.json")))
 
     @Test
-    fun aSharedLinkIsSentOnAsTheRuleCasesSay() = followsTheCases("shared", SendingOn.Way.Shared, atLeast = 30)
+    fun aSharedLinkIsSentOnAsTheRuleCasesSay() = followsTheCases(SendingOn.Way.Shared, atLeast = 30)
 
     @Test
-    fun aCaughtLinkIsSentOnOrLeftAsTheRuleCasesSay() = followsTheCases("caught", SendingOn.Way.Caught, atLeast = 20)
+    fun aCaughtLinkIsSentOnOrLeftAsTheRuleCasesSay() = followsTheCases(SendingOn.Way.Caught, atLeast = 20)
 
-    private fun followsTheCases(name: String, way: SendingOn.Way, atLeast: Int) {
+    private fun followsTheCases(way: SendingOn.Way, atLeast: Int) {
         val cases =
             RuleCases.android("bop/cases/sending-a-song-link-on.json").filter {
-                it.getValue("way").jsonPrimitive.content == name
+                it.getValue("way").jsonPrimitive.content == way.name.lowercase()
             }
         assertTrue(cases.size >= atLeast)
         for (case in cases) followsTheCase(case, way)

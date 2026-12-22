@@ -50,7 +50,14 @@
       }
     },
     {
-      "scenario": "A link caught by Catching that gives no song opens in the default browser, and none opens in boppin again",
+      "scenario": "Stepping aside opens a caught link in the default browser, whichever app takes it",
+      "builds": ["android"],
+      "tests": {
+        "android": "android/app/src/test/kotlin/de/boppin/LinkOutTest.kt#steppingAsideNamesTheDefaultBrowserEvenWhereTheMusicAppTakesTheLink"
+      }
+    },
+    {
+      "scenario": "A bop's link on an address added to boppin never opens in boppin again",
       "builds": ["android"],
       "tests": {
         "android": "android/app/src/androidTest/kotlin/de/boppin/WhereASongLinkOpensTest.kt#whereTheMusicAppIsNotInstalledACaughtSongOpensInTheBrowserAndNotInBoppinAgain"

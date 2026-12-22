@@ -44,19 +44,20 @@ object LinkOut {
     /** For a web link Android names either the app approved for it or the browsers. */
     private fun otherThanBoppin(context: Context, call: Intent): String {
         val packages = context.packageManager
-        val browsers = packages.takers(anyPage)
+        val browsers = packages.browsers()
         return packages.takers(call).firstOrNull { it != context.packageName && it !in browsers }
-            ?: packages.defaultBrowser()
+            ?: packages.defaultBrowser(browsers)
     }
 
     private val anyPage get() = intent("https://an-ordinary-page.invalid")
 
-    private fun PackageManager.defaultBrowser(): String {
-        val browsers = takers(anyPage)
+    private fun PackageManager.browsers(): List<String> = takers(anyPage)
+
+    private fun PackageManager.defaultBrowser(among: List<String> = browsers()): String {
         // With no default browser, Android picks its own chooser here, which can't be named.
         return resolveActivity(anyPage, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-            ?.takeIf { it in browsers }
-            ?: browsers.firstOrNull()
+            ?.takeIf { it in among }
+            ?: among.firstOrNull()
             ?: throw ActivityNotFoundException("No browser is installed")
     }
 

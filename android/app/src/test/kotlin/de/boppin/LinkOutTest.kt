@@ -13,6 +13,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
+private const val DEEZERS_REAL_LINK = "https://www.deezer.com/track/14408104"
 private const val BOPPINS_OWN = "https://boppin.de/s/Ab3dE9xZ"
 
 @RunWith(RobolectricTestRunner::class)
@@ -48,10 +49,9 @@ class LinkOutTest {
     @Test
     fun anAutoOpenedLinkOpensInATaskOfItsOwn() {
         installed("de.music", "www.deezer.com")
-        val deezer = "https://www.deezer.com/track/14408104"
-        assertTrue(LinkOut.open(activity, deezer, ownTask = true))
+        assertTrue(LinkOut.open(activity, DEEZERS_REAL_LINK, ownTask = true))
         val opened = checkNotNull(shadowOf(activity).nextStartedActivity)
-        assertEquals(Uri.parse(deezer), opened.data)
+        assertEquals(Uri.parse(DEEZERS_REAL_LINK), opened.data)
         assertTrue(opened.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
         assertEquals("de.music", opened.`package`)
     }
@@ -97,12 +97,13 @@ class LinkOutTest {
 
     @Test
     fun steppingAsideNamesTheDefaultBrowserEvenWhereTheMusicAppTakesTheLink() {
+        installed("de.another", host = null)
         installed("de.browser", host = null)
+        makeTheDefaultBrowser("de.browser")
         installed("de.music", "www.deezer.com")
-        val deezer = "https://www.deezer.com/track/14408104"
-        assertTrue(LinkOut.openInTheBrowser(activity, deezer))
+        assertTrue(LinkOut.openInTheBrowser(activity, DEEZERS_REAL_LINK))
         val opened = checkNotNull(shadowOf(activity).nextStartedActivity)
-        assertEquals(Uri.parse(deezer), opened.data)
+        assertEquals(Uri.parse(DEEZERS_REAL_LINK), opened.data)
         assertEquals("de.browser", opened.`package`)
         assertTrue(opened.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
     }

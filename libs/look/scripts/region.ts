@@ -1,4 +1,4 @@
-/** The rest of the file is written by hand, so only what is between the two marks changes, marks included. */
+/** For a file that is partly written by hand, or by more than one script. */
 export function withRegion(file: string, start: string, end: string, written: string): string {
   const from = file.indexOf(start);
   const to = file.indexOf(end);

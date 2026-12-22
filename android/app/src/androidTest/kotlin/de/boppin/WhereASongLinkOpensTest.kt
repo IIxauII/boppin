@@ -1,19 +1,23 @@
 package de.boppin
 
+import android.app.Activity
+import android.app.Instrumentation
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.regex.Pattern
 import org.junit.After
-import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
@@ -26,6 +30,16 @@ private const val STAND_IN = "stand-in.test"
 private const val NEW_SONG = "https://$STAND_IN/bop/v1/bops/new-song"
 private const val SLOW_SONG = "https://$STAND_IN/bop/v1/bops/answers-after-20-s"
 
+/** Each web link boppin opened, with the app it named. */
+private class OpenCalls : Instrumentation.ActivityMonitor() {
+    val made = CopyOnWriteArrayList<Pair<String?, String?>>()
+
+    override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
+        if (intent.action == Intent.ACTION_VIEW) made += intent.`package` to intent.dataString
+        return null
+    }
+}
+
 /** No Compose test rule: its clock would hold still the boppin app that the see-through screen opens. */
 @RunWith(AndroidJUnit4::class)
 class WhereASongLinkOpensTest {
@@ -33,6 +47,7 @@ class WhereASongLinkOpensTest {
     private val device = UiDevice.getInstance(instrumentation)
     private val standIns = instrumentation.context.packageName
     private val boppin = instrumentation.targetContext.packageName
+    private val openCalls = OpenCalls()
     private val saved = SavedMusicApp(instrumentation.targetContext)
     private val browser by lazy {
         val anyPage = Intent(Intent.ACTION_VIEW, "https://an-ordinary-page.invalid".toUri())
@@ -54,6 +69,9 @@ class WhereASongLinkOpensTest {
     fun reachTheStandIn() = letTheAppReachTheStandIn()
 
     @Before
+    fun listenForOpenCalls() = instrumentation.addMonitor(openCalls)
+
+    @Before
     fun theMusicAppIsThere() {
         saved.save(MusicApp("deezer", "Deezer"))
         approveClaim(standIns, "www.deezer.com")
@@ -63,6 +81,7 @@ class WhereASongLinkOpensTest {
 
     @After
     fun leave() {
+        instrumentation.removeMonitor(openCalls)
         device.pressHome()
         withdrawClaims(standIns)
         for (host in listOf(STAND_IN, "www.deezer.com")) removeAddress(boppin, host)
@@ -100,7 +119,7 @@ class WhereASongLinkOpensTest {
 
     @Test
     fun aCaughtLinkOpensInTheMusicAppAndBackLeadsToTheChat() {
-        tapAndSeeBoppinCatchIt(NEW_SONG)
+        tapInAChat(NEW_SONG)
         assertShows("Deezer didn't open the bop's link", By.text(MusicAppStandIn.OPENED + DEEZERS_REAL_LINK))
         device.pressBack()
         assertShows("Back didn't lead to the chat", By.text(NEW_SONG))
@@ -109,78 +128,91 @@ class WhereASongLinkOpensTest {
     @Test
     fun whereTheMusicAppIsNotInstalledACaughtSongOpensInTheBrowserAndNotInBoppinAgain() {
         onlyBoppinTakesDeezersLinks()
-        tapAndSeeBoppinCatchIt(NEW_SONG)
-        assertShows("the browser didn't open the bop's link", By.pkg(browser))
+        tapInAChat(NEW_SONG)
+        assertBoppinOpensInTheBrowser(DEEZERS_REAL_LINK)
     }
 
     @Test
     fun aCaughtLinkAlreadyInTheSavedMusicAppOpensInTheBrowser() {
         onlyBoppinTakesDeezersLinks()
-        tapAndSeeBoppinCatchIt(DEEZERS_REAL_LINK)
-        assertShows("the link didn't open in the browser", By.pkg(browser))
+        tapInAChat(DEEZERS_REAL_LINK)
+        assertBoppinOpensInTheBrowser(DEEZERS_REAL_LINK)
     }
 
     @Test
     fun withNoSavedMusicAppACaughtLinkOpensInTheBrowser() {
         saved.clear()
-        tapAndSeeBoppinCatchIt(NEW_SONG)
-        assertShows("the link didn't open in the browser", By.pkg(browser))
+        tapInAChat(NEW_SONG)
+        assertBoppinOpensInTheBrowser(NEW_SONG)
     }
 
     @Test
     fun aCaughtLinkThatIsNoSongLinkOpensInTheBrowser() {
-        tapAndSeeBoppinCatchIt("https://$STAND_IN/paste/v1/bops/not-a-song")
-        assertShows("the link didn't open in the browser", By.pkg(browser))
+        val notASong = "https://$STAND_IN/paste/v1/bops/not-a-song"
+        tapInAChat(notASong)
+        assertBoppinOpensInTheBrowser(notASong)
     }
 
     @Test
     fun aCaughtLinkWithNoBopIn10SecondsShowsTheShareCardAndThenOpensInTheBrowser() {
-        tapAndSeeBoppinCatchIt(SLOW_SONG)
+        tapInAChat(SLOW_SONG)
         assertTheShareCardShows()
-        assertShows("the link didn't open in the browser", By.pkg(browser))
+        assertBoppinOpensInTheBrowser(SLOW_SONG)
     }
 
     @Test
-    fun aCaughtLinkWithOnlyASearchLinkShowsTheBopPage() {
+    fun aCaughtLinkWhoseLookIsDoneWithOnlyASearchLinkShowsTheBopPage() {
         saved.save(MusicApp("tidal", "Tidal"))
-        tapAndSeeBoppinCatchIt("https://$STAND_IN/bop/v1/bops/known-song")
+        tapInAChat("https://$STAND_IN/bop/v1/bops/known-song")
+        assertShows("no Bop page", By.text("Never Gonna Give You Up"))
+    }
+
+    @Test
+    fun aCaughtLinkWithOnlyASearchLinkAt10SecondsShowsTheBopPage() {
+        saved.save(MusicApp("tidal", "Tidal"))
+        tapInAChat(NEW_SONG)
         assertShows("no Bop page", By.text("Never Gonna Give You Up"))
     }
 
     @Test
     fun aCaughtLinksWaitLeftWithHomeOpensNothing() {
-        tapAndSeeBoppinCatchIt(SLOW_SONG)
+        tapInAChat(SLOW_SONG)
         assertTheShareCardShows()
         device.pressHome()
-        assertNotEquals(
-            "the link opened in the browser after Home",
-            true,
-            device.wait(Until.hasObject(By.pkg(browser)), Wait.GIVE_UP.inWholeMilliseconds + 2_000)
-        )
+        Thread.sleep(Wait.GIVE_UP.inWholeMilliseconds + 2_000)
+        assertEquals("boppin opened something after Home", emptyList<Pair<String?, String?>>(), openCalls.made)
+        assertEquals("the Share card still waits behind Home", emptyList<Activity>(), seeThroughScreensLeft())
     }
 
     @Test
     fun aLinkForAnInstalledMusicAppOpensThereThoughItsAddressWasAdded() {
         onlyBoppinTakesDeezersLinks()
         approveClaim(standIns, "www.deezer.com")
-        val caught = instrumentation.addMonitor(OpenInMyMusicAppActivity::class.java.name, null, false)
         tapInAChat(DEEZERS_REAL_LINK)
         assertShows("Deezer didn't open its own link", By.text(MusicAppStandIn.OPENED + DEEZERS_REAL_LINK))
-        instrumentation.removeMonitor(caught)
-        assertNull("boppin caught it", caught.lastActivity)
-    }
-
-    /** Without it, a link that Android gave the browser itself would pass for one boppin stepped aside for. */
-    private fun tapAndSeeBoppinCatchIt(link: String) {
-        val caught = instrumentation.addMonitor(OpenInMyMusicAppActivity::class.java.name, null, false)
-        tapInAChat(link)
-        assertNotNull("boppin didn't catch $link", caught.waitForActivityWithTimeout(ANSWER_TIMEOUT_MILLIS))
-        instrumentation.removeMonitor(caught)
+        assertEquals("boppin caught it", emptyList<Pair<String?, String?>>(), openCalls.made)
     }
 
     private fun onlyBoppinTakesDeezersLinks() {
         withdrawClaims(standIns)
         addAddress(boppin, "www.deezer.com")
+    }
+
+    /** The one open call names the browser, so the link neither came back to boppin nor went by it. */
+    private fun assertBoppinOpensInTheBrowser(link: String) {
+        assertShows("$link didn't open in the browser", By.pkg(browser))
+        assertEquals(listOf(browser to link), openCalls.made)
+    }
+
+    private fun seeThroughScreensLeft(): List<Activity> {
+        var left = emptyList<Activity>()
+        instrumentation.runOnMainSync {
+            left =
+                (Stage.entries - Stage.DESTROYED)
+                    .flatMap(ActivityLifecycleMonitorRegistry.getInstance()::getActivitiesInStage)
+                    .filterIsInstance<OpenInMyMusicAppActivity>()
+        }
+        return left
     }
 
     private fun assertTheShareCardShows() = assertShows(
