@@ -89,7 +89,7 @@ jobs:
         include: >-
           ${{ fromJSON(github.event.label.name == 'screens'
           && '[{"name":"light-and-dark","theme":"light","dark":"too","services":"off"}]'
-          || '[{"name":"safari","theme":"light","safari":"only"}]') }}
+          || '[{"name":"safari","theme":"light","safari":"only"},{"name":"safari-kept","theme":"light","safari":"only","services":"off","kept":"yes"}]') }}
     # The references are recorded on this runner: a new image, or another runner, needs a new set first.
     runs-on: xcode-27
     timeout-minutes: 45
@@ -99,6 +99,7 @@ jobs:
       DARK: ${{ matrix.dark || 'no' }}
       SAFARI: ${{ matrix.safari || 'skip' }}
       SERVICES: ${{ matrix.services || 'on' }}
+      KEPT: ${{ matrix.kept || 'no' }}
       # Every test that leaves for Safari goes here, to run only at night: Safari's first launch on a simulator
       # just booted has taken over a minute, so they fail most often, seldom for a reason in the PR.
       LEAVE_FOR_SAFARI: >-
@@ -163,7 +164,7 @@ jobs:
               echo '<dict>'
               while read -r label; do
                 [ -z "$label" ] || printf '\t<key>%s</key>\n\t<true/>\n' "$label"
-              done < ios/simulator-services-off.txt
+              done < <(if [ "$KEPT" = yes ]; then grep -vE 'Maps|maps|navd|geo|extension|Safari|safari|WebKit|webkit|linkd|searchd|suggestd' ios/simulator-services-off.txt; else cat ios/simulator-services-off.txt; fi)
               echo '</dict>'
               echo '</plist>'
             } > "$store/disabled.plist"
@@ -202,6 +203,28 @@ jobs:
           fi
           [ "$(asked)" -ge 2 ] || echo "::warning title=Screens::Safari didn't load the stand-in's page before the tests (the simulator opened it: $opened), so its first launch is theirs to wait for."
           xcrun simctl terminate "$UDID" com.apple.mobilesafari || true
+
+      - name: EXPLORE
+        timeout-minutes: 8
+        continue-on-error: true
+        run: |
+          mkdir -p "$OUT/looked-at"
+          products="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator"
+          xcrun simctl install "$UDID" "$products/Boppin.app"
+          xcrun simctl install "$UDID" "$products/StandInChat.app"
+          xcrun simctl spawn "$UDID" pluginkit -m -v -A -p com.apple.Safari.web-extension || true
+          n=0
+          for url in "App-prefs:com.apple.mobilesafari" "App-prefs:SAFARI" "prefs:root=SAFARI" "App-prefs:com.apple.mobilesafari&path=WEB_EXTENSIONS" "prefs:root=APPS" "App-prefs:APPS"; do
+            n=$((n + 1))
+            xcrun simctl terminate "$UDID" com.apple.Preferences || true
+            xcrun simctl openurl "$UDID" "$url" || echo "refused $url"
+            sleep 8
+            xcrun simctl io "$UDID" screenshot --type=jpeg "$OUT/looked-at/explore-$n.jpg" || true
+          done
+          sleep 30
+          xcrun simctl io "$UDID" screenshot --type=jpeg "$OUT/looked-at/explore-last-later.jpg" || true
+          perl -e 'alarm 60; exec @ARGV' xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate 'process == "Preferences" AND messageType >= 16' > "$OUT/settings-log.txt" 2>&1 || true
+          xcrun simctl terminate "$UDID" com.apple.Preferences || true
 
       # A failed test runs once more: on a slow runner the first launch of Safari or the boppin app has outlasted a
       # test's wait.
