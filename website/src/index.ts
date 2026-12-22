@@ -1,7 +1,7 @@
 export { landingPageOptions, type SourceMusicAppsOnPage } from "./pages/landing";
 export { landingRoute } from "./pages/landing-route";
 export { type PageOptions, renderPage } from "./components/layout";
-export { type Asked, inAskedFormat, pageRenderer } from "./components/page-renderer";
+export { type Asked, pageRenderer } from "./components/page-renderer";
 export { messagePage } from "./pages/message";
 export { privacyPage } from "./pages/privacy";
 export { settingsPage } from "./pages/settings";

@@ -1,6 +1,8 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
 import { RULES } from "../src/rules/look";
+import type { BopPage } from "./open-bop-page";
 import { appleState, appleTurnsReal, expect, held, installClock, runClockTo, stopClock, test } from "./pages";
+import type { Site } from "./serving";
 
 test("the page stops listening about 35 s after it loaded", async ({ openBopPage, site }) => {
   const { page, seen, live } = await openBopPage({
@@ -49,35 +51,33 @@ const setVisibility = (page: Page, state: "hidden" | "visible") =>
     document.dispatchEvent(new Event("visibilitychange"));
   }, state);
 
-for (const [backAt, then] of [
-  [RULES.autoOpenWithin - 2_000, "auto-open"],
-  [RULES.autoOpenWithin + 2_000, "show the bop page"],
-] as const) {
-  test(`a Saved music app's link sent while the person is away is taken when they come back at ${backAt / 1000} s, and they ${then === "auto-open" ? "are Auto-opened" : "see the bop page"}`, async ({
-    openBopPage,
-    site,
-  }) => {
-    const { page, live } = await openBopPage({ cookie: "saved-music-app=apple", beforeLoad: installClock });
-    const ws = await live;
-    await stopClock(page);
-    await runClockTo(page, 2_000);
-    await setVisibility(page, "hidden");
-    await runClockTo(page, 6_000);
-    ws.send(site.wire.found([site.APPLE_LINK]));
-    await appleTurnsReal(page);
-    await page.waitForTimeout(800);
-    const whileAway = page.url();
-    await runClockTo(page, backAt);
-    await setVisibility(page, "visible");
-    if (then === "auto-open") await expect(page).toHaveURL(site.APPLE_LINK.url);
-    else {
-      await appleTurnsReal(page);
-      await page.waitForTimeout(800);
-      expect(page.url()).toBe(site.PAGE);
-    }
-    expect(whileAway).toBe(site.PAGE);
-  });
+async function linkWhileAway({ page, live }: BopPage, site: Site, sentAt: number): Promise<WebSocketRoute> {
+  const ws = await live;
+  await stopClock(page);
+  await runClockTo(page, 2_000);
+  await setVisibility(page, "hidden");
+  await runClockTo(page, sentAt);
+  ws.send(site.wire.found([site.APPLE_LINK]));
+  await appleTurnsReal(page);
+  return ws;
 }
+
+const BACK_IN_TIME = RULES.autoOpenWithin - 2_000;
+
+test(`a Saved music app's link sent while the person is away is taken when they come back at ${BACK_IN_TIME / 1000} s, and they are Auto-opened`, async ({
+  openBopPage,
+  site,
+}) => {
+  const opened = await openBopPage({ cookie: "saved-music-app=apple", beforeLoad: installClock });
+  const { page } = opened;
+  await linkWhileAway(opened, site, 6_000);
+  await page.waitForTimeout(800);
+  const whileAway = page.url();
+  await runClockTo(page, BACK_IN_TIME);
+  await setVisibility(page, "visible");
+  await expect(page).toHaveURL(site.APPLE_LINK.url);
+  expect(whileAway).toBe(site.PAGE);
+});
 
 const ENDINGS: [string, (page: Page, ws: WebSocketRoute, done: string) => Promise<unknown>, number][] = [
   [
@@ -101,14 +101,9 @@ for (const [ending, end, backAt] of ENDINGS) {
     openBopPage,
     site,
   }) => {
-    const { page, live } = await openBopPage({ cookie: "saved-music-app=apple", beforeLoad: installClock });
-    const ws = await live;
-    await stopClock(page);
-    await runClockTo(page, 2_000);
-    await setVisibility(page, "hidden");
-    await runClockTo(page, 3_000);
-    ws.send(site.wire.found([site.APPLE_LINK]));
-    await appleTurnsReal(page);
+    const opened = await openBopPage({ cookie: "saved-music-app=apple", beforeLoad: installClock });
+    const { page } = opened;
+    const ws = await linkWhileAway(opened, site, 3_000);
     await runClockTo(page, 4_000);
     await end(page, ws, site.wire.done());
     // A message or a close takes a moment of real time to reach the page.

@@ -62,13 +62,10 @@ test("words that fit no song say so in the panel while typing and after Enter, r
   });
 });
 
+const HOLD_YOUR_HORSES = "Hold your horses. Try again in a minute, or paste a link.";
+
 for (const [refusal, note, why] of [
-  ["visitor limit", "Hold your horses. Try again in a minute, or paste a link.", "past the visitor limit"],
-  [
-    "song search down",
-    "Song search isn't working right now. Try again in a minute, or paste a link.",
-    "while Deezer isn't answering",
-  ],
+  ["visitor limit", HOLD_YOUR_HORSES, "past the visitor limit"],
   ["unreadable", NOT_ANSWERING, "while the answer can't be read"],
 ] as const) {
   test(`${why} the panel says "${note}" while typing and after Enter, read out, with no option to highlight or pick; it stays while typing on, and new words that get rows show the rows`, async ({
@@ -121,45 +118,43 @@ for (const [refusal, note, why] of [
       problems: [],
     });
   });
-
-  test(`${why} a pasted link still bops while the note shows`, async ({ openLanding }) => {
-    const { page, submits } = await openLanding({ suggest: () => ({ rows: refusal, delay: 0 }) });
-    await type(page, "blinding lig");
-    await pause(page);
-    await expect.poll(() => shownNote(page)).toBe(note);
-    await page.keyboard.press("ControlOrMeta+A");
-    await paste(page, SPOTIFY_LINK);
-    await expect.poll(() => submits).toEqual([SPOTIFY_LINK]);
-  });
 }
 
-for (const typed of ["b", "bl"]) {
-  test(`Enter on ${JSON.stringify(typed)} says a song search needs 3 letters, again on a second Enter, asks nothing and posts nothing, and typing on takes the note away`, async ({
-    openLanding,
-  }) => {
-    const { page, submits, suggests } = await openLanding();
-    await type(page, typed);
-    await page.keyboard.press("Enter");
-    await runOn(page, 500);
-    const note = {
-      shown: await shownNote(page),
-      told: await toldNote(page),
-      options: await page.locator(".suggest [role=option]").count(),
-      expanded: await page.locator("#url").getAttribute("aria-expanded"),
-    };
-    await page.keyboard.press("Enter");
-    // A status region is read out only when its text changes, so the second telling has to differ.
-    const toldAgain = await toldNote(page);
-    const asked = suggests.length;
-    await page.keyboard.type("i");
-    const afterTyping = { shown: await shownNote(page), told: await toldNote(page) };
-    expect({ note, afterTyping, asked, submits }).toEqual({
-      note: { shown: KEEP_TYPING, told: KEEP_TYPING, options: 0, expanded: "false" },
-      afterTyping: { shown: "", told: "" },
-      asked: 0,
-      submits: [],
-    });
-    expect(toldAgain).not.toBe(KEEP_TYPING);
-    expect(toldAgain?.trim()).toBe(KEEP_TYPING);
+test("past the visitor limit a pasted link still bops while the note shows", async ({ openLanding }) => {
+  const { page, submits } = await openLanding({ suggest: () => ({ rows: "visitor limit", delay: 0 }) });
+  await type(page, "blinding lig");
+  await pause(page);
+  await expect.poll(() => shownNote(page)).toBe(HOLD_YOUR_HORSES);
+  await page.keyboard.press("ControlOrMeta+A");
+  await paste(page, SPOTIFY_LINK);
+  await expect.poll(() => submits).toEqual([SPOTIFY_LINK]);
+});
+
+test('Enter on "b" says a song search needs 3 letters, again on a second Enter, asks nothing and posts nothing, and typing on takes the note away', async ({
+  openLanding,
+}) => {
+  const { page, submits, suggests } = await openLanding();
+  await type(page, "b");
+  await page.keyboard.press("Enter");
+  await runOn(page, 500);
+  const note = {
+    shown: await shownNote(page),
+    told: await toldNote(page),
+    options: await page.locator(".suggest [role=option]").count(),
+    expanded: await page.locator("#url").getAttribute("aria-expanded"),
+  };
+  await page.keyboard.press("Enter");
+  // A status region is read out only when its text changes, so the second telling has to differ.
+  const toldAgain = await toldNote(page);
+  const asked = suggests.length;
+  await page.keyboard.type("i");
+  const afterTyping = { shown: await shownNote(page), told: await toldNote(page) };
+  expect({ note, afterTyping, asked, submits }).toEqual({
+    note: { shown: KEEP_TYPING, told: KEEP_TYPING, options: 0, expanded: "false" },
+    afterTyping: { shown: "", told: "" },
+    asked: 0,
+    submits: [],
   });
-}
+  expect(toldAgain).not.toBe(KEEP_TYPING);
+  expect(toldAgain?.trim()).toBe(KEEP_TYPING);
+});

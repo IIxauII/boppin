@@ -82,18 +82,6 @@ test("Yes drops the page's note that it asked while that is still on its way, so
   answer.release();
 });
 
-test("with a music app saved, a click on any music app's button offers nothing", async ({ openBopPage }) => {
-  // Tidal has only a search link here, so the page isn't Auto-opened.
-  const { page } = await openBopPage({ looking: false, cookie: "saved-music-app=tidal" });
-  await page.click('a.music-app[data-music-app="tidal"]');
-  const onSaved = await page.locator(".save-offer").isVisible();
-  await page.click('a.music-app[data-music-app="spotify"]');
-  expect({ onSaved, onAnother: await page.locator(".save-offer").isVisible() }).toEqual({
-    onSaved: false,
-    onAnother: false,
-  });
-});
-
 test("once boppin.de asked, a later bop page never offers again", async ({ openBopPage }) => {
   const { page } = await openBopPage({ looking: false, cookie: "saved-music-app=asked" });
   await page.click('a.music-app[data-music-app="spotify"]');

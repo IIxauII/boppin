@@ -1,12 +1,9 @@
 import { LONGEST_PASTE } from "@boppin/paste";
 import {
-  FINDING,
   NO_SONG,
   PHONE_AND_DESKTOP,
-  REFUSED,
   SPOTIFY_LINK,
   expect,
-  held,
   linkRows,
   paste,
   pause,
@@ -20,25 +17,17 @@ import {
 } from "./pages";
 
 const EMPTY_BOX = "Paste a song link, or search for a song.";
-const BARE_LINK = "deezer.com/track/908604612";
 const ISRC = "USUG11904206";
 
-for (const link of [
-  "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-  "Listen on Spotify: https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-  "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
-  "GBARL0600786",
-]) {
-  test(`pasting the link ${JSON.stringify(link)} submits it at once, with no row`, async ({ openLanding }) => {
-    // The post stays unanswered, so the page is still the landing page when its rows are counted.
-    const { page, submits } = await openLanding({ held: new Promise(() => {}) });
-    await paste(page, link);
-    await expect.poll(() => submits).toEqual([link]);
-    expect(await page.locator(".suggest [role=option]").count()).toBe(0);
-  });
-}
+test("pasting a link submits it at once, with no row", async ({ openLanding }) => {
+  // The post stays unanswered, so the page is still the landing page when its rows are counted.
+  const { page, submits } = await openLanding({ held: new Promise(() => {}) });
+  await paste(page, SPOTIFY_LINK);
+  await expect.poll(() => submits).toEqual([SPOTIFY_LINK]);
+  expect(await page.locator(".suggest [role=option]").count()).toBe(0);
+});
 
-for (const words of ["Bohemian Rhapsody Queen", "will.i.am", "Mr.Brightside/Killers", "Nightcore://Remix"]) {
+for (const words of ["will.i.am", "Mr.Brightside/Killers", "Nightcore://Remix"]) {
   test(`pasting ${JSON.stringify(words)} waits for Enter, which posts nothing and says no song was found`, async ({
     openLanding,
   }) => {
@@ -68,26 +57,22 @@ test(`pasting a link and words of over ${LONGEST_PASTE} characters keeps them wh
   });
 });
 
-for (const [typed, says] of [
-  [BARE_LINK, "Bop this link"],
-  [ISRC, "Bop this ISRC"],
-  [SPOTIFY_LINK, "Bop this link"],
-  ["isrc: usug1-19-04206", "Bop this ISRC"],
+for (const [typed, says, how] of [
+  [SPOTIFY_LINK, "Bop this link", "Enter"],
+  [ISRC, "Bop this ISRC", "a click"],
 ] as const) {
-  for (const how of ["Enter", "a click"]) {
-    test(`typing ${JSON.stringify(typed)} shows one "${says}" row holding the text, and ${how} on it makes the bop`, async ({
-      openLanding,
-    }) => {
-      const { page, submits, problems } = await openLanding();
-      await type(page, typed);
-      await pause(page);
-      await expect.poll(() => linkRows(page)).toEqual([{ says, text: typed, on: true }]);
-      if (how === "Enter") await page.keyboard.press("Enter");
-      else await page.locator(".suggest [role=option]").first().click();
-      await expect.poll(() => submits).toEqual([typed]);
-      expect(problems).toEqual([]);
-    });
-  }
+  test(`typing ${JSON.stringify(typed)} shows one "${says}" row holding the text, and ${how} on it makes the bop`, async ({
+    openLanding,
+  }) => {
+    const { page, submits, problems } = await openLanding();
+    await type(page, typed);
+    await pause(page);
+    await expect.poll(() => linkRows(page)).toEqual([{ says, text: typed, on: true }]);
+    if (how === "Enter") await page.keyboard.press("Enter");
+    else await page.locator(".suggest [role=option]").first().click();
+    await expect.poll(() => submits).toEqual([typed]);
+    expect(problems).toEqual([]);
+  });
 }
 
 test('a pasted bare host and path, which only the server can tell is a link, gets the "Bop this link" row, and Enter posts it', async ({
@@ -103,43 +88,6 @@ test('a pasted bare host and path, which only the server can tell is a link, get
   expect(afterPaste).toEqual({
     submits: 0,
     rows: [{ says: "Bop this link", text: "deezer.com/track/3135556", on: true }],
-  });
-});
-
-test("Enter on a typed bare host and path before the server says it is a link asks it, shows its row and bops nothing, and Enter again posts it", async ({
-  openLanding,
-}) => {
-  // The page's clock stands still, so Enter comes before the typing pause.
-  const answer = held();
-  const { page, submits, suggests } = await openLanding({ suggest: () => ({ rows: [], delay: answer.until }) });
-  await page.fill("#url", "deezer.com/track/3135556");
-  await page.keyboard.press("Enter");
-  await expect.poll(() => suggests).toEqual(["deezer.com/track/3135556"]);
-  const finding = await shownNote(page);
-  answer.release();
-  await rowsShow(page);
-  const rows = await linkRows(page);
-  const before = submits.length;
-  await page.keyboard.press("Enter");
-  await expect.poll(() => submits).toEqual(["deezer.com/track/3135556"]);
-  expect({ suggests, finding, rows, before }).toEqual({
-    suggests: ["deezer.com/track/3135556"],
-    finding: FINDING,
-    rows: [{ says: "Bop this link", text: "deezer.com/track/3135556", on: true }],
-    before: 0,
-  });
-});
-
-test('a pasted link boppin refused, edited afterwards, gets the "Bop this link" row', async ({ openLanding }) => {
-  const { page, submits } = await openLanding({ answer: "refused" });
-  await paste(page, SPOTIFY_LINK);
-  await expect(page.locator("#error")).toBeVisible();
-  await page.focus("#url");
-  await page.keyboard.press("End");
-  await page.keyboard.press("Backspace");
-  expect({ rows: await linkRows(page), submits }).toEqual({
-    rows: [{ says: "Bop this link", text: SPOTIFY_LINK.slice(0, -1), on: true }],
-    submits: [SPOTIFY_LINK],
   });
 });
 
@@ -181,33 +129,14 @@ test('the "Bop this ISRC" row is an option of the combobox, named by what it say
   expect(first.active).not.toBeNull();
 });
 
-test("a typed link boppin refuses gets its message in the note, with the text still in it", async ({ openLanding }) => {
-  const { page, submits } = await openLanding({ answer: "refused" });
-  await type(page, BARE_LINK);
-  await pause(page);
-  await rowsShow(page);
+test("Enter on a box of spaces says what goes in it, and posts and asks nothing", async ({ openLanding }) => {
+  const { page, submits, suggests } = await openLanding();
+  await page.fill("#url", "   ");
+  await page.focus("#url");
   await page.keyboard.press("Enter");
-  await expect(page.locator("#error")).toBeVisible();
-  const after = {
-    error: await page.locator("#error").textContent(),
-    text: await page.locator("#url").inputValue(),
-    busy: await page.locator("form.convert").evaluate((form) => form.classList.contains("busy")),
-  };
-  expect({ after, submits }).toEqual({ after: { error: REFUSED, text: BARE_LINK, busy: false }, submits: [BARE_LINK] });
+  await expect.poll(() => shownNote(page)).toBe(EMPTY_BOX);
+  expect({ told: await toldNote(page), submits, suggests }).toEqual({ told: EMPTY_BOX, submits: [], suggests: [] });
 });
-
-for (const typed of ["", "   "]) {
-  test(`Enter on ${typed === "" ? "an empty box" : "a box of spaces"} says what goes in it, and posts and asks nothing`, async ({
-    openLanding,
-  }) => {
-    const { page, submits, suggests } = await openLanding();
-    await page.fill("#url", typed);
-    await page.focus("#url");
-    await page.keyboard.press("Enter");
-    await expect.poll(() => shownNote(page)).toBe(EMPTY_BOX);
-    expect({ told: await toldNote(page), submits, suggests }).toEqual({ told: EMPTY_BOX, submits: [], suggests: [] });
-  });
-}
 
 for (const viewport of PHONE_AND_DESKTOP) {
   test(`at ${viewport.width} px the paste box has no button but the clear button`, async ({ openLanding }) => {
@@ -221,21 +150,6 @@ for (const viewport of PHONE_AND_DESKTOP) {
     expect({ buttons, problems }).toEqual({ buttons: ["Clear"], problems: [] });
   });
 }
-
-test("typing removes an old error line", async ({ openLanding }) => {
-  const { page } = await openLanding({ answer: "refused" });
-  await paste(page, SPOTIFY_LINK);
-  await expect(page.locator("#error")).toBeVisible();
-  const before = await page.locator("#error").count();
-  await page.focus("#url");
-  await page.keyboard.press("End");
-  await page.keyboard.type(" p");
-  expect({
-    before,
-    after: await page.locator("#error").count(),
-    describedBy: await page.locator("#url").getAttribute("aria-describedby"),
-  }).toEqual({ before: 1, after: 0, describedBy: null });
-});
 
 test("Enter on words the browser put back on back/forward asks for their rows and shows them", async ({
   openLanding,

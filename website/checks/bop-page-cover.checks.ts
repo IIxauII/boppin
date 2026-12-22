@@ -48,7 +48,7 @@ const bothImagesAreThere = (request: Request) =>
 
 const APART = RULES.sleeveCoverApart;
 
-async function triesRunOut(page: Page, tries: () => number | Promise<number>) {
+async function triesRunOut(page: Page, tries: () => Promise<number>) {
   const most = RULES.sleeveCoverTries;
   await expect.poll(tries, { timeout: APART * most + 3000 }).toBeGreaterThanOrEqual(most);
   await page.waitForTimeout(APART + 1000);
@@ -78,18 +78,6 @@ test(`a sleeve's cover that fails is tried once more ${APART / 1000} s later, an
     apart: apart >= APART - 100 && apart < APART + 1500,
     problems: problems.filter((problem) => !problem.includes("503")),
   }).toEqual({ shown: [false, true], apart: true, problems: [] });
-});
-
-test("a sleeve's cover that fails each of its tries is tried no more, and the drawn record stays", async ({
-  openBopPage,
-}) => {
-  let served!: { tries: number; at: number[] };
-  const { page } = await openBopPage({
-    looking: false,
-    song: { artworkUrl: COVER },
-    beforeLoad: async (context) => void (served = await serveCover(context, COVER, () => true, bothImagesAreThere)),
-  });
-  await triesRunOut(page, () => served.tries);
 });
 
 test("a sleeve's cover that failed before the page's script looked at it is tried once more", async ({

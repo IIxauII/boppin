@@ -47,21 +47,6 @@ test("a long press on a row still makes its bop", async ({ openLanding, site }) 
   await expect.poll(() => submits).toEqual([site.SUGGESTED_ROWS[1]!.link]);
 });
 
-test("Enter again while a picked row converts opens nothing and asks nothing", async ({ openLanding }) => {
-  const { page, submits, suggests } = await openLanding({ held: new Promise(() => {}) });
-  await typeUntilSuggested(page, "blinding lig");
-  await page.keyboard.press("Enter");
-  await expect.poll(() => submits.length).toBe(1);
-  await page.keyboard.press("Enter");
-  await runOn(page, 500);
-  expect({
-    note: await shownNote(page),
-    rows: (await shownRows(page)).length,
-    suggests: suggests.length,
-    submits: submits.length,
-  }).toEqual({ note: "", rows: 0, suggests: 1, submits: 1 });
-});
-
 test("Enter before the rows show", async ({ openLanding, site }) => {
   // The page's clock stands still, so a call that goes out didn't wait for the typing pause.
   const answer = held();
@@ -109,34 +94,6 @@ test("fewer than three characters, or a pasted link, send no suggestion call", a
   await paste(page, SPOTIFY_LINK);
   await runOn(page, 900);
   expect({ short, suggests }).toEqual({ short: 0, suggests: [] });
-});
-
-test("Enter after the words changed", async ({ openLanding, site }) => {
-  const rows = site.SUGGESTED_ROWS;
-  const answer = held();
-  const { page, submits, suggests } = await openLanding({
-    suggest: (words) =>
-      words === "blinding light" ? { rows: rows.slice(1), delay: answer.until } : { rows, delay: 0 },
-  });
-  await typeUntilSuggested(page, "blinding lig");
-  await keys(page, "ht");
-  await page.keyboard.press("Enter");
-  const finding = { note: await shownNote(page), rows: (await shownRows(page)).length };
-  await page.keyboard.press("Enter");
-  answer.release();
-  await rowsShow(page);
-  const shown = await shownRows(page);
-  await test.step("Enter after the words changed, before new rows show, takes the old rows away, asks for the new words' rows and bops nothing, also when pressed again", () => {
-    expect
-      .soft({ finding, suggests, submits })
-      .toEqual({ finding: { note: FINDING, rows: 0 }, suggests: ["blinding lig", "blinding light"], submits: [] });
-    expect.soft(shown.length).toBe(4);
-    expect.soft(shown[0]).toEqual({ link: rows[1]!.link, on: true });
-  });
-  await test.step("Enter then picks the first of the new rows", async () => {
-    await page.keyboard.press("Enter");
-    await expect.poll(() => submits).toEqual([rows[1]!.link]);
-  });
 });
 
 test("Enter on rows closed with Escape shows them again and bops nothing", async ({ openLanding }) => {

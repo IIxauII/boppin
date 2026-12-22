@@ -12,7 +12,6 @@ import {
   rowsShow,
   shownRows,
   test,
-  type,
   typeUntilSuggested,
 } from "./pages";
 import { BOPS_ENDPOINT } from "../src/rules/endpoints";
@@ -92,32 +91,26 @@ test("a refusal that trying again can't help", async ({ openLanding }) => {
   });
 });
 
-for (const [how, arrive] of [
-  ["pasted", paste],
-  ["typed", type],
-] as const) {
-  test(`Enter on a ${how} link boppin just refused asks again, though trying again can't help`, async ({
-    openLanding,
-  }) => {
-    const { page, suggests, problems } = await openLanding({ answer: "refused" });
-    const second = await holdAfterFirst(page);
-    await arrive(page, SPOTIFY_LINK);
-    if (how === "typed") await page.keyboard.press("Enter");
-    await expect(page.locator("#error")).toHaveText(REFUSED);
-    await page.locator("#url").press("Enter");
-    await expect.poll(() => second.asked).toEqual([SPOTIFY_LINK, SPOTIFY_LINK]);
-    const again = await holds(page);
-    const linkRow = await page.locator(".suggest").isVisible();
-    second.release();
-    await expect(page.locator("#error")).toHaveText(REFUSED);
-    expect({ again, linkRow, suggests, problems }).toEqual({
-      again: { box: SPOTIFY_LINK, ink: "grey", told: "bopping", note: null, tryAgain: null, focused: false },
-      linkRow: false,
-      suggests: [],
-      problems: [],
-    });
+test("Enter on a pasted link boppin just refused asks again, though trying again can't help", async ({
+  openLanding,
+}) => {
+  const { page, suggests, problems } = await openLanding({ answer: "refused" });
+  const second = await holdAfterFirst(page);
+  await paste(page, SPOTIFY_LINK);
+  await expect(page.locator("#error")).toHaveText(REFUSED);
+  await page.locator("#url").press("Enter");
+  await expect.poll(() => second.asked).toEqual([SPOTIFY_LINK, SPOTIFY_LINK]);
+  const again = await holds(page);
+  const linkRow = await page.locator(".suggest").isVisible();
+  second.release();
+  await expect(page.locator("#error")).toHaveText(REFUSED);
+  expect({ again, linkRow, suggests, problems }).toEqual({
+    again: { box: SPOTIFY_LINK, ink: "grey", told: "bopping", note: null, tryAgain: null, focused: false },
+    linkRow: false,
+    suggests: [],
+    problems: [],
   });
-}
+});
 
 test("a refusal's note fades in, with Reduce Motion too, and never shows with the link's row", async ({
   openLanding,

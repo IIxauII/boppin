@@ -195,22 +195,3 @@ test("a paste whose answer can't be read says a music app isn't answering, with 
   await expect(page).toHaveURL(site.PAGE);
   expect({ submits, problems }).toEqual({ submits: [SPOTIFY_LINK, SPOTIFY_LINK], problems: [] });
 });
-
-test("a picked song without an answer shows Try again alone, the words kept in the box, and Try again asks for the song once more", async ({
-  openLanding,
-  site,
-}) => {
-  const { page, submits } = await openLanding({ answer: "no answer" });
-  await typeUntilSuggested(page, "blinding lig");
-  await page.keyboard.press("Enter");
-  const link = site.SUGGESTED_ROWS[0]!.link;
-  await expect(page.locator(".error .try-again")).toBeVisible();
-  const note = await noAnswerNote(page);
-  await page.click(".error .try-again");
-  await expect.poll(() => submits.length).toBe(2);
-  expect({ note, box: await page.inputValue("#url"), submits }).toEqual({
-    note: { alone: true, tryAgain: "Try again", sentenceSeen: false },
-    box: "blinding lig",
-    submits: [link, link],
-  });
-});

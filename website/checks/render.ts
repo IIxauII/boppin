@@ -33,7 +33,6 @@ import musicAppNotAnswering from "@boppin/paste/answers/saved/v1/bops/music-app-
 import unknownSite from "@boppin/paste/answers/saved/v1/bops/unknown-site.json";
 import isrcTyped from "@boppin/paste/answers/saved/v1/suggestions/isrc.json";
 import linkTyped from "@boppin/paste/answers/saved/v1/suggestions/link.json";
-import songSearchDown from "@boppin/paste/answers/saved/v1/suggestions/song-search-down.json";
 import visitorLimit from "@boppin/paste/answers/saved/v1/suggestions/visitor-limit.json";
 import songsFound from "@boppin/paste/answers/saved/v1/suggestions/words.json";
 
@@ -94,8 +93,7 @@ const message = (sent: unknown): string => JSON.stringify(v.parse(LIVE_MESSAGE, 
 const LINKS_AT_OPENING = savedSnapshot.message.links.filter(({ id }: LiveLink) => id !== APPLE_LINK.id);
 
 export const wire = {
-  snapshot: (more: readonly LiveLink[] = []): string =>
-    message({ ...savedSnapshot.message, links: [...LINKS_AT_OPENING, ...more] }),
+  snapshot: (): string => message({ ...savedSnapshot.message, links: LINKS_AT_OPENING }),
   found: (links: readonly LiveLink[]): string => message({ ...savedLink.message, links }),
   done: (): string => message(savedDone.message),
 } as const;
@@ -171,7 +169,6 @@ const REFUSALS = {
   "unknown site": unknownSite,
   "music app not answering": musicAppNotAnswering,
   "visitor limit": visitorLimit,
-  "song search down": songSearchDown,
 } as const;
 export type RefusalName = keyof typeof REFUSALS;
 
