@@ -18,10 +18,17 @@ object LinkOut {
         return uri.buildUpon().encodedAuthority(authority.lowercase()).build()
     }
 
-    fun open(context: Context, url: String, ownTask: Boolean = false): Boolean = try {
+    fun open(context: Context, url: String, ownTask: Boolean = false): Boolean = start(context, url, ownTask) { call ->
+        if (boppinTakes(context, call)) otherThanBoppin(context, call) else null
+    }
+
+    /** For a link boppin caught and can't send on: it opens as if boppin weren't there. */
+    fun openInTheBrowser(context: Context, url: String): Boolean =
+        start(context, url, ownTask = true) { context.packageManager.defaultBrowser() }
+
+    private fun start(context: Context, url: String, ownTask: Boolean, opensIn: (Intent) -> String?): Boolean = try {
         val call = intent(url).apply { if (ownTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-        if (boppinTakes(context, call)) call.setPackage(otherThanBoppin(context, call))
-        context.startActivity(call)
+        context.startActivity(call.setPackage(opensIn(call)))
         true
     } catch (_: ActivityNotFoundException) {
         false
@@ -37,15 +44,21 @@ object LinkOut {
     /** For a web link Android names either the app approved for it or the browsers. */
     private fun otherThanBoppin(context: Context, call: Intent): String {
         val packages = context.packageManager
-        val others = packages.takers(call).filter { it != context.packageName }
-        val anyPage = intent("https://an-ordinary-page.invalid")
-        val browsers = packages.takers(anyPage)
-        return others.firstOrNull { it !in browsers }
-            // With no default browser, Android picks its own chooser here, which can't be named.
-            ?: packages.resolveActivity(anyPage, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-                ?.takeIf { it in browsers }
-            ?: browsers.firstOrNull()
-            ?: throw ActivityNotFoundException("No app but boppin opens ${call.data}")
+        val browsers = packages.browsers()
+        return packages.takers(call).firstOrNull { it != context.packageName && it !in browsers }
+            ?: packages.defaultBrowser(browsers)
+    }
+
+    private val anyPage get() = intent("https://an-ordinary-page.invalid")
+
+    private fun PackageManager.browsers(): List<String> = takers(anyPage)
+
+    private fun PackageManager.defaultBrowser(among: List<String> = browsers()): String {
+        // With no default browser, Android picks its own chooser here, which can't be named.
+        return resolveActivity(anyPage, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+            ?.takeIf { it in among }
+            ?: among.firstOrNull()
+            ?: throw ActivityNotFoundException("No browser is installed")
     }
 
     private fun PackageManager.takers(call: Intent): List<String> =

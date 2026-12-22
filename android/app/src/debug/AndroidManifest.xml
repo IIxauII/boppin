@@ -5,5 +5,18 @@
          runtime permission is granted. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
-    <application android:networkSecurityConfig="@xml/stand_in" />
+    <application android:networkSecurityConfig="@xml/stand_in">
+        <!-- A link on this host names the stand-in's answer to it, so a UI test catches one as a music app's song link. -->
+        <activity
+            android:name=".OpenInMyMusicAppActivity"
+            android:exported="true">
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="stand-in.test" />
+            </intent-filter>
+        </activity>
+    </application>
 </manifest>

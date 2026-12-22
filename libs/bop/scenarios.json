@@ -40,10 +40,32 @@
       "scenario": "A song link caught by Catching opens in the Saved music app, or boppin steps aside",
       "builds": ["ios", "android"],
       "cases": ["sending-a-song-link-on.json"],
-      "tests": {},
+      "tests": {
+        "android": "android/app/src/test/kotlin/de/boppin/SendingOnTest.kt#aCaughtLinkIsSentOnOrLeftAsTheRuleCasesSay"
+      },
       "gaps": {
-        "ios": "The iOS boppin app has no Catching yet: #421 runs these cases.",
-        "android": "The Android boppin app has no Catching yet: #417 runs these cases."
+        "ios": "The iOS boppin app has no Catching yet: #421 runs these cases."
+      }
+    },
+    {
+      "scenario": "Stepping aside opens a caught link in the default browser, whichever app takes it",
+      "builds": ["android"],
+      "tests": {
+        "android": "android/app/src/test/kotlin/de/boppin/LinkOutTest.kt#steppingAsideNamesTheDefaultBrowserEvenWhereTheMusicAppTakesTheLink"
+      }
+    },
+    {
+      "scenario": "A bop's link on an address added to boppin never opens in boppin again",
+      "builds": ["android"],
+      "tests": {
+        "android": "android/app/src/androidTest/kotlin/de/boppin/WhereASongLinkOpensTest.kt#whereTheMusicAppIsNotInstalledACaughtSongOpensInTheBrowserAndNotInBoppinAgain"
+      }
+    },
+    {
+      "scenario": "A link for an installed music app opens there though its address was added to boppin",
+      "builds": ["android"],
+      "tests": {
+        "android": "android/app/src/androidTest/kotlin/de/boppin/WhereASongLinkOpensTest.kt#aLinkForAnInstalledMusicAppOpensThereThoughItsAddressWasAdded"
       }
     },
     {

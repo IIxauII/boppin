@@ -1,6 +1,7 @@
 package de.boppin
 
 import android.app.Application
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -17,9 +18,18 @@ import androidx.lifecycle.withResumed
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
+/** Open in my music app's and Catching's. */
 class OpenInMyMusicAppActivity : ComponentActivity() {
     private val model: SendingOnModel by viewModels {
-        viewModelFactory { initializer { SendingOnModel(application, intent.sharedText.orEmpty()) } }
+        viewModelFactory {
+            initializer {
+                if (intent.action == Intent.ACTION_VIEW) {
+                    SendingOnModel(application, intent.dataString.orEmpty(), SendingOn.Way.Caught)
+                } else {
+                    SendingOnModel(application, intent.sharedText.orEmpty(), SendingOn.Way.Shared)
+                }
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,6 +55,8 @@ class OpenInMyMusicAppActivity : ComponentActivity() {
 
             is SendingOn.State.ShowsTheBopPage -> leave { showTheBopPage(state.bopId) }
 
+            is SendingOn.State.StepsAside -> leave { LinkOut.openInTheBrowser(this, state.link) }
+
             SendingOn.State.PicksAMusicApp -> leave { startActivity(MainActivity.pickingAMusicApp(this)) }
 
             SendingOn.State.EndsWithNothing -> finish()
@@ -65,13 +77,14 @@ class OpenInMyMusicAppActivity : ComponentActivity() {
     }
 }
 
-class SendingOnModel(app: Application, handedIn: String) : ViewModel() {
+class SendingOnModel(app: Application, handedIn: String, way: SendingOn.Way) : ViewModel() {
     private val api = BoppinApi(BuildConfig.API_BASE)
 
     val sendingOn =
         SendingOn(
             viewModelScope,
             handedIn,
+            way,
             SavedMusicApp(app).musicApp.value,
             makeBop = api::makeBop,
             liveBop = { bop, gotAt -> liveBop(bop, { api.liveLinks(bop.id) }, gotAt) }
