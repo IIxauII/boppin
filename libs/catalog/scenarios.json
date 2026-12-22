@@ -1,6 +1,16 @@
 {
   "scenarios": [
     {
+      "scenario": "A link is on a music app's link hosts, wildcard hosts included, or it isn't",
+      "builds": ["worker", "ios", "android"],
+      "cases": ["link-hosts.json"],
+      "tests": {
+        "worker": "worker/test/finders/catalog.test.ts#a music app's link hosts (libs/catalog/cases/link-hosts.json)",
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/LinkHostsTests.swift#aLinkIsOnAMusicAppsLinkHostsAsTheRuleCasesSay",
+        "android": "android/app/src/test/kotlin/de/boppin/LinkHostsTest.kt#aLinkIsOnAMusicAppsLinkHostsAsTheRuleCasesSay"
+      }
+    },
+    {
       "scenario": "The Saved music app goes first, then the music apps in the Worker's order",
       "builds": ["website", "ios", "android"],
       "cases": ["saved-music-app-first.json"],
