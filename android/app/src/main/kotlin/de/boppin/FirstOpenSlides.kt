@@ -48,7 +48,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -167,21 +166,21 @@ private fun Step(text: String, icon: @Composable () -> Unit) {
 }
 
 @Composable
-private fun StepIcon(icon: Int) = Ring(Look.Measures.slideStepMark) {
-    Icon(
-        painterResource(icon),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.size(20.dp)
-    )
-}
-
-@Composable
-internal fun Ring(size: Dp, content: @Composable () -> Unit) {
+private fun StepIcon(icon: Int) {
     Box(
-        Modifier.size(size).border(BorderStroke(1.dp, Look.Colours.current.lineStrong), CircleShape),
+        Modifier.size(Look.Measures.slideStepMark).border(
+            BorderStroke(1.dp, Look.Colours.current.lineStrong),
+            CircleShape
+        ),
         contentAlignment = Alignment.Center
-    ) { content() }
+    ) {
+        Icon(
+            painterResource(icon),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.size(20.dp)
+        )
+    }
 }
 
 @Composable
@@ -210,25 +209,41 @@ internal fun WideButton(label: String, filled: Boolean, onClick: () -> Unit) {
     }
 }
 
-/**
- * A card in the page, not a dialog, so its text grows with the person's text size and the page stays readable above it.
- */
 @Composable
 fun NextTimeCard(firstOpen: FirstOpen) {
     val bopPage = LocalBopPage.current
     LaunchedEffect(bopPage) { firstOpen.showing(bopPage) }
     val musicApp = firstOpen.asking.collectAsState().value ?: return
-    val question = stringResource(R.string.nextTimeQuestion, musicApp.name)
+    QuestionCard(
+        stringResource(R.string.nextTimeQuestion, musicApp.name),
+        stringResource(R.string.nextTimeDetail),
+        Modifier
+            .padding(
+                start = Look.Measures.bopPagePaddingHorizontal,
+                end = Look.Measures.bopPagePaddingHorizontal,
+                bottom = 8.dp
+            )
+            .widthIn(max = Look.Measures.bopPage - Look.Measures.bopPagePaddingHorizontal * 2)
+    ) {
+        WideButton(stringResource(R.string.nextTimeYes), filled = true) { firstOpen.answer(yes = true) }
+        WideButton(stringResource(R.string.notNow), filled = false) { firstOpen.answer(yes = false) }
+    }
+}
+
+/**
+ * A card in the page, not a dialog, so its text grows with the person's text size and the page stays readable above it.
+ */
+@Composable
+internal fun QuestionCard(
+    question: String,
+    detail: String,
+    modifier: Modifier,
+    answers: @Composable ColumnScope.() -> Unit
+) {
     val shape = RoundedCornerShape(Look.Measures.buttonRadius)
     Column(
         modifier =
-            Modifier
-                .padding(
-                    start = Look.Measures.bopPagePaddingHorizontal,
-                    end = Look.Measures.bopPagePaddingHorizontal,
-                    bottom = 8.dp
-                )
-                .widthIn(max = Look.Measures.bopPage - Look.Measures.bopPagePaddingHorizontal * 2)
+            modifier
                 .fillMaxWidth()
                 .paperGrain(shape = shape)
                 .border(BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground), shape)
@@ -238,11 +253,8 @@ fun NextTimeCard(firstOpen: FirstOpen) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(question, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Text(stringResource(R.string.nextTimeDetail), fontSize = 15.sp, color = Look.Colours.current.muted)
+            Text(detail, fontSize = 15.sp, color = Look.Colours.current.muted)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            WideButton(stringResource(R.string.nextTimeYes), filled = true) { firstOpen.answer(yes = true) }
-            WideButton(stringResource(R.string.notNow), filled = false) { firstOpen.answer(yes = false) }
-        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), content = answers)
     }
 }

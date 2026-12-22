@@ -56,7 +56,11 @@ internal fun linksOnEveryLinkHost(): List<String> =
     everyLinkHost.map { "https://${it.replace("*", "an-artist")}/track/1" }
 
 /** Android lists every address boppin declares, added or not. */
-internal fun openByDefault(added: Set<String>, vararg otherApps: LinkStates): OpenByDefault {
+internal fun openByDefault(
+    added: Set<String>,
+    vararg otherApps: LinkStates,
+    linkHandlingAllowed: Boolean = true
+): OpenByDefault {
     val states = everyLinkHost.associateWith { if (it in added) DOMAIN_STATE_SELECTED else DOMAIN_STATE_NONE }
-    return OpenByDefault(LinkStates(states, linkHandlingAllowed = true)) { otherApps.toList() }
+    return OpenByDefault(LinkStates(states, linkHandlingAllowed)) { otherApps.toList() }
 }

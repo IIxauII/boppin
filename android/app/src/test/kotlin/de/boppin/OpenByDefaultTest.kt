@@ -24,75 +24,52 @@ class OpenByDefaultTest {
     private fun otherApp(host: String, state: Int, linkHandlingAllowed: Boolean = true) =
         LinkStates(mapOf(host to state), linkHandlingAllowed)
 
-    @Test
-    fun withNoAddressAddedItIsOff() {
-        assertEquals(OpenByDefault.State.Off, openByDefault(added = emptySet()).state)
-    }
+    private fun someMissing(added: Set<String>, vararg otherApps: LinkStates) =
+        openByDefault(added, *otherApps).someMissing
 
     @Test
     fun boppinsOwnVerifiedAddressCountsForNothing() {
         val states = LinkStates(mapOf(BoppinLinkAddresses.HOST to DOMAIN_STATE_VERIFIED), linkHandlingAllowed = true)
-        assertEquals(OpenByDefault.State.Off, OpenByDefault(states) { emptyList() }.state)
+        assertEquals(emptySet<String>(), OpenByDefault(states) { emptyList() }.added)
     }
 
     @Test
-    fun withSomeAddressesAddedOneStepIsLeft() {
-        assertEquals(OpenByDefault.State.OneStepLeft, openByDefault(added = setOf("tidal.com")).state)
-        assertEquals(OpenByDefault.State.OneStepLeft, openByDefault(added = everyLinkHost - "tidal.com").state)
+    fun anAddressNotAddedIsMissing() {
+        assertTrue(someMissing(added = setOf("tidal.com")))
+        assertTrue(someMissing(added = everyLinkHost - "tidal.com"))
+        assertFalse(someMissing(added = everyLinkHost))
     }
 
     @Test
-    fun withEveryAddressAddedItIsOn() {
-        assertEquals(OpenByDefault.State.On, openByDefault(added = everyLinkHost).state)
-    }
-
-    @Test
-    fun anAddressAnInstalledMusicAppKeepsIsNotWaitedFor() {
+    fun anAddressAnInstalledMusicAppKeepsIsNotMissing() {
         val youTubeMusic = otherApp("music.youtube.com", DOMAIN_STATE_VERIFIED)
         val withoutIt = everyLinkHost - "music.youtube.com"
-        assertEquals(OpenByDefault.State.On, openByDefault(withoutIt, youTubeMusic).state)
-        assertEquals(OpenByDefault.State.OneStepLeft, openByDefault(withoutIt - "tidal.com", youTubeMusic).state)
+        assertFalse(someMissing(withoutIt, youTubeMusic))
+        assertTrue(someMissing(withoutIt - "tidal.com", youTubeMusic))
     }
 
     @Test
-    fun anAddressUnderAnInstalledMusicAppsWildcardIsNotWaitedForEither() {
+    fun anAddressUnderAnInstalledMusicAppsWildcardIsNotMissingEither() {
         val deezer = otherApp("*.deezer.com", DOMAIN_STATE_VERIFIED)
-        val deezersHosts = setOf("deezer.com", "www.deezer.com")
-        assertEquals(OpenByDefault.State.On, openByDefault(everyLinkHost - deezersHosts, deezer).state)
-        assertEquals(OpenByDefault.State.OneStepLeft, openByDefault(everyLinkHost - "tidal.com", deezer).state)
+        assertFalse(someMissing(everyLinkHost - setOf("deezer.com", "www.deezer.com"), deezer))
+        assertTrue(someMissing(everyLinkHost - "tidal.com", deezer))
     }
 
     @Test
-    fun anAddressAnotherAppCouldGiveUpIsStillToAdd() {
+    fun anAddressAnotherAppCouldGiveUpIsMissing() {
         val withoutTidal = everyLinkHost - "tidal.com"
         for (tidal in listOf(
             otherApp("tidal.com", DOMAIN_STATE_NONE),
             otherApp("tidal.com", DOMAIN_STATE_SELECTED),
             otherApp("tidal.com", DOMAIN_STATE_VERIFIED, linkHandlingAllowed = false)
         )) {
-            assertEquals(OpenByDefault.State.OneStepLeft, openByDefault(withoutTidal, tidal).state)
+            assertTrue(someMissing(withoutTidal, tidal))
         }
     }
 
     @Test
-    fun withBoppinsLinksSwitchedOffInAndroidsSettingsItIsOff() {
-        val states = LinkStates(everyLinkHost.associateWith { DOMAIN_STATE_SELECTED }, linkHandlingAllowed = false)
-        val openByDefault = OpenByDefault(states) { emptyList() }
-        assertEquals(OpenByDefault.State.Off, openByDefault.state)
-        assertFalse(openByDefault.isAdded("tidal"))
-    }
-
-    @Test
-    fun aMusicAppIsAddedOnceEachOfItsAddressesIs() {
-        assertFalse(openByDefault(added = setOf("deezer.com")).isAdded("deezer"))
-        assertTrue(openByDefault(added = setOf("deezer.com", "www.deezer.com")).isAdded("deezer"))
-        assertTrue(openByDefault(added = setOf("*.bandcamp.com")).isAdded("bandcamp"))
-    }
-
-    @Test
-    fun aMusicAppThatKeepsItsOwnLinksIsNotAdded() {
-        val youTubeMusic = otherApp("music.youtube.com", DOMAIN_STATE_VERIFIED)
-        assertFalse(openByDefault(everyLinkHost - "music.youtube.com", youTubeMusic).isAdded("youtube"))
+    fun withBoppinsLinksSwitchedOffInAndroidsSettingsNoneCountsAsAdded() {
+        assertEquals(emptySet<String>(), openByDefault(everyLinkHost, linkHandlingAllowed = false).added)
     }
 
     @Test

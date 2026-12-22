@@ -5,21 +5,15 @@
     <string name="privacyLink">Privacy and terms</string>
     <string name="changeMenuLabel">Open links in</string>
     <string name="catchingTitle">Links from other music apps</string>
-    <string name="catchingOff">Off</string>
-    <string name="catchingOneStepLeft">One step left</string>
-    <string name="catchingOn">On</string>
     <!-- %1$s is {musicApp}. -->
     <string name="catchingWhat">Tap a song link from a music app you don\'t have, and the song opens in %1$s.</string>
-    <string name="catchingWhatNoneSaved">Tap a song link from a music app you don\'t have, and the song opens in your music app.</string>
-    <string name="catchingPickMusicApp">Pick your music app</string>
-    <string name="catchingPickMusicAppWhy">Songs you\'re sent open in it.</string>
-    <string name="catchingAddLink">Tap Add link</string>
-    <string name="catchingAddLinkWhere">You\'ll find it on the page this button opens.</string>
-    <string name="catchingOpenByDefault">Open by default</string>
-    <string name="catchingTickAddresses">Tick every address, then Add</string>
-    <string name="catchingGreyAddresses">Grey ones belong to a music app on this phone, which keeps its links.</string>
-    <string name="catchingAdded">Added</string>
-    <string name="catchingNotAdded">Not added</string>
+    <string name="catchingOpenSettings">Open Settings</string>
+    <!-- %1$s is {openLinksIn}. -->
+    <string name="catchingPickFirst">Pick a music app under “%1$s” first.</string>
+    <string name="catchingAllowInSettings">Allow it in Android\'s settings</string>
+    <string name="catchingAddAll">Tap Add link, tick every address, then tap Add.</string>
+    <string name="catchingAllowThenAddAll">Let boppin open links there. Then tap Add link, tick every address, and tap Add.</string>
+    <string name="catchingAddMissing">Add the missing addresses</string>
     <string name="askEachTime">Ask each time</string>
     <string name="emptyPasteBox">Nothing to convert yet.</string>
     <string name="notALink">That doesn\'t look like a link.</string>

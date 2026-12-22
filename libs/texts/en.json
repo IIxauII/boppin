@@ -18,25 +18,25 @@
   "testGroup": { "builds": ["website"], "text": "Test group" },
   "changeMenuLabel": { "builds": ["website", "ios", "android"], "text": "Open links in" },
   "catchingTitle": { "builds": ["ios", "android"], "text": "Links from other music apps" },
-  "catchingOff": { "builds": ["ios", "android"], "text": "Off" },
-  "catchingOneStepLeft": { "builds": ["ios", "android"], "text": "One step left" },
-  "catchingOn": { "builds": ["ios", "android"], "text": "On" },
+  "catchingOff": { "builds": ["ios"], "text": "Off" },
+  "catchingOneStepLeft": { "builds": ["ios"], "text": "One step left" },
+  "catchingOn": { "builds": ["ios"], "text": "On" },
   "catchingWhat": {
     "builds": ["ios", "android"],
     "text": "Tap a song link from a music app you don't have, and the song opens in {musicApp}."
   },
   "catchingWhatNoneSaved": {
-    "builds": ["ios", "android"],
+    "builds": ["ios"],
     "text": "Tap a song link from a music app you don't have, and the song opens in your music app."
   },
-  "catchingPickMusicApp": { "builds": ["ios", "android"], "text": "Pick your music app" },
-  "catchingPickMusicAppWhy": { "builds": ["ios", "android"], "text": "Songs you're sent open in it." },
+  "catchingPickMusicApp": { "builds": ["ios"], "text": "Pick your music app" },
+  "catchingPickMusicAppWhy": { "builds": ["ios"], "text": "Songs you're sent open in it." },
   "catchingTurnOn": { "builds": ["ios"], "text": "Turn boppin on for Safari" },
   "catchingTurnOnPath": {
     "builds": ["ios"],
     "text": "Settings > Apps > Safari > Extensions > boppin > Allow Extension"
   },
-  "catchingOpenSettings": { "builds": ["ios"], "text": "Open Settings" },
+  "catchingOpenSettings": { "builds": ["ios", "android"], "text": "Open Settings" },
   "catchingAllowSites": { "builds": ["ios"], "text": "Allow it on songs' pages" },
   "catchingAllowSitesHow": {
     "builds": ["ios"],
@@ -47,16 +47,14 @@
     "builds": ["ios"],
     "text": "Safari will warn that boppin can read webpages. It only runs on music apps' pages, and only reads the link. Links opened inside another app's own browser stay there."
   },
-  "catchingAddLink": { "builds": ["android"], "text": "Tap Add link" },
-  "catchingAddLinkWhere": { "builds": ["android"], "text": "You'll find it on the page this button opens." },
-  "catchingOpenByDefault": { "builds": ["android"], "text": "Open by default" },
-  "catchingTickAddresses": { "builds": ["android"], "text": "Tick every address, then Add" },
-  "catchingGreyAddresses": {
+  "catchingPickFirst": { "builds": ["android"], "text": "Pick a music app under “{openLinksIn}” first." },
+  "catchingAllowInSettings": { "builds": ["android"], "text": "Allow it in Android's settings" },
+  "catchingAddAll": { "builds": ["android"], "text": "Tap Add link, tick every address, then tap Add." },
+  "catchingAllowThenAddAll": {
     "builds": ["android"],
-    "text": "Grey ones belong to a music app on this phone, which keeps its links."
+    "text": "Let boppin open links there. Then tap Add link, tick every address, and tap Add."
   },
-  "catchingAdded": { "builds": ["android"], "text": "Added" },
-  "catchingNotAdded": { "builds": ["android"], "text": "Not added" },
+  "catchingAddMissing": { "builds": ["android"], "text": "Add the missing addresses" },
   "askEachTime": { "builds": ["website", "ios", "android"], "text": "Ask each time" },
   "pageMissingTitle": { "builds": ["website"], "text": "404" },
   "pageMissingText": { "builds": ["website"], "text": "That page doesn't exist." },

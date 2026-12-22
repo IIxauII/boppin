@@ -18,31 +18,18 @@ class LinkStates(val byHost: Map<String, Int>, val linkHandlingAllowed: Boolean)
         if (linkHandlingAllowed) byHost.filterValues(inState).keys else emptySet()
 }
 
-/** Catching's setup: the music apps' addresses under boppin's "Open by default" in Android's settings. */
+/** The music apps' addresses under boppin's "Open by default" in Android's settings. */
 class OpenByDefault(boppin: LinkStates, otherApps: () -> List<LinkStates>) {
-    enum class State { Off, OneStepLeft, On }
+    val linkHandlingAllowed: Boolean = boppin.linkHandlingAllowed
 
-    private val added = boppin.hosts { it != DOMAIN_STATE_NONE }.intersect(everyLinkHost)
-    private val missing = everyLinkHost - added
+    val added: Set<String> = boppin.hosts { it != DOMAIN_STATE_NONE }.intersect(everyLinkHost)
 
     /** Android greys an address out only while another app is verified for it: one a person picked can be moved. */
-    private val toAdd =
-        if (added.isEmpty() || missing.isEmpty()) {
-            missing
-        } else {
-            val taken = otherApps().flatMap { app -> app.hosts { it == DOMAIN_STATE_VERIFIED } }
-            missing.filterNot { host -> taken.any { it.owns(host) } }.toSet()
-        }
-
-    val state: State = when {
-        added.isEmpty() -> State.Off
-        toAdd.isEmpty() -> State.On
-        else -> State.OneStepLeft
-    }
-
-    fun isAdded(musicAppId: String): Boolean {
-        val hosts = MusicAppLinkHosts.BY_MUSIC_APP[musicAppId].orEmpty()
-        return hosts.any { it in added } && hosts.none { it in toAdd }
+    val someMissing: Boolean by lazy {
+        val missing = everyLinkHost - added
+        if (missing.isEmpty()) return@lazy false
+        val taken = otherApps().flatMap { app -> app.hosts { it == DOMAIN_STATE_VERIFIED } }
+        missing.any { host -> taken.none { it.owns(host) } }
     }
 
     companion object {

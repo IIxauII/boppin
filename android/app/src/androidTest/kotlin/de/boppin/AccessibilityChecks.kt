@@ -31,22 +31,11 @@ object AccessibilityChecks {
     fun isFault(result: AccessibilityViewCheckResult): Boolean {
         val severe = when (result.type) {
             AccessibilityCheckResultType.ERROR -> true
-
-            AccessibilityCheckResultType.WARNING ->
-                result.accessibilityHierarchyCheck in contrastChecks && !isAtAScrollsEdge(result)
-
+            AccessibilityCheckResultType.WARNING -> result.accessibilityHierarchyCheck in contrastChecks
             else -> false
         }
         return severe && falseAlarms.none { it.matches(result) }
     }
-
-    /**
-     * Of a row cut off there, only a strip may show, with no letters to judge, and a scroll brings the rest: run
-     * 51099257027 judged 10 px of "Deezer" at 1.01:1.
-     */
-    private fun isAtAScrollsEdge(result: AccessibilityViewCheckResult): Boolean =
-        listOf(TextContrastCheck.KEY_IS_AGAINST_SCROLLABLE_EDGE, ImageContrastCheck.KEY_IS_AGAINST_SCROLLABLE_EDGE)
-            .any { result.metadata?.getBoolean(it, false) == true }
 
     /** One goes in only with the run that showed it and why a person using large text or TalkBack is not let down. */
     val falseAlarms: List<FalseAlarm> =

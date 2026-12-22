@@ -55,18 +55,25 @@
       }
     },
     {
-      "scenario": "The row for Catching in Settings shows Off, One step left or On, read again each time the boppin app comes to the front",
+      "scenario": "Settings shows whether Catching is on, read again each time the boppin app comes to the front",
       "builds": ["ios", "android"],
       "tests": {
-        "android": "android/app/src/test/kotlin/de/boppin/CatchingSetupTest.kt#theRowsStateIsReadAgainWhenTheBoppinAppComesBackToTheFront"
+        "android": "android/app/src/test/kotlin/de/boppin/CatchingTest.kt#itIsReadAgainWhenTheBoppinAppComesBackToTheFront"
       },
       "gaps": { "ios": "The iOS boppin app has no such row yet: #422 adds it." }
     },
     {
-      "scenario": "An address an installed music app keeps isn't waited for before Catching counts as On",
+      "scenario": "With Catching switched off in Settings, a tapped song link opens in the browser and a shared one still in the Saved music app",
       "builds": ["android"],
       "tests": {
-        "android": "android/app/src/test/kotlin/de/boppin/OpenByDefaultTest.kt#anAddressAnInstalledMusicAppKeepsIsNotWaitedFor"
+        "android": "android/app/src/test/kotlin/de/boppin/OpenInMyMusicAppTest.kt#switchedOffInSettingsACaughtLinkOpensInTheBrowserAndASharedOneStillInTheMusicApp"
+      }
+    },
+    {
+      "scenario": "An address an installed music app keeps isn't offered as missing from Catching",
+      "builds": ["android"],
+      "tests": {
+        "android": "android/app/src/test/kotlin/de/boppin/OpenByDefaultTest.kt#anAddressAnInstalledMusicAppKeepsIsNotMissing"
       }
     },
     {
