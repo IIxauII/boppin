@@ -182,7 +182,8 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
             done = {
                 slides = false
                 // Slide 2 asks for the music app, unless it was skipped.
-                if (pickAfterSlides && FirstOpen.skipsWhereLinksOpen(settings.musicApps.listed.value)) pickAMusicApp()
+                val slide2Skipped = FirstOpen.skipsWhereLinksOpen(settings.musicApps.listed.value)
+                if (pickAfterSlides && slide2Skipped && settings.saved.musicApp.value == null) pickAMusicApp()
                 pickAfterSlides = false
             }
         )

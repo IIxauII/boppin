@@ -55,7 +55,7 @@ private fun openByDefaultNow(read: (Context) -> OpenByDefault): OpenByDefault {
 fun CatchingSetting(
     savedMusicApp: MusicApp?,
     readOpenByDefault: (Context) -> OpenByDefault,
-    settingUp: MutableState<Boolean>
+    settingUpCatching: MutableState<Boolean>
 ) {
     val context = LocalContext.current
     val openByDefault = openByDefaultNow(readOpenByDefault)
@@ -71,9 +71,9 @@ fun CatchingSetting(
         switchedOff = !turnedOn
         askedWith = if (turnedOn && added == 0) 0 else null
     }
-    LaunchedEffect(settingUp.value) {
-        if (settingUp.value) turn(true)
-        settingUp.value = false
+    LaunchedEffect(settingUpCatching.value) {
+        if (settingUpCatching.value) turn(true)
+        settingUpCatching.value = false
     }
 
     CatchingSwitchRow(savedMusicApp, on, turn)

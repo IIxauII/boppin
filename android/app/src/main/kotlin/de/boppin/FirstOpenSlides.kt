@@ -61,12 +61,14 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun FirstOpenSlides(firstOpen: FirstOpen, musicApps: MusicAppsList, setUpCatching: () -> Unit, done: () -> Unit) {
     var onWhereLinksOpen by rememberSaveable { mutableStateOf(false) }
-    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    var pickedName by rememberSaveable { mutableStateOf<String?>(null) }
     val listed by musicApps.listed.collectAsState()
     // Read while slide 1 is up, so slide 2 usually opens on the list.
     LaunchedEffect(Unit) { musicApps.loadOnce() }
     val skipped = FirstOpen.skipsWhereLinksOpen(listed)
-    LaunchedEffect(skipped, onWhereLinksOpen, picked) { if (skipped && onWhereLinksOpen && picked == null) done() }
+    LaunchedEffect(skipped, onWhereLinksOpen, pickedName) {
+        if (skipped && onWhereLinksOpen && pickedName == null) done()
+    }
     if (!onWhereLinksOpen) {
         // No link here: it would leave the slides for good before slides 2 and 3 offer the same.
         HowToShareSlide(stringResource(R.string.next), openCatchingSetting = null) {
@@ -74,15 +76,15 @@ fun FirstOpenSlides(firstOpen: FirstOpen, musicApps: MusicAppsList, setUpCatchin
         }
         return
     }
-    picked?.let { musicApp ->
-        BackHandler { picked = null }
+    pickedName?.let { musicApp ->
+        BackHandler { pickedName = null }
         SentASongSlide(musicApp, setUpCatching, notNow = done)
         return
     }
     BackHandler { onWhereLinksOpen = false }
     WhereLinksOpenSlide(listed, notNow = done) { musicApp ->
         firstOpen.chose(musicApp)
-        picked = musicApp.name
+        pickedName = musicApp.name
     }
 }
 
@@ -159,16 +161,42 @@ private fun SentASongSlide(musicApp: String, setUp: () -> Unit, notNow: () -> Un
             }
         }
     ) {
-        WayToOpen(stringResource(R.string.openInMyMusicAppTitle), stringResource(R.string.sentASongShareIt, musicApp))
-        WayToOpen(stringResource(R.string.catchingTitle), stringResource(R.string.sentASongTapTheLink, musicApp))
+        val entry = stringResource(R.string.openInMyMusicAppTitle)
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            WayToOpen(entry, stringResource(R.string.sentASongShareIt, musicApp)) { EntryInTheShareSheet(entry) }
+            WayToOpen(stringResource(R.string.catchingTitle), stringResource(R.string.sentASongTapTheLink, musicApp))
+        }
+    }
+}
+
+/** What "tap this" points at. A screen reader hears its name from the heading above it. */
+@Composable
+private fun EntryInTheShareSheet(name: String) {
+    Row(
+        Modifier.clearAndSetSemantics {},
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TurningRecord(tappable = false, modifier = Modifier.size(Look.Measures.slideStepMark))
+        Text(name, fontSize = 15.sp)
     }
 }
 
 @Composable
-private fun WayToOpen(name: String, how: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun WayToOpen(name: String, how: String, picture: @Composable () -> Unit = {}) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .border(
+                BorderStroke(1.dp, Look.Colours.current.lineStrong),
+                RoundedCornerShape(Look.Measures.buttonRadius)
+            )
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
         Text(name, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        Text(how, fontSize = 17.sp, color = Look.Colours.current.muted)
+        Text(how, fontSize = 17.sp)
+        picture()
     }
 }
 

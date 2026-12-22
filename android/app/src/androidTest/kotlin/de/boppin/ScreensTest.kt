@@ -282,21 +282,21 @@ class ScreensTest {
 
     private fun capturesTheFirstOpenSlides() {
         checkShownIn(language.language, compose.activity)
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.howToShare)), 5_000)
-        compose.onNodeWithText(text(R.string.howToShareTapBoppin)).assertExists()
+        compose.waitUntilAtLeastOneExists(hasText(compose.text(R.string.howToShare)), 5_000)
+        compose.onNodeWithText(compose.text(R.string.howToShareTapBoppin)).assertExists()
         compose.capture("first-open-how-to-share-${language.language}")
-        compose.onNodeWithText(text(R.string.next)).performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.whereLinksOpen)), 5_000)
+        compose.onNodeWithText(compose.text(R.string.next)).performClick()
+        compose.waitUntilAtLeastOneExists(hasText(compose.text(R.string.whereLinksOpen)), 5_000)
         compose.waitUntilAtLeastOneExists(hasText("Deezer"), ANSWER_TIMEOUT_MILLIS)
         compose.capture("first-open-where-links-open-${language.language}")
         compose.onNodeWithText("Deezer").performScrollTo().performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.sentASongTitle)), 5_000)
+        compose.waitUntilAtLeastOneExists(hasText(compose.text(R.string.sentASongTitle)), 5_000)
         compose.capture("first-open-sent-a-song-${language.language}")
         if (picturesOnly) return
 
-        compose.onNodeWithText(text(R.string.setUp)).performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.catchingAllowInSettings)), 5_000)
-        compose.onNodeWithText(text(R.string.catchingOpenSettings)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(compose.text(R.string.setUp)).performClick()
+        compose.waitUntilAtLeastOneExists(hasText(compose.text(R.string.catchingAllowInSettings)), 5_000)
+        compose.onNodeWithText(compose.text(R.string.catchingOpenSettings)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -311,15 +311,15 @@ class ScreensTest {
     private fun capturesHowToShare() {
         checkShownIn(language.language, compose.activity)
         compose.openSettings()
-        compose.onNodeWithText(text(R.string.howToShare)).performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.done)), 5_000)
-        val sentASong = compose.onNode(hasText(text(R.string.catchingTitle), substring = true))
+        compose.onNodeWithText(compose.text(R.string.howToShare)).performClick()
+        compose.waitUntilAtLeastOneExists(hasText(compose.text(R.string.done)), 5_000)
+        val sentASong = compose.onNode(hasText(compose.text(R.string.catchingTitle), substring = true))
         sentASong.performScrollTo()
         compose.capture("how-to-share-${language.language}")
         if (picturesOnly) return
 
         sentASong.performFirstLinkClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.catchingTitle)) and isToggleable(), 5_000)
+        compose.waitUntilAtLeastOneExists(hasText(compose.text(R.string.catchingTitle)) and isToggleable(), 5_000)
     }
 
     @Test
@@ -361,8 +361,6 @@ class ScreensTest {
         compose.waitForIdle()
         compose.onNode(question).assertDoesNotExist()
     }
-
-    private fun text(id: Int): String = compose.activity.getString(id)
 
     private fun leaveAndComeBack() {
         val activity = compose.activity
