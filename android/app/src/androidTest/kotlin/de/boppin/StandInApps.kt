@@ -24,7 +24,8 @@ class ChatStandIn : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val message = TextView(this).apply {
-            textSize = 18f
+            // Small enough for the longest link to stay on one line, or the middle UiAutomator taps could miss it.
+            textSize = 12f
             movementMethod = LinkMovementMethod.getInstance()
         }
         // UiAutomator taps a view's middle, which must be on the link and clear of the status bar the window is drawn

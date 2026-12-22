@@ -1,9 +1,7 @@
 package de.boppin
 
 import android.app.Activity
-import android.content.ComponentName
 import android.content.Intent
-import android.content.IntentFilter
 import android.net.Uri
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,15 +11,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 
 private const val BOPPINS_OWN = "https://boppin.de/s/Ab3dE9xZ"
 
 @RunWith(RobolectricTestRunner::class)
 class LinkOutTest {
-    private val app = RuntimeEnvironment.getApplication()
-
     // An activity, as a link opened from the application would need a task of its own.
     private val activity = Robolectric.buildActivity(Activity::class.java).create().get()
 
@@ -40,7 +35,8 @@ class LinkOutTest {
     }
 
     @Test
-    fun aMusicAppsLinkIsHandedToTheSystemAsItCame() {
+    fun aMusicAppsLinkIsHandedOverAsItCame() {
+        installed("de.browser", host = null)
         val spotify = Answers.bop("bop/answers/saved/v1/bops/new-song.json").musicApps.first()
         LinkOut.open(activity, spotify.url)
         assertEquals(
@@ -51,34 +47,29 @@ class LinkOutTest {
 
     @Test
     fun anAutoOpenedLinkOpensInATaskOfItsOwn() {
+        installed("de.music", "www.deezer.com")
         val deezer = "https://www.deezer.com/track/14408104"
         assertTrue(LinkOut.open(activity, deezer, ownTask = true))
         val opened = checkNotNull(shadowOf(activity).nextStartedActivity)
         assertEquals(Uri.parse(deezer), opened.data)
         assertTrue(opened.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
-        assertNull("boppin doesn't take it, so Android picks", opened.`package`)
+        assertEquals("de.music", opened.`package`)
+    }
+
+    @Test
+    fun aLinkBoppinDoesNotTakeIsAndroidsToPickAnAppFor() {
+        installed("de.browser", host = null)
+        assertNull(packageNamedFor(Boppin.SOURCE_CODE))
     }
 
     @Test
     fun aLinkInCapitalsOpensToo() {
+        installed("de.browser", host = null)
         LinkOut.open(activity, "HTTPS://WWW.DEEZER.COM/track/14408104?Utm=Chat")
         assertEquals(
             Uri.parse("https://www.deezer.com/track/14408104?Utm=Chat"),
             checkNotNull(shadowOf(activity).nextStartedActivity).data
         )
-    }
-
-    private fun installed(packageName: String, host: String?) {
-        val activity = ComponentName(packageName, "$packageName.Main")
-        val takes = IntentFilter(Intent.ACTION_VIEW)
-        takes.addCategory(Intent.CATEGORY_DEFAULT)
-        takes.addCategory(Intent.CATEGORY_BROWSABLE)
-        takes.addDataScheme("https")
-        if (host != null) takes.addDataAuthority(host, null)
-        with(shadowOf(app.packageManager)) {
-            addActivityIfNotPresent(activity)
-            addIntentFilterForActivity(activity, takes)
-        }
     }
 
     private fun packageNamedFor(url: String): String? {
@@ -99,8 +90,27 @@ class LinkOutTest {
     }
 
     @Test
+    fun aLinkOnAnyHostBoppinDeclaresIsNeverOpenedBackIntoBoppin() {
+        installed("de.browser", host = null)
+        for (link in linksOnEveryLinkHost()) assertEquals(link, "de.browser", packageNamedFor(link))
+    }
+
+    @Test
+    fun steppingAsideNamesTheDefaultBrowserEvenWhereTheMusicAppTakesTheLink() {
+        installed("de.browser", host = null)
+        installed("de.music", "www.deezer.com")
+        val deezer = "https://www.deezer.com/track/14408104"
+        assertTrue(LinkOut.openInTheBrowser(activity, deezer))
+        val opened = checkNotNull(shadowOf(activity).nextStartedActivity)
+        assertEquals(Uri.parse(deezer), opened.data)
+        assertEquals("de.browser", opened.`package`)
+        assertTrue(opened.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+    }
+
+    @Test
     fun aLinkOnlyBoppinTakesOpensNothingWhereThereIsNoBrowser() {
         assertFalse(LinkOut.open(activity, BOPPINS_OWN))
+        assertFalse(LinkOut.openInTheBrowser(activity, BOPPINS_OWN))
         assertNull(shadowOf(activity).nextStartedActivity)
     }
 }

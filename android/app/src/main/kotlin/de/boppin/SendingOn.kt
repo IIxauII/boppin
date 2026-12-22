@@ -15,15 +15,19 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 
-/** The rule for a shared link in ../libs/bop/cases/sending-a-song-link-on.json, from the moment boppin got it. */
+/** The rule in ../libs/bop/cases/sending-a-song-link-on.json, from the moment boppin got the link. */
 class SendingOn(
     private val scope: CoroutineScope,
     private val handedIn: String,
+    private val way: Way,
     private val savedMusicApp: MusicApp?,
     private val makeBop: suspend (String) -> PasteOutcome,
     private val liveBop: (Bop, TimeMark) -> Flow<Bop>,
     private val timeSource: TimeSource = TimeSource.Monotonic
 ) {
+    /** Through Open in my music app, or by Catching. */
+    enum class Way { Shared, Caught }
+
     sealed interface State {
         data class Waiting(val opensIn: MusicApp, val takingAWhile: Boolean) : State {
             fun said(resources: Resources): String = if (takingAWhile) {
@@ -40,6 +44,8 @@ class SendingOn(
         data class OpensTheBopsLink(val url: String, val bopId: String) : State
 
         data class ShowsTheBopPage(val bopId: String) : State
+
+        data class StepsAside(val link: String) : State
 
         data object PicksAMusicApp : State
 
@@ -66,11 +72,17 @@ class SendingOn(
     }
 
     private fun start(): State {
-        if (PasteBoxRules.tooLong(handedIn) || !PasteBoxRules.holdsALink(handedIn)) return State.EndsWithNothing
-        val musicApp = savedMusicApp ?: return State.PicksAMusicApp
+        if (!PasteBoxRules.holdsALink(handedIn)) return State.EndsWithNothing
+        if (PasteBoxRules.tooLong(handedIn)) return unlessCaught(State.EndsWithNothing)
+        val musicApp = savedMusicApp ?: return unlessCaught(State.PicksAMusicApp)
         val link = PasteBoxRules.linkIn(handedIn)
-        if (link != null && isOnLinkHost(link, musicApp.id)) return State.OpensTheLinkAsItIs(link)
+        if (link != null && isOnLinkHost(link, musicApp.id)) return unlessCaught(State.OpensTheLinkAsItIs(link))
         return State.Waiting(musicApp, takingAWhile = false)
+    }
+
+    private fun unlessCaught(shared: State): State = when (way) {
+        Way.Shared -> shared
+        Way.Caught -> State.StepsAside(handedIn)
     }
 
     private fun ask(musicApp: MusicApp) {
@@ -81,7 +93,7 @@ class SendingOn(
             val end =
                 Wait.untilGiveUp({ current.value = State.Waiting(musicApp, takingAWhile = true) }) {
                     when (val outcome = makeBop(handedIn)) {
-                        is PasteOutcome.Refused -> State.Refused(outcome.refusal)
+                        is PasteOutcome.Refused -> unlessCaught(State.Refused(outcome.refusal))
 
                         is PasteOutcome.Made -> {
                             bopId = outcome.bop.id
@@ -89,7 +101,8 @@ class SendingOn(
                         }
                     }
                 }
-            current.value = end ?: bopId?.let(State::ShowsTheBopPage) ?: State.Refused(Refusal.musicAppNotAnswering)
+            current.value =
+                end ?: bopId?.let(State::ShowsTheBopPage) ?: unlessCaught(State.Refused(Refusal.musicAppNotAnswering))
         }
     }
 
