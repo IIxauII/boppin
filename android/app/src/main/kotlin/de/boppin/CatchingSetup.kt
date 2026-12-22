@@ -3,17 +3,12 @@ package de.boppin
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -59,7 +53,7 @@ fun openByDefaultNow(read: (Context) -> OpenByDefault): OpenByDefault {
 
 @Composable
 fun CatchingSetupPage(
-    musicApp: MusicApp?,
+    chosen: MusicApp?,
     openByDefault: OpenByDefault,
     listed: MusicAppsOutcome?,
     loadMusicApps: () -> Unit,
@@ -68,22 +62,22 @@ fun CatchingSetupPage(
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
-    val added = openByDefault.state == OpenByDefault.State.On
+    val allAdded = openByDefault.state == OpenByDefault.State.On
     SettingsPage(stringResource(R.string.catchingTitle), onBack) {
         Column(
             Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             Text(
-                if (musicApp == null) {
+                if (chosen == null) {
                     stringResource(R.string.catchingWhatNoneSaved)
                 } else {
-                    stringResource(R.string.catchingWhat, musicApp.name)
+                    stringResource(R.string.catchingWhat, chosen.name)
                 },
                 fontSize = 17.sp
             )
             var number = 1
-            if (musicApp == null) {
+            if (chosen == null) {
                 SetupStep(
                     number++,
                     done = false,
@@ -93,7 +87,7 @@ fun CatchingSetupPage(
             }
             SetupStep(
                 number++,
-                done = added,
+                done = allAdded,
                 stringResource(R.string.catchingAddLink),
                 stringResource(R.string.catchingAddLinkWhere)
             ) {
@@ -103,7 +97,7 @@ fun CatchingSetupPage(
             }
             SetupStep(
                 number,
-                done = added,
+                done = allAdded,
                 stringResource(R.string.catchingTickAddresses),
                 stringResource(R.string.catchingGreyAddresses)
             )
@@ -133,10 +127,7 @@ private fun SetupStep(number: Int, done: Boolean, title: String, detail: String,
             Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Box(
-                Modifier.size(circle).border(BorderStroke(1.dp, Look.Colours.current.lineStrong), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
+            Ring(circle) {
                 if (done) {
                     Icon(
                         painterResource(R.drawable.ic_check),
@@ -158,21 +149,11 @@ private fun SetupStep(number: Int, done: Boolean, title: String, detail: String,
 }
 
 @Composable
-private fun AddedOrNot(musicApp: MusicApp, added: Boolean) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .semantics(mergeDescendants = true) {}
-            .padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        MusicAppMark(musicApp.id, musicApp.name, 24.dp)
-        LabelAndValue(
-            musicApp.name,
-            stringResource(if (added) R.string.catchingAdded else R.string.catchingNotAdded),
-            Modifier.weight(1f)
-        )
-    }
+private fun AddedOrNot(musicApp: MusicApp, added: Boolean) = SettingsRow(onClick = null) {
+    MusicAppMark(musicApp.id, musicApp.name, 24.dp)
+    LabelAndValue(
+        musicApp.name,
+        stringResource(if (added) R.string.catchingAdded else R.string.catchingNotAdded),
+        Modifier.weight(1f)
+    )
 }

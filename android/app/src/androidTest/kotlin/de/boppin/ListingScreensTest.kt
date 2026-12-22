@@ -102,8 +102,7 @@ class ListingScreensTest {
         showBoppinIn(language)
         screensRunShowsNoCover = true
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        val shown = compose.activity.resources.configuration.locales[0].language
-        check(shown == language) { "the boppin app started in $shown, not $language" }
+        checkShownIn(language, compose.activity)
     }
 
     private fun keyboardUp(): Boolean {

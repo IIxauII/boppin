@@ -9,9 +9,12 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -37,6 +40,12 @@ fun closeADialogLeftFromTheBoot() {
         it.click()
         device.waitForIdle()
     }
+}
+
+@OptIn(ExperimentalTestApi::class)
+fun AndroidComposeTestRule<*, out ComponentActivity>.openSettings() {
+    onNodeWithContentDescription(activity.getString(R.string.settings)).performClick()
+    waitUntilAtLeastOneExists(hasText(activity.getString(R.string.sourceCode)), 5_000)
 }
 
 /** Typed, the link would arrive a character at a time and wait for Return, so it goes through the clipboard. */

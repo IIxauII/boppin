@@ -70,6 +70,13 @@
       }
     },
     {
+      "scenario": "A link for an installed music app opens in it, and not in the browser",
+      "builds": ["android"],
+      "tests": {
+        "android": "android/app/src/androidTest/kotlin/de/boppin/WhereASongLinkOpensTest.kt#aLinkForAMusicAppOfSomeoneElsesOpensThere"
+      }
+    },
+    {
       "scenario": "A bop's link on an address added to boppin never opens in boppin again",
       "builds": ["android"],
       "tests": {

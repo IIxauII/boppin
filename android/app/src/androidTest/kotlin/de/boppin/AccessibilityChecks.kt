@@ -40,7 +40,10 @@ object AccessibilityChecks {
         return severe && falseAlarms.none { it.matches(result) }
     }
 
-    /** Of a row cut off there, only a strip may show, with no letters to judge, and a scroll brings the rest. */
+    /**
+     * Of a row cut off there, only a strip may show, with no letters to judge, and a scroll brings the rest: run
+     * 51099257027 judged 10 px of "Deezer" at 1.01:1.
+     */
     private fun isAtAScrollsEdge(result: AccessibilityViewCheckResult): Boolean =
         listOf(TextContrastCheck.KEY_IS_AGAINST_SCROLLABLE_EDGE, ImageContrastCheck.KEY_IS_AGAINST_SCROLLABLE_EDGE)
             .any { result.metadata?.getBoolean(it, false) == true }

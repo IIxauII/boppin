@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -166,21 +167,21 @@ private fun Step(text: String, icon: @Composable () -> Unit) {
 }
 
 @Composable
-private fun StepIcon(icon: Int) {
+private fun StepIcon(icon: Int) = Ring(Look.Measures.slideStepMark) {
+    Icon(
+        painterResource(icon),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.size(20.dp)
+    )
+}
+
+@Composable
+internal fun Ring(size: Dp, content: @Composable () -> Unit) {
     Box(
-        Modifier.size(Look.Measures.slideStepMark).border(
-            BorderStroke(1.dp, Look.Colours.current.lineStrong),
-            CircleShape
-        ),
+        Modifier.size(size).border(BorderStroke(1.dp, Look.Colours.current.lineStrong), CircleShape),
         contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            painterResource(icon),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.size(20.dp)
-        )
-    }
+    ) { content() }
 }
 
 @Composable

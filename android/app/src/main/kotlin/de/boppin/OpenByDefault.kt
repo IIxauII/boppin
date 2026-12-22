@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.verify.domain.DomainVerificationManager
 import android.content.pm.verify.domain.DomainVerificationUserState.DOMAIN_STATE_NONE
@@ -11,7 +12,7 @@ import android.content.pm.verify.domain.DomainVerificationUserState.DOMAIN_STATE
 import android.provider.Settings
 import androidx.core.net.toUri
 
-/** What `DomainVerificationManager` answers for one app. */
+/** Stands for Android's `DomainVerificationUserState`, which no unit test can make. */
 class LinkStates(val byHost: Map<String, Int>, val linkHandlingAllowed: Boolean) {
     fun hosts(inState: (Int) -> Boolean): Set<String> =
         if (linkHandlingAllowed) byHost.filterValues(inState).keys else emptySet()
@@ -21,15 +22,16 @@ class LinkStates(val byHost: Map<String, Int>, val linkHandlingAllowed: Boolean)
 class OpenByDefault(boppin: LinkStates, otherApps: () -> List<LinkStates>) {
     enum class State { Off, OneStepLeft, On }
 
-    private val added = boppin.hosts { it != DOMAIN_STATE_NONE }.intersect(EVERY_HOST)
-    private val missing = EVERY_HOST - added
+    private val added = boppin.hosts { it != DOMAIN_STATE_NONE }.intersect(everyLinkHost)
+    private val missing = everyLinkHost - added
 
     /** Android greys an address out only while another app is verified for it: one a person picked can be moved. */
     private val toAdd =
         if (added.isEmpty() || missing.isEmpty()) {
             missing
         } else {
-            missing - otherApps().flatMap { app -> app.hosts { it == DOMAIN_STATE_VERIFIED } }.toSet()
+            val taken = otherApps().flatMap { app -> app.hosts { it == DOMAIN_STATE_VERIFIED } }
+            missing.filterNot { host -> taken.any { covers(it, host) } }.toSet()
         }
 
     val state: State = when {
@@ -44,8 +46,6 @@ class OpenByDefault(boppin: LinkStates, otherApps: () -> List<LinkStates>) {
     }
 
     companion object {
-        private val EVERY_HOST = MusicAppLinkHosts.BY_MUSIC_APP.values.flatten().toSet()
-
         // The apps it misses open no web links: `<queries>` in the manifest shows boppin each one that does.
         @SuppressLint("QueryPermissionsNeeded")
         fun read(context: Context): OpenByDefault {
@@ -53,10 +53,14 @@ class OpenByDefault(boppin: LinkStates, otherApps: () -> List<LinkStates>) {
             val links = context.getSystemService(DomainVerificationManager::class.java)
             return OpenByDefault(links.statesOf(context.packageName) ?: LinkStates(emptyMap(), true)) {
                 packages.getInstalledApplications(0)
-                    .filter { it.packageName != context.packageName }
+                    .filter { it.packageName != context.packageName && it.opensLinks }
                     .mapNotNull { links.statesOf(it.packageName) }
             }
         }
+
+        /** An app switched off in Android's settings stays verified, but its addresses can be ticked. */
+        private val ApplicationInfo.opensLinks: Boolean
+            get() = enabled && flags and ApplicationInfo.FLAG_SUSPENDED == 0
 
         private fun DomainVerificationManager?.statesOf(packageName: String): LinkStates? = try {
             this?.getDomainVerificationUserState(packageName)?.let {

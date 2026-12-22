@@ -22,8 +22,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-private val everyLinkHost = MusicAppLinkHosts.BY_MUSIC_APP.values.flatten()
-
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class CatchingSetupScreensTest {
@@ -55,30 +53,38 @@ class CatchingSetupScreensTest {
 
     @Test
     @LargestText
-    fun withNoSavedMusicApp() = capturesTheSetupPage("none-saved", "en")
+    fun withNoSavedMusicApp() {
+        compose.openSettings()
+        openTheSetupPage()
+        capturesTheSetupPage("none-saved")
+    }
 
     @Test
     @LargestText
     @InGerman
-    fun withNoSavedMusicAppInGerman() = capturesTheSetupPage("none-saved", "de")
+    fun withNoSavedMusicAppInGerman() {
+        compose.openSettings()
+        openTheSetupPage()
+        capturesTheSetupPage("none-saved")
+    }
 
     @Test
     @LargestText
     @DeezerSaved
-    fun off() = capturesTheRowAndTheSetupPage("off", R.string.catchingOff, "en")
+    fun off() = capturesTheRowAndTheSetupPage("off", R.string.catchingOff)
 
     @Test
     @LargestText
     @DeezerSaved
     @InGerman
-    fun offInGerman() = capturesTheRowAndTheSetupPage("off", R.string.catchingOff, "de")
+    fun offInGerman() = capturesTheRowAndTheSetupPage("off", R.string.catchingOff)
 
     @Test
     @LargestText
     @DeezerSaved
     fun oneStepLeft() {
         addTwoMusicApps()
-        capturesTheRowAndTheSetupPage("one-step-left", R.string.catchingOneStepLeft, "en")
+        capturesTheRowAndTheSetupPage("one-step-left", R.string.catchingOneStepLeft)
     }
 
     @Test
@@ -87,7 +93,7 @@ class CatchingSetupScreensTest {
     @InGerman
     fun oneStepLeftInGerman() {
         addTwoMusicApps()
-        capturesTheRowAndTheSetupPage("one-step-left", R.string.catchingOneStepLeft, "de")
+        capturesTheRowAndTheSetupPage("one-step-left", R.string.catchingOneStepLeft)
     }
 
     @Test
@@ -95,7 +101,7 @@ class CatchingSetupScreensTest {
     @DeezerSaved
     fun on() {
         addEveryAddressButYouTubeMusics()
-        capturesTheRowAndTheSetupPage("on", R.string.catchingOn, "en")
+        capturesTheRowAndTheSetupPage("on", R.string.catchingOn)
     }
 
     @Test
@@ -104,13 +110,14 @@ class CatchingSetupScreensTest {
     @InGerman
     fun onInGerman() {
         addEveryAddressButYouTubeMusics()
-        capturesTheRowAndTheSetupPage("on", R.string.catchingOn, "de")
+        capturesTheRowAndTheSetupPage("on", R.string.catchingOn)
     }
 
     @Test
     fun openByDefaultOpensAndroidsPageAndTheRowIsReadAgainOnTheWayBack() {
         assumeFalse("a dark pass takes pictures alone", picturesOnly)
         val device = UiDevice.getInstance(instrumentation)
+        compose.openSettings()
         openTheSetupPage()
         compose.onNodeWithText("Open by default").performClick()
         assertNotNull("Android's page didn't open", device.wait(Until.findObject(By.text("Add link")), 30_000))
@@ -124,6 +131,19 @@ class CatchingSetupScreensTest {
         compose.onNode(hasText("Links from other music apps") and hasText("One step left")).assertIsDisplayed()
     }
 
+    @Test
+    fun aMusicAppSwitchedOffInAndroidsSettingsKeepsNoAddress() {
+        assumeFalse("a dark pass takes pictures alone", picturesOnly)
+        addEveryAddressButYouTubeMusics()
+        shell("pm disable-user --user 0 $YOUTUBE_MUSIC")
+        try {
+            compose.openSettings()
+            compose.onNode(hasText("Links from other music apps") and hasText("One step left")).assertIsDisplayed()
+        } finally {
+            shell("pm enable --user 0 $YOUTUBE_MUSIC")
+        }
+    }
+
     private fun addTwoMusicApps() {
         for (id in listOf("apple", "amazon")) {
             for (host in MusicAppLinkHosts.BY_MUSIC_APP.getValue(id)) addAddress(boppin, host)
@@ -134,32 +154,24 @@ class CatchingSetupScreensTest {
         for (host in everyLinkHost - "music.youtube.com") addAddress(boppin, host)
     }
 
-    private fun capturesTheRowAndTheSetupPage(name: String, state: Int, language: String) {
-        openSettings()
+    private fun capturesTheRowAndTheSetupPage(name: String, state: Int) {
+        compose.openSettings()
         compose.onNode(hasText(text(R.string.catchingTitle)) and hasText(text(state))).assertIsDisplayed()
-        compose.capture("settings-links-$name-$language")
-        capturesTheSetupPage(name, language)
+        compose.capture("settings-links-$name-${language.language}")
+        openTheSetupPage()
+        capturesTheSetupPage(name)
     }
 
-    private fun capturesTheSetupPage(name: String, language: String) {
-        val shown = compose.activity.resources.configuration.locales[0].language
-        check(shown == language) { "the boppin app started in $shown, not $language" }
-        openTheSetupPage()
+    private fun capturesTheSetupPage(name: String) {
+        checkShownIn(language.language, compose.activity)
         compose.waitUntilAtLeastOneExists(hasText("Tidal"), ANSWER_TIMEOUT_MILLIS)
-        compose.capture("links-setup-$name-$language")
+        compose.capture("links-setup-$name-${language.language}")
         compose.onNodeWithText("QQ Music").performScrollTo().assertIsDisplayed()
     }
 
     private fun openTheSetupPage() {
-        openSettings()
         compose.onNodeWithText(text(R.string.catchingTitle)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.catchingTitle)) and isHeading(), 5_000)
-    }
-
-    private fun openSettings() {
-        if (compose.onAllNodes(hasText(text(R.string.sourceCode))).fetchSemanticsNodes().isNotEmpty()) return
-        compose.onNodeWithContentDescription(text(R.string.settings)).performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.sourceCode)), 5_000)
     }
 
     private fun text(id: Int): String = compose.activity.getString(id)

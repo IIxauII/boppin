@@ -213,7 +213,6 @@ private fun MusicAppPicker(saved: SavedMusicApp, musicApps: MusicAppsList, onBac
     }
 }
 
-/** The list, or the wait for it, or why there is none. */
 @Composable
 internal fun MusicAppsListed(listed: MusicAppsOutcome?, load: () -> Unit, row: @Composable (MusicApp) -> Unit) {
     when (listed) {
@@ -352,7 +351,7 @@ internal fun LabelAndValue(
 }
 
 @Composable
-private fun SettingsRow(onClick: (() -> Unit)?, content: @Composable RowScope.() -> Unit) {
+internal fun SettingsRow(onClick: (() -> Unit)?, content: @Composable RowScope.() -> Unit) {
     Row(
         modifier =
             Modifier

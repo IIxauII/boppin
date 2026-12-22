@@ -52,8 +52,6 @@ private fun webLinks(host: String?) = IntentFilter(Intent.ACTION_VIEW).apply {
     if (host != null) addDataAuthority(host, null)
 }
 
-internal val everyLinkHost: Set<String> = MusicAppLinkHosts.BY_MUSIC_APP.values.flatten().toSet()
-
 internal fun linksOnEveryLinkHost(): List<String> =
     everyLinkHost.map { "https://${it.replace("*", "an-artist")}/track/1" }
 

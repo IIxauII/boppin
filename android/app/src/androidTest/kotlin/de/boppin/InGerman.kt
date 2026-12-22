@@ -1,5 +1,6 @@
 package de.boppin
 
+import android.app.Activity
 import android.app.LocaleManager
 import android.os.Build
 import android.os.LocaleList
@@ -15,10 +16,14 @@ annotation class InGerman
 
 /** A rule, as a `@Before` would run only once the activity rule has started the boppin app. */
 class TheTestsLanguage : TestRule {
+    var language = "en"
+        private set
+
     override fun apply(base: Statement, description: Description): Statement = object : Statement() {
         override fun evaluate() {
             if (description.getAnnotation(InGerman::class.java) == null) return base.evaluate()
-            showBoppinIn("de")
+            language = "de"
+            showBoppinIn(language)
             try {
                 base.evaluate()
             } finally {
@@ -34,6 +39,11 @@ fun showBoppinIn(language: String) {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     )
     localeManager().applicationLocales = LocaleList.forLanguageTags(language)
+}
+
+fun checkShownIn(language: String, activity: Activity) {
+    val shown = activity.resources.configuration.locales[0].language
+    check(shown == language) { "the boppin app started in $shown, not $language" }
 }
 
 fun showBoppinInTheSystemsLanguage() {
