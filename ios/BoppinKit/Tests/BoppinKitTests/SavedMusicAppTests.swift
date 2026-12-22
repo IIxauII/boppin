@@ -74,6 +74,7 @@ private func defaultsBeforeTheAppGroup(holding musicApp: MusicApp, listed: [Stri
     let old = defaultsBeforeTheAppGroup(holding: deezer)
     let appGroup = freshDefaults()
     let moved = SavedMusicApp(defaults: appGroup, movingFrom: old)
+    #expect(moved.musicApp == deezer)
     moved.save(tidal)
     #expect(SavedMusicApp(defaults: appGroup, movingFrom: old).musicApp == tidal)
     moved.clear()
@@ -85,8 +86,7 @@ private func defaultsBeforeTheAppGroup(holding musicApp: MusicApp, listed: [Stri
 }
 
 @MainActor @Test func theBoppinAppIsInTheAppGroupThatHoldsTheSavedMusicApp() throws {
-    #expect(SavedMusicApp.appGroup == "group.boppin")
-    #expect(try boppinAppEntitlement("com.apple.security.application-groups") == ["group.boppin"])
+    #expect(try boppinAppEntitlement("com.apple.security.application-groups") == [SavedMusicApp.appGroup])
 }
 
 @MainActor @Test func aSavedMusicAppNoLongerListedIsCarriedOverAndCountsOnceItIsListed() {

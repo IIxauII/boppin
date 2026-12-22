@@ -30,12 +30,15 @@ import Observation
     }
 
     private static func move(from old: UserDefaults, to defaults: UserDefaults) {
-        let keys = [idKey, nameKey, listKey]
-        if defaults.string(forKey: idKey) == nil {
-            for key in keys { old.object(forKey: key).map { defaults.set($0, forKey: key) } }
+        let chosen = defaults.string(forKey: idKey) != nil
+        // The id last, so a move cut short is finished at the next launch.
+        for key in [nameKey, listKey, idKey] {
+            // Before the phone's first unlock the defaults read as empty, and what wasn't read must not be removed.
+            guard let value = old.object(forKey: key) else { continue }
+            if !chosen { defaults.set(value, forKey: key) }
+            // Left there, a choice cleared after the move would come back at the next launch.
+            old.removeObject(forKey: key)
         }
-        // Removed, not only passed by: a choice cleared after the move would otherwise come back at the next launch.
-        for key in keys { old.removeObject(forKey: key) }
     }
 
     public var musicApp: MusicApp? {
