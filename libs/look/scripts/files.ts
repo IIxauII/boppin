@@ -3,6 +3,7 @@ import { ASSET_INFO, xcodeJson } from "./asset-catalog.ts";
 import { grainTile } from "./grain.ts";
 import { GRAIN_DRAWABLE, KOTLIN_LOOK, kotlinLook } from "./kotlin.ts";
 import type { PngImage } from "./png.ts";
+import { SAFARI_EXTENSION_LOOK, safariExtensionLook } from "./safari-extension.ts";
 import { GRAIN_IMAGE_SET, SWIFT_LOOK, swiftLook } from "./swift.ts";
 import { WEBSITE_LOOK, websiteLook } from "./website.ts";
 
@@ -16,6 +17,7 @@ export function lookFiles(): Map<string, string | PngImage> {
     [WEBSITE_LOOK, websiteLook()],
     [SWIFT_LOOK, swiftLook()],
     [KOTLIN_LOOK, kotlinLook()],
+    [SAFARI_EXTENSION_LOOK, safariExtensionLook()],
     [
       `${imageSet}/Contents.json`,
       xcodeJson({

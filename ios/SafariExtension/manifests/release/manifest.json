@@ -1,0 +1,61 @@
+{
+  "manifest_version": 3,
+  "name": "boppin",
+  "description": "__MSG_extensionDescription__",
+  "version": "1.0",
+  "default_locale": "en",
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "https://open.spotify.com/*",
+    "https://music.apple.com/*",
+    "https://geo.music.apple.com/*",
+    "https://deezer.com/*",
+    "https://www.deezer.com/*",
+    "https://music.youtube.com/*",
+    "https://tidal.com/*",
+    "https://music.amazon.com/*",
+    "https://soundcloud.com/*",
+    "https://open.qobuz.com/*",
+    "https://audiomack.com/*",
+    "https://y.qq.com/*",
+    "https://i.y.qq.com/*",
+    "https://*.bandcamp.com/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ],
+    "persistent": false
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://open.spotify.com/*",
+        "https://music.apple.com/*",
+        "https://geo.music.apple.com/*",
+        "https://deezer.com/*",
+        "https://www.deezer.com/*",
+        "https://music.youtube.com/*",
+        "https://tidal.com/*",
+        "https://music.amazon.com/*",
+        "https://soundcloud.com/*",
+        "https://open.qobuz.com/*",
+        "https://audiomack.com/*",
+        "https://y.qq.com/*",
+        "https://i.y.qq.com/*",
+        "https://*.bandcamp.com/*"
+      ],
+      "exclude_matches": [
+        "https://bandcamp.com/*"
+      ],
+      "js": [
+        "look.js",
+        "plainly-no-song.js",
+        "cover.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

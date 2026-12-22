@@ -40,9 +40,10 @@
       "scenario": "A song link caught by Catching opens in the Saved music app, or boppin steps aside",
       "builds": ["ios", "android"],
       "cases": ["sending-a-song-link-on.json"],
-      "tests": {},
+      "tests": {
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/SendingOnTests.swift#aCaughtSongLinkIsSentOnOrLeftAsTheRuleCasesSay"
+      },
       "gaps": {
-        "ios": "The iOS boppin app has no Catching yet: #421 runs these cases.",
         "android": "The Android boppin app has no Catching yet: #417 runs these cases."
       }
     },

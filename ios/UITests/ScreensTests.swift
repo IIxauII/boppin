@@ -234,6 +234,59 @@ final class ScreensTests: XCTestCase {
         }
     }
 
+    @MainActor func testASongLinkFromAnotherAppIsCaughtInSafariAndOpensTheSavedMusicApp() throws {
+        try skipCatchingWhereItIsLeftOut()
+        warmUpSafariOnce()
+        try withSafari { safari in
+            saveDeezer(in: XCUIApplication())
+            turnOnTheSafariExtension(allowingItOn: try standIn(noSongPage))
+            openInSafariFromAChat(try standIn("song-page?to=https://stand-in.test/bop/v1/bops/new-song"))
+            let cover = waitUntilTheSongPageShows(.theCover, within: 60)
+            if let cover { keep(cover, as: "catching-cover", in: "LOOKED_AT_DIR") }
+            XCTAssertNotNil(cover, "boppin's record didn't cover the song's page")
+            // Of the apps on a simulator, Maps stands for the Saved music app: it takes its https links from Safari.
+            let maps = XCUIApplication(bundleIdentifier: "com.apple.Maps")
+            defer { maps.terminate() }
+            XCTAssertTrue(maps.wait(for: .runningForeground, timeout: 60), "the bop's link didn't open its app")
+            lookAt("catching-opened")
+
+            safari.activate()
+            expectTheSongPageWholeAndUsable(in: safari)
+            lookAt("catching-back-in-safari")
+        }
+    }
+
+    @MainActor func testACaughtLinkThatGivesNoSongLeavesItsPageInSafari() throws {
+        try skipCatchingWhereItIsLeftOut()
+        warmUpSafariOnce()
+        try withSafari { safari in
+            saveDeezer(in: XCUIApplication())
+            turnOnTheSafariExtension(allowingItOn: try standIn(noSongPage))
+            openInSafariFromAChat(try standIn("song-page?to=https://stand-in.test/bop/v1/bops/answers-after-20-s"))
+            XCTAssertNotNil(
+                waitUntilTheSongPageShows(.theCover, within: 60), "boppin's record didn't cover the song's page")
+            expectTheSongPageWholeAndUsable(in: safari)
+            lookAt("catching-stepped-aside")
+        }
+    }
+
+    private let noSongPage = "song-page?to=https://stand-in.test/paste/v1/bops/not-a-song"
+
+    @MainActor private func skipCatchingWhereItIsLeftOut() throws {
+        try XCTSkipIf(largestText, "Catching is left out of the largest text size pass")
+        try XCTSkipIf(theme != "light", "The song's page and its cover are told apart by their light colours")
+        try XCTSkipIf(
+            UIDevice.current.model == "iPad", "Settings and Safari lay Catching's setup out for an iPhone here")
+    }
+
+    @MainActor private func expectTheSongPageWholeAndUsable(in safari: XCUIApplication) {
+        XCTAssertNotNil(waitUntilTheSongPageShows(.thePage, within: 30), "the song's page isn't back")
+        let play = safari.buttons["Play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10), "no Play on the song's page")
+        play.tap()
+        XCTAssertTrue(safari.buttons["Playing"].waitForExistence(timeout: 5), "the song's page doesn't take a tap")
+    }
+
     private func standIn(_ path: String) throws -> URL {
         let standIn = try XCTUnwrap(
             ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")

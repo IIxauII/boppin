@@ -28,6 +28,21 @@ interface NamedAnswer {
 
 const NAMING_HOST = "stand-in.test";
 
+/** In a music app's place, for the Safari extension: its Debug build runs here, and `?to=` holds the song's link. */
+const SONG_PAGE = "/song-page";
+const SONG_PAGE_MARKUP = `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>A music app's song</title>
+<style>
+body { min-height: 200vh; margin: 0; padding: 20vh 0; background: #1db954; text-align: center; font: 28px system-ui; }
+button { padding: 20px 40px; font: inherit; }
+</style>
+<button onclick="this.textContent = 'Playing'">Play</button>
+</html>
+`;
+
 export interface StandInOptions {
   readonly answers: readonly string[];
   /** Some hand-written answers hold no country, so among `answers` they would answer for every country. */
@@ -111,6 +126,12 @@ async function respond(
   response: ServerResponse,
 ): Promise<void> {
   const asked = `${request.method} ${request.url}`;
+  if (asked.startsWith(`GET ${SONG_PAGE}?`)) {
+    log(`200 ${asked}`);
+    response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    response.end(SONG_PAGE_MARKUP);
+    return;
+  }
   const found = answerTo(shelf, asked, textIn(await bodyOf(request)));
   if (found?.dropsConnection) {
     log(`dropped ${asked}`);

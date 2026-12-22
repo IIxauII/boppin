@@ -14,6 +14,10 @@ run = "pnpm test"
 description = "Typecheck, lint, then test"
 run = ["pnpm run typecheck", "pnpm run lint", "pnpm test"]
 
+[tasks.plainly-no-song]
+description = "Write the addresses that are plainly no song's into the iOS boppin app's Safari extension"
+run = "node scripts/write-plainly-no-song.ts"
+
 [tasks.coverage]
 description = "Run the tests and print how much of each file they ran; line by line in coverage/"
 run = "pnpm run coverage"

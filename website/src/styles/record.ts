@@ -1,21 +1,5 @@
-import { CURVES, EMPTY_SLEEVE, RECORD, RULES, TIMES as T } from "../rules/look";
-import { pc, px, s } from "./css";
-
-const VINYL_BANDS = [
-  `var(--vinyl) ${pc(RECORD.grooveBands[0].fadeIn)}`,
-  ...RECORD.grooveBands.map(({ from, to, fadeOut }, index) => {
-    const next = RECORD.grooveBands[index + 1];
-    return `transparent ${pc(from)} ${pc(to)},var(--vinyl) ${pc(fadeOut)}${next === undefined ? "" : ` ${pc(next.fadeIn)}`}`;
-  }),
-].join(",");
-
-const SHEEN_STOPS = RECORD.sheenStops
-  .map(({ at, colour }, index) => {
-    if (index === 0) return `${colour} 0 ${pc(at)}`;
-    return index === RECORD.sheenStops.length - 1 ? `${colour} ${pc(at)} 100%` : `${colour} ${pc(at)}`;
-  })
-  .join(",");
-const SHEEN_RING = `radial-gradient(closest-side,transparent ${pc(RECORD.sheenRing.fadeIn)},#000 ${pc(RECORD.sheenRing.from)} ${pc(RECORD.sheenRing.to)},transparent ${pc(RECORD.sheenRing.fadeOut)})`;
+import { CURVES, EMPTY_SLEEVE, RECORD_DRAWING, TIMES as T } from "../rules/look";
+import { pc, s } from "./css";
 
 const SOFT = 0.005;
 /** At closest-side a stop at 40% draws a circle 40% of the box across, so shares of the diameter are the stops. */
@@ -23,27 +7,7 @@ export const EMPTY_SLEEVE_DRAWING =
   `radial-gradient(circle closest-side,var(--empty-sleeve-record) 0 ${pc(EMPTY_SLEEVE.spindle)},var(--empty-sleeve-label) ${pc(EMPTY_SLEEVE.spindle + SOFT)} ${pc(EMPTY_SLEEVE.label)},` +
   `var(--empty-sleeve-record) ${pc(EMPTY_SLEEVE.label + SOFT)} ${pc(EMPTY_SLEEVE.record)},transparent ${pc(EMPTY_SLEEVE.record + SOFT)}),var(--empty-sleeve-ground)`;
 
-export const RECORD_STYLES = `.disc{position:relative;isolation:isolate;aspect-ratio:1;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;
-  background:
-    radial-gradient(circle closest-side,${VINYL_BANDS}),
-    repeating-radial-gradient(circle closest-side,var(--groove) 0 ${px(RECORD.grooveWidth)},transparent ${px(RECORD.grooveWidth)} ${px(RECORD.grooveEvery)}),
-    var(--vinyl);
-  box-shadow:inset 0 0 0 ${px(RECORD.rim)} var(--rim)}
-.disc::after{content:"";position:absolute;inset:${pc((1 - RECORD.spindle) / 2)};border-radius:50%;background:var(--vinyl)}
-.platter{position:absolute;inset:0;border-radius:50%;animation:spin ${s(60_000 / RULES.turnsAtRest)} linear infinite}
-.platter.live{animation:none}
-.dust{position:absolute;inset:0;width:100%;height:100%}
-/* The blend barely lifts the black vinyl but makes passing dust glint, which is what shows the vinyl turning. */
-.sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:color-dodge;
-  background:conic-gradient(from ${RECORD.sheenStart}deg,${SHEEN_STOPS});
-  -webkit-mask:${SHEEN_RING};
-  mask:${SHEEN_RING}}
-.disc-label{position:absolute;inset:${pc((1 - RECORD.label) / 2)};width:${pc(RECORD.label)};height:${pc(RECORD.label)};border-radius:50%;object-fit:cover;background:var(--label)}
-@media (prefers-reduced-motion:reduce){.platter{animation:none}}
-@keyframes spin{to{transform:rotate(360deg)}}
-.lbl-bg{fill:var(--label)}
-.lbl-line{fill:none;stroke:var(--label-ink);stroke-width:${RECORD.labelLineStroke};stroke-linecap:round}
-.lbl-ring{fill:none;stroke:var(--label-ink);stroke-width:${RECORD.labelRingStroke};opacity:${RECORD.labelRingOpacity}}
+export const RECORD_STYLES = `${RECORD_DRAWING}
 body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7);--y:calc(100dvh - 64px - var(--d))}
 /* Clicks go through the page to the record behind it, so it can still be set turning. */
 .landing,.plain,.hero{pointer-events:none}

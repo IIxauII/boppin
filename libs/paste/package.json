@@ -2,7 +2,7 @@
   "name": "@boppin/paste",
   "version": "1.0.0",
   "private": true,
-  "description": "Reading a paste: link and ISRC patterns, each source music app's link facts, refusals, what the Suggestions share, and the Paste box's rule cases.",
+  "description": "Reading a paste: link and ISRC patterns, each source music app's link facts, refusals, what the Suggestions share, the addresses that are plainly no song's (and the script that writes them into the Safari extension), and the Paste box's rule cases.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "sideEffects": false,
@@ -25,7 +25,9 @@
     "valibot": "^1.6.0"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "@vitest/coverage-istanbul": "^4.1.12",
+    "esbuild": "^0.28.1",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
     "typescript": "^7.0.2",

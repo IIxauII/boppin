@@ -108,6 +108,38 @@
       ],
     }, {
       "kind": "folder",
+      "path": "SafariExtension",
+      "opaque-folders": [
+        "_locales",
+      ],
+      "target-membership": [
+        "SafariExtension",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "SafariExtension",
+          "exclusions": [
+            "Info.plist",
+            "SafariExtension.entitlements",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "StandInChat",
+      "target-membership": [
+        "StandInChat",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "StandInChat",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
       "path": "UITests",
       "target-membership": [
         "UITests",
@@ -121,6 +153,8 @@
         { "path": "<PRODUCTS>/ShareLink.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
         { "path": "<PRODUCTS>/Open.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
         { "path": "<PRODUCTS>/OpenMusicApp.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/SafariExtension.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/StandInChat.app", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/UITests.xctest", "type": "wrapper.cfbundle", "index": false },
       ],
     },
@@ -136,6 +170,7 @@
         "ShareLink",
         "Open",
         "OpenMusicApp",
+        "SafariExtension",
       ],
       "build-phases": [
         "compile-sources",
@@ -253,6 +288,47 @@
         "SKIP_INSTALL": "YES",
       },
     }, {
+      "name": "SafariExtension",
+      "id": "B0BB1E000000000000000007",
+      "product": "Products/SafariExtension.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "package-product-members": [
+        {
+          "product-name": "BoppinKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "CODE_SIGN_ENTITLEMENTS": "SafariExtension/SafariExtension.entitlements",
+        "INFOPLIST_FILE": "SafariExtension/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).safari",
+        "PRODUCT_NAME": "SafariExtension",
+        "SKIP_INSTALL": "YES",
+      },
+    }, {
+      "name": "StandInChat",
+      "id": "B0BB1E000000000000000008",
+      "product": "Products/StandInChat.app",
+      "product-type": "application",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "ASSETCATALOG_COMPILER_APPICON_NAME": "",
+        "INFOPLIST_FILE": "StandInChat/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID)-stand-in-chat",
+        "PRODUCT_NAME": "StandInChat",
+        "SKIP_INSTALL": "YES",
+      },
+    }, {
       "name": "UITests",
       "id": "B0BB1E000000000000000003",
       "product": "Products/UITests.xctest",
@@ -260,6 +336,7 @@
       "test-host-target": "Boppin",
       "dependencies": [
         "Boppin",
+        "StandInChat",
       ],
       "build-phases": [
         "compile-sources",

@@ -47,13 +47,14 @@ jobs:
           bash .github/affected.sh "$BASE" HEAD > "$RUNNER_TEMP/affected.json"
           # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the checks.
           check="$(jq '.projects | length > 0' "$RUNNER_TEMP/affected.json")"
-          page_checks="$(jq 'any(.projects[].id; . == "node:@boppin/website")' "$RUNNER_TEMP/affected.json")"
+          # The page checks also run the Safari extension's scripts, which are in ios/.
+          page_checks="$(jq 'any(.projects[].id; . == "node:@boppin/website" or . == "custom:ios")' "$RUNNER_TEMP/affected.json")"
           echo "check=$check" >> "$GITHUB_OUTPUT"
           echo "page_checks=$page_checks" >> "$GITHUB_OUTPUT"
           if [ "$page_checks" = true ]; then
-            echo "Running the checks and the page checks: this PR affects the website."
+            echo "Running the checks and the page checks: this PR affects the website or the Safari extension."
           elif [ "$check" = true ]; then
-            echo "Running the checks without the page checks: nothing in this PR reaches the website."
+            echo "Running the checks without the page checks: nothing in this PR reaches the website or the Safari extension."
           else
             echo "Nothing to run: this PR affects no project."
           fi | tee -a "$GITHUB_STEP_SUMMARY"

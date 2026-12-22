@@ -26,5 +26,6 @@
   "spaced": { "builds": ["android"], "text": " Two  spaces\nand a line " },
   "shareBoppinLinkTitle": { "builds": ["iosShareLink"], "text": "Share \"boppin\" link\\now" },
   "openInBoppinTitle": { "builds": ["iosOpen"], "text": "Open in \"boppin\"" },
-  "openInMyMusicAppTitle": { "builds": ["iosOpenMusicApp"], "text": "Open in my \"music app\"" }
+  "openInMyMusicAppTitle": { "builds": ["iosOpenMusicApp"], "text": "Open in my \"music app\"" },
+  "extensionDescription": { "builds": ["iosSafariExtension"], "text": "Opens \"song links\"." }
 }

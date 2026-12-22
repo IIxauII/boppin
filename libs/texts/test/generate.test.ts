@@ -8,7 +8,7 @@ import { files, FIXTURES, output, pair, written } from "./runs.ts";
 const EXPECTED = join(FIXTURES, "expected");
 
 describe("generate", () => {
-  it("writes each build's texts: typed TypeScript for the website and the listing images, a String Catalog and a table of refusals for iOS, string resources and a table of refusals for Android, fastlane's metadata for each store, the localized Info.plist of Share boppin link, Open in boppin and Open in my music app, and nothing else", async () => {
+  it("writes each build's texts: typed TypeScript for the website and the listing images, a String Catalog and a table of refusals for iOS, string resources and a table of refusals for Android, fastlane's metadata for each store, the localized Info.plist of Share boppin link, Open in boppin and Open in my music app, the Safari extension's messages, and nothing else", async () => {
     const { root, paths } = await output();
     await generate({ from: FIXTURES, ...paths });
     expect(await written(root)).toEqual(await written(EXPECTED));

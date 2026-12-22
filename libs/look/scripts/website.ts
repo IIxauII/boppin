@@ -1,8 +1,9 @@
 import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES } from "../src/look.ts";
 import { RULES } from "../src/rules.ts";
-import { grey, type Rgba, type Ring, type SheenStop, valueFor } from "../src/values.ts";
+import { valueFor } from "../src/values.ts";
 import {
   camelToKebab,
+  css,
   header,
   type NamedColour,
   type NamedCurve,
@@ -10,14 +11,9 @@ import {
   type NamedValue,
   type Values,
 } from "./common.ts";
+import { RECORD_DRAWING, RECORD_LABEL } from "./record-css.ts";
 
 export const WEBSITE_LOOK = "website/src/rules/look.ts";
-
-function css({ r, g, b, a }: Rgba): string {
-  if (a === 1) return `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
-  if (a === 0) return "transparent";
-  return `rgba(${r},${g},${b},${a})`;
-}
 
 const entries = (values: Values) =>
   Object.entries(values).map(
@@ -28,10 +24,7 @@ function table(name: string, units: string, values: Values): string[] {
   return [`/** ${units} */`, `export const ${name} = {`, ...entries(values), "} as const;", ""];
 }
 
-const ring = ({ fadeIn, from, to, fadeOut }: Ring) =>
-  `{ fadeIn: ${fadeIn}, from: ${from}, to: ${to}, fadeOut: ${fadeOut} }`;
-
-function properties(mode: "light" | "dark"): string {
+export function colourProperties(mode: "light" | "dark"): string {
   const own = Object.entries(COLOURS).map(
     ([name, colour]: NamedColour) => `--${camelToKebab(name)}:${css(colour[mode])}`,
   );
@@ -58,8 +51,8 @@ function colours(): string[] {
     "} as const;",
     "",
     "export const COLOUR_PROPERTIES = {",
-    `  light: ${JSON.stringify(properties("light"))},`,
-    `  dark: ${JSON.stringify(properties("dark"))},`,
+    `  light: ${JSON.stringify(colourProperties("light"))},`,
+    `  dark: ${JSON.stringify(colourProperties("dark"))},`,
     "} as const;",
     "",
   ];
@@ -67,15 +60,12 @@ function colours(): string[] {
 
 function record(): string[] {
   return [
-    "/** Rings in shares of the radius, lengths in px, times in ms, sheenStart in degrees, scratchLength in radians. */",
+    `export const RECORD_DRAWING = ${JSON.stringify(RECORD_DRAWING)};`,
+    "",
+    `export const RECORD_LABEL = ${JSON.stringify(RECORD_LABEL)} as const;`,
+    "",
+    "/** Lengths in px, times in ms, sheenStart in degrees, scratchLength in radians. */",
     "export const RECORD = {",
-    "  grooveBands: [",
-    ...RECORD.grooveBands.map((band: Ring) => `    ${ring(band)},`),
-    "  ],",
-    `  sheenRing: ${ring(RECORD.sheenRing)},`,
-    "  sheenStops: [",
-    ...RECORD.sheenStops.map((stop: SheenStop) => `    { at: ${stop.at}, colour: "${css(grey(stop.grey, stop.a))}" },`),
-    "  ],",
     ...entries(RECORD.values),
     "} as const;",
     "",

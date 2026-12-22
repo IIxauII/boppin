@@ -12,6 +12,7 @@ import {
   type SourceMusicAppId,
   type TrackOf,
 } from "./source-music-app-links";
+import { targetOnlyMusicApp } from "./target-only";
 
 export type TrackRef = TrackOf<SourceMusicAppId>;
 
@@ -35,12 +36,6 @@ export interface Words {
 }
 
 const BOPPIN_HOSTS = new Set(["boppin.de", "www.boppin.de"]);
-
-const TARGET_ONLY: ReadonlyArray<[RegExp, string]> = [
-  [/(^|\.)amazon\.[a-z.]+$/u, "Amazon Music"],
-  [/(^|\.)soundcloud\.com$/u, "SoundCloud"],
-  [/(^|\.)qobuz\.com$/u, "Qobuz"],
-];
 
 export function notALink(): Refusal {
   return refused("notALink");
@@ -125,9 +120,8 @@ function readUrl(url: URL, ownHost: string | undefined): ParsedLink | null {
     throw refused("boppinLinkNotABop");
   }
 
-  for (const [pattern, name] of TARGET_ONLY) {
-    if (pattern.test(host)) throw notASourceMusicApp(name);
-  }
+  const targetOnly = targetOnlyMusicApp(host);
+  if (targetOnly !== null) throw notASourceMusicApp(targetOnly);
   return null;
 }
 

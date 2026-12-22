@@ -4,3 +4,6 @@ SWIFT_COMPILATION_MODE = wholemodule
 SWIFT_OPTIMIZATION_LEVEL = -O
 DEBUG_INFORMATION_FORMAT = dwarf-with-dsym
 VALIDATE_PRODUCT = YES
+
+// As in Debug.xcconfig.
+EXCLUDED_SOURCE_FILE_NAMES = manifests/debug/manifest.json

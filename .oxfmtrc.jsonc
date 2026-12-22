@@ -12,7 +12,11 @@
     }
   ],
   "ignorePatterns": [
-    "ios/",
+    "ios/*",
+    "!ios/SafariExtension/",
+    "ios/SafariExtension/*",
+    "!ios/SafariExtension/background.js",
+    "!ios/SafariExtension/cover.js",
     "android/",
     "libs/texts/generated/",
     "libs/*/answers/saved/",

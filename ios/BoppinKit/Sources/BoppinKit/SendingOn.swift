@@ -1,14 +1,21 @@
 import Foundation
 import Observation
 
-/// Follows ../libs/bop/cases/sending-a-song-link-on.json for a link someone shared.
+/// Follows ../libs/bop/cases/sending-a-song-link-on.json.
 @MainActor @Observable
 public final class SendingOn: OnTheShareCard {
+    /// Through Open in my music app, or by Catching.
+    public enum Way: Sendable {
+        case shared
+        case caught
+    }
+
     public enum End: Equatable, Sendable {
         case opensTheLinkAsItIs(URL)
         case opensTheBopsLink(URL)
         case showsTheBopPage(id: String)
         case picksAMusicApp
+        case stepsAside
         case nothing
     }
 
@@ -22,6 +29,7 @@ public final class SendingOn: OnTheShareCard {
     public private(set) var told: [PasteBox.Told] = []
 
     private let savedMusicApp: MusicApp?
+    private let way: Way
     private let api: BoppinAPI
     private let socket: LiveBop.Socket
     private let clock: @Sendable () -> LiveBop.Clock
@@ -35,6 +43,7 @@ public final class SendingOn: OnTheShareCard {
     /// `ended` hears what the rule ends in, and nothing after `stop()`.
     public init(
         savedMusicApp: MusicApp?,
+        way: Way = .shared,
         api: BoppinAPI,
         socket: @escaping LiveBop.Socket = { LiveBop.webSocket($0) },
         clock: @escaping @Sendable () -> LiveBop.Clock = { .startingNow() },
@@ -42,6 +51,7 @@ public final class SendingOn: OnTheShareCard {
         ended: @escaping @MainActor (End) -> Void
     ) {
         self.savedMusicApp = savedMusicApp
+        self.way = way
         self.api = api
         self.socket = socket
         self.clock = clock
@@ -56,11 +66,11 @@ public final class SendingOn: OnTheShareCard {
     public func send(_ shared: String) {
         guard !stopped else { return }
         guard PasteBoxRules.fits(shared), PasteBoxRules.onArrival(shared, arrived: .typed) == .linkRow else {
-            return end(.nothing)
+            return end(unlessCaught(.nothing))
         }
-        guard let savedMusicApp else { return end(.picksAMusicApp) }
+        guard let savedMusicApp else { return end(unlessCaught(.picksAMusicApp)) }
         if let link = PasteBoxRules.link(in: shared), link.isOnLinkHost(of: savedMusicApp.id) {
-            return end(.opensTheLinkAsItIs(link))
+            return end(unlessCaught(.opensTheLinkAsItIs(link)))
         }
         asked = shared
         ask(shared, for: savedMusicApp)
@@ -75,6 +85,10 @@ public final class SendingOn: OnTheShareCard {
         stopped = true
         running?.cancel()
         if state == .waiting { state = .ended(.nothing) }
+    }
+
+    private func unlessCaught(_ end: End) -> End {
+        way == .caught ? .stepsAside : end
     }
 
     private func end(_ end: End) {
@@ -100,6 +114,8 @@ public final class SendingOn: OnTheShareCard {
             case .refused(let refusal):
                 if let madeBop {
                     end(.showsTheBopPage(id: madeBop))
+                } else if way == .caught {
+                    end(.stepsAside)
                 } else {
                     state = .refused(refusal)
                     told.append(.endedOnTheShareCard(by: refusal))
@@ -142,7 +158,7 @@ extension SendingOn.End {
         case .opensTheLinkAsItIs(let link), .opensTheBopsLink(let link): settings.musicAppLink(link)
         case .showsTheBopPage(let id): ReceiverAddress.bopPage(id: id).url
         case .picksAMusicApp: ReceiverAddress.musicAppPicker.url
-        case .nothing: nil
+        case .stepsAside, .nothing: nil
         }
     }
 }

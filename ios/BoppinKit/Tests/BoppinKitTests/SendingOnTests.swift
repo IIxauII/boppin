@@ -32,12 +32,13 @@ private let realLink = "https://www.deezer.com/track/14408104"
     let model: SendingOn
     private(set) var ends: [SendingOn.End] = []
 
-    init(savedMusicApp: String? = "deezer") {
+    init(savedMusicApp: String? = "deezer", way: SendingOn.Way = .shared) {
         let time = time
         let worker = worker
         var ended: @MainActor (SendingOn.End) -> Void = { _ in }
         model = SendingOn(
             savedMusicApp: savedMusicApp.map { MusicApp(id: $0, name: $0.capitalized) },
+            way: way,
             api: BoppinAPI(base: BuildSettings.boppinDe) { try await worker.transport($0) },
             socket: socket.open,
             clock: { time.clock() },
@@ -57,11 +58,19 @@ private let realLink = "https://www.deezer.com/track/14408104"
 }
 
 @MainActor @Test(.timeLimit(.minutes(1))) func aSharedSongLinkIsSentOnAsTheRuleCasesSay() async throws {
+    try await followTheRuleCases("shared", .shared, atLeast: 30)
+}
+
+@MainActor @Test(.timeLimit(.minutes(1))) func aCaughtSongLinkIsSentOnOrLeftAsTheRuleCasesSay() async throws {
+    try await followTheRuleCases("caught", .caught, atLeast: 20)
+}
+
+@MainActor private func followTheRuleCases(_ named: String, _ way: SendingOn.Way, atLeast count: Int) async throws {
     let cases: [SendingOnCase] = try Answers.ruleCases("bop/cases/sending-a-song-link-on.json")
-    let shared = cases.filter { $0.way == "shared" }
-    #expect(shared.count > 30)
-    for rule in shared {
-        let sent = Sent(savedMusicApp: rule.savedMusicApp)
+    let followed = cases.filter { $0.way == named }
+    #expect(followed.count >= count)
+    for rule in followed {
+        let sent = Sent(savedMusicApp: rule.savedMusicApp, way: way)
         defer { sent.worker.answerAll() }
         sent.model.send(rule.handedIn)
         if rule.asksTheWorker { #expect(await sent.isAsked(1), "\(rule.says): asked for no bop") }
@@ -91,6 +100,7 @@ private let realLink = "https://www.deezer.com/track/14408104"
     case "show the bop page": sent.ends == [.showsTheBopPage(id: "Ab3dE9xZ")]
     case "pick a music app": sent.ends == [.picksAMusicApp]
     case "end without a word": sent.ends == [.nothing]
+    case "step aside": sent.ends == [.stepsAside]
     case "nothing": sent.ends.isEmpty && sent.model.state == .ended(.nothing)
     case "say why": sent.ends.isEmpty && sent.model.words() != nil && !sent.model.canTryAgain
     case "say why, with Try again": sent.ends.isEmpty && sent.model.words() != nil && sent.model.canTryAgain
@@ -287,6 +297,7 @@ func whatIsToldAndTheReasonOnTheCardAreInTheDevicesLanguage(locale: String, star
     )
     #expect(SendingOn.End.picksAMusicApp.address(in: boppin) == ReceiverAddress.musicAppPicker.url)
     #expect(SendingOn.End.nothing.address(in: boppin) == nil)
+    #expect(SendingOn.End.stepsAside.address(in: boppin) == nil)
 }
 
 @Test func aScreensRunOpensTheStandInInAMusicAppsPlaceAndReadsItsAddressBackAsTheMusicAppsLink() {

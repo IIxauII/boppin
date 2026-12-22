@@ -6,6 +6,7 @@ import { known } from "./records.ts";
 import { fieldFile, metadata, type Store, STORES } from "./stores.ts";
 import { type Files, LANGUAGES, type Text } from "./text.ts";
 import { typeScript } from "./typescript.ts";
+import { messages, messagesFile, WEB_EXTENSION } from "./web-extension.ts";
 
 export type Paths = Record<
   | "to"
@@ -13,6 +14,7 @@ export type Paths = Record<
   | "iosRefusals"
   | "androidResources"
   | "androidRefusals"
+  | typeof WEB_EXTENSION
   | keyof typeof STORES
   | keyof typeof INFO_PLISTS,
   string
@@ -35,6 +37,7 @@ export const BUILDS: Record<string, { write: (texts: readonly Text[], paths: Pat
       ...kotlinRefusals(texts, paths.androidRefusals),
     }),
   },
+  [WEB_EXTENSION]: { write: (texts, paths) => messages(texts, paths[WEB_EXTENSION]) },
   ...Object.fromEntries(
     Object.entries(STORES).map(([build, store]: readonly [string, Store]) => [
       build,
@@ -63,5 +66,15 @@ export function owned(paths: Paths): string[] {
   const plists = Object.keys(INFO_PLISTS).flatMap((build) =>
     LANGUAGES.map((language) => infoPlistStringsFile(known(paths, build), language)),
   );
-  return [paths.to, paths.stringCatalog, paths.iosRefusals, paths.androidRefusals, ...strings, ...fields, ...plists];
+  const webExtension = LANGUAGES.map((language) => messagesFile(paths[WEB_EXTENSION], language));
+  return [
+    paths.to,
+    paths.stringCatalog,
+    paths.iosRefusals,
+    paths.androidRefusals,
+    ...strings,
+    ...fields,
+    ...plists,
+    ...webExtension,
+  ];
 }
