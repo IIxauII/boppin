@@ -87,14 +87,13 @@ export function bopPageDecision(reader: Reader, url: URL, bop: Bop): Redirect | 
   const autoOpenReader = { savedMusicApp: held ? null : reader.savedMusicApp, maker: made };
   const link = autoOpenLink(bop, autoOpenReader);
   if (link !== null) return redirect(link.url);
-  const autoOpen = made ? null : autoOpenReader.savedMusicApp;
 
   const savedMusicApp = reader.previewBot ? null : reader.savedMusicApp;
   return {
     savedMusicApp,
     notice: bopPageNotice(url, bop, savedMusicApp),
     stopUrl: savedMusicApp === null ? null : stopUrl(id),
-    autoOpen,
+    autoOpen: autoOpenReader.savedMusicApp,
     maker: made && !reader.previewBot ? { address: bopPagePath(id) } : null,
     asks: !reader.previewBot && !reader.asked,
     saveUrl: (musicApp) => `${bopPagePath(id)}?${MUSIC_APP_PARAM}=${musicApp}`,
