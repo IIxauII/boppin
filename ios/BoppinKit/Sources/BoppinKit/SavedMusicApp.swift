@@ -14,15 +14,31 @@ import Observation
     private var list: [String]?
     @ObservationIgnored private let defaults: UserDefaults
 
+    /// The boppin app's entitlements and its App Store profile name it too.
+    public static let appGroup = "group.boppin"
+
     private static let idKey = "savedMusicApp"
     private static let nameKey = "savedMusicAppName"
     private static let listKey = "musicAppsListed"
 
-    public init(defaults: UserDefaults = .standard) {
+    public init(defaults: UserDefaults = UserDefaults(suiteName: appGroup)!, movingFrom old: UserDefaults? = nil) {
         self.defaults = defaults
+        if let old { Self.move(from: old, to: defaults) }
         storedID = defaults.string(forKey: Self.idKey)
         storedName = defaults.string(forKey: Self.nameKey)
         list = defaults.stringArray(forKey: Self.listKey)
+    }
+
+    private static func move(from old: UserDefaults, to defaults: UserDefaults) {
+        let chosen = defaults.string(forKey: idKey) != nil
+        // The id last, so a move cut short is finished at the next launch.
+        for key in [nameKey, listKey, idKey] {
+            // Before the phone's first unlock the defaults read as empty, and what wasn't read must not be removed.
+            guard let value = old.object(forKey: key) else { continue }
+            if !chosen { defaults.set(value, forKey: key) }
+            // Left there, a choice cleared after the move would come back at the next launch.
+            old.removeObject(forKey: key)
+        }
     }
 
     public var musicApp: MusicApp? {

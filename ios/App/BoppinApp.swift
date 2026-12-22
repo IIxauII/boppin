@@ -38,7 +38,7 @@ struct BoppinApp: App {
     /// Reset so that a test that saves one never reorders another test's Bop page, and kept for a test that hands a
     /// Claimed link to the boppin app, which relaunches it.
     private static func savedMusicAppAtLaunch() -> SavedMusicApp {
-        let saved = SavedMusicApp()
+        let saved = SavedMusicApp(movingFrom: .standard)
         if BuildSettings.main.screensRun, ProcessInfo.processInfo.environment["BOPPIN_KEEPS_SAVED_MUSIC_APP"] != "YES" {
             saved.reset()
         }

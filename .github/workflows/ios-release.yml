@@ -22,6 +22,9 @@ defaults:
   run:
     shell: bash
 
+env:
+  APP_GROUP: group.boppin
+
 jobs:
   version:
     uses: ./.github/workflows/release-version.yml
@@ -190,7 +193,7 @@ jobs:
           CODE_SIGN_IDENTITY=-
           AD_HOC_CODE_SIGNING_ALLOWED=YES
 
-      - name: The boppin app and its three entries carry the version and build, and the app its icon and claim on boppin.de
+      - name: The boppin app and its three entries carry the version and build, and the boppin app its icon, claim on boppin.de and app group
         run: |
           app="$RUNNER_TEMP/Boppin.xcarchive/Products/Applications/Boppin.app"
           for bundle in "$app" "$app/PlugIns/Share.appex" "$app/PlugIns/ShareLink.appex" "$app/PlugIns/Open.appex"; do
@@ -204,7 +207,10 @@ jobs:
           codesign -d --entitlements - --xml "$app" > "$RUNNER_TEMP/entitlements.plist"
           grep -q 'applinks:boppin.de' "$RUNNER_TEMP/entitlements.plist" \
             || { echo "::error::The archived boppin app doesn't claim boppin.de"; cat "$RUNNER_TEMP/entitlements.plist"; exit 1; }
-          echo "Archived iOS $VERSION ($BUILD) from $SHA, claiming boppin.de." | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -qF "<string>$APP_GROUP</string>" "$RUNNER_TEMP/entitlements.plist" \
+            || { echo "::error::The archived boppin app isn't in the app group $APP_GROUP"; cat "$RUNNER_TEMP/entitlements.plist"; exit 1; }
+          echo "Archived iOS $VERSION ($BUILD) from $SHA, claiming boppin.de, in the app group $APP_GROUP." \
+            | tee -a "$GITHUB_STEP_SUMMARY"
 
       # An artifact drops the files' modes, which tar keeps, and Apple refuses an app whose binary isn't executable.
       - name: Pack the archive
@@ -343,10 +349,15 @@ jobs:
               echo "::error::$name lists devices: it is no App Store profile"; exit 1
             fi
             # A profile keeps the App ID's capabilities as they were when it was made.
-            if [ "$name" = APP_STORE_PROFILE_APP ] \
-              && ! grep -q 'com.apple.developer.associated-domains' "$secrets/$name.plist"; then
-              echo "::error::$name doesn't allow Associated Domains: turn it on for the App ID and make the profile again"
-              exit 1
+            if [ "$name" = APP_STORE_PROFILE_APP ]; then
+              grep -q 'com.apple.developer.associated-domains' "$secrets/$name.plist" || {
+                echo "::error::$name doesn't allow Associated Domains: turn it on for the App ID and make the profile again"
+                exit 1
+              }
+              grep -qF "<string>$APP_GROUP</string>" "$secrets/$name.plist" || {
+                echo "::error::$name doesn't allow the app group $APP_GROUP: assign it to the App ID and make the profile again"
+                exit 1
+              }
             fi
             # xcodebuild would fail on a profile made with last year's certificate too, but without naming the secret.
             made_with=""
@@ -410,7 +421,7 @@ jobs:
           [ ! -e "$keychain" ] || security delete-keychain "$keychain"
           [ ! -e "$keychain" ] || { echo "::error::The signing keychain is still there"; exit 1; }
 
-      - name: The boppin app and its three entries are signed for the team, and the app claims boppin.de
+      - name: The boppin app and its three entries are signed for the team, and the boppin app claims boppin.de and is in its app group
         id: ipa
         run: |
           ipa="$(find "$RUNNER_TEMP/export" -maxdepth 1 -name '*.ipa' -print -quit)"
@@ -427,7 +438,10 @@ jobs:
           # The loop ends on the boppin app, so this reads its entitlements.
           grep -q 'applinks:boppin.de' "$RUNNER_TEMP/entitlements.plist" \
             || { echo "::error::The signed boppin app doesn't claim boppin.de"; cat "$RUNNER_TEMP/entitlements.plist"; exit 1; }
-          echo "Signed iOS $VERSION ($BUILD) for team $team, claiming boppin.de." | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -qF "<string>$APP_GROUP</string>" "$RUNNER_TEMP/entitlements.plist" \
+            || { echo "::error::The signed boppin app isn't in the app group $APP_GROUP"; cat "$RUNNER_TEMP/entitlements.plist"; exit 1; }
+          echo "Signed iOS $VERSION ($BUILD) for team $team, claiming boppin.de, in the app group $APP_GROUP." \
+            | tee -a "$GITHUB_STEP_SUMMARY"
           bundle_id="$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
           printf 'ipa=%s\nbundle_id=%s\n' "$ipa" "$bundle_id" >> "$GITHUB_OUTPUT"
 

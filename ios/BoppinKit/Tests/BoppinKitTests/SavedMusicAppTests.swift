@@ -53,6 +53,50 @@ private let tidal = MusicApp(id: "tidal", name: "Tidal")
     #expect(restarted.name == nil)
 }
 
+/// The keys as every version before the app group wrote them, so renaming one can't lose a choice unnoticed.
+private func defaultsBeforeTheAppGroup(holding musicApp: MusicApp, listed: [String]? = nil) -> UserDefaults {
+    let old = freshDefaults()
+    old.set(musicApp.id, forKey: "savedMusicApp")
+    old.set(musicApp.name, forKey: "savedMusicAppName")
+    if let listed { old.set(listed, forKey: "musicAppsListed") }
+    return old
+}
+
+@MainActor @Test func aChoiceSavedInTheOldDefaultsIsCarriedOverOnceAndReadFromTheAppGroup() {
+    let old = defaultsBeforeTheAppGroup(holding: deezer)
+    let appGroup = freshDefaults()
+    #expect(SavedMusicApp(defaults: appGroup, movingFrom: old).musicApp == deezer)
+    #expect(SavedMusicApp(defaults: appGroup).musicApp == deezer)
+    #expect(SavedMusicApp(defaults: old).musicApp == nil)
+}
+
+@MainActor @Test func aChoiceMadeAfterTheMoveIsNeverOverwrittenByTheOldOne() {
+    let old = defaultsBeforeTheAppGroup(holding: deezer)
+    let appGroup = freshDefaults()
+    let moved = SavedMusicApp(defaults: appGroup, movingFrom: old)
+    #expect(moved.musicApp == deezer)
+    moved.save(tidal)
+    #expect(SavedMusicApp(defaults: appGroup, movingFrom: old).musicApp == tidal)
+    moved.clear()
+    #expect(SavedMusicApp(defaults: appGroup, movingFrom: old).musicApp == nil)
+
+    moved.save(tidal)
+    let stillHeld = defaultsBeforeTheAppGroup(holding: deezer)
+    #expect(SavedMusicApp(defaults: appGroup, movingFrom: stillHeld).musicApp == tidal)
+}
+
+@MainActor @Test func theBoppinAppIsInTheAppGroupThatHoldsTheSavedMusicApp() throws {
+    #expect(try boppinAppEntitlement("com.apple.security.application-groups") == [SavedMusicApp.appGroup])
+}
+
+@MainActor @Test func aSavedMusicAppNoLongerListedIsCarriedOverAndCountsOnceItIsListed() {
+    let old = defaultsBeforeTheAppGroup(holding: deezer, listed: ["tidal"])
+    let moved = SavedMusicApp(defaults: freshDefaults(), movingFrom: old)
+    #expect(moved.musicApp == nil)
+    moved.listed(musicApps(["tidal", "deezer"]))
+    #expect(moved.musicApp == deezer)
+}
+
 private struct ListedCase: Decodable {
     let savedMusicApp: String?
     let remembered: [String]?
@@ -116,7 +160,7 @@ private func musicApps(_ ids: [String]) -> MusicApps {
 }
 
 @MainActor @Test func theSavedMusicAppIsNeverSentToTheWorker() async throws {
-    // The boppin app's standard defaults, not `freshDefaults()`: a request could only leak what is stored there.
+    // The app group's defaults, not `freshDefaults()`: a request could only leak what is stored there.
     let saved = SavedMusicApp()
     let before = saved.id.map { MusicApp(id: $0, name: saved.name ?? $0) }
     defer {
