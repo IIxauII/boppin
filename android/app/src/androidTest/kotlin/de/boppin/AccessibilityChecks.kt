@@ -51,9 +51,9 @@ object AccessibilityChecks {
             FalseAlarm(
                 TextContrastCheck::class,
                 "Bandcamp",
-                "On slide 2 at the largest text the list's edge cuts this row to 10 px above its letters, so the check " +
-                    "compares the paper with itself: 1.01:1 (run 51168328187). The list scrolls, and the rows above " +
-                    "it, drawn the same, pass.",
+                "On slide 2 at the largest text the list's edge cuts this row to 10 px above its letters, so the " +
+                    "check compares the paper with itself: 1.01:1 (run 51168328187). The list scrolls, and the rows " +
+                    "above it, drawn the same, pass.",
                 onlyAtLargestText = true
             )
         )
