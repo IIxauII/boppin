@@ -18,8 +18,13 @@ private struct AddressCase: Decodable {
     #expect(cases.count > 20)
     for rule in cases {
         let link = ClaimedLink(try #require(URL(string: rule.address)))
-        let read = link.map { $0.browserOnly ? "opened without Auto-open" : "claimed" } ?? "left to the browser"
-        #expect(read == rule.kind, "\(rule.address)")
+        switch rule.kind {
+        case "claimed": #expect(link?.neverAutoOpens == false, "\(rule.address)")
+        case "claimed without Auto-open", "opened without Auto-open":
+            #expect(link?.neverAutoOpens == true, "\(rule.address)")
+        case "left to the browser": #expect(link == nil, "\(rule.address)")
+        default: Issue.record("no rule knows \(rule.kind)")
+        }
     }
 }
 
@@ -164,14 +169,34 @@ private func clock(at seconds: Double) -> LiveBop.Clock {
     _ = try bopPage(of: opening)
 }
 
-@MainActor @Test func aBrowserOnlyLinkShowsTheBopPageWithNoAutoOpen() async throws {
+@MainActor @Test func anItemRepeatedWithAnEmptyValueShowsTheBopPageWithNoAutoOpen() async throws {
     let (opening, opened) = try claimedLink(
         "known-bop", saved: "deezer", address: "https://boppin.de/s/Ab3dE9xZ?made=&made=1")
-    #expect(opening.link.browserOnly)
+    #expect(opening.link.neverAutoOpens)
     #expect(opening.savedMusicApp == nil)
     await firstScreen().open(opening)
     #expect(opened.urls.isEmpty)
     _ = try bopPage(of: opening)
+}
+
+@MainActor @Test func aLinkWhose10sAreOverShowsTheBopPageWithNoAutoOpen() async throws {
+    let (opening, opened) = try claimedLink(
+        "known-bop", saved: "deezer", address: "https://boppin.de/s/Ab3dE9xZ?waited=1")
+    let box = firstScreen()
+    await box.open(opening)
+    #expect(opened.urls.isEmpty)
+    #expect(box.told == [.bopping])
+    _ = try bopPage(of: opening)
+}
+
+@MainActor @Test func aRealLinkFoundAfterThe10sFillsTheBopPageWithNoAutoOpen() async throws {
+    let (opening, opened) = try claimedLink(
+        "starts-recheck", saved: "apple", address: "https://boppin.de/s/Ab3dE9xZ?waited=1", messages: [appleFound])
+    await firstScreen().open(opening)
+    let page = try bopPage(of: opening)
+    await page.listen()
+    #expect(opened.urls.isEmpty)
+    #expect(page.bop.musicApps.first { $0.id == "apple" }?.real == true)
 }
 
 @MainActor @Test func aSearchLinkForTheSavedMusicAppShowsTheBopPage() async throws {

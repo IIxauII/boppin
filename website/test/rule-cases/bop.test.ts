@@ -50,7 +50,8 @@ eachCase(
     });
     const decision = bopPageDecision(reader, new URL(address), BOP_WITH_DEEZERS_REAL_LINK);
     const autoOpens = "redirect" in decision && decision.redirect === DEEZER_TRACK;
-    expect(autoOpens ? "claimed" : "opened without Auto-open").toBe(is);
+    const kind = oneOf(["claimed", "claimed without Auto-open", "opened without Auto-open"], is);
+    expect(autoOpens).toBe(kind === "claimed");
   },
 );
 

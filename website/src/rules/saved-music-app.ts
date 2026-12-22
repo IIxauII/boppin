@@ -5,10 +5,10 @@ import { clearedCookie, savedCookie } from "./saved-cookie";
 import { countryOrder, isMusicAppId, type MusicAppId } from "@boppin/catalog";
 import {
   bopPagePath,
-  type BROWSER_MEANING,
   isRealMatch,
   MADE,
   MUSIC_APP_PARAM,
+  NEVER_AUTO_OPENS,
   SHARE_ID_PATTERN,
   SHOW,
   type MusicAppLink,
@@ -72,7 +72,7 @@ function autoOpenLink(bop: Bop, autoOpenReader: AutoOpenReader): MusicAppLink | 
 }
 
 /** Apple's claim can't leave out an item whose value is empty without leaving out every address, so no build reads one. */
-function hasBrowserMeaning(query: URLSearchParams, name: (typeof BROWSER_MEANING)[number]): boolean {
+function hasValue(query: URLSearchParams, name: (typeof NEVER_AUTO_OPENS)[number]): boolean {
   return query.getAll(name).some((value) => value !== "");
 }
 
@@ -82,23 +82,18 @@ export function bopPageDecision(reader: Reader, url: URL, bop: Bop): Redirect | 
   const chosen = musicAppToSave(url, reader);
   if (chosen !== null) return redirect(`${shownUrl(id)}&saved=${chosen}`, savedCookie(chosen));
 
-  const made = hasBrowserMeaning(url.searchParams, MADE);
-  // The apps' claims leave `?show=` and `?music-app=` to the browser, so such an address must not Auto-open here.
-  const held =
-    reader.previewBot ||
-    hasBrowserMeaning(url.searchParams, SHOW) ||
-    hasBrowserMeaning(url.searchParams, MUSIC_APP_PARAM);
+  const made = hasValue(url.searchParams, MADE);
+  const held = reader.previewBot || NEVER_AUTO_OPENS.some((name) => hasValue(url.searchParams, name));
   const autoOpenReader = { savedMusicApp: held ? null : reader.savedMusicApp, maker: made };
   const link = autoOpenLink(bop, autoOpenReader);
   if (link !== null) return redirect(link.url);
-  const autoOpen = made ? null : autoOpenReader.savedMusicApp;
 
   const savedMusicApp = reader.previewBot ? null : reader.savedMusicApp;
   return {
     savedMusicApp,
     notice: bopPageNotice(url, bop, savedMusicApp),
     stopUrl: savedMusicApp === null ? null : stopUrl(id),
-    autoOpen,
+    autoOpen: autoOpenReader.savedMusicApp,
     maker: made && !reader.previewBot ? { address: bopPagePath(id) } : null,
     asks: !reader.previewBot && !reader.asked,
     saveUrl: (musicApp) => `${bopPagePath(id)}?${MUSIC_APP_PARAM}=${musicApp}`,

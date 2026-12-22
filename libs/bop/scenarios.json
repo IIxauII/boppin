@@ -1,7 +1,7 @@
 {
   "scenarios": [
     {
-      "scenario": "A boppin link address is claimed, opened without Auto-open, or left to the browser",
+      "scenario": "A boppin link address is claimed, claimed or opened without Auto-open, or left to the browser",
       "builds": ["worker", "website", "ios", "android"],
       "cases": ["boppin-link-addresses.json"],
       "tests": {
@@ -45,6 +45,25 @@
       "gaps": {
         "ios": "The iOS boppin app has no Catching yet: #421 runs these cases.",
         "android": "The Android boppin app has no Catching yet: #417 runs these cases."
+      }
+    },
+    {
+      "scenario": "A short link whose 10 s are over (?waited=1) shows the Bop page and never Auto-opens, its Saved music app's real link stored",
+      "builds": ["website", "ios", "android"],
+      "cases": ["boppin-link-addresses.json"],
+      "tests": {
+        "website": "website/checks/bop-page-listening.checks.ts#a short link with ?waited=1 shows the bop page and opens no music app",
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/ClaimedLinksTests.swift#aLinkWhose10sAreOverShowsTheBopPageWithNoAutoOpen",
+        "android": "android/app/src/test/kotlin/de/boppin/AClaimedLinkTest.kt#aLinkWhose10SecondsAreOverEndsOnTheBopPageWithNoAutoOpen"
+      }
+    },
+    {
+      "scenario": "A real link found later on a Bop page whose 10 s are over (?waited=1) takes its Search link's place, and opens nothing",
+      "builds": ["website", "ios", "android"],
+      "tests": {
+        "website": "website/checks/bop-page-listening.checks.ts#a short link with ?waited=1 takes the Saved music app's link found later",
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/ClaimedLinksTests.swift#aRealLinkFoundAfterThe10sFillsTheBopPageWithNoAutoOpen",
+        "android": "android/app/src/test/kotlin/de/boppin/AClaimedLinkTest.kt#aRealLinkFoundAfterThe10SecondsFillsTheBopPageWithNoAutoOpen"
       }
     },
     {

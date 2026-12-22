@@ -212,7 +212,7 @@ class PasteBox(
     fun open(link: ClaimedLink, savedMusicApp: MusicApp?) {
         arrival.trySend(Unit)
         startAfresh()
-        read(Claimed(link, opensIn = savedMusicApp.takeUnless { link.browserOnly }))
+        read(Claimed(link, opensIn = savedMusicApp.takeUnless { link.neverAutoOpens }))
     }
 
     fun arrived(pasted: String) {

@@ -72,6 +72,6 @@ describe("the Android manifest's claim from Android 15", () => {
   });
 
   it.each(followed.map((one) => [`${one.address} → ${one.is}`, one] as const))("%s", (_, { address, is }) => {
-    expect(android15Claims(address)).toBe(is === "claimed");
+    expect(android15Claims(address)).toBe(is.startsWith("claimed"));
   });
 });

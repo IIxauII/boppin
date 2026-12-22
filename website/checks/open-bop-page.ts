@@ -5,6 +5,7 @@ import { PHONE, type Viewport } from "./screens";
 import { noOutsideAddress, pageErrors, routeSocket, type Opener, type Site } from "./serving";
 
 export interface BopPageOptions {
+  readonly query?: string;
   readonly cookie?: string | null;
   readonly looking?: boolean;
   readonly country?: string | null;
@@ -44,7 +45,7 @@ async function serveBopPage(page: Page, site: Site, options: BopPageOptions, onL
 
 export async function openBopPage({ newContext, site }: Opener, options: BopPageOptions = {}): Promise<BopPage> {
   const { script = true, viewport = PHONE, reducedMotion = "no-preference", colorScheme = "light" } = options;
-  const { permissions = [], socket } = options;
+  const { permissions = [], socket, query = "" } = options;
   const context = await newContext({
     reducedMotion,
     colorScheme,
@@ -71,6 +72,6 @@ export async function openBopPage({ newContext, site }: Opener, options: BopPage
     socket?.(ws);
   };
   const { live } = await routeSocket(page, site.LIVE, socket === null ? null : play);
-  await page.goto(site.PAGE);
+  await page.goto(`${site.PAGE}${query}`);
   return { page, context, problems, seen, live };
 }

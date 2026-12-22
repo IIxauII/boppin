@@ -45,7 +45,7 @@ class ClaimedLinksTest {
     @Test
     fun aBopsShortLinkOpensInTheBoppinApp() {
         assertEquals(MainActivity::class.java.name, opensIn("https://boppin.de/s/Ab3dE9xZ"))
-        assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = false), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ"))
+        assertEquals(ClaimedLink("Ab3dE9xZ", neverAutoOpens = false), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ"))
     }
 
     @Test
@@ -55,13 +55,14 @@ class ClaimedLinksTest {
         for (case in cases) {
             val address = case.getValue("address").jsonPrimitive.content
             val link = ClaimedLink.of(address)
-            val read =
-                when {
-                    link == null -> "left to the browser"
-                    link.browserOnly -> "opened without Auto-open"
-                    else -> "claimed"
+            val neverAutoOpens =
+                when (val kind = case.getValue("is").jsonPrimitive.content) {
+                    "claimed" -> false
+                    "claimed without Auto-open", "opened without Auto-open" -> true
+                    "left to the browser" -> null
+                    else -> error("no rule knows $kind")
                 }
-            assertEquals(address, case.getValue("is").jsonPrimitive.content, read)
+            assertEquals(address, neverAutoOpens, link?.neverAutoOpens)
             assertEquals(address, link?.let { MainActivity::class.java.name }, opensIn(address))
         }
     }
@@ -120,13 +121,16 @@ class ClaimedLinksTest {
 
     @Test
     fun aBrokenEscapeInTheQueryIsReadAsItCame() {
-        assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = false), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?x=%"))
         assertEquals(
-            ClaimedLink("Ab3dE9xZ", browserOnly = true),
+            ClaimedLink("Ab3dE9xZ", neverAutoOpens = false),
+            ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?x=%")
+        )
+        assertEquals(
+            ClaimedLink("Ab3dE9xZ", neverAutoOpens = true),
             ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?made=%zz")
         )
         assertEquals(
-            ClaimedLink("Ab3dE9xZ", browserOnly = false),
+            ClaimedLink("Ab3dE9xZ", neverAutoOpens = false),
             ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?%=deezer")
         )
     }

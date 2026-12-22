@@ -1,5 +1,5 @@
 // Node runs this with nothing built, so imports name their .ts files and reach only files Node can run as they are.
-import { BOP_PAGE_FOLDER, BOPPIN_HOST, BROWSER_MEANING } from "../src/boppin-link-addresses.ts";
+import { BOP_PAGE_FOLDER, BOPPIN_HOST, BROWSER_MEANING, NEVER_AUTO_OPENS } from "../src/boppin-link-addresses.ts";
 import { SHARE_ID_LENGTH } from "../src/share-ids.ts";
 
 const REPO = new URL("../../../", import.meta.url);
@@ -110,7 +110,7 @@ enum BoppinLinkAddresses {
     static let host = ${JSON.stringify(BOPPIN_HOST)}
     static let bopPageFolder = ${JSON.stringify(BOP_PAGE_FOLDER)}
     static let shareIDLength = ${SHARE_ID_LENGTH}
-    static let browserMeaning: Set<String> = [${quotedSet(BROWSER_MEANING)}]
+    static let neverAutoOpens: Set<String> = [${quotedSet(NEVER_AUTO_OPENS)}]
 }
 `;
 }
@@ -124,6 +124,7 @@ object BoppinLinkAddresses {
     const val BOP_PAGE_FOLDER = ${JSON.stringify(BOP_PAGE_FOLDER)}
     const val SHARE_ID_LENGTH = ${SHARE_ID_LENGTH}
     val BROWSER_MEANING: Set<String> = setOf(${quotedSet(BROWSER_MEANING)})
+    val NEVER_AUTO_OPENS: Set<String> = setOf(${quotedSet(NEVER_AUTO_OPENS)})
 }
 `;
 }

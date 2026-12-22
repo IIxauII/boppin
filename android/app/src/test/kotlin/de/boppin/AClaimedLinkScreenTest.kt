@@ -25,7 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-private val LINK = ClaimedLink("Ab3dE9xZ", browserOnly = false)
+private val LINK = ClaimedLink("Ab3dE9xZ", neverAutoOpens = false)
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h914dp-port")

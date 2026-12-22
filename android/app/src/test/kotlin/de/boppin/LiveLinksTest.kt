@@ -187,7 +187,7 @@ class LiveLinksTest {
                 },
                 timeSource = testScheduler.timeSource
             )
-        box.open(ClaimedLink("Ab3dE9xZ", browserOnly = false), savedMusicApp = null)
+        box.open(ClaimedLink("Ab3dE9xZ", neverAutoOpens = false), savedMusicApp = null)
         advanceUntilIdle()
         val shown = (box.state.value as PasteBox.State.Made).bop
         assertEquals(name, rule.time("stopsListeningAtS"), stoppedAt)
