@@ -25,5 +25,6 @@
   "mention": { "builds": ["android"], "text": "@{name}'s picks <3 & \\ more" },
   "spaced": { "builds": ["android"], "text": " Two  spaces\nand a line " },
   "shareBoppinLinkTitle": { "builds": ["iosShareLink"], "text": "Share \"boppin\" link\\now" },
-  "openInBoppinTitle": { "builds": ["iosOpen"], "text": "Open in \"boppin\"" }
+  "openInBoppinTitle": { "builds": ["iosOpen"], "text": "Open in \"boppin\"" },
+  "openInMyMusicAppTitle": { "builds": ["iosOpenMusicApp"], "text": "Open in my \"music app\"" }
 }

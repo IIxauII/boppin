@@ -7,6 +7,11 @@ public struct ClaimedLink: Equatable, Hashable, Sendable {
     /// item is repeated with an empty value.
     public let neverAutoOpens: Bool
 
+    public init(neverAutoOpening id: String) {
+        self.id = id
+        neverAutoOpens = true
+    }
+
     public init?(_ url: URL) {
         guard url.scheme == "https", url.host()?.lowercased() == BoppinLinkAddresses.host,
             let components = URLComponents(url: url, resolvingAgainstBaseURL: false)

@@ -193,10 +193,11 @@ jobs:
           CODE_SIGN_IDENTITY=-
           AD_HOC_CODE_SIGNING_ALLOWED=YES
 
-      - name: The boppin app and its three entries carry the version and build, and the boppin app its icon, claim on boppin.de and app group
+      - name: The boppin app and its four entries carry the version and build, the boppin app its icon and claim on boppin.de, and what reads the Saved music app its app group
         run: |
           app="$RUNNER_TEMP/Boppin.xcarchive/Products/Applications/Boppin.app"
-          for bundle in "$app" "$app/PlugIns/Share.appex" "$app/PlugIns/ShareLink.appex" "$app/PlugIns/Open.appex"; do
+          for bundle in "$app" "$app/PlugIns/Share.appex" "$app/PlugIns/ShareLink.appex" "$app/PlugIns/Open.appex" \
+            "$app/PlugIns/OpenMusicApp.appex"; do
             version="$(plutil -extract CFBundleShortVersionString raw "$bundle/Info.plist")"
             build="$(plutil -extract CFBundleVersion raw "$bundle/Info.plist")"
             [ "$version ($build)" = "$VERSION ($BUILD)" ] \
@@ -207,8 +208,11 @@ jobs:
           codesign -d --entitlements - --xml "$app" > "$RUNNER_TEMP/entitlements.plist"
           grep -q 'applinks:boppin.de' "$RUNNER_TEMP/entitlements.plist" \
             || { echo "::error::The archived boppin app doesn't claim boppin.de"; cat "$RUNNER_TEMP/entitlements.plist"; exit 1; }
-          grep -qF "<string>$APP_GROUP</string>" "$RUNNER_TEMP/entitlements.plist" \
-            || { echo "::error::The archived boppin app isn't in the app group $APP_GROUP"; cat "$RUNNER_TEMP/entitlements.plist"; exit 1; }
+          for bundle in "$app" "$app/PlugIns/OpenMusicApp.appex"; do
+            codesign -d --entitlements - --xml "$bundle" > "$RUNNER_TEMP/entitlements.plist"
+            grep -qF "<string>$APP_GROUP</string>" "$RUNNER_TEMP/entitlements.plist" \
+              || { echo "::error::The archived $(basename "$bundle") isn't in the app group $APP_GROUP"; cat "$RUNNER_TEMP/entitlements.plist"; exit 1; }
+          done
           echo "Archived iOS $VERSION ($BUILD) from $SHA, claiming boppin.de, in the app group $APP_GROUP." \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -284,9 +288,11 @@ jobs:
           APP_STORE_PROFILE_SHARE: ${{ secrets.APP_STORE_PROFILE_SHARE }}
           APP_STORE_PROFILE_SHARE_LINK: ${{ secrets.APP_STORE_PROFILE_SHARE_LINK }}
           APP_STORE_PROFILE_OPEN: ${{ secrets.APP_STORE_PROFILE_OPEN }}
+          APP_STORE_PROFILE_OPEN_MUSIC_APP: ${{ secrets.APP_STORE_PROFILE_OPEN_MUSIC_APP }}
         run: |
           for name in APPLE_DISTRIBUTION_CERTIFICATE APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD \
-            APP_STORE_PROFILE_APP APP_STORE_PROFILE_SHARE APP_STORE_PROFILE_SHARE_LINK APP_STORE_PROFILE_OPEN; do
+            APP_STORE_PROFILE_APP APP_STORE_PROFILE_SHARE APP_STORE_PROFILE_SHARE_LINK APP_STORE_PROFILE_OPEN \
+            APP_STORE_PROFILE_OPEN_MUSIC_APP; do
             [ -n "${!name}" ] || { echo "::error::The app-store environment has no secret $name"; exit 1; }
           done
           team="$(plutil -extract teamID raw ios/fastlane/ExportOptions.plist)"
@@ -336,7 +342,8 @@ jobs:
           app="$RUNNER_TEMP/Boppin.xcarchive/Products/Applications/Boppin.app"
           now="$(date +%s)"
           for pair in "APP_STORE_PROFILE_APP:$app" "APP_STORE_PROFILE_SHARE:$app/PlugIns/Share.appex" \
-            "APP_STORE_PROFILE_SHARE_LINK:$app/PlugIns/ShareLink.appex" "APP_STORE_PROFILE_OPEN:$app/PlugIns/Open.appex"; do
+            "APP_STORE_PROFILE_SHARE_LINK:$app/PlugIns/ShareLink.appex" "APP_STORE_PROFILE_OPEN:$app/PlugIns/Open.appex" \
+            "APP_STORE_PROFILE_OPEN_MUSIC_APP:$app/PlugIns/OpenMusicApp.appex"; do
             name="${pair%%:*}"
             id="$(plutil -extract CFBundleIdentifier raw "${pair#*:}/Info.plist")"
             printf '%s' "${!name}" | base64 --decode > "$secrets/$name.mobileprovision" \
@@ -354,11 +361,15 @@ jobs:
                 echo "::error::$name doesn't allow Associated Domains: turn it on for the App ID and make the profile again"
                 exit 1
               }
-              grep -qF "<string>$APP_GROUP</string>" "$secrets/$name.plist" || {
-                echo "::error::$name doesn't allow the app group $APP_GROUP: assign it to the App ID and make the profile again"
-                exit 1
-              }
             fi
+            case "$name" in
+              APP_STORE_PROFILE_APP | APP_STORE_PROFILE_OPEN_MUSIC_APP)
+                grep -qF "<string>$APP_GROUP</string>" "$secrets/$name.plist" || {
+                  echo "::error::$name doesn't allow the app group $APP_GROUP: assign it to the App ID and make the profile again"
+                  exit 1
+                }
+                ;;
+            esac
             # xcodebuild would fail on a profile made with last year's certificate too, but without naming the secret.
             made_with=""
             i=0
@@ -421,7 +432,7 @@ jobs:
           [ ! -e "$keychain" ] || security delete-keychain "$keychain"
           [ ! -e "$keychain" ] || { echo "::error::The signing keychain is still there"; exit 1; }
 
-      - name: The boppin app and its three entries are signed for the team, and the boppin app claims boppin.de and is in its app group
+      - name: The boppin app and its four entries are signed for the team, the boppin app claims boppin.de, and what reads the Saved music app is in its app group
         id: ipa
         run: |
           ipa="$(find "$RUNNER_TEMP/export" -maxdepth 1 -name '*.ipa' -print -quit)"
@@ -429,17 +440,22 @@ jobs:
           unzip -q "$ipa" -d "$RUNNER_TEMP/ipa"
           app="$RUNNER_TEMP/ipa/Payload/Boppin.app"
           team="$(plutil -extract teamID raw ios/fastlane/ExportOptions.plist)"
-          for bundle in "$app/PlugIns/Share.appex" "$app/PlugIns/ShareLink.appex" "$app/PlugIns/Open.appex" "$app"; do
+          for bundle in "$app/PlugIns/Share.appex" "$app/PlugIns/ShareLink.appex" "$app/PlugIns/Open.appex" \
+            "$app/PlugIns/OpenMusicApp.appex" "$app"; do
             id="$(plutil -extract CFBundleIdentifier raw "$bundle/Info.plist")"
             codesign -d --entitlements - --xml "$bundle" > "$RUNNER_TEMP/entitlements.plist"
             signed_as="$(plutil -extract application-identifier raw "$RUNNER_TEMP/entitlements.plist")"
             [ "$signed_as" = "$team.$id" ] || { echo "::error::$id is signed as $signed_as, not $team.$id"; exit 1; }
+            case "$bundle" in
+              "$app" | */OpenMusicApp.appex)
+                grep -qF "<string>$APP_GROUP</string>" "$RUNNER_TEMP/entitlements.plist" \
+                  || { echo "::error::The signed $id isn't in the app group $APP_GROUP"; cat "$RUNNER_TEMP/entitlements.plist"; exit 1; }
+                ;;
+            esac
           done
           # The loop ends on the boppin app, so this reads its entitlements.
           grep -q 'applinks:boppin.de' "$RUNNER_TEMP/entitlements.plist" \
             || { echo "::error::The signed boppin app doesn't claim boppin.de"; cat "$RUNNER_TEMP/entitlements.plist"; exit 1; }
-          grep -qF "<string>$APP_GROUP</string>" "$RUNNER_TEMP/entitlements.plist" \
-            || { echo "::error::The signed boppin app isn't in the app group $APP_GROUP"; cat "$RUNNER_TEMP/entitlements.plist"; exit 1; }
           echo "Signed iOS $VERSION ($BUILD) for team $team, claiming boppin.de, in the app group $APP_GROUP." \
             | tee -a "$GITHUB_STEP_SUMMARY"
           bundle_id="$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"

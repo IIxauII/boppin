@@ -86,6 +86,28 @@
       ],
     }, {
       "kind": "folder",
+      "path": "OpenMusicApp",
+      "target-membership": [
+        "OpenMusicApp",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "OpenMusicApp",
+          "exclusions": [
+            "Info.plist",
+            "OpenMusicApp.entitlements",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "OpenCall",
+      "target-membership": [
+        "Open",
+        "OpenMusicApp",
+      ],
+    }, {
+      "kind": "folder",
       "path": "UITests",
       "target-membership": [
         "UITests",
@@ -98,6 +120,7 @@
         { "path": "<PRODUCTS>/Share.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
         { "path": "<PRODUCTS>/ShareLink.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
         { "path": "<PRODUCTS>/Open.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/OpenMusicApp.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
         { "path": "<PRODUCTS>/UITests.xctest", "type": "wrapper.cfbundle", "index": false },
       ],
     },
@@ -112,6 +135,7 @@
         "Share",
         "ShareLink",
         "Open",
+        "OpenMusicApp",
       ],
       "build-phases": [
         "compile-sources",
@@ -202,6 +226,30 @@
         "INFOPLIST_FILE": "Open/Info.plist",
         "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).open",
         "PRODUCT_NAME": "Open",
+        "SKIP_INSTALL": "YES",
+      },
+    }, {
+      "name": "OpenMusicApp",
+      "id": "B0BB1E000000000000000006",
+      "product": "Products/OpenMusicApp.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "package-product-members": [
+        {
+          "product-name": "BoppinKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "CODE_SIGN_ENTITLEMENTS": "OpenMusicApp/OpenMusicApp.entitlements",
+        "INFOPLIST_FILE": "OpenMusicApp/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).open-music-app",
+        "PRODUCT_NAME": "OpenMusicApp",
         "SKIP_INSTALL": "YES",
       },
     }, {

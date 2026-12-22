@@ -29,6 +29,7 @@ function pathsIn(root: string): Paths {
     googlePlay: join(root, "googlePlay"),
     iosShareLink: join(root, "iosShareLink"),
     iosOpen: join(root, "iosOpen"),
+    iosOpenMusicApp: join(root, "iosOpenMusicApp"),
   };
 }
 

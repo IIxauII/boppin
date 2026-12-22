@@ -145,7 +145,7 @@
   "boppinTakingAWhile": { "builds": ["ios", "android"], "text": "boppin braucht gerade etwas länger." },
   "shareBoppinLinkTitle": { "builds": ["ios", "iosShareLink"], "text": "boppin-Link teilen" },
   "openInBoppinTitle": { "builds": ["ios", "iosOpen", "android"], "text": "In boppin öffnen" },
-  "openInMyMusicAppTitle": { "builds": ["ios", "android"], "text": "In meiner Musik-App öffnen" },
+  "openInMyMusicAppTitle": { "builds": ["ios", "iosOpenMusicApp", "android"], "text": "In meiner Musik-App öffnen" },
   "openingIn": { "builds": ["ios", "android"], "text": "Wird in {musicApp} geöffnet" },
   "pasteInsteadSongLink": {
     "builds": ["website", "ios", "android"],

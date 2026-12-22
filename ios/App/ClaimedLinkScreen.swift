@@ -3,9 +3,9 @@ import SwiftUI
 import UIKit
 
 extension View {
-    func opensAddresses(pasteBox: PasteBox, saved: SavedMusicApp) -> some View {
+    func opensAddresses(pasteBox: PasteBox, saved: SavedMusicApp, firstOpen: FirstOpen) -> some View {
         onOpenURL { url in
-            openAddress(url, pasteBox: pasteBox, saved: saved)
+            openAddress(url, pasteBox: pasteBox, saved: saved, firstOpen: firstOpen)
         }
         .task {
             // A UI test's own hand-over relaunches the boppin app, so the running app opens a warm link itself.
@@ -14,7 +14,7 @@ extension View {
             else { return }
             try? await Task.sleep(for: .seconds(3))
             guard !Task.isCancelled else { return }
-            openAddress(later, pasteBox: pasteBox, saved: saved)
+            openAddress(later, pasteBox: pasteBox, saved: saved, firstOpen: firstOpen)
         }
     }
 
@@ -39,12 +39,22 @@ extension View {
     }
 }
 
-@MainActor private func openAddress(_ url: URL, pasteBox: PasteBox, saved: SavedMusicApp) {
+@MainActor private func openAddress(_ url: URL, pasteBox: PasteBox, saved: SavedMusicApp, firstOpen: FirstOpen) {
     if let address = PasteAddress(url) {
         Task { await pasteBox.arrived(address.text) }
         return
     }
-    guard let link = ClaimedLink(url) else { return }
+    let link: ClaimedLink
+    switch ReceiverAddress(url) {
+    case .musicAppPicker:
+        firstOpen.sentToPickAMusicApp()
+        return
+    case .bopPage(let id):
+        link = ClaimedLink(neverAutoOpening: id)
+    case nil:
+        guard let claimed = ClaimedLink(url) else { return }
+        link = claimed
+    }
     let opening = ClaimedLinkOpening(
         link,
         savedMusicApp: saved.musicApp,
