@@ -235,7 +235,7 @@ final class ScreensTests: XCTestCase {
     }
 
     @MainActor func testASongLinkFromAnotherAppIsCaughtInSafariAndOpensTheSavedMusicApp() throws {
-        try skipCatchingWhereItIsLeftOut()
+        try prepareForCatching()
         warmUpSafariOnce()
         try withSafari { safari in
             saveDeezer(in: XCUIApplication())
@@ -257,7 +257,7 @@ final class ScreensTests: XCTestCase {
     }
 
     @MainActor func testACaughtLinkThatGivesNoSongLeavesItsPageInSafari() throws {
-        try skipCatchingWhereItIsLeftOut()
+        try prepareForCatching()
         warmUpSafariOnce()
         try withSafari { safari in
             saveDeezer(in: XCUIApplication())
@@ -272,7 +272,9 @@ final class ScreensTests: XCTestCase {
 
     private let noSongPage = "song-page?to=https://stand-in.test/paste/v1/bops/not-a-song"
 
-    @MainActor private func skipCatchingWhereItIsLeftOut() throws {
+    @MainActor private func prepareForCatching() throws {
+        // The first of them also turns the extension on, in Settings and in Safari.
+        executionTimeAllowance = 480
         try XCTSkipIf(largestText, "Catching is left out of the largest text size pass")
         try XCTSkipIf(theme != "light", "The song's page and its cover are told apart by their light colours")
         try XCTSkipIf(
