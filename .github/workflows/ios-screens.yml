@@ -215,10 +215,12 @@ jobs:
           [ "$(asked)" -ge 2 ] || echo "::warning title=Screens::Safari didn't load the stand-in's page before the tests (the simulator opened it: $opened), so its first launch is theirs to wait for."
           xcrun simctl terminate "$UDID" com.apple.mobilesafari || true
 
-      # xcodebuild installs only the app under test.
-      - name: Install the stand-in chat
+      # xcodebuild installs only the app under test, and Maps' question for the location would lie over Safari's page.
+      - name: Install the stand-in chat, and answer Maps' question for the location
         if: matrix.safari == 'only'
-        run: xcrun simctl install "$UDID" "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/StandInChat.app"
+        run: |
+          xcrun simctl install "$UDID" "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/StandInChat.app"
+          xcrun simctl privacy "$UDID" revoke location com.apple.Maps
 
       # A failed test runs once more: on a slow runner the first launch of Safari or the boppin app has outlasted a
       # test's wait.
