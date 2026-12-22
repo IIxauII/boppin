@@ -305,13 +305,12 @@ internal fun SettingsRow(label: String, onClick: (() -> Unit)?, end: @Composable
 }
 
 @Composable
-internal fun SettingsRow(tap: Modifier, content: @Composable RowScope.() -> Unit) {
+internal fun SettingsRow(modifier: Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .then(tap)
                 .semantics(mergeDescendants = true) {}
                 .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),

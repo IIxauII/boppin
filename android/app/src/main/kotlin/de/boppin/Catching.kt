@@ -10,6 +10,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +59,7 @@ fun CatchingSetting(savedMusicApp: MusicApp?, readOpenByDefault: (Context) -> Op
     // How many addresses were added when the card came up: it goes once Android's settings changed that.
     var askedWith by rememberSaveable { mutableStateOf<Int?>(null) }
     val added = openByDefault.added.size
+    LaunchedEffect(added) { if (askedWith != added) askedWith = null }
     val on = savedMusicApp != null && added > 0 && !switchedOff
 
     CatchingSwitchRow(savedMusicApp, on) { turnedOn ->

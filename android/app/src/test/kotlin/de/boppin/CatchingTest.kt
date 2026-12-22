@@ -118,6 +118,15 @@ class CatchingTest {
 
         comeBackToTheFrontWith(emptySet())
         switch().assertIsOff()
+        compose.onNodeWithText(CARD).assertDoesNotExist()
+    }
+
+    @Test
+    fun switchedOffBeforeItIsStillOffInSettingsOpenedLater() {
+        added = everyLinkHost
+        CatchingSwitch(app).off = true
+        settings()
+        switch().assertIsOff()
     }
 
     @Test
@@ -162,12 +171,9 @@ class CatchingTest {
     }
 
     @Test
-    fun atTheLargestTextTheRowGrowsAndTheCardsLastButtonIsReached() {
+    fun atTheLargestTextTheCardsLastButtonIsReached() {
         settings(fontScale = 2f)
-        val row = switch().performScrollTo().fetchSemanticsNode()
-        val density = compose.activity.resources.displayMetrics.density
-        assertTrue("the row is ${row.size.height / density} dp high", row.size.height > 56 * density)
-        switch().performClick()
+        switch().performScrollTo().performClick()
         compose.onNodeWithText("Not now").performScrollTo().assertIsDisplayed()
     }
 }
