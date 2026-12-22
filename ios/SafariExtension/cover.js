@@ -2,6 +2,8 @@
 (() => {
   const openedAt = Date.now();
   const address = location.href;
+  /** What the boppin app adds to a music app's link that no app takes: `CaughtPage.leftAlone` in BoppinKit. */
+  const PICKED_IN_BOPPIN = "#boppin";
 
   const STYLES = `
 :host{all:initial!important;position:fixed!important;inset:0!important;box-sizing:border-box!important;width:100vw!important;height:100lvh!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;padding:0!important;overflow:hidden!important;background:var(--bg)!important;z-index:2147483647!important;touch-action:none!important;-webkit-user-select:none!important;user-select:none!important;outline:none!important}
@@ -66,6 +68,7 @@
     let timer = 0;
     const isUp = () => !listening.signal.aborted;
     const takeAway = () => {
+      clearInterval(watching);
       clearTimeout(timer);
       listening.abort();
       host.remove();
@@ -102,6 +105,13 @@
     document.addEventListener("visibilitychange", () => document.hidden && takeAway(), { signal });
     window.addEventListener("pagehide", takeAway, { signal });
 
+    // A dialog of the page's opens over the cover, where neither it nor ✕ takes a tap.
+    const watching = setInterval(() => {
+      const { left, top, width, height } = close.getBoundingClientRect();
+      const onTop = document.elementFromPoint(left + width / 2, top + height / 2);
+      if (onTop !== null && onTop !== host) takeAway();
+    }, 250);
+
     document.documentElement.append(host);
     host.showPopover();
     host.focus({ preventScroll: true });
@@ -124,8 +134,8 @@
 
   // Safari has no "navigation" entry yet when the page has only started.
   const cameBack = performance.navigation.type !== performance.navigation.TYPE_NAVIGATE;
-  const fromItsOwnSite = URL.canParse(document.referrer) && new URL(document.referrer).host === location.host;
-  if (cameBack || fromItsOwnSite || boppinPaste.plainlyNoSong(address)) return;
+  const fromAnotherApp = document.referrer === "" && location.hash !== PICKED_IN_BOPPIN;
+  if (cameBack || !fromAnotherApp || boppinPaste.plainlyNoSong(address)) return;
 
   if (document.documentElement !== null) {
     catchThePage();

@@ -265,9 +265,14 @@ var boppinPaste = (() => {
   }
 
   // src/plainly-no-song.ts
+  var ONE_LANGUAGES_FRONT_PAGE = /^(?:intl-)?[a-z]{2}(?:-[a-z]{2})?$/iu;
   function plainlyNoSong(address) {
-    const link = linkUrl(new URL(address));
-    return link.segments.length === 0 || targetOnlyMusicApp(link.host) !== null || SOURCE_MUSIC_APP_IDS.some((musicApp) => SOURCE_MUSIC_APP_LINKS[musicApp].read(link)?.kind === "other-page");
+    const { segments, ...link } = linkUrl(new URL(address));
+    const [first] = segments;
+    if (first === void 0 || targetOnlyMusicApp(link.host) !== null) return true;
+    const kinds = SOURCE_MUSIC_APP_IDS.map((id) => SOURCE_MUSIC_APP_LINKS[id].read({ ...link, segments })?.kind);
+    if (!kinds.includes("no-song")) return kinds.includes("other-page");
+    return segments.includes("search") || segments.length === 1 && ONE_LANGUAGES_FRONT_PAGE.test(first);
   }
   return __toCommonJS(plainly_no_song_exports);
 })();

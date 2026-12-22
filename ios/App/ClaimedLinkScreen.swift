@@ -60,7 +60,7 @@ extension View {
         savedMusicApp: saved.musicApp,
         api: BoppinAPI(base: BuildSettings.main.apiBase),
         isAway: { UIApplication.shared.applicationState == .background },
-        openMusicApp: { UIApplication.shared.open(BuildSettings.main.musicAppLink($0)) }
+        openMusicApp: { UIApplication.shared.openMusicAppLink($0) }
     )
     Task { await pasteBox.open(opening) }
 }

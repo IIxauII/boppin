@@ -41,6 +41,13 @@ public struct CaughtPage: Equatable, Sendable {
         sending.send(settings.asShared(address))
         return ["goTo": await end.wait()?.addressInSafari(settings)?.absoluteString ?? ""]
     }
+
+    /// A music app's `link` a person picked in boppin, for a browser: `cover.js` leaves its page alone.
+    public static func leftAlone(_ link: URL) -> URL {
+        var parts = URLComponents(url: link, resolvingAgainstBaseURL: false)
+        parts?.fragment = "boppin"
+        return parts?.url ?? link
+    }
 }
 
 extension LiveBop.Clock {

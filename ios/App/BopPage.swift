@@ -246,7 +246,8 @@ private struct MusicAppRow: View {
             \.openURL,
             OpenURLAction { url in
                 firstOpen.opened(MusicApp(id: link.id, name: link.name))
-                return .systemAction(BuildSettings.main.musicAppLink(url))
+                UIApplication.shared.openMusicAppLink(url)
+                return .handled
             })
     }
 

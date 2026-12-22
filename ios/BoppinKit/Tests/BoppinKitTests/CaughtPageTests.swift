@@ -97,3 +97,10 @@ private let openedAt = Date(timeIntervalSince1970: 1_800_000_000)
     #expect(CaughtPage(["address": spotifyLink]) == nil)
     #expect(CaughtPage(["openedAt": 0.0]) == nil)
 }
+
+@Test func aLinkPickedInBoppinIsMarkedAsTheSafariExtensionReadsIt() throws {
+    let marked = CaughtPage.leftAlone(URL(string: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=a")!)
+    #expect(marked.absoluteString == "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=a#boppin")
+    let cover = Answers.libs.deletingLastPathComponent().appending(path: "ios/SafariExtension/cover.js")
+    #expect(try String(contentsOf: cover, encoding: .utf8).contains(##"PICKED_IN_BOPPIN = "#boppin""##))
+}

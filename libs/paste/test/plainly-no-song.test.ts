@@ -41,6 +41,16 @@ describe("an address that is plainly no song's", () => {
   );
 
   it.each([
+    "https://www.deezer.com/de/",
+    "https://open.spotify.com/intl-de",
+    "https://music.apple.com/de/search?term=rick%20astley",
+    "https://open.spotify.com/search/rick%20astley",
+    "https://music.youtube.com/search?q=rick+astley",
+  ])("is a front page in one language, or a search: %s", (address) => {
+    expect(plainlyNoSong(address)).toBe(true);
+  });
+
+  it.each([
     "https://music.amazon.com/tracks/B0DNTPFPVJ",
     "https://soundcloud.com/rick-astley-official/never-gonna-give-you-up",
     "https://open.qobuz.com/track/59954869",
@@ -59,6 +69,7 @@ describe("an address that is a song's, or may be", () => {
     "https://audiomack.com/burna-boy/song/last-last",
     "https://i.y.qq.com/v8/playsong.html?songmid=0039MnYb0qxYhV",
     "https://japanesebreakfast.bandcamp.com/track/be-sweet",
+    "https://japanesebreakfast.bandcamp.com/track/search",
     "https://music.youtube.com/watch?v=dQw4w9WgXcQ",
     "https://www.deezer.com/something/new",
   ])("is told apart from those: %s", (address) => {

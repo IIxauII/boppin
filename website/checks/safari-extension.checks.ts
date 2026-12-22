@@ -191,6 +191,37 @@ test("a native part that fails is asked once more, then the page shows", async (
   expect(asked).toHaveLength(2);
 });
 
+test("a dialog the page opens over the cover takes the cover away, as ✕ is out of reach", async ({ newContext }) => {
+  const { page } = await openMusicAppPage(newContext, { answers: never });
+  await expect(close(page)).toBeVisible();
+  await page.evaluate(() => {
+    const dialog = document.createElement("dialog");
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+  await expect(page.locator(THE_COVER)).toHaveCount(0);
+  await page.evaluate(() => {
+    document.querySelector("dialog")!.close();
+  });
+  await isWholeAndUsable(page);
+});
+
+for (const [how, at, referer] of [
+  ["tapped on boppin.de's Bop page", SONG, "https://boppin.de/"],
+  ["tapped on any other website", SONG, "https://example.com/"],
+  ["picked in the boppin app and opened by no music app", `${SONG}#boppin`, undefined],
+] as const) {
+  test(`a song's page ${how} is left alone`, async ({ newContext }) => {
+    const { page, asked } = await openMusicAppPage(newContext, {
+      at: "https://www.deezer.com/artist/27",
+      answers: never,
+    });
+    await page.goto(at, referer === undefined ? {} : { referer });
+    await isWholeAndUsable(page);
+    expect(asked).toEqual([]);
+  });
+}
+
 for (const address of [
   "https://open.spotify.com/album/4LH4d3cOWNNsVw41Gqt2kv",
   "https://music.apple.com/de/playlist/x/pl.504a9420747e43ec93e4faa999a8bef9",
