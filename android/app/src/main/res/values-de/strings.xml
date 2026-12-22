@@ -31,6 +31,7 @@
     <string name="takingAWhile">Eine Musik-App braucht gerade etwas länger.</string>
     <string name="boppinTakingAWhile">boppin braucht gerade etwas länger.</string>
     <string name="openInBoppinTitle">In boppin öffnen</string>
+    <string name="openInMyMusicAppTitle">In meiner Musik-App öffnen</string>
     <!-- %1$s is {musicApp}. -->
     <string name="openingIn">Wird in %1$s geöffnet</string>
     <!-- %1$s is {musicApps}. -->

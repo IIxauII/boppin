@@ -1,7 +1,6 @@
 package de.boppin
 
 import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.lifecycle.ViewModelProvider
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
@@ -36,8 +35,7 @@ class OpenInBoppinTest {
 
     @Test
     fun theShareSheetOffersOpenInBoppinBesideTheShareEntry() {
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(app.packageName)
-        val entries = app.packageManager.queryIntentActivities(send, PackageManager.MATCH_ALL)
+        val entries = boppinInTheShareSheet()
         val open = entries.single { it.activityInfo.name == OPEN_IN_BOPPIN }
         assertEquals("de.boppin.MainActivity", open.activityInfo.targetActivity)
         assertEquals(R.string.openInBoppinTitle, open.activityInfo.labelRes)

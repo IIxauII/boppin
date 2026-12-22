@@ -32,10 +32,8 @@
       "builds": ["ios", "android"],
       "cases": ["sending-a-song-link-on.json"],
       "tests": {
-        "ios": "ios/BoppinKit/Tests/BoppinKitTests/SendingOnTests.swift#aSharedSongLinkIsSentOnAsTheRuleCasesSay"
-      },
-      "gaps": {
-        "android": "The Android boppin app has no Open in my music app yet: #416 adds the module that follows these cases, and its test."
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/SendingOnTests.swift#aSharedSongLinkIsSentOnAsTheRuleCasesSay",
+        "android": "android/app/src/test/kotlin/de/boppin/SendingOnTest.kt#aSharedLinkIsSentOnAsTheRuleCasesSay"
       }
     },
     {

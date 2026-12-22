@@ -3,6 +3,7 @@ package de.boppin
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,5 +21,11 @@ class LinkHostsTest {
                 isOnLinkHost(link, musicApp)
             )
         }
+    }
+
+    @Test
+    fun inADebugBuildTheStandInStandsForAnyMusicAppsLinkHost() {
+        assertTrue(isOnLinkHost("https://$STAND_IN_LINK_HOST/track/1", "deezer"))
+        assertFalse(isOnLinkHost("https://stand-in.test/track/1", "deezer"))
     }
 }

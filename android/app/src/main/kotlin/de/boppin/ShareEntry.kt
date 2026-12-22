@@ -2,6 +2,7 @@ package de.boppin
 
 import android.app.Application
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.annotation.StringRes
@@ -78,11 +79,19 @@ class ShareEntry(
 /** An activity-alias in the manifest, with no class to name it by. */
 const val OPEN_IN_BOPPIN = "de.boppin.OpenInBoppin"
 
+fun shareSheetEntries(context: Context): List<ComponentName> = listOf(
+    ComponentName(context, ShareEntryActivity::class.java),
+    ComponentName(context, OPEN_IN_BOPPIN),
+    ComponentName(context, OpenInMyMusicAppActivity::class.java)
+)
+
+val Intent.sharedText: String? get() = getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+
 class ShareEntryModel(app: Application) : AndroidViewModel(app) {
     val entry = ShareEntry(
         viewModelScope,
         BoppinApi(BuildConfig.API_BASE)::makeBop,
-        listOf(ComponentName(app, ShareEntryActivity::class.java), ComponentName(app, OPEN_IN_BOPPIN)),
+        shareSheetEntries(app),
         SharedCover(app)::of
     )
 }

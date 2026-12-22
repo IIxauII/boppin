@@ -24,14 +24,17 @@ object Wait {
     }
 
     suspend fun answer(onTakingAWhile: () -> Unit, makeBop: suspend () -> PasteOutcome): PasteOutcome =
+        untilGiveUp(onTakingAWhile, makeBop) ?: PasteOutcome.Refused(Refusal.musicAppNotAnswering)
+
+    suspend fun <T : Any> untilGiveUp(onTakingAWhile: () -> Unit, wait: suspend () -> T): T? =
         withTimeoutOrNull(GIVE_UP) {
             val clock =
                 launch {
                     delay(TAKING_A_WHILE)
                     onTakingAWhile()
                 }
-            makeBop().also { clock.cancel() }
-        } ?: PasteOutcome.Refused(Refusal.musicAppNotAnswering)
+            wait().also { clock.cancel() }
+        }
 }
 
 val Refusal.isNoAnswer: Boolean get() = code == Refusal.noConnection.code

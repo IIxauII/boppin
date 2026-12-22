@@ -1,8 +1,5 @@
 package de.boppin
 
-import android.content.res.Configuration
-import android.os.LocaleList
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,11 +14,7 @@ private const val GERMAN = "Link einfügen oder suchen"
 class TextsTest {
     private val app = RuntimeEnvironment.getApplication()
 
-    private fun placeholder(language: String): String {
-        val configuration = Configuration(app.resources.configuration)
-        configuration.setLocales(LocaleList(Locale.forLanguageTag(language)))
-        return app.createConfigurationContext(configuration).getString(R.string.pasteBoxPlaceholder)
-    }
+    private fun placeholder(language: String): String = resourcesIn(language).getString(R.string.pasteBoxPlaceholder)
 
     @Test
     fun aTextIsGermanForAGermanLocale() {

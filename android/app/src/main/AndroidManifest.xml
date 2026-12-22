@@ -4,6 +4,15 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Lets boppin see which app Android would open a web link in, to name one other than itself (LinkOut.kt). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
     <!-- Android's own backup stays on, so the Saved music app and what the first open asked move to a new phone. -->
     <application
         android:icon="@mipmap/ic_launcher"
@@ -76,14 +85,14 @@
         </activity-alias>
         <!-- End of what mise run //libs/bop:addresses writes. -->
 
-        <!-- The taskAffinity is empty, or the Share entry, started in a new task, would bring the full app's task to
-             the front. -->
+        <!-- A see-through entry's taskAffinity is empty, or, started in a new task, it would bring the full app's task
+             to the front. -->
         <activity
             android:name=".ShareEntryActivity"
             android:excludeFromRecents="true"
             android:exported="true"
             android:taskAffinity=""
-            android:theme="@style/Theme.Boppin.ShareEntry">
+            android:theme="@style/Theme.Boppin.SeeThrough">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -91,8 +100,22 @@
             </intent-filter>
         </activity>
 
-        <!-- From Android 17 the share sheet folds this and the Share entry under one "boppin" that asks which, until
-             one is used (#388). -->
+        <activity
+            android:name=".OpenInMyMusicAppActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/openInMyMusicAppTitle"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Boppin.SeeThrough">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <!-- From Android 17 the share sheet folds boppin's entries under one "boppin" that asks which, until one is
+             used (#388). -->
         <activity-alias
             android:name=".OpenInBoppin"
             android:exported="true"

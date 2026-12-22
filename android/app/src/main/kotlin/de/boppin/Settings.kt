@@ -29,6 +29,7 @@ import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,9 +57,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 class SettingsModel(
@@ -68,6 +72,14 @@ class SettingsModel(
     val saved = SavedMusicApp(application)
     val musicApps = MusicAppsList(viewModelScope, saved, askMusicApps)
     val firstOpen = FirstOpen(application, saved)
+
+    private val pick = Channel<Unit>(Channel.CONFLATED)
+
+    val picks: Flow<Unit> = pick.receiveAsFlow()
+
+    fun pickAMusicApp() {
+        pick.trySend(Unit)
+    }
 }
 
 class MusicAppsList(
@@ -108,8 +120,13 @@ val MusicAppsOutcome?.offersTryAgain: Boolean
     get() = this is MusicAppsOutcome.Refused && refusal.canRetry
 
 @Composable
-fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, onBack: () -> Unit) {
-    var picking by rememberSaveable { mutableStateOf(false) }
+fun SettingsScreen(
+    saved: SavedMusicApp,
+    musicApps: MusicAppsList,
+    onBack: () -> Unit,
+    pickingAMusicApp: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }
+) {
+    var picking by pickingAMusicApp
     var howToShare by rememberSaveable { mutableStateOf(false) }
     // Saved, so turning the phone doesn't read the list again.
     var read by rememberSaveable { mutableStateOf(false) }
