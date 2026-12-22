@@ -136,9 +136,7 @@ final class ScreensTests: XCTestCase {
     @MainActor func testSharingFromSafariOpensTheSecondShareSheetWithTheShortLink() throws {
         try XCTSkipIf(largestText, "Safari's share sheets are left out of the largest text size pass")
         warmUpSafariOnce()
-        let standIn = try XCTUnwrap(
-            ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
-        let page = try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps"))
+        let page = try standIn("api/v1/music-apps")
         withSafari { safari in
             let entry = openSafarisShareSheet(on: page, in: safari)
             lookAt("share-first-sheet")
@@ -154,9 +152,7 @@ final class ScreensTests: XCTestCase {
     @MainActor func testSharingFromSafariThroughShareBoppinLinkOpensTheSecondShareSheet() throws {
         try XCTSkipIf(largestText, "Safari's share sheets are left out of the largest text size pass")
         warmUpSafariOnce()
-        let standIn = try XCTUnwrap(
-            ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
-        let page = try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps"))
+        let page = try standIn("api/v1/music-apps")
         withSafari { safari in
             let action = openSafarisActionList(on: page, in: safari, showing: "Share boppin link")
             lookAt("share-link-action-list")
@@ -172,9 +168,7 @@ final class ScreensTests: XCTestCase {
     @MainActor func testSharingFromSafariThroughOpenInBoppinLandsOnTheBopPage() throws {
         try XCTSkipIf(largestText, "Safari's share sheets are left out of the largest text size pass")
         warmUpSafariOnce()
-        let standIn = try XCTUnwrap(
-            ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
-        let page = try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps"))
+        let page = try standIn("api/v1/music-apps")
         withSafari { safari in
             let action = openSafarisActionList(on: page, in: safari, showing: "Open in boppin")
             lookAt("open-in-boppin-action-list")
@@ -199,8 +193,64 @@ final class ScreensTests: XCTestCase {
         }
     }
 
+    @MainActor func testSharingFromSafariThroughOpenInMyMusicAppOpensTheSavedMusicApp() throws {
+        try XCTSkipIf(largestText, "Safari's share sheets are left out of the largest text size pass")
+        warmUpSafariOnce()
+        let page = try standIn("music-app-link?to=https://stand-in.test/bop/v1/bops/answers-after-3-s")
+        withSafari { safari in
+            saveDeezer(in: XCUIApplication())
+            let action = openSafarisActionList(on: page, in: safari, showing: "Open in my music app")
+            lookAt("open-in-my-music-app-action-list")
+            XCTAssertTrue(action.exists, "Open in my music app isn't in Safari's action list")
+            XCTAssertTrue(action.isHittable, "Open in my music app wasn't scrolled to in Safari's action list")
+            tapTheAction(action, in: safari)
+            lookAt("open-in-my-music-app-card")
+            // On a simulator Deezer's link opens in Safari, at the stand-in, whose page names the address it was asked.
+            let deezer = safari.descendants(matching: .any).matching(
+                NSPredicate(format: "label CONTAINS 'www.deezer.com/track/14408104'")
+            ).firstMatch
+            XCTAssertTrue(deezer.waitForExistence(timeout: answered), "Deezer's link wasn't opened")
+            XCTAssertFalse(waitingShareCard(in: safari).exists, "the Share card stands over the music app")
+            XCTAssertFalse(action.exists, "Safari's share sheet is still open")
+            lookAt("open-in-my-music-app-opened")
+        }
+    }
+
+    @MainActor func testSharingFromSafariThroughOpenInMyMusicAppWithNoSavedMusicAppOpensWhereOneIsPicked() throws {
+        try XCTSkipIf(largestText, "Safari's share sheets are left out of the largest text size pass")
+        warmUpSafariOnce()
+        let page = try standIn("music-app-link?to=https://stand-in.test/bop/v1/bops/new-song")
+        withSafari { safari in
+            let action = openSafarisActionList(on: page, in: safari, showing: "Open in my music app")
+            XCTAssertTrue(action.isHittable, "Open in my music app wasn't scrolled to in Safari's action list")
+            let app = XCUIApplication()
+            tapTheOpeningAction(action, opening: app)
+            XCTAssertTrue(
+                app.wait(for: .runningForeground, timeout: 15),
+                "Open in my music app didn't bring the boppin app to the front")
+            XCTAssertTrue(app.buttons["Deezer"].appears(within: answered), "no music app to pick")
+            XCTAssertTrue(app.buttons["Ask each time"].exists, "not Open links in")
+            lookAt("open-in-my-music-app-pick")
+        }
+    }
+
+    private func standIn(_ path: String) throws -> URL {
+        let standIn = try XCTUnwrap(
+            ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
+        return try XCTUnwrap(URL(string: "\(standIn)/\(path)"))
+    }
+
     @MainActor func testTheShareCardWaitingThenGivingUp() {
-        let app = shareCard("bop/v1/bops/answers-after-20-s")
+        expectAWaitThenTheGiveUp(on: shareCard("bop/v1/bops/answers-after-20-s"), named: "share-card")
+    }
+
+    @MainActor func testTheShareCardOfOpenInMyMusicAppWaitingThenGivingUp() {
+        let app = launchShareCard(
+            ["-ShareCardSentOn", "https://stand-in.test/bop/v1/bops/answers-after-20-s"], in: nil)
+        expectAWaitThenTheGiveUp(on: app, named: "open-in-my-music-app")
+    }
+
+    @MainActor private func expectAWaitThenTheGiveUp(on app: XCUIApplication, named name: String) {
         let waiting = waitingShareCard(in: app)
         XCTAssertTrue(waiting.appears(within: answered), "no waiting Share card")
         let shown = Date()
@@ -210,14 +260,14 @@ final class ScreensTests: XCTestCase {
         sleep(until: 3, after: shown)
         XCTAssertTrue(waiting.exists, "the card stopped waiting within 3 s")
         expectNoWords(on: app)
-        capture("share-card-waiting", of: app)
+        capture("\(name)-waiting", of: app)
 
         let notAnswering = app.staticTexts["A music service isn't answering right now. Try again in a minute."]
         XCTAssertTrue(notAnswering.appears(within: 15), "didn't give up at 10 s")
         let tryAgain = app.buttons["Try again"]
         XCTAssertTrue(tryAgain.exists, "no Try again where trying again can help")
         XCTAssertTrue(app.buttons["Close"].exists, "no Close beside Try again")
-        capture("share-card-not-answering", of: app)
+        capture("\(name)-not-answering", of: app)
         if picturesOnly { return }
 
         tryAgain.tap()
@@ -683,6 +733,81 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.buttons["Copy link"].exists, "no Copy on the Maker's Bop page")
     }
 
+    @MainActor func testTheAddressOfTheMusicAppPickerOverABopPage() throws {
+        try XCTSkipIf(largestText, "A Receiver's address is left out of the largest text size pass")
+        try XCTSkipIf(picturesOnly, "A Receiver's address takes no picture")
+        let app = paste("bop/v1/bops/new-song")
+        XCTAssertTrue(
+            waitForAnswer(app.staticTexts["Never Gonna Give You Up"], in: app, timeout: answered), "no Bop page")
+
+        handMusicAppPickerAddress(to: app)
+        pickDeezerInOpenLinksIn(in: app, picture: "open-links-in-over-a-bop-page")
+        XCTAssertFalse(app.staticTexts["Never Gonna Give You Up"].exists, "the Bop page is still showing")
+        openSettings(in: app)
+        let openLinksIn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch
+        XCTAssertTrue(label(of: openLinksIn, contains: "Deezer"), "Settings doesn't say Deezer: \(openLinksIn.label)")
+    }
+
+    @MainActor func testTheAddressOfTheMusicAppPickerDuringAClaimedLinksWait() throws {
+        try XCTSkipIf(largestText, "A Receiver's address is left out of the largest text size pass")
+        try XCTSkipIf(picturesOnly, "A Receiver's address takes no picture")
+        let app = XCUIApplication()
+        app.launch()
+        handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/HeldLong")), to: app)
+        Thread.sleep(forTimeInterval: 2)
+
+        handMusicAppPickerAddress(to: app)
+        pickDeezerInOpenLinksIn(in: app, picture: "open-links-in-during-a-claimed-links-wait")
+        XCTAssertFalse(
+            app.buttons["Try again"].appears(within: 12), "the Claimed link's wait went on after the address")
+    }
+
+    @MainActor private func pickDeezerInOpenLinksIn(in app: XCUIApplication, picture: String) {
+        let deezer = app.buttons["Deezer"]
+        XCTAssertTrue(deezer.appears(within: answered), "the address didn't open Open links in")
+        XCTAssertTrue(app.buttons["Ask each time"].exists, "not Open links in")
+        lookAt(picture)
+        deezer.tap()
+        XCTAssertTrue(deezer.waitForNonExistence(timeout: 5), "picking a music app didn't close Open links in")
+        XCTAssertTrue(app.textFields.firstMatch.isHittable, "no Paste box after the pick")
+    }
+
+    @MainActor func testTheAddressOfTheMusicAppPickerOnTheFirstOpen() throws {
+        try XCTSkipIf(largestText, "A Receiver's address is left out of the largest text size pass")
+        try XCTSkipIf(picturesOnly, "A Receiver's address takes no picture")
+        let app = firstOpen()
+        XCTAssertTrue(app.staticTexts["How to share"].appears(within: 10), "no slide 1 on first open")
+
+        handMusicAppPickerAddress(to: app)
+        let next = app.buttons["Next"]
+        XCTAssertTrue(next.appears(within: 10), "the slides didn't stay over the address")
+        let slide2 = app.staticTexts["Where should boppin links open?"]
+        tap(next, until: slide2)
+        XCTAssertTrue(slide2.exists, "no slide 2")
+        let deezer = app.buttons["Deezer"]
+        XCTAssertTrue(deezer.appears(within: answered), "the music apps weren't listed")
+        deezer.tap()
+        XCTAssertTrue(slide2.waitForNonExistence(timeout: 5), "picking a music app didn't close the slides")
+        XCTAssertFalse(app.buttons["Ask each time"].appears(within: 3), "asked for a music app again after slide 2")
+        XCTAssertTrue(app.textFields.firstMatch.isHittable, "no Paste box after the slides")
+    }
+
+    @MainActor func testTheAddressOfABopPageIsNeverAutoOpened() throws {
+        try XCTSkipIf(largestText, "A Receiver's address is left out of the largest text size pass")
+        try XCTSkipIf(picturesOnly, "A Receiver's address takes no picture")
+        let app = XCUIApplication()
+        app.launchEnvironment["BOPPIN_KEEPS_SAVED_MUSIC_APP"] = "YES"
+        app.launch()
+        saveDeezer(in: app)
+
+        handAddress(try XCTUnwrap(URL(string: "boppin://bop?id=Ab3dE9xZ")), to: app)
+        XCTAssertTrue(
+            app.staticTexts["Never Gonna Give You Up"].appears(within: answered), "the address opened no Bop page")
+        XCTAssertFalse(
+            XCUIApplication.safari.wait(for: .runningForeground, timeout: 12), "the Bop page was Auto-opened")
+        backToThePasteScreen(in: app)
+    }
+
     @MainActor private func backToThePasteScreen(in app: XCUIApplication) {
         goBack(in: app)
         XCTAssertTrue(
@@ -860,10 +985,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testTheStandInServesTheSavedAnswers() async throws {
-        let standIn = try XCTUnwrap(
-            ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
-        let (data, response) = try await URLSession.shared.data(
-            from: XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps")))
+        let (data, response) = try await URLSession.shared.data(from: standIn("api/v1/music-apps"))
         XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
         let answer = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         XCTAssertNotNil(answer?["musicApps"] as? [Any], "not the saved music apps answer")

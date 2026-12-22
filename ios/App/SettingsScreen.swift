@@ -144,6 +144,18 @@ private struct LinkOut: View {
     }
 }
 
+/// Open links in with no Settings under it, for a person sent here to pick a music app.
+struct OpenLinksInScreen: View {
+    @Environment(SavedMusicApp.self) private var saved
+    @State private var list = MusicAppsList(api: BoppinAPI(base: BuildSettings.main.apiBase))
+
+    var body: some View {
+        MusicAppPicker(list: list)
+            .navigationBarTitleDisplayMode(.inline)
+            .task { await list.load(telling: saved) }
+    }
+}
+
 struct MusicAppPicker: View {
     let list: MusicAppsList
     @Environment(SavedMusicApp.self) private var saved

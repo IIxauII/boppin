@@ -24,7 +24,7 @@ struct BoppinApp: App {
                         .watchesComingBack()
                         .environment(savedMusicApp)
                         .environment(firstOpen)
-                        .opensAddresses(pasteBox: pasteBox, saved: savedMusicApp)
+                        .opensAddresses(pasteBox: pasteBox, saved: savedMusicApp, firstOpen: firstOpen)
                 }
             }
             .statusBarHidden(Self.statusBarHidden)

@@ -7,6 +7,10 @@ extension XCTestCase {
         handAddress(URL(string: "boppin://paste?text=\(encoded)")!, to: app)
     }
 
+    @MainActor func handMusicAppPickerAddress(to app: XCUIApplication) {
+        handAddress(URL(string: "boppin://music-app")!, to: app)
+    }
+
     /// `XCUIApplication.open` would relaunch the boppin app, where this leaves it showing what it showed.
     @MainActor func handAddress(_ address: URL, to app: XCUIApplication) {
         XCUIDevice.shared.system.open(address)

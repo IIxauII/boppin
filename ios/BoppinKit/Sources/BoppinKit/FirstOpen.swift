@@ -14,6 +14,9 @@ public enum FirstOpenSlide: Int, Sendable {
     /// In memory only: the boppin app never stores which music app was opened.
     @ObservationIgnored private var firstOpened: MusicApp?
     @ObservationIgnored private var wentAwayAfterOpening = false
+    private var sentToPick = false
+    /// False until the slides had their turn: an address can arrive before they open.
+    private var pastSlides = false
     @ObservationIgnored private let saved: SavedMusicApp
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -28,7 +31,11 @@ public enum FirstOpenSlide: Int, Sendable {
     }
 
     public func slideOnOpening(kept: FirstOpenSlide) -> FirstOpenSlide {
-        guard !slidesShown else { return kept }
+        guard !slidesShown else {
+            pastSlides = kept == .closed
+            return kept
+        }
+        pastSlides = false
         slidesShown = true
         defaults.set(true, forKey: Self.slidesKey)
         return .howToShare
@@ -38,7 +45,24 @@ public enum FirstOpenSlide: Int, Sendable {
         skipsWhereLinksOpen(listed) ? .closed : .whereLinksOpen
     }
 
+    public func closedSlides() {
+        pastSlides = true
+    }
+
+    public func sentToPickAMusicApp() {
+        sentToPick = true
+    }
+
+    public var asksForAMusicApp: Bool {
+        sentToPick && pastSlides
+    }
+
+    public func askedForAMusicApp() {
+        sentToPick = false
+    }
+
     public func chose(_ musicApp: MusicApp) {
+        sentToPick = false
         saved.save(musicApp)
         settleNextTime()
     }

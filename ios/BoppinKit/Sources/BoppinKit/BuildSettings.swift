@@ -23,9 +23,22 @@ public struct BuildSettings: Equatable, Sendable {
     /// On a simulator the link opens in Safari, so a Screens run opens the stand-in and never waits on the internet.
     public func musicAppLink(_ link: URL) -> URL {
         guard screensRun else { return link }
-        return apiBase.appending(path: "music-app-link").appending(queryItems: [
-            URLQueryItem(name: "to", value: link.absoluteString)
+        return apiBase.appending(path: Self.musicAppLinkPath).appending(queryItems: [
+            URLQueryItem(name: Self.musicAppLinkItem, value: link.absoluteString)
         ])
+    }
+
+    private static let musicAppLinkPath = "/music-app-link"
+    private static let musicAppLinkItem = "to"
+
+    /// The other way round: a UI test shares a page from Safari, which only the stand-in can serve it.
+    func asShared(_ text: String) -> String {
+        guard screensRun, let address = URL(string: text), let base = address.host(), base == apiBase.host(),
+            address.port == apiBase.port, address.path() == Self.musicAppLinkPath,
+            let items = URLComponents(url: address, resolvingAgainstBaseURL: false)?.queryItems,
+            let link = items.first(where: { $0.name == Self.musicAppLinkItem })?.value
+        else { return text }
+        return link
     }
 
     public static let main = BuildSettings(info: Bundle.main.infoDictionary ?? [:])

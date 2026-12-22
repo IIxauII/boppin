@@ -5,6 +5,8 @@ import UIKit
 @MainActor @Observable
 public final class ShareCardStage {
     public var up: Bool
+    /// iOS didn't open what the entry asked it to, which the card then says in place of anything else.
+    var didNotOpen = false
 
     public init(up: Bool = false) {
         self.up = up
@@ -15,29 +17,38 @@ public final class ShareCardStage {
 }
 
 public struct ShareCardView: View {
-    let shows: Shows
-    let stage: ShareCardStage
-    let leave: () -> Void
+    private let card: (any OnTheShareCard)?
+    private let tryAgain: () -> Void
+    private let stage: ShareCardStage
+    private let leave: () -> Void
     @State private var dragged: CGFloat = 0
     @State private var announced = 0
 
     private static let dragToLeave: CGFloat = 60
 
-    public init(card: ShareCard, stage: ShareCardStage, tryAgain: @escaping () -> Void, leave: @escaping () -> Void) {
-        shows = .sharing(card, tryAgain: tryAgain)
+    public init(
+        card: any OnTheShareCard, stage: ShareCardStage, tryAgain: @escaping () -> Void, leave: @escaping () -> Void
+    ) {
+        self.card = card
+        self.tryAgain = tryAgain
         self.stage = stage
         self.leave = leave
     }
 
     public init(didNotOpen stage: ShareCardStage, leave: @escaping () -> Void) {
-        shows = .didNotOpen
+        card = nil
+        tryAgain = {}
         self.stage = stage
         self.leave = leave
     }
 
     enum Shows {
-        case sharing(ShareCard, tryAgain: () -> Void)
+        case sharing(any OnTheShareCard, tryAgain: () -> Void)
         case didNotOpen
+    }
+
+    private var shows: Shows {
+        if let card, !stage.didNotOpen { .sharing(card, tryAgain: tryAgain) } else { .didNotOpen }
     }
 
     public var body: some View {
@@ -65,10 +76,6 @@ public struct ShareCardView: View {
         .onChange(of: told, announce)
     }
 
-    private var card: ShareCard? {
-        if case .sharing(let card, _) = shows { card } else { nil }
-    }
-
     private var told: [PasteBox.Told] {
         card?.told ?? []
     }
@@ -78,7 +85,7 @@ public struct ShareCardView: View {
         guard stage.up else { return }
         let new = told.dropFirst(announced)
         announced = told.count
-        if card?.state == .bopping {
+        if card?.refusal == nil {
             for told in new {
                 AccessibilityNotification.Announcement(Texts.spoken(told)).post()
             }
@@ -123,7 +130,7 @@ private struct Card: View {
         Group {
             switch shows {
             case .sharing(let card, let tryAgain):
-                if card.state.refusal != nil {
+                if card.refusal != nil {
                     RefusedOnTheCard(
                         said: card.words(), canTryAgain: card.canTryAgain, tryAgain: tryAgain, close: close)
                 } else {

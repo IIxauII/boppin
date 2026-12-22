@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 @MainActor @Observable
-public final class ShareCard {
+public final class ShareCard: OnTheShareCard {
     public enum State: Equatable, Sendable {
         case bopping
         case refused(Refusal)
@@ -49,7 +49,6 @@ public final class ShareCard {
     public nonisolated static let coverWait = Duration.seconds(Look.Times.secondShareSheetCover)
 
     public private(set) var state = State.bopping
-    /// For screen readers: the card shows none of the wait's words.
     public private(set) var told: [PasteBox.Told] = []
 
     private let makeBop: @Sendable (String) async -> PasteOutcome
@@ -68,12 +67,8 @@ public final class ShareCard {
         self.fetchCover = fetchCover
     }
 
-    public var canTryAgain: Bool {
-        state.refusal?.canRetry ?? false
-    }
-
-    public func words(locale: Locale = .current) -> String? {
-        state.refusal.flatMap { $0.isNoAnswer ? nil : Self.says($0, locale: locale) }
+    public var refusal: Refusal? {
+        state.refusal
     }
 
     public nonisolated static func takes(_ shared: String) -> Bool {
@@ -100,8 +95,7 @@ public final class ShareCard {
             state = .handingOver(HandOver(bop))
         case .refused(let refusal):
             state = .refused(refusal)
-            // Without `pasteInstead`, or `Texts.spoken` would read out the hint the card leaves out.
-            told.append(.ended(by: Refusal(code: refusal.code, values: refusal.values, canRetry: refusal.canRetry)))
+            told.append(.endedOnTheShareCard(by: refusal))
         }
     }
 

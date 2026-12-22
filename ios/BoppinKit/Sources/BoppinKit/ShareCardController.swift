@@ -4,62 +4,38 @@ import SwiftUI
 import UIKit
 
 @MainActor
-open class ShareCardController: UIViewController {
+open class ShareCardController: ShareCardHost {
     private lazy var card = ShareCard(api: BoppinAPI(base: BuildSettings.main.apiBase))
-    private let stage = ShareCardStage()
-    private var appeared = false
-    private var taken = false
     private var handingOver = false
-    private var leaving = false
 
-    open override func viewDidLoad() {
-        super.viewDidLoad()
-        // Only this view is cleared, no superview: where iOS ignores `NSExtension…WantsFullScreenPresentation`, the
-        // card sits at the foot of the system's own sheet.
-        view.backgroundColor = .clear
-        let screen = UIHostingController(
-            rootView: ShareCardView(
-                card: card,
-                stage: stage,
-                tryAgain: { [weak self] in self?.tryAgain() },
-                leave: { [weak self] in self?.leave() }
-            ))
-        screen.view.backgroundColor = .clear
-        addChild(screen)
-        screen.view.frame = view.bounds
-        screen.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(screen.view)
-        screen.didMove(toParent: self)
-
-        let items = extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
-        SharedText.read(items) { shared in
-            Task { @MainActor in await self.take(shared) }
-        }
+    override func shareCard() -> ShareCardView {
+        ShareCardView(
+            card: card,
+            stage: stage,
+            tryAgain: { [weak self] in self?.tryAgain() },
+            leave: { [weak self] in self?.leave() }
+        )
     }
 
     // A sheet presented before the view is on screen never shows.
     open override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        appeared = true
-        raiseCard()
         handOverOnceMade()
     }
 
-    private func take(_ shared: String) async {
+    override func take(_ shared: String) {
         guard ShareCard.takes(shared) else {
-            leaving = true
-            end()
+            leaveWithNoCard()
             return
         }
-        taken = true
-        raiseCard()
-        await card.bop(shared)
-        handOverOnceMade()
+        Task {
+            await card.bop(shared)
+            handOverOnceMade()
+        }
     }
 
-    private func raiseCard() {
-        guard appeared, taken, !leaving, !handingOver, card.state.handOver == nil else { return }
-        stage.up = true
+    override var cardHasSomethingToShow: Bool {
+        !handingOver && card.state.handOver == nil
     }
 
     private func tryAgain() {
@@ -100,18 +76,9 @@ open class ShareCardController: UIViewController {
         return sheet
     }
 
-    private func leave() {
-        guard !leaving, !handingOver else { return }
-        leaving = true
-        stage.up = false
-        Task {
-            try? await Task.sleep(for: ShareCardStage.leaving)
-            self.end()
-        }
-    }
-
-    private func end() {
-        extensionContext?.completeRequest(returningItems: nil)
+    override func leave() {
+        guard !handingOver else { return }
+        super.leave()
     }
 }
 

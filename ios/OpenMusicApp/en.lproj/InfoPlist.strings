@@ -1,0 +1,2 @@
+/* Written by libs/texts/generate.ts from en.json and de.json. Change those, then run `mise run //libs/texts:generate`. */
+"CFBundleDisplayName" = "Open in my music app";

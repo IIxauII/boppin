@@ -1,6 +1,5 @@
 import BoppinKit
 import Foundation
-import Synchronization
 import Testing
 
 private let english = Locale(identifier: "en_US")
@@ -8,68 +7,7 @@ private let german = Locale(identifier: "de_DE")
 
 private typealias Requests = HeldCalls<PasteOutcome>
 
-private final class Reads: Sendable {
-    typealias Answer = Result<(Data, URLResponse), any Error>
-
-    private struct Held {
-        var count = 0
-        var waiting: [Int: CheckedContinuation<(Data, URLResponse), any Error>] = [:]
-        var answers: [Int: Answer] = [:]
-    }
-
-    private let held = Mutex(Held())
-
-    func transport(_ request: URLRequest) async throws -> (Data, URLResponse) {
-        let number = held.withLock { held in
-            held.count += 1
-            return held.count
-        }
-        return try await withCheckedThrowingContinuation { waiting in
-            let answer = held.withLock { held -> Answer? in
-                if let answer = held.answers.removeValue(forKey: number) { return answer }
-                held.waiting[number] = waiting
-                return nil
-            }
-            if let answer { waiting.resume(with: answer) }
-        }
-    }
-
-    func answer(_ number: Int, with answer: Answer) {
-        let waiting = held.withLock { held -> CheckedContinuation<(Data, URLResponse), any Error>? in
-            if let waiting = held.waiting.removeValue(forKey: number) { return waiting }
-            held.answers[number] = answer
-            return nil
-        }
-        waiting?.resume(with: answer)
-    }
-
-    func answerAll() {
-        let waiting = held.withLock { held in
-            defer { held.waiting = [:] }
-            return Array(held.waiting.values)
-        }
-        for one in waiting { one.resume(throwing: URLError(.cancelled)) }
-    }
-
-    var count: Int {
-        held.withLock { $0.count }
-    }
-
-    static func saved(_ path: String) throws -> Answer {
-        let (status, body) = try Answers.answer(path)
-        return .success(
-            (
-                body,
-                HTTPURLResponse(url: BuildSettings.boppinDe, statusCode: status, httpVersion: nil, headerFields: nil)!
-            ))
-    }
-
-    static var offline: Answer {
-        .failure(URLError(.notConnectedToInternet))
-    }
-}
-
-@MainActor private func claimedLink(_ reads: Reads, saved: Bool) -> ClaimedLinkOpening {
+@MainActor private func claimedLink(_ reads: WorkerAnswers, saved: Bool) -> ClaimedLinkOpening {
     ClaimedLinkOpening(
         ClaimedLink(URL(string: "https://boppin.de/s/Ab3dE9xZ")!)!,
         savedMusicApp: saved ? MusicApp(id: "deezer", name: "Deezer") : nil,
@@ -231,7 +169,7 @@ private func waitCases() throws -> [WaitCase] {
 
     for rule in cases {
         let requests = Requests()
-        let reads = Reads()
+        let reads = WorkerAnswers()
         let moments = Moments()
         let box = pasteBox(requests, moments)
         let claimed = rule.starts?.hasPrefix("Claimed link") ?? false
@@ -271,12 +209,12 @@ private func waitCases() throws -> [WaitCase] {
                 let number = event.to ?? sent()
                 let live = number == sent() && box.state == .bopping
                 if claimed {
-                    let answer: Reads.Answer =
+                    let answer: WorkerAnswers.Answer =
                         switch event.comes {
-                        case "the bop": try Reads.saved("\(read)/known-bop.json")
-                        case "a refusal": try Reads.saved("\(read)/no-such-bop.json")
-                        case "a refusal that can be tried again": try Reads.saved(lookFailedAnswer)
-                        default: Reads.offline
+                        case "the bop": try WorkerAnswers.saved("\(read)/known-bop.json")
+                        case "a refusal": try WorkerAnswers.saved("\(read)/no-such-bop.json")
+                        case "a refusal that can be tried again": try WorkerAnswers.saved(lookFailedAnswer)
+                        default: WorkerAnswers.offline
                         }
                     reads.answer(number, with: answer)
                 } else {
@@ -365,7 +303,7 @@ private let lookFailedAnswer = "paste/answers/saved/v1/bops/look-failed.json"
     #expect(cases.count >= 10)
 
     for rule in cases {
-        let requests = Reads()
+        let requests = WorkerAnswers()
         let moments = Moments()
         let card = ShareCard(
             api: BoppinAPI(base: BuildSettings.boppinDe) { try await requests.transport($0) }, sleep: moments.sleep)
@@ -381,12 +319,12 @@ private let lookFailedAnswer = "paste/answers/saved/v1/bops/look-failed.json"
             case "the bop", "a refusal", "a refusal that can be tried again", "no answer":
                 let number = event.to ?? requests.count
                 let live = number == requests.count && card.state == .bopping
-                let answer: Reads.Answer =
+                let answer: WorkerAnswers.Answer =
                     switch event.comes {
-                    case "the bop": try Reads.saved("bop/answers/saved/v1/bops/new-song.json")
-                    case "a refusal": try Reads.saved("paste/answers/saved/v1/bops/not-a-song.json")
-                    case "a refusal that can be tried again": try Reads.saved(lookFailedAnswer)
-                    default: Reads.offline
+                    case "the bop": try WorkerAnswers.saved("bop/answers/saved/v1/bops/new-song.json")
+                    case "a refusal": try WorkerAnswers.saved("paste/answers/saved/v1/bops/not-a-song.json")
+                    case "a refusal that can be tried again": try WorkerAnswers.saved(lookFailedAnswer)
+                    default: WorkerAnswers.offline
                     }
                 requests.answer(number, with: answer)
                 if live {
@@ -609,7 +547,7 @@ func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, op
 }
 
 @MainActor @Test func backDuringAClaimedLinksWaitEndsItWithNoNoteAndDropsItsBop() async throws {
-    let reads = Reads()
+    let reads = WorkerAnswers()
     let moments = Moments()
     let box = PasteBox(makeBop: { _ in .refused(.noConnection) }, sleep: moments.sleep)
     defer { reads.answerAll() }
@@ -628,7 +566,7 @@ func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, op
     #expect(box.told == [.bopping, .boppinTakingAWhile])
     #expect(await eventually { moments.waiting.isEmpty }, "the wait's clock still runs")
 
-    reads.answer(1, with: try Reads.saved("\(read)/known-bop.json"))
+    reads.answer(1, with: try WorkerAnswers.saved("\(read)/known-bop.json"))
     await wait.value
     try await settled()
     #expect(box.state == .ready)
@@ -637,7 +575,7 @@ func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, op
 
 @MainActor @Test func aClaimedLinkTakesThePlaceOfAPasteInFlightAndEmptiesTheBox() async throws {
     let requests = Requests()
-    let reads = Reads()
+    let reads = WorkerAnswers()
     let moments = Moments()
     let box = pasteBox(requests, moments)
     defer {
@@ -660,7 +598,7 @@ func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, op
     requests.answer(1, with: try await outcome("bop/answers/saved/v1/bops/new-song.json"))
     try await settled()
     #expect(box.state == .bopping)
-    reads.answer(1, with: try Reads.saved("\(read)/known-bop.json"))
+    reads.answer(1, with: try WorkerAnswers.saved("\(read)/known-bop.json"))
     await claim.value
     #expect(box.state == .received)
     #expect(box.state.made == nil)

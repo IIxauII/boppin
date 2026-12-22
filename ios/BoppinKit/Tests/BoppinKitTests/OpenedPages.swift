@@ -7,11 +7,16 @@ final class PageTime: Sendable {
     private let moments = Moments()
 
     var seconds: Double { now.withLock { $0 } }
-    var waitedFor: Bool { !moments.waiting.isEmpty }
+    var waiting: [Duration] { moments.waiting }
+    var waitedFor: Bool { !waiting.isEmpty }
 
     func pass(to seconds: Double) {
         now.withLock { $0 = seconds }
         moments.pass(to: .seconds(seconds))
+    }
+
+    func sleep(_ duration: Duration) async throws {
+        try await moments.sleep(duration)
     }
 
     func clock() -> LiveBop.Clock {

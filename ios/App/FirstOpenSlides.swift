@@ -11,10 +11,17 @@ struct FirstOpenSlides: View {
     var body: some View {
         Group {
             if slide == .whereLinksOpen {
-                WhereLinksOpenSlide(list: list, notNow: done) { musicApp in
-                    firstOpen.chose(musicApp)
-                    done()
-                }
+                WhereLinksOpenSlide(
+                    list: list,
+                    notNow: {
+                        firstOpen.askedForAMusicApp()
+                        done()
+                    },
+                    choose: { musicApp in
+                        firstOpen.chose(musicApp)
+                        done()
+                    }
+                )
             } else {
                 HowToShareSlide(button: Texts.next) {
                     let next = FirstOpen.slideAfterHowToShare(list.listed)
@@ -196,6 +203,7 @@ private struct FirstOpenSlidesCover: ViewModifier {
                 FirstOpenSlides(slide: $slide) {
                     open = false
                     slide = .closed
+                    firstOpen.closedSlides()
                 }
             }
     }

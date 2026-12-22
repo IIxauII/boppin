@@ -60,6 +60,7 @@ if (process.argv[1] === import.meta.filename) {
       googlePlay: join(root, "android/fastlane/metadata/android"),
       iosShareLink: join(root, "ios/ShareLink"),
       iosOpen: join(root, "ios/Open"),
+      iosOpenMusicApp: join(root, "ios/OpenMusicApp"),
     });
     if (process.argv.includes("--check") && changed.length > 0) {
       const files = changed.map((path) => relative(root, path)).join(", ");

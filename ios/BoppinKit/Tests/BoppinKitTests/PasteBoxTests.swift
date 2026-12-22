@@ -444,6 +444,16 @@ private actor Held {
     #expect(box.state.made != nil)
 }
 
+@MainActor @Test func aPersonSentToPickAMusicAppFindsAFreshFirstScreenUnderIt() async throws {
+    let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json")
+    await box.arrived(link)
+    #expect(box.state.made != nil)
+    box.leftForMusicApps()
+    #expect(box.arrivals == 2)
+    #expect(box.state == .ready)
+    #expect(box.text.isEmpty)
+}
+
 @MainActor @Test func eachArrivalIsCountedSoThePasteScreenStartsAfresh() async throws {
     let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json")
     #expect(box.arrivals == 0)
