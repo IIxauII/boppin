@@ -74,8 +74,8 @@ jobs:
       matrix:
         include:
           # Android Screens's phone, so a screen differs from that workflow's for the Android version alone.
-          - name: android-8
-            image: system-images;android-26;google_apis;x86_64
+          - name: android-12
+            image: system-images;android-31;google_apis;x86_64
             device: pixel_9
           # Android Screens, Devices, Live Test and Recordings name the same image and phone: change them together.
           - name: newest-android
@@ -165,10 +165,6 @@ jobs:
 
       - name: The emulator reaches the stand-in and nothing on the internet
         run: |
-          if ! adb shell 'command -v nc' > /dev/null; then
-            echo "::notice title=Devices::This Android has no nc: theStandInServesTheSavedAnswers proves the stand-in answers; that no name on the internet resolves goes unchecked."
-            exit 0
-          fi
           # The emulator's network comes up some seconds after it has booted.
           for _ in $(seq 30); do
             answer="$(adb shell "printf 'GET /api/v1/music-apps HTTP/1.0\r\n\r\n' | nc -w 5 10.0.2.2 8787 | head -n 1" | tr -d '\r')"

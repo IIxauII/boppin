@@ -79,7 +79,6 @@ private fun save(picture: Bitmap, name: String) {
  * frame drawn now is committed after every frame before it.
  */
 private fun ComponentActivity.waitForAFrameOnScreen() {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
     val committed = CountDownLatch(1)
     runOnUiThread {
         val view = window.decorView

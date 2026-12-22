@@ -49,6 +49,7 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.paste(answer: String) {
     box.performClick()
     waitForTheKeyboard()
     box.performSemanticsAction(SemanticsActions.PasteText)
+    waitForTheKeyboardToGo()
 }
 
 fun AndroidComposeTestRule<*, out ComponentActivity>.openClaimedLink(id: String) {
@@ -58,8 +59,14 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.openClaimedLink(id: String)
     waitForIdle()
 }
 
+/**
+ * Gone for a whole second, as Android 12's keyboard can show once more after it went, and a Back or a tap sent then is
+ * lost to it (Android Devices runs 50558037906 and 50559965162).
+ */
 fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboardToGo() {
-    if (!waitForTheKeyboardTo(show = false)) Log.w("Steps", "The keyboard didn't go in 10 s: capturing with it up")
+    if (!waitForTheKeyboardTo(show = false, forMillis = 1_000)) {
+        Log.w("Steps", "The keyboard didn't go in 10 s: going on with it up")
+    }
 }
 
 /** A link pasted while the keyboard is still starting on the box is taken back by its start, leaving the box empty. */
@@ -72,10 +79,16 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboard() {
     }
 }
 
-private fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboardTo(show: Boolean): Boolean {
+private fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboardTo(
+    show: Boolean,
+    forMillis: Long = 0
+): Boolean {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     val deadline = SystemClock.uptimeMillis() + 10_000
+    var since: Long? = null
     while (SystemClock.uptimeMillis() < deadline) {
+        // Compose moves on only while a test waits for it, and the keyboard goes once the box has lost its focus.
+        waitForIdle()
         var shown = !show
         instrumentation.runOnMainSync {
             shown =
@@ -83,8 +96,12 @@ private fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboardT
                 true
         }
         if (shown == show) {
-            waitForIdle()
-            return true
+            val now = SystemClock.uptimeMillis()
+            val start = since ?: now
+            if (now - start >= forMillis) return true
+            since = start
+        } else {
+            since = null
         }
         Thread.sleep(100)
     }

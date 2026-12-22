@@ -28,7 +28,7 @@ const IOS_CONTENTS = `${JSON.stringify(
   2,
 )}\n`;
 
-// minSdk is 26, the first Android with adaptive icons, so no older launcher needs a PNG of the whole icon.
+// Every Android the boppin app takes has adaptive icons, so no launcher needs a PNG of the whole icon.
 const ANDROID_ICON = `<?xml version="1.0" encoding="utf-8"?>
 <!-- Written by tools/icons.ts from the favicon's record: run \`mise run //tools:icons\`, not an edit here. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">

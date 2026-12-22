@@ -12,8 +12,7 @@
         android:theme="@style/Theme.Boppin"
         tools:targetApi="33">
 
-        <!-- adjustResize, as under adjustPan Android 8 sends no new insets when the keyboard goes, and the Bop page
-             keeps its height as padding. -->
+        <!-- adjustResize, as Android's docs ask for it before an edge-to-edge activity is sent the keyboard's insets. -->
         <!-- singleTask keeps the boppin app in its own task when a Claimed link opens it from a chat. -->
         <!-- Without enableOnBackInvokedCallback, Android 14 and 15 show no predictive back gesture. -->
         <activity

@@ -73,7 +73,6 @@ class ScreensTest {
     fun aWaitWithThePasteBoxHoldingThePaste() {
         compose.paste("bop/v1/bops/answers-after-20-s")
         compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
-        compose.waitForTheKeyboardToGo()
         compose.onNode(hasText("bopping", substring = true)).assertDoesNotExist()
         compose.capture("paste-box-wait")
         if (picturesOnly) return
@@ -108,7 +107,6 @@ class ScreensTest {
     fun aRefusalAboveThePasteBox() {
         compose.paste("paste/v1/bops/not-a-source-music-app")
         compose.waitUntilAtLeastOneExists(hasText("Tidal links", substring = true), ANSWER_TIMEOUT_MILLIS)
-        compose.waitForTheKeyboardToGo()
         compose.onNode(hasText("Try again")).assertDoesNotExist()
         compose.capture("paste-box-refusal")
     }
@@ -118,7 +116,6 @@ class ScreensTest {
     fun aRefusalWithTryAgain() {
         compose.paste("paste/v1/bops/look-failed")
         compose.waitUntilAtLeastOneExists(hasText("Try again"), ANSWER_TIMEOUT_MILLIS)
-        compose.waitForTheKeyboardToGo()
         compose.capture("paste-box-refusal-try-again")
     }
 

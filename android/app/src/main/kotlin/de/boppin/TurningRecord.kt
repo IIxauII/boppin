@@ -1,7 +1,6 @@
 package de.boppin
 
 import android.content.Context
-import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -208,12 +207,9 @@ fun TurningRecord(
                             }
                         }
                     }
-                    // Colour dodge needs Android 10; drawn plainly before it, the sheen would be grey bands.
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        // CSS's conic gradient starts at the top; Compose's sweep at the right.
-                        rotate(Look.Record.sheenStart - 90f, pivot = center) {
-                            drawPath(ring, sheenBrush, blendMode = BlendMode.ColorDodge)
-                        }
+                    // CSS's conic gradient starts at the top; Compose's sweep at the right.
+                    rotate(Look.Record.sheenStart - 90f, pivot = center) {
+                        drawPath(ring, sheenBrush, blendMode = BlendMode.ColorDodge)
                     }
                     drawCircle(colours.vinyl, diameter * Look.Record.spindle / 2, center)
                     val rim = Look.Record.rim.toPx()

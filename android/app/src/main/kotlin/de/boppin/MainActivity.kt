@@ -52,7 +52,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun open(intent: Intent) {
-        // On Android 11 and lower, Recents starts a task again after Back left it, with the intent it first had.
+        // Back ends a task a link or a share began, as Android keeps only those a launcher's tap began, and Recents then
+        // starts it again with the intent it first had.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         when (intent.action) {
             Intent.ACTION_VIEW -> {

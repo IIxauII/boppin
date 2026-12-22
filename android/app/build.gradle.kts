@@ -17,7 +17,9 @@ android {
 
     defaultConfig {
         applicationId = providers.gradleProperty("boppin.applicationId").get()
-        minSdk = 26
+        // Any lower, and claiming the music apps' addresses too would cost boppin.de's claim its verification (#389).
+        // Android Devices runs on this Android: change them together.
+        minSdk = 31
         targetSdk = 37
         versionName = providers.gradleProperty("boppin.versionName").get()
         versionCode = providers.gradleProperty("boppin.versionCode").get().toInt()
