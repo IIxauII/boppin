@@ -128,6 +128,11 @@ jobs:
         run: |
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
           [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
+          # Catching's tests need the stand-in chat and the simulator iOS Screens' Safari job sets up for them.
+          skipped=(
+            -skip-testing:UITests/ScreensTests/testASongLinkFromAnotherAppIsCaughtInSafariAndOpensTheSavedMusicApp
+            -skip-testing:UITests/ScreensTests/testACaughtLinkThatGivesNoSongLeavesItsPageInSafari
+          )
           # xcodebuild hands TEST_RUNNER_ variables to the UI tests without the prefix.
           TEST_RUNNER_THEME=light TEST_RUNNER_AUDIT=CLIPPED_TEXT \
             TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/screens" \
@@ -135,6 +140,7 @@ jobs:
             xcodebuild test-without-building \
             -xctestrun "$xctestrun" \
             -destination "id=$UDID" \
+            "${skipped[@]}" \
             -retry-tests-on-failure \
             -test-iterations 2 \
             -resultBundlePath "$OUT/Devices.xcresult" 2>&1 | tee "$OUT/xcodebuild.log" || status=$?

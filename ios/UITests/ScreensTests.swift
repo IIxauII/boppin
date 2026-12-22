@@ -235,7 +235,7 @@ final class ScreensTests: XCTestCase {
     }
 
     @MainActor func testASongLinkFromAnotherAppIsCaughtInSafariAndOpensTheSavedMusicApp() throws {
-        try prepareForCatching()
+        executionTimeAllowance = catchingsTimeAllowance
         warmUpSafariOnce()
         try withSafari { safari in
             saveDeezer(in: XCUIApplication())
@@ -257,7 +257,7 @@ final class ScreensTests: XCTestCase {
     }
 
     @MainActor func testACaughtLinkThatGivesNoSongLeavesItsPageInSafari() throws {
-        try prepareForCatching()
+        executionTimeAllowance = catchingsTimeAllowance
         warmUpSafariOnce()
         try withSafari { safari in
             saveDeezer(in: XCUIApplication())
@@ -270,16 +270,10 @@ final class ScreensTests: XCTestCase {
         }
     }
 
-    private let noSongPage = "song-page?to=https://stand-in.test/paste/v1/bops/not-a-song"
+    /// The first of Catching's tests also turns the extension on, in Settings and in Safari.
+    private let catchingsTimeAllowance: TimeInterval = 480
 
-    @MainActor private func prepareForCatching() throws {
-        // The first of them also turns the extension on, in Settings and in Safari.
-        executionTimeAllowance = 480
-        try XCTSkipIf(largestText, "Catching is left out of the largest text size pass")
-        try XCTSkipIf(theme != "light", "The song's page and its cover are told apart by their light colours")
-        try XCTSkipIf(
-            UIDevice.current.model == "iPad", "Settings and Safari lay Catching's setup out for an iPhone here")
-    }
+    private let noSongPage = "song-page?to=https://stand-in.test/paste/v1/bops/not-a-song"
 
     @MainActor private func expectTheSongPageWholeAndUsable(in safari: XCUIApplication) {
         XCTAssertNotNil(waitUntilTheSongPageShows(.thePage, within: 30), "the song's page isn't back")
