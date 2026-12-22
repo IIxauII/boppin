@@ -82,11 +82,27 @@ class OpenInMyMusicAppTest {
         val deezer = "https://www.deezer.com/track/908604612"
         for ((saved, link) in listOf(null to spotify, MusicApp("deezer", "Deezer") to deezer)) {
             saved?.let(SavedMusicApp(app)::save)
-            val activity = caught(link)
-            val opened = checkNotNull(shadowOf(activity).nextStartedActivity)
-            assertEquals(Uri.parse(link), opened.data)
-            assertEquals("de.browser", opened.`package`)
-            assertTrue(activity.isFinishing)
+            assertOpensInTheBrowser(link)
         }
+    }
+
+    @Test
+    fun switchedOffInSettingsACaughtLinkOpensInTheBrowserAndASharedOneStillInTheMusicApp() {
+        installed("de.browser", host = null)
+        SavedMusicApp(app).save(MusicApp("deezer", "Deezer"))
+        CatchingSwitch(app).off = true
+        assertOpensInTheBrowser("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
+
+        installed("de.music", "www.deezer.com")
+        val opened = checkNotNull(shadowOf(shared("https://www.deezer.com/album/119606442")).nextStartedActivity)
+        assertEquals(Uri.parse("https://www.deezer.com/album/119606442"), opened.data)
+    }
+
+    private fun assertOpensInTheBrowser(link: String) {
+        val activity = caught(link)
+        val opened = checkNotNull(shadowOf(activity).nextStartedActivity)
+        assertEquals(Uri.parse(link), opened.data)
+        assertEquals("de.browser", opened.`package`)
+        assertTrue(activity.isFinishing)
     }
 }

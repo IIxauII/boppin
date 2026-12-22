@@ -1,8 +1,5 @@
 package de.boppin
 
-import android.app.LocaleManager
-import android.os.Build
-import android.os.LocaleList
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -52,11 +49,7 @@ class ListingScreensTest {
     fun backToTheSystemsLanguage() {
         scenario?.close()
         screensRunShowsNoCover = false
-        if (Build.VERSION.SDK_INT >=
-            Build.VERSION_CODES.TIRAMISU
-        ) {
-            localeManager().applicationLocales = LocaleList.getEmptyLocaleList()
-        }
+        showBoppinInTheSystemsLanguage()
     }
 
     @Test
@@ -104,21 +97,13 @@ class ListingScreensTest {
 
     private fun start(language: String) {
         assumeTrue("the store listing's screens are light", theme == "light")
-        assumeTrue(
-            "Android 13 brought a language of the app's own",
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-        )
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         FirstOpen(app, SavedMusicApp(app)).slidesOpened()
-        localeManager().applicationLocales = LocaleList.forLanguageTags(language)
+        showBoppinIn(language)
         screensRunShowsNoCover = true
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        val shown = compose.activity.resources.configuration.locales[0].language
-        check(shown == language) { "the boppin app started in $shown, not $language" }
+        checkShownIn(language, compose.activity)
     }
-
-    private fun localeManager(): LocaleManager =
-        InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(LocaleManager::class.java)
 
     private fun keyboardUp(): Boolean {
         var up = false

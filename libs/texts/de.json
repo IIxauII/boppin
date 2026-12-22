@@ -17,12 +17,12 @@
   "storeTest": { "builds": ["website"], "text": "{store} (Test)" },
   "testGroup": { "builds": ["website"], "text": "Testgruppe" },
   "changeMenuLabel": { "builds": ["website", "ios", "android"], "text": "Links öffnen in" },
-  "catchingTitle": { "builds": ["ios"], "text": "Links aus anderen Musik-Apps" },
+  "catchingTitle": { "builds": ["ios", "android"], "text": "Links aus anderen Musik-Apps" },
   "catchingOff": { "builds": ["ios"], "text": "Aus" },
   "catchingOneStepLeft": { "builds": ["ios"], "text": "Noch ein Schritt" },
   "catchingOn": { "builds": ["ios"], "text": "An" },
   "catchingWhat": {
-    "builds": ["ios"],
+    "builds": ["ios", "android"],
     "text": "Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in {musicApp}."
   },
   "catchingWhatNoneSaved": {
@@ -36,7 +36,7 @@
     "builds": ["ios"],
     "text": "Einstellungen > Apps > Safari > Erweiterungen > boppin > Erweiterung erlauben"
   },
-  "catchingOpenSettings": { "builds": ["ios"], "text": "Einstellungen öffnen" },
+  "catchingOpenSettings": { "builds": ["ios", "android"], "text": "Einstellungen öffnen" },
   "catchingAllowSites": { "builds": ["ios"], "text": "Erlaub es auf Songseiten" },
   "catchingAllowSitesHow": {
     "builds": ["ios"],
@@ -47,6 +47,17 @@
     "builds": ["ios"],
     "text": "Safari warnt, dass boppin Webseiten lesen kann. Es läuft nur auf den Seiten der Musik-Apps und liest nur den Link. Links im eingebauten Browser einer anderen App bleiben dort."
   },
+  "catchingPickFirst": { "builds": ["android"], "text": "Wähl zuerst unter „{openLinksIn}“ eine Musik-App." },
+  "catchingAllowInSettings": { "builds": ["android"], "text": "Erlaub es in den Android-Einstellungen" },
+  "catchingAddAll": {
+    "builds": ["android"],
+    "text": "Tippe auf Link hinzufügen, hak alle Adressen an und tippe auf Hinzufügen."
+  },
+  "catchingAllowThenAddAll": {
+    "builds": ["android"],
+    "text": "Lass boppin dort Links öffnen. Tippe dann auf Link hinzufügen, hak alle Adressen an und tippe auf Hinzufügen."
+  },
+  "catchingAddMissing": { "builds": ["android"], "text": "Fehlende Adressen hinzufügen" },
   "askEachTime": { "builds": ["website", "ios", "android"], "text": "Jedes Mal fragen" },
   "pageMissingTitle": { "builds": ["website"], "text": "404" },
   "pageMissingText": { "builds": ["website"], "text": "Diese Seite gibt es nicht." },

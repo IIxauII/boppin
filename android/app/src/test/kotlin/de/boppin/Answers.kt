@@ -20,6 +20,9 @@ object Answers {
         .map { "$folder/${it.name}" }
         .sorted()
 
+    fun musicApps(): MusicAppsOutcome =
+        musicAppsOutcome(file("catalog/answers/saved/v1/music-apps/DE.json").getValue("body").toString())
+
     fun message(path: String): String = file(path).getValue("message").toString()
 
     fun response(path: String): MockResponse {

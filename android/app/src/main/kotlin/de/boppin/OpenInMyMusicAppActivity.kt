@@ -85,7 +85,7 @@ class SendingOnModel(app: Application, handedIn: String, way: SendingOn.Way) : V
             viewModelScope,
             handedIn,
             way,
-            SavedMusicApp(app).musicApp.value,
+            SavedMusicApp(app).musicApp.value.takeUnless { way == SendingOn.Way.Caught && CatchingSwitch(app).off },
             makeBop = api::makeBop,
             liveBop = { bop, gotAt -> liveBop(bop, { api.liveLinks(bop.id) }, gotAt) }
         )

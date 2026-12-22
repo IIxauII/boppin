@@ -1,12 +1,14 @@
 package de.boppin
 
 import android.app.Application
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -124,7 +126,8 @@ fun SettingsScreen(
     saved: SavedMusicApp,
     musicApps: MusicAppsList,
     onBack: () -> Unit,
-    pickingAMusicApp: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }
+    pickingAMusicApp: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) },
+    readOpenByDefault: (Context) -> OpenByDefault = OpenByDefault::read
 ) {
     var picking by pickingAMusicApp
     var howToShare by rememberSaveable { mutableStateOf(false) }
@@ -151,6 +154,7 @@ fun SettingsScreen(
         SettingsRow(stringResource(R.string.changeMenuLabel), onClick = { picking = true }) {
             Text(chosen?.name ?: stringResource(R.string.askEachTime), color = muted, fontSize = 17.sp)
         }
+        CatchingSetting(chosen, readOpenByDefault)
         HorizontalDivider(thickness = 1.dp, color = Look.Colours.current.line)
         SettingsRow(stringResource(R.string.howToShare), onClick = { howToShare = true }) {}
         LinkOutRow(stringResource(R.string.privacyLink)) { LinkOut.open(context, Boppin.PRIVACY) }
@@ -293,21 +297,26 @@ private fun SettingsPage(
 }
 
 @Composable
-private fun SettingsRow(label: String, onClick: (() -> Unit)?, end: @Composable () -> Unit) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .then(if (onClick != null) Modifier.tappableRow(RectangleShape, onClick = onClick) else Modifier)
-                .semantics(mergeDescendants = true) {}
-                .padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+internal fun SettingsRow(label: String, onClick: (() -> Unit)?, end: @Composable () -> Unit) {
+    SettingsRow(if (onClick != null) Modifier.tappableRow(RectangleShape, onClick = onClick) else Modifier) {
         Text(label, fontSize = 17.sp, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
         end()
     }
+}
+
+@Composable
+internal fun SettingsRow(modifier: Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .semantics(mergeDescendants = true) {}
+                .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content
+    )
 }
 
 @Composable
