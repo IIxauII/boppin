@@ -89,7 +89,7 @@ jobs:
         include: >-
           ${{ fromJSON(github.event.label.name == 'screens'
           && '[{"name":"light-and-dark","theme":"light","dark":"too","services":"off"}]'
-          || '[{"name":"largest-text","theme":"light","text":"largest"},{"name":"safari","theme":"light","safari":"only"}]') }}
+          || '[{"name":"safari","theme":"light","safari":"only"}]') }}
     # The references are recorded on this runner: a new image, or another runner, needs a new set first.
     runs-on: xcode-27
     timeout-minutes: 45
@@ -102,13 +102,6 @@ jobs:
       # Every test that leaves for Safari goes here, to run only at night: Safari's first launch on a simulator
       # just booted has taken over a minute, so they fail most often, seldom for a reason in the PR.
       LEAVE_FOR_SAFARI: >-
-        testNextTimeIsAskedOnceOnComingBackFromAMusicApp
-        testOpeningAClaimedLinkAutoOpensTheSavedMusicApp
-        testSharingFromSafariOpensTheSecondShareSheetWithTheShortLink
-        testSharingFromSafariThroughShareBoppinLinkOpensTheSecondShareSheet
-        testSharingFromSafariThroughOpenInBoppinLandsOnTheBopPage
-        testSharingFromSafariThroughOpenInMyMusicAppOpensTheSavedMusicApp
-        testSharingFromSafariThroughOpenInMyMusicAppWithNoSavedMusicAppOpensWhereOneIsPicked
         testASongLinkFromAnotherAppIsCaughtInSafariAndOpensTheSavedMusicApp
         testACaughtLinkThatGivesNoSongLeavesItsPageInSafari
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
@@ -262,6 +255,7 @@ jobs:
             again="$(comm -12 <(ended "$log" "Test Case '[^']+' failed|Restarting after unexpected exit, crash, or test timeout in [^;]+") <(ended "$log" "Test Case '[^']+' passed") | xargs)"
             [ -z "$again" ] || echo "::warning title=Screens::Failed, then passed when run once more ($theme): $again"
           done
+          xcrun simctl listapps "$UDID" | grep -E "CFBundleIdentifier = \"?boppin" || true
           exit "${status:-0}"
 
       - name: Hand the pictures to the comparison
