@@ -55,6 +55,21 @@
       }
     },
     {
+      "scenario": "The row for Catching in Settings shows Off, One step left or On, read again each time the boppin app comes to the front",
+      "builds": ["ios", "android"],
+      "tests": {
+        "android": "android/app/src/test/kotlin/de/boppin/CatchingSetupTest.kt#theRowsStateIsReadAgainWhenTheBoppinAppComesBackToTheFront"
+      },
+      "gaps": { "ios": "The iOS boppin app has no such row yet: #422 adds it." }
+    },
+    {
+      "scenario": "An address an installed music app keeps isn't waited for before Catching counts as On",
+      "builds": ["android"],
+      "tests": {
+        "android": "android/app/src/test/kotlin/de/boppin/OpenByDefaultTest.kt#anAddressAnInstalledMusicAppKeepsIsNotWaitedFor"
+      }
+    },
+    {
       "scenario": "A bop's link on an address added to boppin never opens in boppin again",
       "builds": ["android"],
       "tests": {

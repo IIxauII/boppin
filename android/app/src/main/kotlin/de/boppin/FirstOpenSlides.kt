@@ -184,7 +184,7 @@ private fun StepIcon(icon: Int) {
 }
 
 @Composable
-private fun WideButton(label: String, filled: Boolean, onClick: () -> Unit) {
+internal fun WideButton(label: String, filled: Boolean, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
     val shape = RoundedCornerShape(Look.Measures.buttonRadius)
     Box(

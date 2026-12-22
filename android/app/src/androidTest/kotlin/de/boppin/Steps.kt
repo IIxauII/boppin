@@ -21,12 +21,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 
-fun shell(command: String) {
+fun shell(command: String): String =
     InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command).use { output ->
         // Reading the output to its end waits for the command to end.
-        ParcelFileDescriptor.AutoCloseInputStream(output).readBytes()
+        ParcelFileDescriptor.AutoCloseInputStream(output).readBytes().decodeToString()
     }
-}
 
 /**
  * An app that hangs as the emulator boots can raise its "isn't responding" dialog before the workflow hides them: the

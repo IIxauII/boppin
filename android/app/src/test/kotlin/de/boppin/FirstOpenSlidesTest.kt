@@ -53,8 +53,7 @@ class FirstOpenSlidesTest {
     private val firstOpen = FirstOpen(app, saved)
     private var done = false
 
-    private fun listed(): MusicAppsOutcome =
-        musicAppsOutcome(Answers.file("catalog/answers/saved/v1/music-apps/DE.json").getValue("body").toString())
+    private fun listed(): MusicAppsOutcome = Answers.musicApps()
 
     private fun slides(ask: suspend () -> MusicAppsOutcome) {
         val musicApps = MusicAppsList(CoroutineScope(Dispatchers.Unconfined), saved, ask)

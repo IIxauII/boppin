@@ -4,6 +4,22 @@
     <string name="back">Zurück</string>
     <string name="privacyLink">Datenschutz und Nutzungsbedingungen</string>
     <string name="changeMenuLabel">Links öffnen in</string>
+    <string name="catchingTitle">Links aus anderen Musik-Apps</string>
+    <string name="catchingOff">Aus</string>
+    <string name="catchingOneStepLeft">Noch ein Schritt</string>
+    <string name="catchingOn">An</string>
+    <!-- %1$s is {musicApp}. -->
+    <string name="catchingWhat">Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in %1$s.</string>
+    <string name="catchingWhatNoneSaved">Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in deiner Musik-App.</string>
+    <string name="catchingPickMusicApp">Wähl deine Musik-App</string>
+    <string name="catchingPickMusicAppWhy">Songs, die du geschickt bekommst, öffnen sich dort.</string>
+    <string name="catchingAddLink">Tippe auf Link hinzufügen</string>
+    <string name="catchingAddLinkWhere">Du findest es auf der Seite, die dieser Button öffnet.</string>
+    <string name="catchingOpenByDefault">Standardmäßig öffnen</string>
+    <string name="catchingTickAddresses">Hak alle Adressen an, dann Hinzufügen</string>
+    <string name="catchingGreyAddresses">Graue gehören zu einer Musik-App auf diesem Handy, die ihre Links behält.</string>
+    <string name="catchingAdded">Hinzugefügt</string>
+    <string name="catchingNotAdded">Nicht hinzugefügt</string>
     <string name="askEachTime">Jedes Mal fragen</string>
     <string name="emptyPasteBox">Noch nichts zum Umwandeln.</string>
     <string name="notALink">Das sieht nicht nach einem Link aus.</string>

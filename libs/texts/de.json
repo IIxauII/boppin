@@ -17,20 +17,23 @@
   "storeTest": { "builds": ["website"], "text": "{store} (Test)" },
   "testGroup": { "builds": ["website"], "text": "Testgruppe" },
   "changeMenuLabel": { "builds": ["website", "ios", "android"], "text": "Links öffnen in" },
-  "catchingTitle": { "builds": ["ios"], "text": "Links aus anderen Musik-Apps" },
-  "catchingOff": { "builds": ["ios"], "text": "Aus" },
-  "catchingOneStepLeft": { "builds": ["ios"], "text": "Noch ein Schritt" },
-  "catchingOn": { "builds": ["ios"], "text": "An" },
+  "catchingTitle": { "builds": ["ios", "android"], "text": "Links aus anderen Musik-Apps" },
+  "catchingOff": { "builds": ["ios", "android"], "text": "Aus" },
+  "catchingOneStepLeft": { "builds": ["ios", "android"], "text": "Noch ein Schritt" },
+  "catchingOn": { "builds": ["ios", "android"], "text": "An" },
   "catchingWhat": {
-    "builds": ["ios"],
+    "builds": ["ios", "android"],
     "text": "Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in {musicApp}."
   },
   "catchingWhatNoneSaved": {
-    "builds": ["ios"],
+    "builds": ["ios", "android"],
     "text": "Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in deiner Musik-App."
   },
-  "catchingPickMusicApp": { "builds": ["ios"], "text": "Wähl deine Musik-App" },
-  "catchingPickMusicAppWhy": { "builds": ["ios"], "text": "Songs, die du geschickt bekommst, öffnen sich dort." },
+  "catchingPickMusicApp": { "builds": ["ios", "android"], "text": "Wähl deine Musik-App" },
+  "catchingPickMusicAppWhy": {
+    "builds": ["ios", "android"],
+    "text": "Songs, die du geschickt bekommst, öffnen sich dort."
+  },
   "catchingTurnOn": { "builds": ["ios"], "text": "Schalte boppin für Safari ein" },
   "catchingTurnOnPath": {
     "builds": ["ios"],
@@ -47,6 +50,16 @@
     "builds": ["ios"],
     "text": "Safari warnt, dass boppin Webseiten lesen kann. Es läuft nur auf den Seiten der Musik-Apps und liest nur den Link. Links im eingebauten Browser einer anderen App bleiben dort."
   },
+  "catchingAddLink": { "builds": ["android"], "text": "Tippe auf Link hinzufügen" },
+  "catchingAddLinkWhere": { "builds": ["android"], "text": "Du findest es auf der Seite, die dieser Button öffnet." },
+  "catchingOpenByDefault": { "builds": ["android"], "text": "Standardmäßig öffnen" },
+  "catchingTickAddresses": { "builds": ["android"], "text": "Hak alle Adressen an, dann Hinzufügen" },
+  "catchingGreyAddresses": {
+    "builds": ["android"],
+    "text": "Graue gehören zu einer Musik-App auf diesem Handy, die ihre Links behält."
+  },
+  "catchingAdded": { "builds": ["android"], "text": "Hinzugefügt" },
+  "catchingNotAdded": { "builds": ["android"], "text": "Nicht hinzugefügt" },
   "askEachTime": { "builds": ["website", "ios", "android"], "text": "Jedes Mal fragen" },
   "pageMissingTitle": { "builds": ["website"], "text": "404" },
   "pageMissingText": { "builds": ["website"], "text": "Diese Seite gibt es nicht." },

@@ -1,12 +1,15 @@
 package de.boppin
 
 import android.app.Application
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -124,10 +127,14 @@ fun SettingsScreen(
     saved: SavedMusicApp,
     musicApps: MusicAppsList,
     onBack: () -> Unit,
-    pickingAMusicApp: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }
+    pickingAMusicApp: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) },
+    readOpenByDefault: (Context) -> OpenByDefault = OpenByDefault::read
 ) {
     var picking by pickingAMusicApp
     var howToShare by rememberSaveable { mutableStateOf(false) }
+    var settingCatchingUp by rememberSaveable { mutableStateOf(false) }
+    val chosen by saved.musicApp.collectAsState()
+    val openByDefault = openByDefaultNow(readOpenByDefault)
     // Saved, so turning the phone doesn't read the list again.
     var read by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -143,21 +150,39 @@ fun SettingsScreen(
         HowToShareAlone(done = { howToShare = false })
         return
     }
+    if (settingCatchingUp) {
+        CatchingSetupPage(
+            chosen,
+            openByDefault,
+            musicApps.listed.collectAsState().value,
+            loadMusicApps = musicApps::load,
+            pickAMusicApp = { picking = true },
+            onBack = { settingCatchingUp = false }
+        )
+        return
+    }
     BackHandler(onBack = onBack)
     val context = LocalContext.current
-    val chosen by saved.musicApp.collectAsState()
-    val muted = Look.Colours.current.muted
     SettingsPage(stringResource(R.string.settings), onBack, titleShown = false) {
-        SettingsRow(stringResource(R.string.changeMenuLabel), onClick = { picking = true }) {
-            Text(chosen?.name ?: stringResource(R.string.askEachTime), color = muted, fontSize = 17.sp)
-        }
+        ValueRow(
+            stringResource(R.string.changeMenuLabel),
+            chosen?.name ?: stringResource(R.string.askEachTime),
+            onClick = { picking = true }
+        )
+        ValueRow(
+            stringResource(R.string.catchingTitle),
+            stringResource(openByDefault.state.text),
+            onClick = { settingCatchingUp = true }
+        )
         HorizontalDivider(thickness = 1.dp, color = Look.Colours.current.line)
         SettingsRow(stringResource(R.string.howToShare), onClick = { howToShare = true }) {}
         LinkOutRow(stringResource(R.string.privacyLink)) { LinkOut.open(context, Boppin.PRIVACY) }
         LinkOutRow(stringResource(R.string.sourceCode)) { LinkOut.open(context, Boppin.SOURCE_CODE) }
-        SettingsRow(stringResource(R.string.version), onClick = null) {
-            Text(versionShown(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), color = muted, fontSize = 17.sp)
-        }
+        ValueRow(
+            stringResource(R.string.version),
+            versionShown(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+            onClick = null
+        )
     }
 }
 
@@ -175,34 +200,39 @@ private fun MusicAppPicker(saved: SavedMusicApp, musicApps: MusicAppsList, onBac
             }) {
                 Text(stringResource(R.string.askEachTime), fontSize = 17.sp)
             }
-            when (val outcome = listed) {
-                is MusicAppsOutcome.Listed ->
-                    for (musicApp in outcome.musicApps.musicApps) {
-                        Choice(chosen?.id == musicApp.id, onChoose = {
-                            saved.save(musicApp)
-                            onBack()
-                        }) {
-                            MusicAppMark(musicApp.id, musicApp.name, 24.dp)
-                            Text(musicApp.name, fontSize = 17.sp)
-                        }
-                    }
-
-                is MusicAppsOutcome.Refused ->
-                    MusicAppsRefused(
-                        outcome.refusal,
-                        saysWhy = outcome.shown() == ListShown.TheReason,
-                        tryAgain = if (outcome.offersTryAgain) musicApps::load else null
-                    )
-
-                null ->
-                    Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
+            MusicAppsListed(listed, musicApps::load) { musicApp ->
+                Choice(chosen?.id == musicApp.id, onChoose = {
+                    saved.save(musicApp)
+                    onBack()
+                }) {
+                    MusicAppMark(musicApp.id, musicApp.name, 24.dp)
+                    Text(musicApp.name, fontSize = 17.sp)
+                }
             }
         }
+    }
+}
+
+/** The list, or the wait for it, or why there is none. */
+@Composable
+internal fun MusicAppsListed(listed: MusicAppsOutcome?, load: () -> Unit, row: @Composable (MusicApp) -> Unit) {
+    when (listed) {
+        is MusicAppsOutcome.Listed -> for (musicApp in listed.musicApps.musicApps) row(musicApp)
+
+        is MusicAppsOutcome.Refused ->
+            MusicAppsRefused(
+                listed.refusal,
+                saysWhy = listed.shown() == ListShown.TheReason,
+                tryAgain = if (listed.offersTryAgain) load else null
+            )
+
+        null ->
+            Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
     }
 }
 
@@ -255,7 +285,7 @@ private fun MusicAppsRefused(refusal: Refusal, saysWhy: Boolean, tryAgain: (() -
 }
 
 @Composable
-private fun SettingsPage(
+internal fun SettingsPage(
     title: String,
     onBack: () -> Unit,
     titleShown: Boolean = true,
@@ -293,7 +323,36 @@ private fun SettingsPage(
 }
 
 @Composable
-private fun SettingsRow(label: String, onClick: (() -> Unit)?, end: @Composable () -> Unit) {
+private fun SettingsRow(label: String, onClick: () -> Unit, end: @Composable () -> Unit) = SettingsRow(onClick) {
+    Text(label, fontSize = 17.sp, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
+    end()
+}
+
+@Composable
+private fun ValueRow(label: String, value: String, onClick: (() -> Unit)?) = SettingsRow(onClick) {
+    LabelAndValue(label, value, Modifier.weight(1f))
+}
+
+/** The value goes under its label where the two don't fit side by side, as at a large text size. */
+@Composable
+internal fun LabelAndValue(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    labelWeight: FontWeight = FontWeight.Normal
+) {
+    FlowRow(
+        modifier.padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, fontSize = 17.sp, fontWeight = labelWeight, modifier = Modifier.padding(end = 14.dp))
+        Text(value, fontSize = 17.sp, color = Look.Colours.current.muted)
+    }
+}
+
+@Composable
+private fun SettingsRow(onClick: (() -> Unit)?, content: @Composable RowScope.() -> Unit) {
     Row(
         modifier =
             Modifier
@@ -303,11 +362,9 @@ private fun SettingsRow(label: String, onClick: (() -> Unit)?, end: @Composable 
                 .semantics(mergeDescendants = true) {}
                 .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label, fontSize = 17.sp, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
-        end()
-    }
+        verticalAlignment = Alignment.CenterVertically,
+        content = content
+    )
 }
 
 @Composable
