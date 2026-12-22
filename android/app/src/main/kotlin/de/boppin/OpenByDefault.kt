@@ -59,7 +59,7 @@ class OpenByDefault(boppin: LinkStates, otherApps: () -> List<LinkStates>) {
         }
 
         /** As `DomainVerificationService` decides it: `*.deezer.com` owns `deezer.com` as well. */
-        private fun String.owns(host: String): Boolean = host == this || startsWith("*.") && host.endsWith(drop(2))
+        private fun String.owns(host: String): Boolean = if (startsWith("*.")) host.endsWith(drop(2)) else host == this
 
         /** An app switched off in Android's settings stays verified, but its addresses can be ticked. */
         private val ApplicationInfo.opensLinks: Boolean
