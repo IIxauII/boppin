@@ -62,6 +62,25 @@ class ShareCardTest {
     }
 
     @Test
+    fun theWaitForTheSavedMusicAppShowsNoWordsEitherAndTellsAScreenReaderWhereItOpens() {
+        compose.setContent {
+            BoppinTheme {
+                ShareCard(
+                    SendingOn.State.Waiting(MusicApp("deezer", "Deezer"), takingAWhile = false),
+                    tryAgain = {},
+                    close = { closed++ }
+                )
+            }
+        }
+        compose.onNodeWithTag("record")
+            .assert(hasContentDescription("Opening in Deezer"))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        compose.onAllNodes(anyText).assertCountEquals(0)
+        compose.onNodeWithContentDescription("Close").performClick()
+        assertEquals(1, closed)
+    }
+
+    @Test
     fun twoSecondsInTheRecordTellsAScreenReaderAMusicAppIsTakingAWhileAndStillNoWordsShow() {
         show(ShareEntry.State.Waiting(takingAWhile = false))
         state = ShareEntry.State.Waiting(takingAWhile = true)

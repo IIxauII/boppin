@@ -1,5 +1,6 @@
 package de.boppin
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -62,9 +63,16 @@ class MainActivity : ComponentActivity() {
             }
 
             Intent.ACTION_SEND -> {
-                val shared = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+                val shared = intent.sharedText
                 if (shared != null && ShareEntry.takes(shared)) pasteBox.box.arrived(shared)
             }
+
+            SHOW_THE_BOP_PAGE -> {
+                val id = intent.getStringExtra(BOP_ID) ?: return
+                pasteBox.box.open(ClaimedLink(id, true), savedMusicApp = null)
+            }
+
+            PICK_A_MUSIC_APP -> settings.pickAMusicApp()
         }
     }
 
@@ -84,5 +92,18 @@ class MainActivity : ComponentActivity() {
         if (isChangingConfigurations) return
         settings.firstOpen.wentAway()
         pasteBox.inSight.value = false
+    }
+
+    companion object {
+        private const val SHOW_THE_BOP_PAGE = "de.boppin.SHOW_THE_BOP_PAGE"
+        private const val BOP_ID = "de.boppin.BOP_ID"
+        private const val PICK_A_MUSIC_APP = "de.boppin.PICK_A_MUSIC_APP"
+
+        /** A Receiver's, never Auto-opened. */
+        fun showingTheBopPage(context: Context, id: String): Intent =
+            Intent(SHOW_THE_BOP_PAGE).setClass(context, MainActivity::class.java).putExtra(BOP_ID, id)
+
+        fun pickingAMusicApp(context: Context): Intent =
+            Intent(PICK_A_MUSIC_APP).setClass(context, MainActivity::class.java)
     }
 }

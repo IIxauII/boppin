@@ -9,6 +9,8 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -51,6 +53,10 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.paste(answer: String) {
     box.performSemanticsAction(SemanticsActions.PasteText)
     waitForTheKeyboardToGo()
 }
+
+/** A slow emulator can look at a wait only after its first 2 s, when the record has moved on to its second line. */
+fun waitSaying(firstLine: String): SemanticsMatcher =
+    hasContentDescription(firstLine) or hasContentDescription("A music app is taking a while.")
 
 fun AndroidComposeTestRule<*, out ComponentActivity>.openClaimedLink(id: String) {
     activity.startActivity(

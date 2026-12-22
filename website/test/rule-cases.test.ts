@@ -39,6 +39,7 @@ const PAGE_HAS_THE_LIST = "boppin.de's Settings page comes with its list of musi
 const NOT_FOLLOWED: Readonly<Record<string, string>> = {
   "../../libs/bop/cases/sending-a-song-link-on.json": "Open in my music app and Catching are the boppin apps' alone.",
   "../../libs/catalog/cases/first-open-slides.json": "boppin.de has no First-open slides.",
+  "../../libs/catalog/cases/link-hosts.json": "Only the boppin apps are handed a link to open.",
   "../../libs/catalog/cases/music-app-list.json": PAGE_HAS_THE_LIST,
   "../../libs/catalog/cases/reading-the-music-app-list.json": PAGE_HAS_THE_LIST,
   "../../libs/catalog/cases/version.json": "boppin.de has no version to show.",

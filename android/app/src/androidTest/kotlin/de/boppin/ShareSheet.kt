@@ -21,6 +21,8 @@ class ShareSheet(private val tag: String) {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device = UiDevice.getInstance(instrumentation)
     private val openInBoppin = instrumentation.targetContext.getString(R.string.openInBoppinTitle)
+    private val otherEntries =
+        listOf(openInBoppin, instrumentation.targetContext.getString(R.string.openInMyMusicAppTitle))
 
     fun share(link: String) {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
@@ -43,11 +45,13 @@ class ShareSheet(private val tag: String) {
     }
 
     /**
-     * Open in boppin's row is labelled boppin too, over its own name, and on Android 17 the top row can list it above
-     * the folded boppin (Android Live Test run 50263436112).
+     * The other entries' rows are labelled boppin too, over their own names, and on Android 17 the top row can list one
+     * above the folded boppin (Android Live Test run 50263436112).
      */
     private fun shareEntryOrFold(): UiObject2? = device.findObjects(By.res(SHEET_ROW).text(Boppin.NAME))
-        .firstOrNull { it.parent?.hasObject(By.text(openInBoppin)) == false }
+        .firstOrNull { row ->
+            row.parent?.let { parent -> otherEntries.none { parent.hasObject(By.text(it)) } } == true
+        }
 
     fun tapBoppin() {
         if (boppin() == null) failShowingTheSheet("boppin isn't in the share sheet")
@@ -78,8 +82,8 @@ class ShareSheet(private val tag: String) {
     }
 
     /**
-     * From Android 17 the sheet folds the Share entry and Open in boppin under one boppin, which asks which until one
-     * has been used (#388), unless it lists the two apart.
+     * From Android 17 the sheet folds boppin's entries under one boppin, which asks which until one has been used
+     * (#388), unless it lists them apart.
      */
     private fun pickTheShareEntry() {
         if (Build.VERSION.SDK_INT < ANDROID_17) return
