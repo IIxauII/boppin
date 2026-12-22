@@ -315,7 +315,7 @@
   },
   "privacySongLinkSentWhat": {
     "builds": ["website"],
-    "text": "Ein Songlink einer Musik-App, den du mit „In meiner Musik-App öffnen“ weitergibst oder den eine boppin-App für dich öffnet, nachdem du „Links aus anderen Musik-Apps“ eingerichtet hast, zählt als eingefügt: Die boppin-App sendet ihn an boppin, das den Song findet und den Link wie oben speichert. Ein Link, der schon zu deiner gespeicherten Musik-App führt, wird nicht gesendet. Auf dem iPhone übernimmt das die Safari-Erweiterung von boppin: Sie läuft nur auf den Websites der Musik-Apps, liest nur die Adresse einer Seite, die du dort öffnest, speichert sie nicht und sendet sonst nichts."
+    "text": "Ein Songlink einer Musik-App, den du mit „In meiner Musik-App öffnen“ weitergibst oder den eine boppin-App für dich öffnet, nachdem du „Links aus anderen Musik-Apps“ eingerichtet hast, zählt als eingefügt: Die boppin-App sendet ihn an boppin, das den Song findet und den Link wie oben speichert. Erkennt die boppin-App, dass ein Link schon zu deiner gespeicherten Musik-App führt, sendet sie ihn nicht. Auf dem iPhone ist „Links aus anderen Musik-Apps“ die Safari-Erweiterung von boppin: Sie läuft nur auf den Websites der Musik-Apps, liest nur die Adresse einer Seite, die du dort öffnest, speichert sie nicht und sendet sonst nichts."
   },
   "privacyCoverArtHeading": { "builds": ["website"], "text": "Cover" },
   "privacyCoverArtWhat": {

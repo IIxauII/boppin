@@ -9,7 +9,7 @@ import { withElements } from "../components/with-elements";
 import { TRACKER } from "../rules/contact";
 import { documentPage, type SectionProps } from "./document";
 
-const LAST_UPDATED = new Date("2026-12-20T00:00:00Z");
+const LAST_UPDATED = new Date("2026-12-22T00:00:00Z");
 
 // en-GB for "2 December 2026": plain "en" writes the American "December 2, 2026".
 const DATE_LOCALES: Record<Language, string> = { en: "en-GB", de: "de-DE" };

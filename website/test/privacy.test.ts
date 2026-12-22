@@ -98,12 +98,12 @@ describe("what the privacy page says of a song link someone was sent", () => {
     expect(pasted).toContain(
       "A music app's song link that you send on with “Open in my music app”, or that a boppin app opens for you once “Links from other music apps” is set up, counts as pasted: the boppin app sends it to boppin, which finds the song and keeps the link as above.",
     );
-    expect(pasted).toContain("A link that is already for your saved music app isn't sent.");
+    expect(pasted).toContain("A link the boppin app recognises as already for your saved music app isn't sent.");
   });
 
   it("says the Safari extension reads only the address of music apps' pages, and neither keeps it nor sends anything else", async () => {
     expect(says(await privacy(), "#pasted + p + p")).toContain(
-      "On the iPhone, boppin's Safari extension does this: it runs only on music apps' sites, reads only the address of a page you open there, doesn't keep it, and sends nothing else.",
+      "On the iPhone, “Links from other music apps” is boppin's Safari extension: it runs only on music apps' sites, reads only the address of a page you open there, doesn't keep it, and sends nothing else.",
     );
   });
 });
@@ -154,7 +154,7 @@ const YOUTUBE = "https://www.youtube.com/t/terms";
 const GERMAN = {
   language: "de",
   title: "Datenschutzerklärung und Nutzungsbedingungen",
-  updated: "Zuletzt aktualisiert am 20. Dezember 2026",
+  updated: "Zuletzt aktualisiert am 22. Dezember 2026",
   headings: {
     contact: "Kontakt",
     "saved-music-app": "Deine gespeicherte Musik-App",
@@ -189,7 +189,7 @@ const GERMAN = {
 const ENGLISH = {
   language: "en",
   title: "Privacy policy and terms",
-  updated: "Last updated 20 December 2026",
+  updated: "Last updated 22 December 2026",
   headings: { contact: "Contact", "saved-music-app": "Your saved music app", pasted: "What you paste, share or type" },
   sentences: [
     "in a browser as a cookie named saved-music-app, kept for one year, and in a boppin app as a setting.",
@@ -237,7 +237,7 @@ describe("Privacy policy and terms in markdown", () => {
     const english = await askedInMarkdown(privacyPage("en"));
     expect(await askedInMarkdown(privacyPage("de"))).toBe(english);
     expect(english).toContain('title: "Privacy policy and terms · boppin"');
-    expect(english).toContain("# Privacy policy and terms\n\nLast updated 20 December 2026");
+    expect(english).toContain("# Privacy policy and terms\n\nLast updated 22 December 2026");
   });
 
   it("has every heading, every text and every link the page has", async () => {

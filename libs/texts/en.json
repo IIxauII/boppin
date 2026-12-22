@@ -292,7 +292,7 @@
   },
   "privacySongLinkSentWhat": {
     "builds": ["website"],
-    "text": "A music app's song link that you send on with “Open in my music app”, or that a boppin app opens for you once “Links from other music apps” is set up, counts as pasted: the boppin app sends it to boppin, which finds the song and keeps the link as above. A link that is already for your saved music app isn't sent. On the iPhone, boppin's Safari extension does this: it runs only on music apps' sites, reads only the address of a page you open there, doesn't keep it, and sends nothing else."
+    "text": "A music app's song link that you send on with “Open in my music app”, or that a boppin app opens for you once “Links from other music apps” is set up, counts as pasted: the boppin app sends it to boppin, which finds the song and keeps the link as above. A link the boppin app recognises as already for your saved music app isn't sent. On the iPhone, “Links from other music apps” is boppin's Safari extension: it runs only on music apps' sites, reads only the address of a page you open there, doesn't keep it, and sends nothing else."
   },
   "privacyCoverArtHeading": { "builds": ["website"], "text": "Cover art" },
   "privacyCoverArtWhat": {
