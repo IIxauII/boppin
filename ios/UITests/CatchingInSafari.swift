@@ -91,14 +91,17 @@ extension XCTestCase {
         settings.launch()
         defer { settings.terminate() }
         for row in ["Apps", "Safari", "Extensions", "boppin"] {
-            // The list of apps fills some seconds after its page opens, and a search before that finds nothing.
-            if row == "Safari" { _ = settings.cells.element(boundBy: 3).waitForExistence(timeout: 30) }
             let found = labelled(row, in: settings)
-            for _ in 1...12 where !(found.waitForExistence(timeout: 2) && found.isHittable) {
+            for _ in 1...12 {
+                if found.waitForExistence(timeout: 3), found.isHittable { break }
                 settings.swipeUp()
             }
             XCTAssertTrue(found.exists, "no \(row) in Settings")
-            found.tap()
+            // On a runner a tap on a row now and then opens nothing.
+            for _ in 1...3 where found.exists {
+                found.tap()
+                if settings.navigationBars[row].waitForExistence(timeout: 10) { break }
+            }
         }
         let allow = settings.switches.matching(NSPredicate(format: "label BEGINSWITH 'Allow Extension'")).firstMatch
         XCTAssertTrue(allow.waitForExistence(timeout: 10), "no Allow Extension in Settings")
