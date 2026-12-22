@@ -1,6 +1,7 @@
 package de.boppin
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Looper
 import org.junit.Assert.assertEquals
@@ -18,12 +19,15 @@ import org.robolectric.Shadows.shadowOf
 class OpenInMyMusicAppTest {
     private val app = RuntimeEnvironment.getApplication()
 
-    private fun shared(text: String?): OpenInMyMusicAppActivity {
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-        return Robolectric.buildActivity(OpenInMyMusicAppActivity::class.java, send).setup().get().also {
+    private fun shared(text: String?): OpenInMyMusicAppActivity =
+        started(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))
+
+    private fun caught(link: String): OpenInMyMusicAppActivity = started(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
+
+    private fun started(by: Intent): OpenInMyMusicAppActivity =
+        Robolectric.buildActivity(OpenInMyMusicAppActivity::class.java, by).setup().get().also {
             shadowOf(Looper.getMainLooper()).idle()
         }
-    }
 
     @Test
     fun theShareSheetNamesItByItsTitle() {
@@ -43,6 +47,7 @@ class OpenInMyMusicAppTest {
 
     @Test
     fun aLinkAlreadyInTheSavedMusicAppOpensInATaskOfItsOwnAndTheScreenEnds() {
+        installed("de.music", "www.deezer.com")
         SavedMusicApp(app).save(MusicApp("deezer", "Deezer"))
         val activity = shared("https://www.deezer.com/album/119606442")
         val opened = checkNotNull(shadowOf(activity).nextStartedActivity)
@@ -59,5 +64,29 @@ class OpenInMyMusicAppTest {
         assertTrue(opened.filterEquals(MainActivity.pickingAMusicApp(app)))
         assertNull("the shared song was handed on", opened.extras)
         assertTrue(activity.isFinishing)
+    }
+
+    @Test
+    fun aLinkOnEveryLinkHostOfAMusicAppCanBeCaught() {
+        for (link in linksOnEveryLinkHost()) {
+            val tap = Intent(Intent.ACTION_VIEW, Uri.parse(link)).addCategory(Intent.CATEGORY_BROWSABLE)
+            val taken = app.packageManager.queryIntentActivities(tap, PackageManager.MATCH_DEFAULT_ONLY)
+            assertEquals(link, listOf(OpenInMyMusicAppActivity::class.java.name), taken.map { it.activityInfo.name })
+        }
+    }
+
+    @Test
+    fun aCaughtLinkWithNothingToSendItOnToOpensInTheBrowserAndTheScreenEnds() {
+        installed("de.browser", host = null)
+        val spotify = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
+        val deezer = "https://www.deezer.com/track/908604612"
+        for ((saved, link) in listOf(null to spotify, MusicApp("deezer", "Deezer") to deezer)) {
+            saved?.let(SavedMusicApp(app)::save)
+            val activity = caught(link)
+            val opened = checkNotNull(shadowOf(activity).nextStartedActivity)
+            assertEquals(Uri.parse(link), opened.data)
+            assertEquals("de.browser", opened.`package`)
+            assertTrue(activity.isFinishing)
+        }
     }
 }

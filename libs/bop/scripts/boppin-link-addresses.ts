@@ -1,4 +1,5 @@
 // Node runs this with nothing built, so imports name their .ts files and reach only files Node can run as they are.
+import { withRegion } from "@boppin/look/region";
 import {
   BOP_PAGE_FOLDER,
   BOPPIN_HOST,
@@ -89,21 +90,14 @@ function androidClaim(): string {
     ...filterGroup(true, [path]),
   ];
   return [
-    `        ${MANIFEST_START}`,
     claimAlias("ClaimedLinkLeavingAQueryOut", "claimLeavesAQueryOut", leavingAQueryOut, 35),
     "",
     claimAlias("ClaimedLinkTakingEveryQuery", "claimTakesEveryQuery", [path]),
-    `        ${MANIFEST_END}`,
   ].join("\n");
 }
 
 export function manifestWithClaim(manifest: string): string {
-  const start = manifest.indexOf(MANIFEST_START);
-  const end = manifest.indexOf(MANIFEST_END);
-  if (start === -1 || end < start)
-    throw new Error(`No claim between "${MANIFEST_START}" and "${MANIFEST_END}" in the Android manifest`);
-  const lineStart = manifest.lastIndexOf("\n", start) + 1;
-  return manifest.slice(0, lineStart) + androidClaim() + manifest.slice(end + MANIFEST_END.length);
+  return withRegion(manifest, MANIFEST_START, MANIFEST_END, androidClaim());
 }
 
 const quotedSet = (names: readonly string[]): string => names.map((name) => JSON.stringify(name)).join(", ");

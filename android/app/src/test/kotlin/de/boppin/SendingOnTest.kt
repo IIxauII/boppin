@@ -48,9 +48,14 @@ class SendingOnTest {
         return PasteOutcome.Made(bop.copy(musicApps = searches), looking)
     }
 
-    private fun TestScope.sendingOn(handedIn: String = LINK, saved: MusicApp? = DEEZER): SendingOn = SendingOn(
+    private fun TestScope.sendingOn(
+        handedIn: String = LINK,
+        saved: MusicApp? = DEEZER,
+        way: SendingOn.Way = SendingOn.Way.Shared
+    ): SendingOn = SendingOn(
         this,
         handedIn,
+        way,
         saved,
         makeBop = { text ->
             asked += text
@@ -68,20 +73,25 @@ class SendingOnTest {
     private fun live(name: String) = check(messages.tryEmit(Answers.message("$LIVE/$name.json")))
 
     @Test
-    fun aSharedLinkIsSentOnAsTheRuleCasesSay() {
+    fun aSharedLinkIsSentOnAsTheRuleCasesSay() = followsTheCases(SendingOn.Way.Shared, atLeast = 30)
+
+    @Test
+    fun aCaughtLinkIsSentOnOrLeftAsTheRuleCasesSay() = followsTheCases(SendingOn.Way.Caught, atLeast = 20)
+
+    private fun followsTheCases(way: SendingOn.Way, atLeast: Int) {
         val cases =
             RuleCases.android("bop/cases/sending-a-song-link-on.json").filter {
-                it.getValue("way").jsonPrimitive.content == "shared"
+                it.getValue("way").jsonPrimitive.content == way.name.lowercase()
             }
-        assertTrue(cases.size >= 30)
-        for (case in cases) followsTheCase(case)
+        assertTrue(cases.size >= atLeast)
+        for (case in cases) followsTheCase(case, way)
     }
 
-    private fun followsTheCase(case: JsonObject) = runTest {
+    private fun followsTheCase(case: JsonObject, way: SendingOn.Way) = runTest {
         asked.clear()
         answers.clear()
         val saved = case.getValue("savedMusicApp").jsonPrimitive.contentOrNull?.let { MusicApp(it, it) }
-        val sendingOn = sendingOn(case.getValue("handedIn").jsonPrimitive.content, saved)
+        val sendingOn = sendingOn(case.getValue("handedIn").jsonPrimitive.content, saved, way)
         var stopped = false
         var end: SendingOn.State? = null
         var endedAt = Duration.ZERO
@@ -148,6 +158,8 @@ class SendingOnTest {
 
         is SendingOn.State.ShowsTheBopPage -> "show the bop page"
 
+        is SendingOn.State.StepsAside -> "step aside"
+
         SendingOn.State.PicksAMusicApp -> "pick a music app"
 
         SendingOn.State.EndsWithNothing -> if (stopped) "nothing" else "end without a word"
@@ -180,6 +192,16 @@ class SendingOnTest {
     fun textLongerThanAPasteEndsWithNothing() = runTest {
         val tooLong = LINK.padEnd(PasteBoxRules.LONGEST_PASTE + 1, 'x')
         assertEquals(SendingOn.State.EndsWithNothing, sendingOn(tooLong).state.value)
+        assertEquals(emptyList<String>(), asked)
+    }
+
+    @Test
+    fun aCaughtLinkLongerThanAPasteIsLeftAsItCame() = runTest {
+        val tooLong = LINK.padEnd(PasteBoxRules.LONGEST_PASTE + 1, 'x')
+        assertEquals(
+            SendingOn.State.StepsAside(tooLong),
+            sendingOn(tooLong, way = SendingOn.Way.Caught).state.value
+        )
         assertEquals(emptyList<String>(), asked)
     }
 

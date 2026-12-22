@@ -112,6 +112,29 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+
+            <!-- Written by `mise run //libs/catalog:marks` from CATALOG in libs/catalog/src/catalog.ts: a change goes there. -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="open.spotify.com" />
+                <data android:host="music.apple.com" />
+                <data android:host="geo.music.apple.com" />
+                <data android:host="deezer.com" />
+                <data android:host="www.deezer.com" />
+                <data android:host="music.youtube.com" />
+                <data android:host="tidal.com" />
+                <data android:host="music.amazon.com" />
+                <data android:host="soundcloud.com" />
+                <data android:host="open.qobuz.com" />
+                <data android:host="audiomack.com" />
+                <data android:host="y.qq.com" />
+                <data android:host="i.y.qq.com" />
+                <data android:host="*.bandcamp.com" />
+            </intent-filter>
+            <!-- End of what mise run //libs/catalog:marks writes. -->
         </activity>
 
         <!-- From Android 17 the share sheet folds boppin's entries under one "boppin" that asks which, until one is

@@ -11,6 +11,13 @@
       }
     },
     {
+      "scenario": "A link on every link host in the Catalog can be caught",
+      "builds": ["android"],
+      "tests": {
+        "android": "android/app/src/test/kotlin/de/boppin/OpenInMyMusicAppTest.kt#aLinkOnEveryLinkHostOfAMusicAppCanBeCaught"
+      }
+    },
+    {
       "scenario": "The Saved music app goes first, then the music apps in the Worker's order",
       "builds": ["website", "ios", "android"],
       "cases": ["saved-music-app-first.json"],
