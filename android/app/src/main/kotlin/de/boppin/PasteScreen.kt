@@ -138,6 +138,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     val state by box.state.collectAsState()
     val panel by box.panel.collectAsState()
     var inSettings by rememberSaveable { mutableStateOf(false) }
+    val pickingAMusicApp = rememberSaveable { mutableStateOf(false) }
     var howToShare by rememberSaveable { mutableStateOf(false) }
     var slides by rememberSaveable { mutableStateOf(!settings.firstOpen.slidesShown) }
     // Remembered above the early returns below, so the Bop page and the record are as they were left after Settings.
@@ -150,8 +151,18 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     LaunchedEffect(box) {
         box.arrivals.collect {
             inSettings = false
+            pickingAMusicApp.value = false
             howToShare = false
             settings.firstOpen.leftBopPage()
+        }
+    }
+    LaunchedEffect(settings) {
+        settings.picks.collect {
+            // On a first open, slide 2 asks for the music app.
+            if (slides) return@collect
+            howToShare = false
+            inSettings = true
+            pickingAMusicApp.value = true
         }
     }
     if (slides) {
@@ -164,7 +175,12 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
         return
     }
     if (inSettings) {
-        SettingsScreen(settings.saved, settings.musicApps, onBack = { inSettings = false })
+        SettingsScreen(
+            settings.saved,
+            settings.musicApps,
+            onBack = { inSettings = false },
+            pickingShown = pickingAMusicApp
+        )
         return
     }
     val made = state as? PasteBox.State.Made

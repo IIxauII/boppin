@@ -2,6 +2,7 @@ package de.boppin
 
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -52,8 +53,7 @@ class ShareEntryTest {
     val compose = createComposeRule()
 
     private val app = RuntimeEnvironment.getApplication()
-    private val ownEntries =
-        listOf(ComponentName(app, ShareEntryActivity::class.java), ComponentName(app, OPEN_IN_BOPPIN))
+    private val ownEntries = shareSheetEntries(app)
 
     private val shared =
         "Never Gonna Give You Up by Rick Astley https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=a1b2c3"
@@ -125,12 +125,17 @@ class ShareEntryTest {
     }
 
     @Test
-    fun leavesTheShareEntryAndOpenInBoppinOutOfTheSecondShareSheet() {
+    fun leavesEveryEntryOfBoppinsOutOfTheSecondShareSheet() {
         val chooser = runBlocking { (share() as ShareEntry.State.HandOver).secondShareSheet.await() }
 
         @Suppress("DEPRECATION")
         val excluded = checkNotNull(chooser.getParcelableArrayExtra(Intent.EXTRA_EXCLUDE_COMPONENTS))
-        assertEquals(ownEntries.toSet(), excluded.toSet())
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(app.packageName)
+        val offered =
+            app.packageManager.queryIntentActivities(send, PackageManager.MATCH_ALL)
+                .map { ComponentName(it.activityInfo.packageName, it.activityInfo.name) }
+        assertEquals(3, offered.size)
+        assertEquals(offered.toSet(), excluded.toSet())
     }
 
     @Test

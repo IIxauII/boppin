@@ -52,8 +52,30 @@ fun ShareCard(
     close: () -> Unit,
     turntable: Turntable = remember(state is ShareEntry.State.Waiting) { Turntable() }
 ) {
-    // The wait has ended, though the Second share sheet may still wait for its cover.
-    if (state is ShareEntry.State.HandOver) return
+    ShareCard(
+        says = (state as? ShareEntry.State.Waiting)?.let { stringResource(it.says) },
+        refusal = (state as? ShareEntry.State.Refused)?.refusal,
+        tryAgain = tryAgain,
+        close = close,
+        turntable = turntable
+    )
+}
+
+@Composable
+fun ShareCard(state: SendingOn.State, tryAgain: () -> Unit, close: () -> Unit) {
+    ShareCard(
+        says = (state as? SendingOn.State.Waiting)?.said(LocalResources.current),
+        refusal = (state as? SendingOn.State.Refused)?.refusal,
+        tryAgain = tryAgain,
+        close = close,
+        turntable = remember(state is SendingOn.State.Waiting) { Turntable() }
+    )
+}
+
+/** With neither, the wait has ended and the screen may still be there for what follows it. */
+@Composable
+private fun ShareCard(says: String?, refusal: Refusal?, tryAgain: () -> Unit, close: () -> Unit, turntable: Turntable) {
+    if (says == null && refusal == null) return
     val colours = Look.Colours.current
     Box(Modifier.fillMaxSize()) {
         Box(
@@ -81,15 +103,8 @@ fun ShareCard(
                 // At the largest text sizes a long reason and its buttons outgrow the screen.
                 .verticalScroll(rememberScrollState())
         ) {
-            when (state) {
-                is ShareEntry.State.Waiting -> Waiting(
-                    says = stringResource(state.says),
-                    close = close,
-                    turntable = turntable
-                )
-
-                is ShareEntry.State.Refused -> Refused(state.refusal, tryAgain, close)
-            }
+            if (says != null) Waiting(says, close, turntable)
+            if (refusal != null) Refused(refusal, tryAgain, close)
         }
     }
 }

@@ -373,6 +373,12 @@ object PasteBoxRules {
         }
     }
 
+    /** An ISRC counts as a link in the Paste box alone. */
+    fun holdsALink(text: String): Boolean = onArrival(text, pasted = false) == OnArrival.LinkRow
+
+    /** As `linkTextIn` in ../libs/paste/src/link-url.ts reads it: a message can put punctuation right after a link. */
+    fun linkIn(text: String): String? = link.find(text)?.value?.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}')
+
     fun songsAskedFor(text: String): String? {
         val words = text.trim()
         return if (words.codePointCount(0, words.length) < MIN_LETTERS || isLink(words)) null else words

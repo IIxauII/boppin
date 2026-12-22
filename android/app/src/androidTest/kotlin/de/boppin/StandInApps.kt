@@ -12,6 +12,7 @@ import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 
 // These run in the test APK's own process, which holds no Kotlin standard library: no lateinit, `!!` or Kotlin
@@ -54,19 +55,19 @@ class ChatStandIn : Activity() {
     }
 }
 
-fun tapInAChat(link: String) {
+fun tapInAChat(link: String) = showInAChat(link).click()
+
+fun showInAChat(message: String): UiObject2 {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     val chat =
         Intent().setClassName(instrumentation.context.packageName, ChatStandIn::class.java.name).putExtra(
             ChatStandIn.LINK,
-            link
+            message
         )
     instrumentation.context.startActivity(chat.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    val shown =
-        checkNotNull(UiDevice.getInstance(instrumentation).wait(Until.findObject(By.text(link)), 10_000)) {
-            "the chat didn't show $link"
-        }
-    shown.click()
+    return checkNotNull(UiDevice.getInstance(instrumentation).wait(Until.findObject(By.text(message)), 10_000)) {
+        "the chat didn't show $message"
+    }
 }
 
 class MusicAppStandIn : Activity() {

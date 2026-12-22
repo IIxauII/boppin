@@ -17,6 +17,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
                 <data android:host="www.deezer.com" />
+                <data android:host="music-app.stand-in.test" />
                 <data android:pathPrefix="/track/" />
             </intent-filter>
         </activity>
