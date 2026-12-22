@@ -24,7 +24,7 @@ const SPOTIFY_TRACK = "https://open.spotify.com/track/";
 
 type Case = { readonly builds: readonly string[] };
 
-// The boppin link addresses are read in apple-claim.test.ts, the link hosts in finders/catalog.test.ts.
+// The boppin link addresses are read in test/apple-claim.test.ts, the link hosts in test/finders/catalog.test.ts.
 const READ = [
   "../../libs/bop/cases/boppin-link-addresses.json",
   "../../libs/catalog/cases/link-hosts.json",
