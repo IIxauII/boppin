@@ -2,12 +2,12 @@
 import SwiftUI
 import UIKit
 
-/// What each of boppin's entries in the share sheet does around its Share card.
 @MainActor
 open class ShareCardHost: UIViewController {
     let stage = ShareCardStage()
     private(set) var leaving = false
     private(set) var appeared = false
+    private var taken = false
 
     func shareCard() -> ShareCardView {
         ShareCardView(didNotOpen: stage, leave: { [weak self] in self?.leave() })
@@ -15,7 +15,12 @@ open class ShareCardHost: UIViewController {
 
     func take(_ shared: String) {}
 
-    func raiseCard() {}
+    var cardHasSomethingToShow: Bool { false }
+
+    private func raiseCard() {
+        guard appeared, taken, !leaving, cardHasSomethingToShow else { return }
+        stage.up = true
+    }
 
     open override func viewDidLoad() {
         super.viewDidLoad()
@@ -32,7 +37,12 @@ open class ShareCardHost: UIViewController {
 
         let items = extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
         SharedText.read(items) { shared in
-            Task { @MainActor in self.take(shared) }
+            Task { @MainActor in
+                guard !self.leaving else { return }
+                self.taken = true
+                self.take(shared)
+                self.raiseCard()
+            }
         }
     }
 

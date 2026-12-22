@@ -1,14 +1,13 @@
 import Foundation
 import Observation
 
-/// Follows libs/bop/cases/sending-a-song-link-on.json for a link someone shared.
+/// Follows ../libs/bop/cases/sending-a-song-link-on.json for a link someone shared.
 @MainActor @Observable
 public final class SendingOn: OnTheShareCard {
     public enum End: Equatable, Sendable {
         case opensTheLinkAsItIs(URL)
         case opensTheBopsLink(URL)
-        /// By its share ID.
-        case showsTheBopPage(String)
+        case showsTheBopPage(id: String)
         case picksAMusicApp
         case nothing
     }
@@ -31,6 +30,7 @@ public final class SendingOn: OnTheShareCard {
     @ObservationIgnored private var asked: String?
     @ObservationIgnored private var running: Task<Void, Never>?
     @ObservationIgnored private var madeBop: String?
+    @ObservationIgnored private var stopped = false
 
     /// `ended` hears what the rule ends in, and nothing after `stop()`.
     public init(
@@ -54,6 +54,7 @@ public final class SendingOn: OnTheShareCard {
     }
 
     public func send(_ shared: String) {
+        guard !stopped else { return }
         guard PasteBoxRules.fits(shared), PasteBoxRules.onArrival(shared, arrived: .typed) == .linkRow else {
             return end(.nothing)
         }
@@ -66,14 +67,14 @@ public final class SendingOn: OnTheShareCard {
     }
 
     public func tryAgain() {
-        guard canTryAgain, let asked, let savedMusicApp else { return }
+        guard !stopped, canTryAgain, let asked, let savedMusicApp else { return }
         ask(asked, for: savedMusicApp)
     }
 
     public func stop() {
-        if case .ended = state { return }
+        stopped = true
         running?.cancel()
-        state = .ended(.nothing)
+        if state == .waiting { state = .ended(.nothing) }
     }
 
     private func end(_ end: End) {
@@ -98,7 +99,7 @@ public final class SendingOn: OnTheShareCard {
             case .ended(let end): self.end(end)
             case .refused(let refusal):
                 if let madeBop {
-                    end(.showsTheBopPage(madeBop))
+                    end(.showsTheBopPage(id: madeBop))
                 } else {
                     state = .refused(refusal)
                     told.append(.endedOnTheShareCard(by: refusal))
@@ -128,7 +129,7 @@ public final class SendingOn: OnTheShareCard {
         }
         let listening = Task {
             await page.listen()
-            found.give(.showsTheBopPage(bop.id))
+            found.give(.showsTheBopPage(id: bop.id))
         }
         defer { listening.cancel() }
         return await found.wait().map(State.ended) ?? .waiting
@@ -139,7 +140,7 @@ extension SendingOn.End {
     public func address(in settings: BuildSettings = .main) -> URL? {
         switch self {
         case .opensTheLinkAsItIs(let link), .opensTheBopsLink(let link): settings.musicAppLink(link)
-        case .showsTheBopPage(let id): ReceiverAddress.bopPage(id).url
+        case .showsTheBopPage(let id): ReceiverAddress.bopPage(id: id).url
         case .picksAMusicApp: ReceiverAddress.musicAppPicker.url
         case .nothing: nil
         }

@@ -11,7 +11,7 @@ struct PasteScreen: View {
     @State private var measuredScreen: PasteScreenLayout.Screen?
     /// The arrival Settings was opened in: a plain flag would open Settings again over the stack an arrival rebuilds.
     @State private var settingsOpenIn: Int?
-    @State private var openLinksInOpenIn: Int?
+    @State private var pickerOpenIn: Int?
     @State private var recordAbove = false
     @State private var presented: ClaimedLinkOpening?
     @State private var fadingOut = false
@@ -74,7 +74,7 @@ struct PasteScreen: View {
                 if waiting { boxFocused = false }
             }
             .navigationDestination(isPresented: settingsOpen) { SettingsScreen() }
-            .navigationDestination(isPresented: openLinksInOpen) { OpenLinksInScreen() }
+            .navigationDestination(isPresented: pickerOpen) { OpenLinksInScreen() }
             .navigationDestination(isPresented: makerLanded) {
                 if case .made(let bop, let looking) = box.state {
                     BopPage(bop: bop, looking: looking, askedAt: box.askedAt, maker: true, landing: true)
@@ -136,8 +136,12 @@ struct PasteScreen: View {
         .onChange(of: firstOpen.asksForAMusicApp, initial: true) { _, asks in
             guard asks else { return }
             firstOpen.askedForAMusicApp()
+            // At once: the new stack would open on this screen and the picker both.
+            presented = nil
+            fadingOut = false
+            recordAbove = false
             box.leftForMusicApps()
-            openLinksInOpen.wrappedValue = true
+            pickerOpen.wrappedValue = true
         }
     }
 
@@ -170,9 +174,9 @@ struct PasteScreen: View {
 
     private func presentClaimedLink() {
         if let opening = box.claimed {
-            if settingsOpen.wrappedValue || openLinksInOpen.wrappedValue {
+            if settingsOpen.wrappedValue || pickerOpen.wrappedValue {
                 settingsOpenIn = nil
-                openLinksInOpenIn = nil
+                pickerOpenIn = nil
                 rebuilds += 1
             }
             fadingOut = false
@@ -344,12 +348,12 @@ struct PasteScreen: View {
     }
 
     private var covered: Bool {
-        settingsOpen.wrappedValue || openLinksInOpen.wrappedValue || box.state.made != nil || box.claimed != nil
+        settingsOpen.wrappedValue || pickerOpen.wrappedValue || box.state.made != nil || box.claimed != nil
     }
 
     private var settingsOpen: Binding<Bool> { open(in: $settingsOpenIn) }
 
-    private var openLinksInOpen: Binding<Bool> { open(in: $openLinksInOpenIn) }
+    private var pickerOpen: Binding<Bool> { open(in: $pickerOpenIn) }
 
     private func open(in arrival: Binding<Int?>) -> Binding<Bool> {
         Binding(

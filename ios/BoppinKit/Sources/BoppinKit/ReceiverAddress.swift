@@ -3,8 +3,7 @@ import Foundation
 /// Neither carries a link and neither ever Auto-opens, so another app or a web page gets no more by one than by a paste.
 public enum ReceiverAddress: Equatable, Sendable {
     case musicAppPicker
-    /// By its share ID.
-    case bopPage(String)
+    case bopPage(id: String)
 
     private static let pickerHost = "music-app"
     private static let bopHost = "bop"
@@ -15,7 +14,7 @@ public enum ReceiverAddress: Equatable, Sendable {
         if address.host == Self.pickerHost, address.isBare {
             self = .musicAppPicker
         } else if address.host == Self.bopHost, let id = address.only(Self.item), Self.isShareID(id) {
-            self = .bopPage(id)
+            self = .bopPage(id: id)
         } else {
             return nil
         }

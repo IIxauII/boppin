@@ -6,7 +6,6 @@ import UIKit
 @MainActor
 open class ShareCardController: ShareCardHost {
     private lazy var card = ShareCard(api: BoppinAPI(base: BuildSettings.main.apiBase))
-    private var taken = false
     private var handingOver = false
 
     override func shareCard() -> ShareCardView {
@@ -29,17 +28,14 @@ open class ShareCardController: ShareCardHost {
             leaveWithNoCard()
             return
         }
-        taken = true
-        raiseCard()
         Task {
             await card.bop(shared)
             handOverOnceMade()
         }
     }
 
-    override func raiseCard() {
-        guard appeared, taken, !leaving, !handingOver, card.state.handOver == nil else { return }
-        stage.up = true
+    override var cardHasSomethingToShow: Bool {
+        !handingOver && card.state.handOver == nil
     }
 
     private func tryAgain() {

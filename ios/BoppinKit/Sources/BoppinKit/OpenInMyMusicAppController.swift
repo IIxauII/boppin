@@ -6,9 +6,8 @@ open class OpenInMyMusicAppController: OpeningController {
     private lazy var sending = SendingOn(
         savedMusicApp: SavedMusicApp().musicApp,
         api: BoppinAPI(base: BuildSettings.main.apiBase),
-        ended: { [weak self] end in self?.opens(end.address()) }
+        ended: { [weak self] end in self?.finish(opening: end.address()) }
     )
-    private var taken = false
 
     override func shareCard() -> ShareCardView {
         ShareCardView(
@@ -30,15 +29,11 @@ open class OpenInMyMusicAppController: OpeningController {
     }
 
     override func take(_ shared: String) {
-        taken = true
         sending.send(BuildSettings.main.asShared(shared))
-        raiseCard()
     }
 
-    override func raiseCard() {
-        guard appeared, taken, !leaving else { return }
-        if case .ended = sending.state { return }
-        stage.up = true
+    override var cardHasSomethingToShow: Bool {
+        if case .ended = sending.state { false } else { true }
     }
 
     override func leave() {

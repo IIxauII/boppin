@@ -31,8 +31,7 @@ public struct BuildSettings: Equatable, Sendable {
     private static let musicAppLinkPath = "/music-app-link"
     private static let musicAppLinkItem = "to"
 
-    /// The other way round: in a Screens run the stand-in's address stands for the music app's link it names, so a UI
-    /// test can share a page that is already in the Saved music app.
+    /// The other way round: a UI test shares a page from Safari, which only the stand-in can serve it.
     func asShared(_ text: String) -> String {
         guard screensRun, let address = URL(string: text), let base = address.host(), base == apiBase.host(),
             address.port == apiBase.port, address.path() == Self.musicAppLinkPath,

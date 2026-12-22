@@ -4,15 +4,15 @@ import Testing
 
 @Test func theTwoAddressesAreWrittenAndReadBack() throws {
     #expect(ReceiverAddress.musicAppPicker.url.absoluteString == "boppin://music-app")
-    #expect(ReceiverAddress.bopPage("Ab3dE9xZ").url.absoluteString == "boppin://bop?id=Ab3dE9xZ")
-    for address in [ReceiverAddress.musicAppPicker, .bopPage("Ab3dE9xZ")] {
+    #expect(ReceiverAddress.bopPage(id: "Ab3dE9xZ").url.absoluteString == "boppin://bop?id=Ab3dE9xZ")
+    for address in [ReceiverAddress.musicAppPicker, .bopPage(id: "Ab3dE9xZ")] {
         #expect(ReceiverAddress(address.url) == address)
     }
 }
 
 @Test func theirSchemeAndHostAreReadInAnyCaseAndAShareIDIsNot() throws {
     #expect(ReceiverAddress(try #require(URL(string: "BOPPIN://Music-App"))) == .musicAppPicker)
-    #expect(ReceiverAddress(try #require(URL(string: "Boppin://BOP?id=Ab3dE9xZ"))) == .bopPage("Ab3dE9xZ"))
+    #expect(ReceiverAddress(try #require(URL(string: "Boppin://BOP?id=Ab3dE9xZ"))) == .bopPage(id: "Ab3dE9xZ"))
 }
 
 @Test(arguments: [
@@ -53,7 +53,7 @@ func anythingElseIsNoAddressForAReceiver(address: String) throws {
 }
 
 @Test func neitherIsAPasteOrAClaimedLinkAndAPasteAddressIsNeither() throws {
-    for address in [ReceiverAddress.musicAppPicker, .bopPage("Ab3dE9xZ")] {
+    for address in [ReceiverAddress.musicAppPicker, .bopPage(id: "Ab3dE9xZ")] {
         #expect(PasteAddress(address.url) == nil)
         #expect(ClaimedLink(address.url) == nil)
     }

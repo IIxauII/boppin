@@ -14,7 +14,7 @@
 		<string>en</string>
 		<string>de</string>
 	</array>
-	<!-- Never shown: the share sheet takes the title in en.lproj and de.lproj, which libs/texts/generate.ts writes. -->
+	<!-- Never shown: the share sheet takes the title in en.lproj and de.lproj, which ../libs/texts/generate.ts writes. -->
 	<key>CFBundleDisplayName</key>
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundleIcons</key>

@@ -14,7 +14,7 @@ struct FirstOpenSlides: View {
                 WhereLinksOpenSlide(
                     list: list,
                     notNow: {
-                        firstOpen.choseNone()
+                        firstOpen.askedForAMusicApp()
                         done()
                     },
                     choose: { musicApp in

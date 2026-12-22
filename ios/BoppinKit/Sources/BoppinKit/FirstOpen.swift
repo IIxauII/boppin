@@ -61,10 +61,6 @@ public enum FirstOpenSlide: Int, Sendable {
         sentToPick = false
     }
 
-    public func choseNone() {
-        sentToPick = false
-    }
-
     public func chose(_ musicApp: MusicApp) {
         sentToPick = false
         saved.save(musicApp)

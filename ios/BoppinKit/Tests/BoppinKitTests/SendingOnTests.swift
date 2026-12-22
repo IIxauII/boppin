@@ -88,7 +88,7 @@ private let realLink = "https://www.deezer.com/track/14408104"
     case "open the bop's link": sent.ends == [.opensTheBopsLink(URL(string: realLink)!)]
     case "open the link as it is":
         sent.ends == [.opensTheLinkAsItIs(URL(string: rule.handedIn.replacing("Listen: ", with: ""))!)]
-    case "show the bop page": sent.ends == [.showsTheBopPage("Ab3dE9xZ")]
+    case "show the bop page": sent.ends == [.showsTheBopPage(id: "Ab3dE9xZ")]
     case "pick a music app": sent.ends == [.picksAMusicApp]
     case "end without a word": sent.ends == [.nothing]
     case "nothing": sent.ends.isEmpty && sent.model.state == .ended(.nothing)
@@ -167,7 +167,20 @@ private let spotifyLink = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC
     #expect(sent.ends.isEmpty)
 }
 
-@MainActor @Test func closeOnARefusalLeavesNothingToTryAgain() async throws {
+@MainActor @Test func aLinkReadOnlyAfterCloseIsNotSentOn() async throws {
+    for musicApp in ["deezer", nil] {
+        let sent = Sent(savedMusicApp: musicApp)
+        sent.model.stop()
+        sent.model.send(spotifyLink)
+        try await settled()
+        #expect(sent.model.state == .ended(.nothing))
+        #expect(sent.ends.isEmpty)
+        #expect(sent.worker.count == 0)
+    }
+}
+
+/// The card still shows what it says while it slides out.
+@MainActor @Test func closeOnARefusalKeepsItAndLeavesNothingToTryAgain() async throws {
     let sent = Sent()
     sent.model.send(spotifyLink)
     #expect(await sent.isAsked(1))
@@ -176,7 +189,7 @@ private let spotifyLink = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC
     sent.model.stop()
     sent.model.tryAgain()
     try await settled()
-    #expect(sent.model.state == .ended(.nothing))
+    #expect(sent.model.refusal != nil)
     #expect(sent.worker.count == 1)
 }
 
@@ -224,7 +237,7 @@ private let spotifyLink = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC
     await pass(to: Look.Rules.takingAWhile, sent)
     #expect(await eventually { sent.model.told == [.openingIn("Deezer"), .takingAWhile] })
     await pass(to: Look.Rules.giveUp, sent)
-    #expect(await eventually { sent.model.state == .ended(.showsTheBopPage("Ab3dE9xZ")) })
+    #expect(await eventually { sent.model.state == .ended(.showsTheBopPage(id: "Ab3dE9xZ")) })
     #expect(sent.model.told == [.openingIn("Deezer"), .takingAWhile])
 }
 
@@ -269,7 +282,9 @@ func whatIsToldAndTheReasonOnTheCardAreInTheDevicesLanguage(locale: String, star
     let boppin = BuildSettings(info: [:])
     #expect(SendingOn.End.opensTheLinkAsItIs(deezer).address(in: boppin) == deezer)
     #expect(SendingOn.End.opensTheBopsLink(deezer).address(in: boppin) == deezer)
-    #expect(SendingOn.End.showsTheBopPage("Ab3dE9xZ").address(in: boppin) == ReceiverAddress.bopPage("Ab3dE9xZ").url)
+    #expect(
+        SendingOn.End.showsTheBopPage(id: "Ab3dE9xZ").address(in: boppin) == ReceiverAddress.bopPage(id: "Ab3dE9xZ").url
+    )
     #expect(SendingOn.End.picksAMusicApp.address(in: boppin) == ReceiverAddress.musicAppPicker.url)
     #expect(SendingOn.End.nothing.address(in: boppin) == nil)
 }

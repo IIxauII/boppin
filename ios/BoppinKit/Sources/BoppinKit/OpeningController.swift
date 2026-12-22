@@ -1,7 +1,6 @@
 #if canImport(UIKit)
 import UIKit
 
-/// An entry that ends by opening an address: the boppin app's, or a music app's link.
 @MainActor
 open class OpeningController: ShareCardHost {
     private lazy var call = OpenCall(changed: { [weak self] state in self?.went(state) })
@@ -12,8 +11,7 @@ open class OpeningController: ShareCardHost {
         .noCall
     }
 
-    /// Ends without a card where there is nothing to open.
-    func opens(_ address: URL?) {
+    func finish(opening address: URL?) {
         self.address = .some(address)
         openOnceReady()
     }

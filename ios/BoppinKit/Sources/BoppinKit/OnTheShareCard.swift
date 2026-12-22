@@ -1,6 +1,5 @@
 import Foundation
 
-/// What the Share card shows a wait and its end of.
 @MainActor
 public protocol OnTheShareCard: AnyObject {
     var refusal: Refusal? { get }

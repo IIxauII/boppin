@@ -1,11 +1,10 @@
 import Foundation
 
-/// An action's one call to iOS to open an address.
 @MainActor
 public final class OpenCall {
     public enum State: Equatable, Sendable {
         case opening
-        /// iOS took the address, which doesn't mean that the app it opens is up.
+        /// iOS took the address, which doesn't mean that the boppin app or the music app is up.
         case opened
         case nothingToOpen
         case didNotOpen
