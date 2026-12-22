@@ -91,13 +91,10 @@ extension XCTestCase {
         settings.launch()
         defer { settings.terminate() }
         for row in ["Apps", "Safari", "Extensions", "boppin"] {
-            let search = settings.searchFields.firstMatch
-            if row == "Safari", search.waitForExistence(timeout: 5) {
-                search.tap()
-                search.typeText(row)
-            }
+            // The list of apps fills some seconds after its page opens, and a search before that finds nothing.
+            if row == "Safari" { _ = settings.cells.element(boundBy: 3).waitForExistence(timeout: 30) }
             let found = labelled(row, in: settings)
-            for _ in 1...8 where !(found.waitForExistence(timeout: 2) && found.isHittable) {
+            for _ in 1...12 where !(found.waitForExistence(timeout: 2) && found.isHittable) {
                 settings.swipeUp()
             }
             XCTAssertTrue(found.exists, "no \(row) in Settings")
