@@ -4,12 +4,19 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import androidx.core.net.toUri
 
 object LinkOut {
-    /** Android matches a scheme only in small letters, and a shared link can come in capitals. */
     fun intent(url: String): Intent =
-        Intent(Intent.ACTION_VIEW, url.toUri().normalizeScheme()).addCategory(Intent.CATEGORY_BROWSABLE)
+        Intent(Intent.ACTION_VIEW, inSmallLetters(url)).addCategory(Intent.CATEGORY_BROWSABLE)
+
+    /** Android finds an app for a scheme and a host only in small letters, and a shared link can come in capitals. */
+    private fun inSmallLetters(url: String): Uri {
+        val uri = url.toUri().normalizeScheme()
+        val authority = uri.encodedAuthority ?: return uri
+        return uri.buildUpon().encodedAuthority(authority.lowercase()).build()
+    }
 
     fun open(context: Context, url: String, ownTask: Boolean = false): Boolean = try {
         val call = intent(url).apply { if (ownTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }

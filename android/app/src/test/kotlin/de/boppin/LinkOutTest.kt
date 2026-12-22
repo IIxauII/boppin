@@ -7,7 +7,6 @@ import android.content.IntentFilter
 import android.net.Uri
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -36,7 +35,7 @@ class LinkOutTest {
         assertEquals(Uri.parse("https://boppin.de/privacy"), opened.data)
         assertTrue(opened.hasCategory(Intent.CATEGORY_BROWSABLE))
         assertNull(opened.component)
-        assertNotEquals(app.packageName, opened.`package`)
+        assertEquals("de.browser", opened.`package`)
         assertNull(opened.extras)
     }
 
@@ -62,8 +61,11 @@ class LinkOutTest {
 
     @Test
     fun aLinkInCapitalsOpensToo() {
-        LinkOut.open(activity, "HTTPS://WWW.DEEZER.COM/track/14408104")
-        assertEquals("https", checkNotNull(shadowOf(activity).nextStartedActivity).data?.scheme)
+        LinkOut.open(activity, "HTTPS://WWW.DEEZER.COM/track/14408104?Utm=Chat")
+        assertEquals(
+            Uri.parse("https://www.deezer.com/track/14408104?Utm=Chat"),
+            checkNotNull(shadowOf(activity).nextStartedActivity).data
+        )
     }
 
     private fun installed(packageName: String, host: String?) {

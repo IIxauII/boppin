@@ -72,4 +72,14 @@ class PickAMusicAppTest {
         compose.onNodeWithText("Next").performClick()
         compose.onNode(openLinksIn).assertIsDisplayed()
     }
+
+    @Test
+    fun aSongOpenedWhileTheSlidesShowIsNotCoveredByThePick() {
+        listed = MusicAppsOutcome.Refused(Refusal.noConnection)
+        askedForAMusicApp()
+        box.arrived("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
+        compose.waitForIdle()
+        compose.onNodeWithText("Next").performClick()
+        compose.onNode(openLinksIn).assertDoesNotExist()
+    }
 }
