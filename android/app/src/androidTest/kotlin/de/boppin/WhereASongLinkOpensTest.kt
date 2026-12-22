@@ -175,6 +175,7 @@ class WhereASongLinkOpensTest {
     fun aCaughtLinkWithOnlyASearchLinkAt10SecondsShowsTheBopPage() {
         saved.save(MusicApp("tidal", "Tidal"))
         tapInAChat(NEW_SONG)
+        assertTheShareCardShows(opensIn = "Tidal")
         assertShows("no Bop page", By.text("Never Gonna Give You Up"))
     }
 
@@ -219,9 +220,9 @@ class WhereASongLinkOpensTest {
         return left
     }
 
-    private fun assertTheShareCardShows() = assertShows(
+    private fun assertTheShareCardShows(opensIn: String = "Deezer") = assertShows(
         "no Share card over the chat",
-        By.pkg(boppin).desc(Pattern.compile("Opening in Deezer|A music app is taking a while\\."))
+        By.pkg(boppin).desc(Pattern.compile("Opening in $opensIn|A music app is taking a while\\."))
     )
 
     private fun shareFromTheChat(text: String) {
