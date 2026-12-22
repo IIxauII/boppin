@@ -59,6 +59,13 @@
       }
     },
     {
+      "scenario": "A music app saved before the app group is carried over to it once, and never over a later choice",
+      "builds": ["ios"],
+      "tests": {
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/SavedMusicAppTests.swift#aChoiceMadeAfterTheMoveIsNeverOverwrittenByTheOldOne"
+      }
+    },
+    {
       "scenario": "One music app that can't be read makes the whole list unreadable",
       "builds": ["ios", "android"],
       "cases": ["reading-the-music-app-list.json"],

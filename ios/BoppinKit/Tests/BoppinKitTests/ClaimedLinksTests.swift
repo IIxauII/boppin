@@ -41,11 +41,15 @@ private struct ClaimFile: Decodable {
     #expect(claim.applinks.details.map(\.appIDs) == [["UH6472V43Q.boppin"]])
 }
 
-@Test func theBoppinAppClaimsBoppinDe() throws {
+func boppinAppEntitlement(_ name: String) throws -> [String]? {
     let file = Answers.libs.deletingLastPathComponent().appending(path: "ios/App/Boppin.entitlements")
     let entitlements =
         try PropertyListSerialization.propertyList(from: Data(contentsOf: file), format: nil) as? [String: Any]
-    #expect(entitlements?["com.apple.developer.associated-domains"] as? [String] == ["applinks:boppin.de"])
+    return entitlements?[name] as? [String]
+}
+
+@Test func theBoppinAppClaimsBoppinDe() throws {
+    #expect(try boppinAppEntitlement("com.apple.developer.associated-domains") == ["applinks:boppin.de"])
 }
 
 private let read = "bop/answers/saved/v1/bops/read"

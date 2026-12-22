@@ -14,15 +14,28 @@ import Observation
     private var list: [String]?
     @ObservationIgnored private let defaults: UserDefaults
 
+    /// The boppin app's entitlements and its App Store profile name it too.
+    public static let appGroup = "group.boppin"
+
     private static let idKey = "savedMusicApp"
     private static let nameKey = "savedMusicAppName"
     private static let listKey = "musicAppsListed"
 
-    public init(defaults: UserDefaults = .standard) {
+    public init(defaults: UserDefaults = UserDefaults(suiteName: appGroup)!, movingFrom old: UserDefaults? = nil) {
         self.defaults = defaults
+        if let old { Self.move(from: old, to: defaults) }
         storedID = defaults.string(forKey: Self.idKey)
         storedName = defaults.string(forKey: Self.nameKey)
         list = defaults.stringArray(forKey: Self.listKey)
+    }
+
+    private static func move(from old: UserDefaults, to defaults: UserDefaults) {
+        let keys = [idKey, nameKey, listKey]
+        if defaults.string(forKey: idKey) == nil {
+            for key in keys { old.object(forKey: key).map { defaults.set($0, forKey: key) } }
+        }
+        // Removed, not only passed by: a choice cleared after the move would otherwise come back at the next launch.
+        for key in keys { old.removeObject(forKey: key) }
     }
 
     public var musicApp: MusicApp? {
