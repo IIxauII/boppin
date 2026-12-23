@@ -64,16 +64,18 @@ const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 
 let out: string;
 let ios: string;
+let safari: string;
 let android: string;
 let play: string;
 let paths: Parameters<typeof writeIcons>[0];
 beforeEach(async () => {
   out = await mkdtemp(join(tmpdir(), "icons-"));
   ios = join(out, "ios");
+  safari = join(out, "safari");
   android = join(out, "android");
   play = join(out, "play");
   for (const language of ["en-US", "de-DE"]) await mkdir(join(play, language), { recursive: true });
-  paths = { favicon: FAVICON, ios, android, play };
+  paths = { favicon: FAVICON, ios, safari, android, play };
 });
 afterEach(async () => {
   await rm(out, { recursive: true, force: true });
@@ -85,6 +87,19 @@ describe("the iOS icon", () => {
     const header = pngHeader(await readFile(join(ios, "AppIcon.png")));
     // Colour type 2 is RGB: Apple refuses an App Store icon with an alpha channel.
     expect(header).toEqual({ width: 1024, height: 1024, bitDepth: 8, colourType: 2 });
+  });
+});
+
+describe("the Safari extension's icons", () => {
+  it("draws the favicon in each size Apple asks for, its corners see-through", async () => {
+    await writeIcons(paths);
+    for (const size of [48, 64, 96, 128, 256, 512]) {
+      const png = await readFile(join(safari, "images", `icon-${size}.png`));
+      expect(pngHeader(png), `${size}`).toEqual({ width: size, height: size, bitDepth: 8, colourType: 6 });
+      const rgbaAt = pixels(png);
+      expect(rgbaAt(0, 0), `${size}'s corner`).toEqual([0, 0, 0, 0]);
+      expect(rgbaAt(size / 2, 1), `${size}'s ground`).toEqual([255, 255, 255, 255]);
+    }
   });
 });
 
