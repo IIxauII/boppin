@@ -64,7 +64,7 @@ struct BoppinApp: App {
         }
         let own = UserDefaults(suiteName: "screens-run")!
         own.removePersistentDomain(forName: "screens-run")
-        Catching.keepNote(["sites": sites ?? ""], in: own)
+        if let sites { Catching.keepNote(["sites": sites], in: own) }
         return Catching(defaults: own) { sites != nil }
     }
 }

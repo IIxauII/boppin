@@ -10,8 +10,7 @@ const sitesAllowed = async () => {
   return (await browser.permissions.getAll()).origins.length > 0 ? "some" : "none";
 };
 
-// For Settings in the boppin app, which Safari tells nothing of the sites: `Catching` in BoppinKit. One note after the
-// other, so an older one never comes last.
+// One note after the other, so an older one never comes last.
 let lastNote = Promise.resolve();
 const noteTheSites = () => {
   lastNote = lastNote.then(async () => tellNativePart({ sites: await sitesAllowed() })).catch(() => {});

@@ -35,7 +35,7 @@ extension XCUIScreenshot {
 }
 
 extension XCUIApplication {
-    @MainActor static var settings: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.Preferences") }
+    @MainActor static var iOSSettings: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.Preferences") }
 }
 
 /// It took 15 s on a runner, past the cover's 10 s, and it ends with Safari.
@@ -86,7 +86,7 @@ extension XCTestCase {
 
     /// By the path the setup page writes out.
     @MainActor func openTheExtensionInSettings() {
-        let settings = XCUIApplication.settings
+        let settings = XCUIApplication.iOSSettings
         settings.terminate()
         settings.launch()
         for row in ["Apps", "Safari", "Extensions", "boppin"] {
@@ -110,7 +110,7 @@ extension XCTestCase {
 
     @MainActor func switchTheExtensionInSettings(on: Bool) {
         openTheExtensionInSettings()
-        let settings = XCUIApplication.settings
+        let settings = XCUIApplication.iOSSettings
         defer { settings.terminate() }
         let allow = settings.switches.matching(NSPredicate(format: "label BEGINSWITH 'Allow Extension'")).firstMatch
         XCTAssertTrue(allow.waitForExistence(timeout: 10), "no Allow Extension in Settings")

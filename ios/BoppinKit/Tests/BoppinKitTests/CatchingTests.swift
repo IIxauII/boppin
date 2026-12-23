@@ -75,6 +75,19 @@ func iOSsAnswerTurnsTheRowOffAndTheNoteSaysTheRest(sites: String?, isOn: Bool, s
     #expect(await eventually { catching.state(openingIn: deezer) == .off })
 }
 
+/// On iOS 26.2 the question can take 17 s and then fail (#406).
+@MainActor @Test func iOSsLastAnswerStillCountsWhenTheBoppinAppStartsAgain() async {
+    let defaults = freshDefaults()
+    Catching.keepNote(["sites": "every"], in: defaults, at: start)
+    let catching = Catching(defaults: defaults) { false }
+    catching.cameToTheFront(at: after(1))
+    #expect(await eventually { catching.state(openingIn: deezer) == .off })
+
+    let startedAgain = Catching(defaults: defaults) { nil }
+    startedAgain.cameToTheFront(at: after(2))
+    #expect(startedAgain.state(openingIn: deezer) == .off)
+}
+
 @MainActor @Test func anAnswerThatComesAfterANewerOneIsDropped() async throws {
     let iOS = HeldCalls<Bool?>()
     let catching = Catching(defaults: freshDefaults()) { await iOS.call("") }
@@ -104,21 +117,25 @@ func iOSsAnswerTurnsTheRowOffAndTheNoteSaysTheRest(sites: String?, isOn: Bool, s
 
 @MainActor
 @Test(arguments: [
-    (nil, [false, false]), ("none", [true, false]), ("some", [true, false]), ("every", [true, true]),
+    (nil, [Catching.Step.What.turnOnTheExtension, .allowEverySite], [false, false]),
+    ("none", [.turnOnTheExtension, .allowEverySite], [true, false]),
+    ("some", [.turnOnTheExtension, .allowTheOtherSites], [true, false]),
+    ("every", [.turnOnTheExtension, .allowEverySite], [true, true]),
 ])
-func theSetupPageTicksOffWhatIsDoneAndAsksForAMusicAppFirstWhenNoneIsSaved(sites: String?, done: [Bool]) {
+func theSetupPageTicksOffWhatIsDoneAndAsksForAMusicAppFirstWhenNoneIsSaved(
+    sites: String?, what: [Catching.Step.What], done: [Bool]
+) {
     let defaults = freshDefaults()
     if let sites { Catching.keepNote(["sites": sites], in: defaults, at: start) }
     let catching = Catching(defaults: defaults) { nil }
     catching.cameToTheFront(at: after(1))
 
     let steps = catching.steps(openingIn: deezer)
-    #expect(steps.map(\.what) == [.turnOnTheExtension, .allowEverySite])
+    #expect(steps.map(\.what) == what)
     #expect(steps.map(\.isDone) == done)
-    #expect(catching.onlySomeSites == (sites == "some"))
 
     let withNoMusicApp = catching.steps(openingIn: nil)
-    #expect(withNoMusicApp.map(\.what) == [.pickAMusicApp, .turnOnTheExtension, .allowEverySite])
+    #expect(withNoMusicApp.map(\.what) == [.pickAMusicApp] + what)
     #expect(withNoMusicApp.map(\.isDone) == [false] + done)
 }
 

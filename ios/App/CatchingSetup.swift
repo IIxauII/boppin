@@ -1,7 +1,6 @@
 import BoppinKit
 import SwiftUI
 
-/// Catching's setup page. A person reads "Links from other music apps", never Catching's name.
 struct CatchingSetup: View {
     @Environment(SavedMusicApp.self) private var saved
     @Environment(Catching.self) private var catching
@@ -44,8 +43,7 @@ struct CatchingSetup: View {
             SetupStep.Shows(
                 title: Texts.catchingTurnOn, how: Texts.catchingTurnOnPath, button: Texts.catchingOpenSettings,
                 action: openSettings)
-        // Safari asks on a song's page only while no site is allowed there.
-        case .allowEverySite where catching.onlySomeSites:
+        case .allowTheOtherSites:
             SetupStep.Shows(
                 title: Texts.catchingAllowSites, how: Texts.catchingAllowEverySite,
                 button: Texts.catchingOpenSettings, action: openSettings)

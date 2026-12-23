@@ -279,14 +279,14 @@ final class ScreensTests: XCTestCase {
             turnCatchingOn(in: safari)
             let app = appThatAsksSafari()
             openSettings(in: app)
-            expectTheRow(in: app, toSay: "On")
+            expectTheRow(in: app, toSay: ListingLanguage.english.on)
             switchTheExtensionInSettings(on: false)
             app.activate()
-            expectTheRow(in: app, toSay: "Off")
+            expectTheRow(in: app, toSay: ListingLanguage.english.off)
             lookAt("catching-switched-off")
             switchTheExtensionInSettings(on: true)
             app.activate()
-            expectTheRow(in: app, toSay: "On")
+            expectTheRow(in: app, toSay: ListingLanguage.english.on)
         }
     }
 
@@ -300,18 +300,19 @@ final class ScreensTests: XCTestCase {
         guard !Self.catchingIsOn else { return }
         let app = appThatAsksSafari()
         openSettings(in: app)
-        expectTheRow(in: app, toSay: "Off")
+        expectTheRow(in: app, toSay: ListingLanguage.english.off)
         let leadsToSettings = app.buttons["Open Settings"]
         tap(linksFromOtherMusicAppsRow(in: app), until: leadsToSettings)
         leadsToSettings.tap()
         XCTAssertTrue(
-            XCUIApplication.settings.wait(for: .runningForeground, timeout: 30), "Open Settings didn't open Settings")
+            XCUIApplication.iOSSettings.wait(for: .runningForeground, timeout: 30), "Open Settings didn't open Settings"
+        )
         lookAt("catching-setup-open-settings")
         switchTheExtensionInSettings(on: true)
 
         app.activate()
-        expectStep("1. Turn boppin on for Safari", isDone: true, in: app)
-        expectStep("2. Allow it on songs' pages", isDone: false, in: app)
+        expectStep("1. \(ListingLanguage.english.turnOn)", isDone: true, in: app)
+        expectStep("2. \(ListingLanguage.english.allowSites)", isDone: false, in: app)
         lookAt("catching-setup-one-step-left")
         app.buttons["Open a song in Safari"].tap()
         XCTAssertTrue(safari.hasLaunched(within: 90), "Open a song in Safari didn't open Safari")
@@ -322,10 +323,10 @@ final class ScreensTests: XCTestCase {
         Thread.sleep(forTimeInterval: nativePartsFirstStart)
 
         app.activate()
-        expectStep("2. Allow it on songs' pages", isDone: true, in: app)
+        expectStep("2. \(ListingLanguage.english.allowSites)", isDone: true, in: app)
         lookAt("catching-setup-on")
         goBack(in: app)
-        expectTheRow(in: app, toSay: "On")
+        expectTheRow(in: app, toSay: ListingLanguage.english.on)
         safari.terminate()
     }
 
@@ -348,23 +349,22 @@ final class ScreensTests: XCTestCase {
         in app: XCUIApplication, toSay state: String, language: ListingLanguage = .english, line: UInt = #line
     ) {
         let row = linksFromOtherMusicAppsRow(in: app, language: language)
-        let said = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label ENDSWITH %@", state), object: row)
-        XCTAssertEqual(
-            XCTWaiter().wait(for: [said], timeout: 25), .completed,
+        XCTAssertTrue(
+            meets("label ENDSWITH %@", state, row, within: iOSsAnswer),
             "the row doesn't say \(state): \(row.exists ? row.label : "no row")", line: line)
     }
 
-    /// Told as VoiceOver reads the step: its number, its title and that it is done.
+    /// iOS says whether Allow Extension is on within a second, and on a slow runner later.
+    private let iOSsAnswer: TimeInterval = 25
+
     @MainActor private func expectStep(
         _ title: String, isDone: Bool, in app: XCUIApplication, language: ListingLanguage = .english,
         line: UInt = #line
     ) {
         let step = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", title))
             .firstMatch
-        let done = NSPredicate(format: isDone ? "value == %@" : "value != %@", language.done)
-        let said = XCTNSPredicateExpectation(predicate: done, object: step)
-        XCTAssertEqual(
-            XCTWaiter().wait(for: [said], timeout: 25), .completed,
+        XCTAssertTrue(
+            meets(isDone ? "value == %@" : "value != %@", language.done, step, within: iOSsAnswer),
             "\(title) isn't \(isDone ? "done" : "left to do")", line: line)
     }
 
@@ -584,7 +584,6 @@ final class ScreensTests: XCTestCase {
         linksFromOtherMusicApps(in: .german)
     }
 
-    /// The row in each state and the setup page in each.
     @MainActor private func linksFromOtherMusicApps(in language: ListingLanguage) {
         executionTimeAllowance = 600
         let app = settings(whereSafariAllows: nil, in: language)
@@ -1163,8 +1162,14 @@ final class ScreensTests: XCTestCase {
 
     /// On a slow runner the label had changed only after 5 s.
     @MainActor private func label(of element: XCUIElement, contains text: String) -> Bool {
-        let said = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: element)
-        return XCTWaiter().wait(for: [said], timeout: 15) == .completed
+        meets("label CONTAINS %@", text, element, within: 15)
+    }
+
+    @MainActor private func meets(
+        _ format: String, _ text: String, _ element: XCUIElement, within timeout: TimeInterval
+    ) -> Bool {
+        let met = XCTNSPredicateExpectation(predicate: NSPredicate(format: format, text), object: element)
+        return XCTWaiter().wait(for: [met], timeout: timeout) == .completed
     }
 
     /// iOS 27 reads a SwiftUI `Link` as a link but iOS 26 doesn't, so `app.links` would miss it there.

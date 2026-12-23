@@ -25,7 +25,6 @@ public struct BuildSettings: Equatable, Sendable {
         fromTheStandIn(link, at: Self.musicAppLinkPath)
     }
 
-    /// The page of a music app's song, for Safari to open.
     public func songPage(_ link: URL) -> URL {
         fromTheStandIn(link, at: Self.songPagePath)
     }

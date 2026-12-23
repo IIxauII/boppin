@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// Whether Catching is set up, for Settings. Safari tells the boppin app nothing of the sites it lets the extension open,
-/// so SafariExtension/background.js tells the native part, which keeps a note in the app group.
+/// Safari tells the boppin app nothing of the sites it lets the extension open, so `SafariExtension/background.js` has the
+/// native part keep a note of them in the app group.
 @MainActor @Observable public final class Catching {
     public enum State: Equatable, Sendable {
         case off, oneStepLeft, on
@@ -10,35 +10,29 @@ import Observation
 
     public struct Step: Equatable, Sendable {
         public enum What: Sendable {
-            case pickAMusicApp, turnOnTheExtension, allowEverySite
+            case pickAMusicApp, turnOnTheExtension, allowEverySite, allowTheOtherSites
         }
 
         public let what: What
         public let isDone: Bool
     }
 
-    /// Which of the music apps' sites Safari lets the extension open.
     public enum Sites: String, Sendable {
         case none, some, every
     }
 
-    private struct Note {
-        let sites: Sites
+    private struct Told<Value> {
+        let what: Value
         let at: Date
     }
 
-    private struct Answer {
-        let isOn: Bool
-        let askedAt: Date
-    }
-
-    private var note: Note?
-    private var answer: Answer?
+    private var note: Told<Sites>?
+    private var answer: Told<Bool>?
     @ObservationIgnored private let isExtensionOn: @MainActor () async -> Bool?
     @ObservationIgnored private let defaults: UserDefaults
 
-    private nonisolated static let sitesKey = "safariExtensionSites"
-    private nonisolated static let atKey = "safariExtensionSitesAt"
+    private nonisolated static let noteKey = "safariExtensionSites"
+    private nonisolated static let answerKey = "safariExtensionIsOn"
 
     public init(
         defaults: UserDefaults = .appGroup,
@@ -48,29 +42,38 @@ import Observation
         self.isExtensionOn = isExtensionOn
     }
 
-    /// `message` is any from the extension: only one that says which sites is a note.
+    /// `message` is any the extension sends, and only one that says which sites is a note.
     public nonisolated static func keepNote(
         _ message: Any?, in defaults: UserDefaults = .appGroup, at now: Date = .now
     ) {
         guard let sites = ((message as? [String: Any])?["sites"] as? String).flatMap(Sites.init) else { return }
-        defaults.set(sites.rawValue, forKey: sitesKey)
-        defaults.set(now, forKey: atKey)
+        keep(sites.rawValue, as: noteKey, in: defaults, at: now)
+    }
+
+    private nonisolated static func keep(_ what: Any, as key: String, in defaults: UserDefaults, at now: Date) {
+        defaults.set(["what": what, "at": now], forKey: key)
+    }
+
+    private func kept<Kept, Value>(_ key: String, _ read: (Kept) -> Value?) -> Told<Value>? {
+        let kept = defaults.dictionary(forKey: key)
+        guard let what = (kept?["what"] as? Kept).flatMap(read), let at = kept?["at"] as? Date else { return nil }
+        return Told(what: what, at: at)
     }
 
     public func cameToTheFront(at now: Date = .now) {
-        note = defaults.string(forKey: Self.sitesKey).flatMap(Sites.init).map {
-            Note(sites: $0, at: defaults.object(forKey: Self.atKey) as? Date ?? .distantPast)
-        }
+        note = kept(Self.noteKey, Sites.init)
+        answer = kept(Self.answerKey) { (isOn: Bool) in isOn }
         Task {
-            guard let isOn = await isExtensionOn(), now >= answer?.askedAt ?? .distantPast else { return }
-            answer = Answer(isOn: isOn, askedAt: now)
+            guard let isOn = await isExtensionOn(), now >= answer?.at ?? .distantPast else { return }
+            Self.keep(isOn, as: Self.answerKey, in: defaults, at: now)
+            answer = Told(what: isOn, at: now)
         }
     }
 
     /// Safari starts the extension, which leaves the note, only while Allow Extension is on.
     private var isOn: Bool {
         guard let answer else { return note != nil }
-        return answer.isOn || (note.map { $0.at > answer.askedAt } ?? false)
+        return answer.what || (note.map { $0.at > answer.at } ?? false)
     }
 
     public func state(openingIn musicApp: MusicApp?) -> State {
@@ -78,16 +81,13 @@ import Observation
         return steps(openingIn: musicApp).allSatisfy(\.isDone) ? .on : .oneStepLeft
     }
 
-    /// For the setup page.
     public func steps(openingIn musicApp: MusicApp?) -> [Step] {
         let pick = Step(what: .pickAMusicApp, isDone: false)
         return (musicApp == nil ? [pick] : []) + [
             Step(what: .turnOnTheExtension, isDone: isOn),
-            Step(what: .allowEverySite, isDone: isOn && note?.sites == .every),
+            Step(
+                what: isOn && note?.what == .some ? .allowTheOtherSites : .allowEverySite,
+                isDone: isOn && note?.what == .every),
         ]
-    }
-
-    public var onlySomeSites: Bool {
-        isOn && note?.sites == .some
     }
 }

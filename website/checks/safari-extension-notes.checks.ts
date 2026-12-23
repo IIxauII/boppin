@@ -1,10 +1,9 @@
 import type { Page } from "@playwright/test";
-import { extensionFile } from "./open-music-app-page";
+import { extensionFile, IN_THE_SAVED_MUSIC_APP, SONG } from "./open-music-app-page";
 import { expect, test } from "./pages";
 import type { Opener } from "./serving";
 
 const EVERY_WEBSITE = "*://*/*";
-const SONG = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
 
 interface Safari {
   allowed: string[];
@@ -44,7 +43,7 @@ async function startBackground(newContext: Opener["newContext"], allowed: readon
             sent += 1;
             await new Promise((done) => setTimeout(done, sent === 1 ? 50 : 0));
             told.push(message);
-            return "address" in message ? { goTo: "https://www.deezer.com/track/14408104" } : {};
+            return "address" in message ? { goTo: "${IN_THE_SAVED_MUSIC_APP}" } : {};
           },
         },
         permissions: {
@@ -109,7 +108,7 @@ test("sites allowed or taken back while the extension wasn't running are told at
 test("a covered page is still handed to the native part, and its answer handed back", async ({ newContext }) => {
   const page = await startBackground(newContext, [EVERY_WEBSITE]);
   expect(await page.evaluate((address) => window.safari.hands({ address }), SONG)).toEqual({
-    goTo: "https://www.deezer.com/track/14408104",
+    goTo: IN_THE_SAVED_MUSIC_APP,
   });
   expect(await told(page)).toContainEqual({ address: SONG });
 });
