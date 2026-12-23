@@ -92,7 +92,7 @@ jobs:
           || '[{"name":"largest-text","theme":"light","text":"largest"},{"name":"safari","theme":"light","safari":"only","services":"for-safari"}]') }}
     # The references are recorded on this runner: a new image, or another runner, needs a new set first.
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 50
     env:
       THEME: ${{ matrix.theme }}
       TEXT: ${{ matrix.text || 'default' }}
@@ -111,6 +111,8 @@ jobs:
         testSharingFromSafariThroughOpenInMyMusicAppWithNoSavedMusicAppOpensWhereOneIsPicked
         testASongLinkFromAnotherAppIsCaughtInSafariAndOpensTheSavedMusicApp
         testACaughtLinkThatGivesNoSongLeavesItsPageInSafari
+        testTheRowFollowsAllowExtensionInSettings
+        testSwitchedOffInTheBoppinAppNoSongLinkIsCaughtUntilItIsOnAgain
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       DEVICE: iPhone 17
       RUNTIME: iOS 27.2
@@ -227,7 +229,7 @@ jobs:
       - name: UI tests
         id: tests
         # Below the job's own limit, since a job that runs into that saves nothing.
-        timeout-minutes: 35
+        timeout-minutes: 40
         run: |
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
           [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }

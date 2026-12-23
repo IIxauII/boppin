@@ -19,35 +19,24 @@
   "changeMenuLabel": { "builds": ["website", "ios", "android"], "text": "Links öffnen in" },
   "catchingTitle": { "builds": ["ios", "android"], "text": "Links aus anderen Musik-Apps" },
   "catchingOff": { "builds": ["ios"], "text": "Aus" },
-  "catchingOneStepLeft": { "builds": ["ios"], "text": "Noch ein Schritt" },
   "catchingOn": { "builds": ["ios"], "text": "An" },
   "catchingWhat": {
     "builds": ["ios", "android"],
     "text": "Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in {musicApp}."
   },
-  "catchingWhatNoneSaved": {
-    "builds": ["ios"],
-    "text": "Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in deiner Musik-App."
-  },
-  "catchingPickMusicApp": { "builds": ["ios"], "text": "Wähl deine Musik-App" },
-  "catchingPickMusicAppWhy": { "builds": ["ios"], "text": "Songs, die du geschickt bekommst, öffnen sich dort." },
-  "catchingTurnOn": { "builds": ["ios"], "text": "Schalte boppin für Safari ein" },
+  "catchingPickFirst": { "builds": ["ios", "android"], "text": "Wähl zuerst unter „{openLinksIn}“ eine Musik-App." },
+  "catchingTurnOn": { "builds": ["ios"], "text": "Erlaub es in den Einstellungen" },
   "catchingTurnOnPath": {
     "builds": ["ios"],
-    "text": "Einstellungen > Apps > Safari > Erweiterungen > boppin > Erweiterung erlauben"
+    "text": "Apps > Safari > Erweiterungen > boppin > Erweiterung erlauben"
   },
   "catchingOpenSettings": { "builds": ["ios", "android"], "text": "Einstellungen öffnen" },
-  "catchingAllowSites": { "builds": ["ios"], "text": "Erlaub es auf Songseiten" },
+  "catchingAllowSites": { "builds": ["ios"], "text": "Erlaub es in Safari" },
   "catchingAllowSitesHow": {
     "builds": ["ios"],
-    "text": "Öffne auf der Songseite Safaris Seitenmenü, tippe auf boppin, dann Immer erlauben … > Auf jeder Website immer erlauben."
+    "text": "Tippe in Safaris Seitenmenü auf boppin und wähl Auf jeder Website immer erlauben."
   },
-  "catchingOpenASong": { "builds": ["ios"], "text": "Song in Safari öffnen" },
-  "catchingSafariWarning": {
-    "builds": ["ios"],
-    "text": "Safari warnt, dass boppin Webseiten lesen kann. Es läuft nur auf den Seiten der Musik-Apps und liest nur den Link. Links im eingebauten Browser einer anderen App bleiben dort."
-  },
-  "catchingPickFirst": { "builds": ["android"], "text": "Wähl zuerst unter „{openLinksIn}“ eine Musik-App." },
+  "catchingOpenASong": { "builds": ["ios"], "text": "Song öffnen" },
   "catchingAllowInSettings": { "builds": ["android"], "text": "Erlaub es in den Android-Einstellungen" },
   "catchingAddAll": {
     "builds": ["android"],

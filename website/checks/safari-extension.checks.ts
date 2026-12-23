@@ -1,12 +1,19 @@
 import type { Page } from "@playwright/test";
-import { IN_THE_SAVED_MUSIC_APP, openMusicAppPage, SONG, THE_COVER, type MusicAppPage } from "./open-music-app-page";
+import {
+  close,
+  IN_THE_SAVED_MUSIC_APP,
+  isWholeAndUsable,
+  never,
+  openMusicAppPage,
+  SONG,
+  THE_COVER,
+  type MusicAppPage,
+} from "./open-music-app-page";
 import { expect, held, PAGE_COLOURS, PHONE, test } from "./pages";
 
 const markup = ({ page }: MusicAppPage) => page.evaluate(() => document.documentElement.outerHTML);
 const runTo = async ({ page, asked }: MusicAppPage, ms: number) =>
   page.clock.runFor(asked[0]!.openedAt + ms - (await page.evaluate(() => Date.now())));
-const never = () => new Promise<never>(() => {});
-const close = (page: Page) => page.getByRole("button", { name: "Close" });
 
 const atEveryEdge = (page: Page) =>
   page.evaluate(({ width, height }) => {
@@ -16,16 +23,6 @@ const atEveryEdge = (page: Page) =>
       down.map((y) => document.elementFromPoint(x, y)?.getAttribute("popover") ?? "the page"),
     );
   }, PHONE);
-
-async function isWholeAndUsable(page: Page) {
-  await expect(page.locator(THE_COVER)).toHaveCount(0);
-  await page.evaluate(() => void (window.heard = []));
-  await page.locator("#play").tap();
-  await page.mouse.move(100, 400);
-  await page.mouse.wheel(0, 300);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
-  expect(await page.evaluate(() => window.heard)).toEqual(expect.arrayContaining(["touchstart", "click", "wheel"]));
-}
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`a song's page is covered whole by boppin's record, in ${colorScheme} mode, turning at the wait's speed`, async ({

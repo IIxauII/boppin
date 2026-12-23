@@ -13,7 +13,8 @@
     "512": "images/icon-512.png"
   },
   "permissions": [
-    "nativeMessaging"
+    "nativeMessaging",
+    "storage"
   ],
   "host_permissions": [
     "https://open.spotify.com/*",

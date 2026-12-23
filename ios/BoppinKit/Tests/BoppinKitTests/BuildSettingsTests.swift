@@ -25,6 +25,15 @@ import Testing
     #expect(sent == URL(string: "http://localhost:8787/music-app-link?to=https://www.deezer.com/track/3135556")!)
 }
 
+@Test func aMusicAppsSongPageIsItsOwnAndInAScreensBuildTheStandInsPageForIt() {
+    let song = URL(string: "https://c418.bandcamp.com/track/sweden")!
+    #expect(BuildSettings(info: [:]).songPage(song) == song)
+    let settings = BuildSettings(info: ["BoppinAPIBase": "http://localhost:8787", "BoppinScreensRun": "YES"])
+    #expect(
+        settings.songPage(song)
+            == URL(string: "http://localhost:8787/song-page?to=https://c418.bandcamp.com/track/sweden")!)
+}
+
 @Test func anEmptyOrUnreadableAddressFallsBackToBoppinDe() {
     #expect(BuildSettings(info: ["BoppinAPIBase": ""]).apiBase == URL(string: "https://boppin.de")!)
     #expect(BuildSettings(info: ["BoppinAPIBase": "not a link"]).apiBase == URL(string: "https://boppin.de")!)

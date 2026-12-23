@@ -22,8 +22,16 @@ public struct BuildSettings: Equatable, Sendable {
 
     /// On a simulator the link opens in Safari, so a Screens run opens the stand-in and never waits on the internet.
     public func musicAppLink(_ link: URL) -> URL {
+        fromTheStandIn(link, at: Self.musicAppLinkPath)
+    }
+
+    public func songPage(_ link: URL) -> URL {
+        fromTheStandIn(link, at: Self.songPagePath)
+    }
+
+    private func fromTheStandIn(_ link: URL, at path: String) -> URL {
         guard screensRun else { return link }
-        return apiBase.appending(path: Self.musicAppLinkPath).appending(queryItems: [
+        return apiBase.appending(path: path).appending(queryItems: [
             URLQueryItem(name: Self.musicAppLinkItem, value: link.absoluteString)
         ])
     }

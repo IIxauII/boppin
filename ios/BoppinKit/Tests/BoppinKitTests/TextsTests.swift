@@ -106,6 +106,32 @@ func howToShareIsInTheDevicesLanguage(
     }
 }
 
+@Test(arguments: [
+    (
+        "en_US", "Links from other music apps", ["Off", "On"],
+        "Tap a song link from a music app you don't have, and the song opens in Deezer.",
+        "Pick a music app under “Open links in” first."
+    ),
+    (
+        "de_DE", "Links aus anderen Musik-Apps", ["Aus", "An"],
+        "Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in Deezer.",
+        "Wähl zuerst unter „Links öffnen in“ eine Musik-App."
+    ),
+])
+func linksFromOtherMusicAppsAreInTheDevicesLanguage(
+    locale: String, title: String, states: [String], what: String, whatWithNoneSaved: String
+) {
+    let locale = Locale(identifier: locale)
+    let said = [Texts.catchingTitle, Texts.catching(isOn: false), Texts.catching(isOn: true)].map { text in
+        var text = text
+        text.locale = locale
+        return String(localized: text)
+    }
+    #expect(said == [title] + states)
+    #expect(Texts.catchingWhat(openingIn: MusicApp(id: "deezer", name: "Deezer"), locale: locale) == what)
+    #expect(Texts.catchingWhat(openingIn: nil, locale: locale) == whatWithNoneSaved)
+}
+
 @Test func howToShareHoldsNoStepsAndNothingAboutPinning() throws {
     let catalog = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()

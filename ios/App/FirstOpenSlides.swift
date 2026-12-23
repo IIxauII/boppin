@@ -171,10 +171,6 @@ extension View {
         modifier(FirstOpenSlidesCover())
     }
 
-    func watchesComingBack() -> some View {
-        modifier(ComingBack())
-    }
-
     func howToShare(isPresented: Binding<Bool>) -> some View {
         sheet(isPresented: isPresented) {
             HowToShareSlide(button: Texts.done) { isPresented.wrappedValue = false }
@@ -204,22 +200,6 @@ private struct FirstOpenSlidesCover: ViewModifier {
                     open = false
                     slide = .closed
                     firstOpen.closedSlides()
-                }
-            }
-    }
-}
-
-private struct ComingBack: ViewModifier {
-    @Environment(FirstOpen.self) private var firstOpen
-    @Environment(\.scenePhase) private var scenePhase
-
-    func body(content: Content) -> some View {
-        content
-            .onChange(of: scenePhase) { _, phase in
-                switch phase {
-                case .background: firstOpen.wentAway()
-                case .active: firstOpen.cameBack()
-                default: break
                 }
             }
     }

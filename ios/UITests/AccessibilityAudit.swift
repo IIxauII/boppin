@@ -79,7 +79,14 @@ import XCTest
             onlyAtLargestText: true,
             onlyOutOfView: true
         ),
+        FalseAlarm(check: .dynamicType, element: "Version", why: versionGrows),
+        FalseAlarm(check: .dynamicType, element: "0.0.0 (1)", why: versionGrows),
     ]
+
+    private static let versionGrows = """
+        Settings' last row does grow: "Version" is 20 pt tall at the default text size (run 51292710975) and 57 pt at the \
+        largest (run 51304414331), and the audit fails it at both. The largest text size pass checks its height itself.
+        """
 
     /// The audit reads the bar's scroll edge blur over text scrolled under it, and fails text whose colours pass.
     static func isUnderTheBar(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {

@@ -16,13 +16,13 @@ import Observation
 
     /// The entitlements and the App Store profiles of the boppin app, Open in my music app and the Safari extension name
     /// it too.
-    public static let appGroup = "group.boppin"
+    public nonisolated static let appGroup = "group.boppin"
 
     private static let idKey = "savedMusicApp"
     private static let nameKey = "savedMusicAppName"
     private static let listKey = "musicAppsListed"
 
-    public init(defaults: UserDefaults = UserDefaults(suiteName: appGroup)!, movingFrom old: UserDefaults? = nil) {
+    public init(defaults: UserDefaults = .appGroup, movingFrom old: UserDefaults? = nil) {
         self.defaults = defaults
         if let old { Self.move(from: old, to: defaults) }
         storedID = defaults.string(forKey: Self.idKey)
@@ -76,4 +76,8 @@ import Observation
         list = nil
         defaults.removeObject(forKey: Self.listKey)
     }
+}
+
+extension UserDefaults {
+    public static var appGroup: UserDefaults { UserDefaults(suiteName: SavedMusicApp.appGroup)! }
 }

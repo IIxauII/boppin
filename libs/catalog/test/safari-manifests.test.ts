@@ -17,7 +17,7 @@ it.each([...files.keys()])("%s is as the Catalog has it (mise run //libs/catalog
 it("the Safari extension runs on the Catalog's link hosts and nowhere else, before the page shows", () => {
   const manifest = read(SAFARI_MANIFEST);
   expect(manifest).toMatchObject({
-    permissions: ["nativeMessaging"],
+    permissions: ["nativeMessaging", "storage"],
     host_permissions: linkHosts,
     content_scripts: [{ matches: linkHosts, exclude_matches: ["https://bandcamp.com/*"], run_at: "document_start" }],
   });

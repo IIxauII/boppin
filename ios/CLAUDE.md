@@ -2,6 +2,6 @@
 - No third-party dependency.
 - A build setting goes in `Config/*.xcconfig`, never in the project file.
 - Scripts write `Localizable.xcstrings`, `fastlane/metadata/`, and the asset catalog's `MusicApps/`, `PaperGrain.imageset` and `AppIcon.png`. Change their source, never them.
-- Scripts also write `SafariExtension/`'s `_locales/`, `images/`, `manifests/`, `look.js` and `plainly-no-song.js`. The page checks (`mise run page-checks`) test its `cover.js`.
+- Scripts also write `SafariExtension/`'s `_locales/`, `images/`, `manifests/`, `look.js` and `plainly-no-song.js`. The page checks (`mise run page-checks`) test its `cover.js` and `background.js`.
 - Behaviour lives in `BoppinKit/`, where unit tests reach it.
 - A UI test asks the app nothing while something moves, since a question can stall it for many seconds. Sleep until the motion ends.

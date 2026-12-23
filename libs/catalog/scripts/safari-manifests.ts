@@ -20,7 +20,7 @@ function manifest(more: readonly string[]): string {
     default_locale: "en",
     // Apple refuses an upload whose manifest names none.
     icons: Object.fromEntries(SAFARI_ICONS),
-    permissions: ["nativeMessaging"],
+    permissions: ["nativeMessaging", "storage"],
     host_permissions: matches,
     background: { scripts: ["background.js"], persistent: false },
     content_scripts: [

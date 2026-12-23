@@ -7,9 +7,9 @@
     <string name="catchingTitle">Links from other music apps</string>
     <!-- %1$s is {musicApp}. -->
     <string name="catchingWhat">Tap a song link from a music app you don\'t have, and the song opens in %1$s.</string>
-    <string name="catchingOpenSettings">Open Settings</string>
     <!-- %1$s is {openLinksIn}. -->
     <string name="catchingPickFirst">Pick a music app under “%1$s” first.</string>
+    <string name="catchingOpenSettings">Open Settings</string>
     <string name="catchingAllowInSettings">Allow it in Android\'s settings</string>
     <string name="catchingAddAll">Tap Add link, tick every address, then tap Add.</string>
     <string name="catchingAllowThenAddAll">Let boppin open links there. Then tap Add link, tick every address, and tap Add.</string>

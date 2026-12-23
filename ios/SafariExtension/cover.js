@@ -20,6 +20,7 @@
     "mousedown mousemove mouseup click dblclick auxclick contextmenu wheel",
     "gesturestart gesturechange gestureend keydown keypress keyup",
   ].flatMap((types) => types.split(" "));
+  const USES_THE_PAGE = new Set(["touchstart", "touchmove", "mousedown", "keydown", "wheel"]);
   const MOVES_THE_PAGE = new Set(["touchmove", "wheel", "gesturestart", "gesturechange"]);
 
   /** Without markup: a page that enforces Trusted Types refuses `innerHTML` to content scripts too. */
@@ -44,8 +45,11 @@
     return make("div", { class: "disc", "aria-hidden": "true" }, ...parts);
   };
 
+  const listening = new AbortController();
+  const { signal } = listening;
+  let onEvent = () => {};
+
   const cover = () => {
-    const listening = new AbortController();
     const close = make(
       "button",
       { class: "close", type: "button", "aria-label": browser.i18n.getMessage("close") },
@@ -85,17 +89,12 @@
       if (event.key === "Tab") close.focus();
       if (!event.composedPath().includes(close) || event.key === "Tab") event.preventDefault();
     };
-    // On the window and before the page's own scripts run, so nothing done to the cover reaches them.
-    const keepFromThePage = (event) => {
+    onEvent = (event) => {
       event.stopImmediatePropagation();
       if (MOVES_THE_PAGE.has(event.type)) event.preventDefault();
       if (event.type.startsWith("key")) onKey(event);
       if (event.type === "click" && event.composedPath().includes(close)) takeAway();
     };
-    const { signal } = listening;
-    for (const type of NOT_THE_PAGES) {
-      window.addEventListener(type, keepFromThePage, { capture: true, passive: false, signal });
-    }
     const silence = ({ target }) => {
       if (target instanceof HTMLMediaElement && !target.muted) target.pause();
     };
@@ -119,12 +118,15 @@
     return { isUp, takeAway, takeAwayIn };
   };
 
-  const ask = () => browser.runtime.sendMessage({ address, openedAt });
+  /** Safari may end the background script, and the native part with it, before the answer. */
+  const ask = (message, again = () => true) =>
+    browser.runtime
+      .sendMessage(message)
+      .catch(() => (again() ? browser.runtime.sendMessage(message).catch(() => null) : null));
 
   const catchThePage = async () => {
     const { isUp, takeAway, takeAwayIn } = cover();
-    // Safari may end the background script, and the native part with it, during the wait.
-    const answer = await ask().catch(() => (isUp() ? ask().catch(() => null) : null));
+    const answer = await ask({ address, openedAt }, isUp);
     if (!isUp()) return;
     if (!answer?.goTo || document.hidden) return takeAway();
     // The page it goes on to, or the music app, takes a moment to come up over the cover.
@@ -132,18 +134,56 @@
     location.href = answer.goTo;
   };
 
+  let isInUse = false;
+
+  /** So the page never shows before the record, the page is blank until the extension knows whether to cover it. */
+  const blank = () => {
+    const styles = new CSSStyleSheet();
+    styles.replaceSync("html,body{visibility:hidden!important}");
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, styles];
+    const show = () => {
+      clearTimeout(soon);
+      // Emptied too, as the page may put back a list it copied.
+      styles.replaceSync("");
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== styles);
+      onEvent = ({ type }) => {
+        isInUse ||= USES_THE_PAGE.has(type);
+      };
+    };
+    const soon = setTimeout(show, 1000);
+    return show;
+  };
+
+  const hasStarted = () =>
+    new Promise((started) => {
+      if (document.documentElement !== null) return started();
+      new MutationObserver((_, watching) => {
+        if (document.documentElement === null) return;
+        watching.disconnect();
+        started();
+      }).observe(document, { childList: true });
+    });
+
+  const catchUnlessOff = async () => {
+    const show = blank();
+    const kept = await browser.storage.local.get("catches").catch(() => ({}));
+    await hasStarted();
+    show();
+    // Asked on every page while it is off, so switched on again it works from the first link.
+    const isOn = kept.catches !== false || (await ask({ asks: "catches" }))?.catches === true;
+    const isTooLate = isInUse || Date.now() >= openedAt + boppinLook.giveUp;
+    if (isOn && !isTooLate) await catchThePage();
+    else listening.abort();
+  };
+
   // Safari has no "navigation" entry yet when the page has only started.
   const cameBack = performance.navigation.type !== performance.navigation.TYPE_NAVIGATE;
   const fromAnotherApp = document.referrer === "" && location.hash !== PICKED_IN_BOPPIN;
   if (cameBack || !fromAnotherApp || boppinPaste.plainlyNoSong(address)) return;
 
-  if (document.documentElement !== null) {
-    catchThePage();
-    return;
+  // Before the page's own scripts run, so nothing done to the cover reaches them.
+  for (const type of NOT_THE_PAGES) {
+    window.addEventListener(type, (event) => onEvent(event), { capture: true, passive: false, signal });
   }
-  new MutationObserver((_, watching) => {
-    if (document.documentElement === null) return;
-    watching.disconnect();
-    catchThePage();
-  }).observe(document, { childList: true });
+  catchUnlessOff();
 })();

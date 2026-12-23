@@ -6,6 +6,7 @@ struct BoppinApp: App {
     @State private var pasteBox = PasteBox(api: BoppinAPI(base: BuildSettings.main.apiBase))
     @State private var savedMusicApp: SavedMusicApp
     @State private var firstOpen: FirstOpen
+    @State private var catching = Self.catchingAtLaunch()
 
     init() {
         let saved = Self.savedMusicAppAtLaunch()
@@ -24,6 +25,7 @@ struct BoppinApp: App {
                         .watchesComingBack()
                         .environment(savedMusicApp)
                         .environment(firstOpen)
+                        .environment(catching)
                         .opensAddresses(pasteBox: pasteBox, saved: savedMusicApp, firstOpen: firstOpen)
                 }
             }
@@ -52,5 +54,17 @@ struct BoppinApp: App {
             firstOpen.reset(asNew: ProcessInfo.processInfo.environment["BOPPIN_FIRST_OPEN"] == "YES")
         }
         return firstOpen
+    }
+
+    /// A Screens run says which sites Safari lets the extension open, as only Catching's own tests turn it on, with "asked".
+    private static func catchingAtLaunch() -> Catching {
+        let sites = ProcessInfo.processInfo.environment["BOPPIN_SAFARI_EXTENSION"]
+        guard BuildSettings.main.screensRun, sites != "asked" else {
+            return Catching(isExtensionOn: SafariExtension.isOn)
+        }
+        let own = UserDefaults(suiteName: "screens-run")!
+        own.removePersistentDomain(forName: "screens-run")
+        if let sites { Catching.keepNote(["sites": sites], in: own) }
+        return Catching(defaults: own) { sites != nil }
     }
 }
