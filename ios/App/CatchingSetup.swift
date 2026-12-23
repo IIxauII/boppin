@@ -72,9 +72,15 @@ private struct SetupStep: View {
     let number: Int
     let isDone: Bool
     let shows: Shows
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        // Beside the mark, at the largest text sizes a long German word has no room on one line.
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
+        layout {
             StepMark(number: number, isDone: isDone)
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {

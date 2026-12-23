@@ -18,23 +18,17 @@ struct SettingsScreen: View {
                 Button {
                     openLinksIn = true
                 } label: {
-                    SettingsRow(Texts.changeMenuLabel) {
-                        if let name = saved.name {
-                            Text(verbatim: name)
-                        } else {
-                            Text(Texts.askEachTime)
-                        }
-                        LeadsOn()
-                    }
+                    SettingsRow(
+                        label: Texts.changeMenuLabel,
+                        value: saved.name.map { Text(verbatim: $0) } ?? Text(Texts.askEachTime), mark: .leadsOn)
                 }
                 .greyWhilePressed()
                 Button {
                     linksFromOtherMusicApps = true
                 } label: {
-                    SettingsRow(Texts.catchingTitle) {
-                        Text(Texts.says(catching.state(openingIn: saved.musicApp)))
-                        LeadsOn()
-                    }
+                    SettingsRow(
+                        label: Texts.catchingTitle,
+                        value: Text(Texts.says(catching.state(openingIn: saved.musicApp))), mark: .leadsOn)
                 }
                 .greyWhilePressed()
             }
@@ -42,17 +36,15 @@ struct SettingsScreen: View {
                 Button {
                     howToShare = true
                 } label: {
-                    SettingsRow(Texts.howToShare) { EmptyView() }
+                    SettingsRow(label: Texts.howToShare)
                 }
                 .greyWhilePressed()
             }
             Section {
                 LinkOut(destination: Boppin.privacy, label: Texts.privacyLink)
                 LinkOut(destination: Boppin.sourceCode, label: Texts.sourceCode)
-                SettingsRow(Texts.version) {
-                    Text(verbatim: BuildSettings.main.version)
-                }
-                .accessibilityElement(children: .combine)
+                SettingsRow(label: Texts.version, value: Text(verbatim: BuildSettings.main.version))
+                    .accessibilityElement(children: .combine)
             }
         }
         .scrollContentBackground(.hidden)
@@ -120,39 +112,48 @@ private struct PressedGround: View {
     }
 }
 
-private struct SettingsRow<Value: View>: View {
-    let label: LocalizedStringResource
-    let value: Value
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    init(_ label: LocalizedStringResource, @ViewBuilder value: () -> Value) {
-        self.label = label
-        self.value = value()
+private struct SettingsRow: View {
+    enum Mark {
+        case leadsOn, leadsOut
     }
+
+    let label: LocalizedStringResource
+    var value: Text?
+    var mark: Mark?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         // Side by side, at the largest text sizes neither has room for a whole word.
         let stacked = typeSize.isAccessibilitySize
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
-        layout {
-            Text(label)
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-            if !stacked { Spacer() }
-            HStack { value }
-                .foregroundStyle(.muted)
-                .layoutPriority(1)
+        HStack {
+            layout {
+                Text(label)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !stacked { Spacer() }
+                value
+                    .foregroundStyle(.muted)
+                    .layoutPriority(1)
+            }
+            if stacked { Spacer() }
+            shown(mark)
+                .accessibilityHidden(true)
         }
         .scaledFont(size: 17, relativeTo: .body)
     }
-}
 
-private struct LeadsOn: View {
-    var body: some View {
-        Image(systemName: "chevron.forward")
-            .scaledFont(size: 14, weight: .semibold, relativeTo: .body)
-            .foregroundStyle(Color(uiColor: .tertiaryLabel))
-            .accessibilityHidden(true)
+    @ViewBuilder private func shown(_ mark: Mark?) -> some View {
+        switch mark {
+        case .leadsOn?:
+            Image(systemName: "chevron.forward")
+                .scaledFont(size: 14, weight: .semibold, relativeTo: .body)
+                .foregroundStyle(Color(uiColor: .tertiaryLabel))
+        case .leadsOut?:
+            Image(systemName: "arrow.up.right").foregroundStyle(.muted)
+        case nil:
+            EmptyView()
+        }
     }
 }
 
@@ -162,9 +163,7 @@ private struct LinkOut: View {
 
     var body: some View {
         Link(destination: destination) {
-            SettingsRow(label) {
-                Image(systemName: "arrow.up.right").accessibilityHidden(true)
-            }
+            SettingsRow(label: label, mark: .leadsOut)
         }
         .greyWhilePressed()
     }
