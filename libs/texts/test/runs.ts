@@ -1,7 +1,8 @@
 import type { Dirent } from "node:fs";
-import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
+import { onTestFinished } from "vitest";
 import type { Run } from "../generate.ts";
 import type { Paths } from "../src/builds.ts";
 
@@ -34,15 +35,21 @@ function pathsIn(root: string): Paths {
   };
 }
 
+async function temporaryFolder(): Promise<string> {
+  const folder = await mkdtemp(join(tmpdir(), "texts-"));
+  onTestFinished(() => rm(folder, { recursive: true, force: true }));
+  return folder;
+}
+
 export async function files(en: unknown, de: unknown): Promise<Run> {
-  const from = await mkdtemp(join(tmpdir(), "texts-"));
+  const from = await temporaryFolder();
   await writeFile(join(from, "en.json"), JSON.stringify(en));
   await writeFile(join(from, "de.json"), JSON.stringify(de));
   return { from, ...pathsIn(from) };
 }
 
 export async function output(): Promise<{ root: string; paths: Paths }> {
-  const root = await mkdtemp(join(tmpdir(), "texts-"));
+  const root = await temporaryFolder();
   return { root, paths: pathsIn(root) };
 }
 

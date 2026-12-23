@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -31,6 +31,9 @@ beforeEach(() => {
   out = join(root, "out");
   mkdirSync(references);
   mkdirSync(screens);
+  return () => {
+    rmSync(root, { recursive: true, force: true });
+  };
 });
 
 function put(folder: string, name: string, picture: Picture): void {
