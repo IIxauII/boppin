@@ -79,7 +79,14 @@ import XCTest
             onlyAtLargestText: true,
             onlyOutOfView: true
         ),
+        FalseAlarm(check: .dynamicType, element: "Version", why: versionBelowTheFold, onlyBelowLargestText: true),
+        FalseAlarm(check: .dynamicType, element: "0.0.0 (1)", why: versionBelowTheFold, onlyBelowLargestText: true),
     ]
+
+    private static let versionBelowTheFold = """
+        Settings' last row. The audit makes the text larger until the row is below the fold, where it can't see it grow \
+        (run 51292710975). The largest text size pass scrolls to it and audits it there.
+        """
 
     /// The audit reads the bar's scroll edge blur over text scrolled under it, and fails text whose colours pass.
     static func isUnderTheBar(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
@@ -114,10 +121,11 @@ struct FalseAlarm {
     let element: String
     let why: String
     var onlyAtLargestText = false
+    var onlyBelowLargestText = false
     var onlyOutOfView = false
 
     @MainActor func matches(_ issue: XCUIAccessibilityAuditIssue, largestText: Bool) -> Bool {
-        guard issue.auditType == check, largestText || !onlyAtLargestText else { return false }
+        guard issue.auditType == check, largestText ? !onlyBelowLargestText : !onlyAtLargestText else { return false }
         if let found = issue.element, !(found.label.isEmpty && found.identifier.isEmpty) {
             guard found.label == element || found.identifier == element else { return false }
             return !onlyOutOfView || !found.isHittable

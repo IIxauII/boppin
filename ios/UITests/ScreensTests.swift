@@ -606,7 +606,7 @@ final class ScreensTests: XCTestCase {
         for (sites, state, picture) in [
             ("none", language.oneStepLeft, "one-step-left"), ("some", language.oneStepLeft, "some-sites"),
             ("every", language.on, "on"),
-        ] {
+        ] where !picturesOnly || sites == "every" {
             let app = settings(whereSafariAllows: sites, in: language)
             expectTheRow(in: app, toSay: state, language: language)
             if sites != "some" { capture("settings-catching-\(picture)-\(language.code)", of: app) }
@@ -616,6 +616,13 @@ final class ScreensTests: XCTestCase {
             expectStep("1. \(language.turnOn)", isDone: true, in: app, language: language)
             expectStep("2. \(language.allowSites)", isDone: sites == "every", in: app, language: language)
             captureSetup(picture, of: app, in: language)
+            if largestText, sites == "every" {
+                goBack(in: app)
+                let version = app.descendants(matching: .any).matching(
+                    NSPredicate(format: "label BEGINSWITH 'Version'"))
+                swipeToTheEnd(past: version.firstMatch, in: app)
+                capture("settings-end-\(language.code)", of: app)
+            }
             app.terminate()
         }
     }
