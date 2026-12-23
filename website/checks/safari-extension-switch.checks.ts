@@ -38,14 +38,51 @@ test("switched on again, the next song's page is caught, also where the first qu
   await expect(page).toHaveURL(IN_THE_SAVED_MUSIC_APP);
 });
 
-test("switched on again, a page in use before the extension hears of it is left alone", async ({ newContext }) => {
+test("a page that changes its own address while the extension finds out is covered all the same", async ({
+  newContext,
+}) => {
+  const { page } = await openMusicAppPage(newContext, { at: `${SONG}?si=a`, answers: never });
+  await expect(close(page)).toBeVisible();
+});
+
+test("a tap on the record never reaches the page, also once it could have been blank no longer", async ({
+  newContext,
+}) => {
+  const { page } = await openMusicAppPage(newContext, { answers: never, stopped: true });
+  await page.clock.runFor(1500);
+  await expect(close(page)).toBeVisible();
+  await page.touchscreen.tap(100, 400);
+  expect(await page.evaluate(() => window.heard)).toEqual([]);
+});
+
+const onAgainLater = () => {
   const now = held();
-  const { page, asked } = await openMusicAppPage(newContext, {
-    answers: never,
-    catches: { kept: false, now: () => now.until.then(() => true) },
+  return { catches: { kept: false, now: () => now.until.then(() => true) }, isOnAgain: now.release };
+};
+
+for (const [use, uses] of [
+  ["tapped", (page: Page) => page.locator("#play").tap()],
+  ["scrolled", (page: Page) => page.mouse.wheel(0, 300)],
+  ["typed on", (page: Page) => page.keyboard.press("PageDown")],
+] as const) {
+  test(`switched on again, a page ${use} before the extension hears of it is left alone`, async ({ newContext }) => {
+    const { catches, isOnAgain } = onAgainLater();
+    const { page, asked } = await openMusicAppPage(newContext, { answers: never, catches });
+    await uses(page);
+    isOnAgain();
+    await page.waitForTimeout(200);
+    await isWholeAndUsable(page);
+    expect(asked).toEqual([]);
   });
-  await isWholeAndUsable(page);
-  now.release();
+}
+
+test("switched on again, a page is left alone where the extension hears of it only after 10 s", async ({
+  newContext,
+}) => {
+  const { catches, isOnAgain } = onAgainLater();
+  const { page, asked } = await openMusicAppPage(newContext, { answers: never, catches, stopped: true });
+  await page.clock.runFor(10_000);
+  isOnAgain();
   await page.waitForTimeout(200);
   await isWholeAndUsable(page);
   expect(asked).toEqual([]);

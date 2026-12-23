@@ -20,7 +20,7 @@
     "mousedown mousemove mouseup click dblclick auxclick contextmenu wheel",
     "gesturestart gesturechange gestureend keydown keypress keyup",
   ].flatMap((types) => types.split(" "));
-  const USES_THE_PAGE = new Set(["touchstart", "mousedown", "keydown", "wheel"]);
+  const USES_THE_PAGE = new Set(["touchstart", "touchmove", "mousedown", "keydown", "wheel"]);
   const MOVES_THE_PAGE = new Set(["touchmove", "wheel", "gesturestart", "gesturechange"]);
 
   /** Without markup: a page that enforces Trusted Types refuses `innerHTML` to content scripts too. */
@@ -171,7 +171,7 @@
     show();
     // Asked on every page while it is off, so switched on again it works from the first link.
     const isOn = kept.catches !== false || (await ask({ asks: "catches" }))?.catches === true;
-    const isTooLate = isInUse || location.href !== address || Date.now() >= openedAt + boppinLook.giveUp;
+    const isTooLate = isInUse || Date.now() >= openedAt + boppinLook.giveUp;
     if (isOn && !isTooLate) await catchThePage();
     else listening.abort();
   };

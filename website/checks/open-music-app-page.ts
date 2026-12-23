@@ -22,6 +22,7 @@ window.isShown = () => getComputedStyle(document.body).visibility === "visible";
 window.shownAtFirst = isShown();
 const sheets = [...document.adoptedStyleSheets];
 window.addEventListener("load", () => void (document.adoptedStyleSheets = sheets));
+if (location.search) history.replaceState(null, "", location.pathname);
 for (const type of ["touchstart", "touchend", "pointerdown", "mousedown", "click", "wheel", "keydown", "keyup"])
   window.addEventListener(type, () => heard.push(type), true);
 </script></body></html>`;
