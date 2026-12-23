@@ -11,6 +11,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,7 +52,11 @@ private fun openByDefaultNow(read: (Context) -> OpenByDefault): OpenByDefault {
 }
 
 @Composable
-fun CatchingSetting(savedMusicApp: MusicApp?, readOpenByDefault: (Context) -> OpenByDefault) {
+fun CatchingSetting(
+    savedMusicApp: MusicApp?,
+    readOpenByDefault: (Context) -> OpenByDefault,
+    settingUpCatching: MutableState<Boolean>
+) {
     val context = LocalContext.current
     val openByDefault = openByDefaultNow(readOpenByDefault)
     val switch = remember { CatchingSwitch(context) }
@@ -61,12 +66,17 @@ fun CatchingSetting(savedMusicApp: MusicApp?, readOpenByDefault: (Context) -> Op
     val added = openByDefault.added.size
     LaunchedEffect(added) { if (askedWith != added) askedWith = null }
     val on = savedMusicApp != null && added > 0 && !switchedOff
-
-    CatchingSwitchRow(savedMusicApp, on) { turnedOn ->
+    val turn = { turnedOn: Boolean ->
         switch.off = !turnedOn
         switchedOff = !turnedOn
         askedWith = if (turnedOn && added == 0) 0 else null
     }
+    LaunchedEffect(settingUpCatching.value) {
+        if (settingUpCatching.value) turn(true)
+        settingUpCatching.value = false
+    }
+
+    CatchingSwitchRow(savedMusicApp, on, turn)
     if (savedMusicApp == null) return
     if (askedWith == added) {
         AddTheAddressesCard(openByDefault.linkHandlingAllowed, notNow = { askedWith = null }) {

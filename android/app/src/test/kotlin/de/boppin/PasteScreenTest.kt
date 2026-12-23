@@ -10,15 +10,21 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
@@ -111,6 +117,19 @@ class PasteScreenTest {
 
     private fun assertNear(expected: Dp, actual: Dp, what: String) =
         assertTrue("$what: $actual, expected $expected", (expected - actual).value in -1f..1f)
+
+    @Test
+    fun howToShareOnTheBopPageLeadsToSettingsAndBackReturnsToTheBopPage() {
+        showPasteScreen()
+        compose.onNodeWithTag("paste-box").performTextInput(LINK)
+        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), 5_000)
+        compose.onNodeWithText("How to share").performScrollTo().performClick()
+        compose.onNode(hasText("Links from other music apps", substring = true)).performFirstLinkClick()
+        compose.onNode(hasText("Links from other music apps") and isToggleable()).assertIsDisplayed()
+        compose.onNodeWithText("Allow it in Android's settings").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Never Gonna Give You Up").assertExists()
+    }
 
     @Test
     fun atRestTheBoxSitsAtTheBottomUnderTheWordmark() {

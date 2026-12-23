@@ -47,6 +47,14 @@ object AccessibilityChecks {
                     "averages their letters' edges into #787878 (4.34:1), and whether that lands under 4.5 depends " +
                     "on the letters: android-paste-box-wait-pick-dark, run 48793936614, while the plain wait's words " +
                     "pass."
+            ),
+            FalseAlarm(
+                TextContrastCheck::class,
+                "Bandcamp",
+                "On slide 2 at the largest text the list's edge cuts this row to 10 px above its letters, so the " +
+                    "check compares the paper with itself: 1.01:1 (run 51168328187). The list scrolls, and the rows " +
+                    "above it, drawn the same, pass.",
+                onlyAtLargestText = true
             )
         )
 }

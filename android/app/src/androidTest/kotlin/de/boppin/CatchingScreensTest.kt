@@ -132,15 +132,15 @@ class CatchingScreensTest {
     private fun capturesTheCard() {
         openSettings()
         switch().performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.catchingAddAll)), 5_000)
+        compose.waitUntilAtLeastOneExists(hasText(compose.text(R.string.catchingAddAll)), 5_000)
         captures("allow")
-        compose.onNodeWithText(text(R.string.notNow)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(compose.text(R.string.notNow)).performScrollTo().assertIsDisplayed()
     }
 
     private fun capturesSomeMissing() {
         for (host in MusicAppLinkHosts.BY_MUSIC_APP.getValue("apple")) addAddress(boppin, host)
         openSettings()
-        compose.onNodeWithText(text(R.string.catchingAddMissing)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(compose.text(R.string.catchingAddMissing)).performScrollTo().assertIsDisplayed()
         captures("some-missing")
     }
 
@@ -148,7 +148,7 @@ class CatchingScreensTest {
         addEveryAddressButYouTubeMusics()
         openSettings()
         compose.onNode(isToggleable() and isOn()).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.catchingAddMissing)).assertDoesNotExist()
+        compose.onNodeWithText(compose.text(R.string.catchingAddMissing)).assertDoesNotExist()
         captures("on")
     }
 
@@ -163,7 +163,5 @@ class CatchingScreensTest {
 
     private fun captures(name: String) = compose.capture("settings-links-$name-${language.language}")
 
-    private fun switch() = compose.onNode(hasText(text(R.string.catchingTitle)) and isToggleable())
-
-    private fun text(id: Int): String = compose.activity.getString(id)
+    private fun switch() = compose.onNode(hasText(compose.text(R.string.catchingTitle)) and isToggleable())
 }

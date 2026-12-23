@@ -42,10 +42,12 @@ fun closeADialogLeftFromTheBoot() {
     }
 }
 
+fun AndroidComposeTestRule<*, out ComponentActivity>.text(id: Int): String = activity.getString(id)
+
 @OptIn(ExperimentalTestApi::class)
 fun AndroidComposeTestRule<*, out ComponentActivity>.openSettings() {
-    onNodeWithContentDescription(activity.getString(R.string.settings)).performClick()
-    waitUntilAtLeastOneExists(hasText(activity.getString(R.string.sourceCode)), 5_000)
+    onNodeWithContentDescription(text(R.string.settings)).performClick()
+    waitUntilAtLeastOneExists(hasText(text(R.string.sourceCode)), 5_000)
 }
 
 /** Typed, the link would arrive a character at a time and wait for Return, so it goes through the clipboard. */

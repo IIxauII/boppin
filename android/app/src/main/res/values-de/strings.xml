@@ -84,9 +84,17 @@
     <string name="howToShareTapBoppin">Tippe auf boppin und schick den Link, den du bekommst.</string>
     <!-- %1$s is {open}. -->
     <string name="howToShareOpenInBoppin">Willst du den Song erst in boppin sehen, tippe auf %1$s.</string>
+    <!-- %1$s is {linksFromOtherMusicApps}, %2$s is {openInMyMusicApp}. -->
+    <string name="howToShareSentASong">Wurde er dir geschickt? Tippe auf %2$s. Oder richte es einmal ein: %1$s.</string>
     <string name="next">Weiter</string>
     <string name="done">Fertig</string>
     <string name="whereLinksOpen">Wo sollen sich boppin-Links öffnen?</string>
+    <string name="sentASongTitle">Einen Song aus einer anderen Musik-App bekommen?</string>
+    <!-- %1$s is {musicApp}. -->
+    <string name="sentASongShareIt">Teile den Song, den du bekommen hast, und tippe hierauf. Er öffnet sich in %1$s.</string>
+    <!-- %1$s is {musicApp}. -->
+    <string name="sentASongTapTheLink">Tippe auf einen Songlink, und er öffnet sich von selbst in %1$s. Für Musik-Apps, die du nicht hast.</string>
+    <string name="setUp">Einrichten</string>
     <!-- %1$s is {musicApp}. -->
     <string name="nextTimeQuestion">Nächstes Mal direkt zu %1$s?</string>
     <string name="nextTimeDetail">boppin-Links überspringen dann diese Seite.</string>

@@ -46,39 +46,56 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun FirstOpenSlides(firstOpen: FirstOpen, musicApps: MusicAppsList, done: () -> Unit) {
+fun FirstOpenSlides(firstOpen: FirstOpen, musicApps: MusicAppsList, setUpCatching: () -> Unit, done: () -> Unit) {
     var onWhereLinksOpen by rememberSaveable { mutableStateOf(false) }
+    var pickedName by rememberSaveable { mutableStateOf<String?>(null) }
     val listed by musicApps.listed.collectAsState()
     // Read while slide 1 is up, so slide 2 usually opens on the list.
     LaunchedEffect(Unit) { musicApps.loadOnce() }
     val skipped = FirstOpen.skipsWhereLinksOpen(listed)
-    LaunchedEffect(skipped, onWhereLinksOpen) { if (skipped && onWhereLinksOpen) done() }
+    LaunchedEffect(skipped, onWhereLinksOpen, pickedName) {
+        if (skipped && onWhereLinksOpen && pickedName == null) done()
+    }
     if (!onWhereLinksOpen) {
-        HowToShareSlide(stringResource(R.string.next)) { if (skipped) done() else onWhereLinksOpen = true }
+        // No link here: it would leave the slides for good before slides 2 and 3 offer the same.
+        HowToShareSlide(stringResource(R.string.next), openCatchingSetting = null) {
+            if (skipped) done() else onWhereLinksOpen = true
+        }
+        return
+    }
+    pickedName?.let { musicAppName ->
+        BackHandler { pickedName = null }
+        SentASongSlide(musicAppName, setUpCatching, notNow = done)
         return
     }
     BackHandler { onWhereLinksOpen = false }
     WhereLinksOpenSlide(listed, notNow = done) { musicApp ->
         firstOpen.chose(musicApp)
-        done()
+        pickedName = musicApp.name
     }
 }
 
 @Composable
-fun HowToShareAlone(done: () -> Unit) {
+fun HowToShareAlone(openCatchingSetting: () -> Unit, done: () -> Unit) {
     BackHandler(onBack = done)
-    HowToShareSlide(stringResource(R.string.done), action = done)
+    HowToShareSlide(stringResource(R.string.done), openCatchingSetting, action = done)
 }
 
 @Composable
-private fun HowToShareSlide(button: String, action: () -> Unit) {
+private fun HowToShareSlide(button: String, openCatchingSetting: (() -> Unit)?, action: () -> Unit) {
     Slide(stringResource(R.string.howToShare), bottom = { WideButton(button, filled = true, onClick = action) }) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Step(stringResource(R.string.howToShareTapShare)) { StepIcon(R.drawable.ic_share) }
@@ -89,7 +106,22 @@ private fun HowToShareSlide(button: String, action: () -> Unit) {
             Step(stringResource(R.string.howToShareOpenInBoppin, stringResource(R.string.openInBoppinTitle))) {
                 StepIcon(R.drawable.ic_open)
             }
+            Step(sentASong(openCatchingSetting)) { StepIcon(R.drawable.ic_play) }
         }
+    }
+}
+
+@Composable
+private fun sentASong(openCatchingSetting: (() -> Unit)?): AnnotatedString {
+    val setting = stringResource(R.string.catchingTitle)
+    val text = stringResource(R.string.howToShareSentASong, setting, stringResource(R.string.openInMyMusicAppTitle))
+    if (openCatchingSetting == null) return AnnotatedString(text)
+    val underlined = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
+    val link = LinkAnnotation.Clickable("catching", underlined) { openCatchingSetting() }
+    val start = text.lastIndexOf(setting)
+    return buildAnnotatedString {
+        append(text)
+        addLink(link, start, start + setting.length)
     }
 }
 
@@ -115,6 +147,59 @@ private fun WhereLinksOpenSlide(listed: MusicAppsOutcome?, notNow: () -> Unit, c
         ) {
             for (musicApp in listed.musicApps.musicApps) MusicAppRow(musicApp, onClick = { choose(musicApp) })
         }
+    }
+}
+
+@Composable
+private fun SentASongSlide(musicAppName: String, setUp: () -> Unit, notNow: () -> Unit) {
+    Slide(
+        stringResource(R.string.sentASongTitle),
+        bottom = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                WideButton(stringResource(R.string.setUp), filled = true, onClick = setUp)
+                WideButton(stringResource(R.string.notNow), filled = false, onClick = notNow)
+            }
+        }
+    ) {
+        val entry = stringResource(R.string.openInMyMusicAppTitle)
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            WayToOpen(entry, stringResource(R.string.sentASongShareIt, musicAppName)) { EntryInTheShareSheet(entry) }
+            WayToOpen(
+                stringResource(R.string.catchingTitle),
+                stringResource(R.string.sentASongTapTheLink, musicAppName)
+            )
+        }
+    }
+}
+
+/** Silent to a screen reader, which hears the same name from the heading above. */
+@Composable
+private fun EntryInTheShareSheet(name: String) {
+    Row(
+        Modifier.clearAndSetSemantics {},
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TurningRecord(tappable = false, modifier = Modifier.size(Look.Measures.slideStepMark))
+        Text(name, fontSize = 15.sp)
+    }
+}
+
+@Composable
+private fun WayToOpen(name: String, how: String, picture: @Composable () -> Unit = {}) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .border(
+                BorderStroke(1.dp, Look.Colours.current.lineStrong),
+                RoundedCornerShape(Look.Measures.buttonRadius)
+            )
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(name, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Text(how, fontSize = 17.sp)
+        picture()
     }
 }
 
@@ -158,7 +243,10 @@ private fun Slide(title: String, bottom: @Composable () -> Unit, content: @Compo
 }
 
 @Composable
-private fun Step(text: String, icon: @Composable () -> Unit) {
+private fun Step(text: String, icon: @Composable () -> Unit) = Step(AnnotatedString(text), icon)
+
+@Composable
+private fun Step(text: AnnotatedString, icon: @Composable () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.clearAndSetSemantics {}) { icon() }
         Text(text, fontSize = 17.sp, modifier = Modifier.weight(1f))

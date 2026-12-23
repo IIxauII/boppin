@@ -210,7 +210,7 @@
   "howToShareLine": { "builds": ["ios"], "text": "Share a song, then tap boppin." },
   "howToShareMore": { "builds": ["ios"], "text": "Don't see boppin? Tap More." },
   "howToShareSentASong": {
-    "builds": ["ios"],
+    "builds": ["ios", "android"],
     "text": "Were you sent it? Tap {openInMyMusicApp}. Or set it up once: {linksFromOtherMusicApps}."
   },
   "howToSharePicture": {
@@ -220,16 +220,16 @@
   "next": { "builds": ["ios", "android"], "text": "Next" },
   "done": { "builds": ["ios", "android"], "text": "Done" },
   "whereLinksOpen": { "builds": ["ios", "android"], "text": "Where should boppin links open?" },
-  "sentASongTitle": { "builds": ["ios"], "text": "Sent a song from another music app?" },
+  "sentASongTitle": { "builds": ["ios", "android"], "text": "Sent a song from another music app?" },
   "sentASongShareIt": {
-    "builds": ["ios"],
+    "builds": ["ios", "android"],
     "text": "Share the song you were sent, then tap this. It opens in {musicApp}."
   },
   "sentASongTapTheLink": {
-    "builds": ["ios"],
+    "builds": ["ios", "android"],
     "text": "Tap a song link, and it opens in {musicApp} by itself. For music apps you don't have."
   },
-  "setUp": { "builds": ["ios"], "text": "Set up" },
+  "setUp": { "builds": ["ios", "android"], "text": "Set up" },
   "nextTimeQuestion": { "builds": ["ios", "android"], "text": "Go straight to {musicApp} next time?" },
   "nextTimeDetail": { "builds": ["ios", "android"], "text": "boppin links will skip this page." },
   "notNow": { "builds": ["ios", "android"], "text": "Not now" },
@@ -383,7 +383,7 @@
   },
   "googlePlayDescription": {
     "builds": ["googlePlay"],
-    "text": "Found a bop? Share it with boppin. Your friend gets a link that plays in their music app."
+    "text": "Found a bop? Share it with boppin. Your friend gets a link that plays in their music app. Sent one from another music app? boppin opens it in yours, from the share sheet or straight from the link."
   },
   "storeReleaseNote": { "builds": ["appStore", "googlePlay"], "text": "Fixes and improvements." },
   "privacyUrl": { "builds": ["appStore"], "text": "https://boppin.de/privacy" },
