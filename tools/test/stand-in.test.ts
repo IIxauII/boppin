@@ -49,6 +49,14 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
   });
 });
 
+it("shows a page in a music app's place at the address the Safari extension's Debug build also runs on", async () => {
+  standIn = await startStandIn({ answers: SAVED });
+  const response = await fetch(`${standIn.url}/song-page?to=https://stand-in.test/bop/v1/bops/new-song`);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-type")).toMatch(/^text\/html/u);
+  expect(await response.text()).toContain("Play</button>");
+});
+
 describe("the stand-in server's connections", () => {
   it("answers on localhost's IPv6 address too, which the boppin app tries first", async () => {
     standIn = await startStandIn({ answers: SAVED });

@@ -283,22 +283,12 @@ export const RULES = {
   songSearchLetters: 3,
 } as const;
 
-/** Rings in shares of the radius, lengths in px, times in ms, sheenStart in degrees, scratchLength in radians. */
+export const RECORD_DRAWING = ".disc{position:relative;isolation:isolate;aspect-ratio:1;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;\n  background:\n    radial-gradient(circle closest-side,var(--vinyl) 42%,transparent 42.4% 61%,var(--vinyl) 61.3% 62.4%,transparent 62.7% 79%,var(--vinyl) 79.3% 80.1%,transparent 80.4% 95.5%,var(--vinyl) 96%),\n    repeating-radial-gradient(circle closest-side,var(--groove) 0 1px,transparent 1px 3px),\n    var(--vinyl);\n  box-shadow:inset 0 0 0 1px var(--rim)}\n.disc::after{content:\"\";position:absolute;inset:48.6%;border-radius:50%;background:var(--vinyl)}\n.platter{position:absolute;inset:0;border-radius:50%;animation:spin 30s linear infinite}\n.platter.live{animation:none}\n.dust{position:absolute;inset:0;width:100%;height:100%}\n/* The blend barely lifts the black vinyl but makes passing dust glint, which is what shows the vinyl turning. */\n.sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:color-dodge;\n  background:conic-gradient(from -35deg,transparent 0 2%,#aaaaaa 8%,transparent 15%,transparent 49%,#969696 58%,transparent 66% 100%);\n  -webkit-mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%);\n  mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%)}\n.disc-label{position:absolute;inset:32%;width:36%;height:36%;border-radius:50%;object-fit:cover;background:var(--label)}\n@media (prefers-reduced-motion:reduce){.platter{animation:none}}\n@keyframes spin{to{transform:rotate(360deg)}}\n.lbl-bg{fill:var(--label)}\n.lbl-line{fill:none;stroke:var(--label-ink);stroke-width:2;stroke-linecap:round}\n.lbl-ring{fill:none;stroke:var(--label-ink);stroke-width:1;opacity:0.25}";
+
+export const RECORD_LABEL = {"units":200,"middle":100,"ring":84,"line":"M100 30v34"} as const;
+
+/** Lengths in px, times in ms, sheenStart in degrees, scratchLength in radians. */
 export const RECORD = {
-  grooveBands: [
-    { fadeIn: 0.42, from: 0.424, to: 0.61, fadeOut: 0.613 },
-    { fadeIn: 0.624, from: 0.627, to: 0.79, fadeOut: 0.793 },
-    { fadeIn: 0.801, from: 0.804, to: 0.955, fadeOut: 0.96 },
-  ],
-  sheenRing: { fadeIn: 0.37, from: 0.38, to: 0.955, fadeOut: 0.96 },
-  sheenStops: [
-    { at: 0.02, colour: "transparent" },
-    { at: 0.08, colour: "#aaaaaa" },
-    { at: 0.15, colour: "transparent" },
-    { at: 0.49, colour: "transparent" },
-    { at: 0.58, colour: "#969696" },
-    { at: 0.66, colour: "transparent" },
-  ],
   grooveEvery: 3,
   grooveWidth: 1,
   sheenStart: -35,

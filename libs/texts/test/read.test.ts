@@ -58,6 +58,13 @@ describe("a texts file", () => {
     );
   });
 
+  it("fails on a value or a $ in a text of the Safari extension's, whose messages would drop it", async () => {
+    for (const text of ["Opens {song}", "Costs $1"])
+      await expect(generate(await both("cost", ["iosSafariExtension"], text))).rejects.toThrow(
+        "cost: a value or a $ in en.json",
+      );
+  });
+
   it("fails on a file that isn't an object of texts, rather than removing every written text", async () => {
     await expect(generate(await files([], {}))).rejects.toThrow("en.json isn't an object of texts");
     await expect(generate(await files({}, null))).rejects.toThrow("de.json isn't an object of texts");

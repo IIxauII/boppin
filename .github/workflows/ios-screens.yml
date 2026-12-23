@@ -89,7 +89,7 @@ jobs:
         include: >-
           ${{ fromJSON(github.event.label.name == 'screens'
           && '[{"name":"light-and-dark","theme":"light","dark":"too","services":"off"}]'
-          || '[{"name":"largest-text","theme":"light","text":"largest"},{"name":"safari","theme":"light","safari":"only"}]') }}
+          || '[{"name":"largest-text","theme":"light","text":"largest"},{"name":"safari","theme":"light","safari":"only","services":"for-safari"}]') }}
     # The references are recorded on this runner: a new image, or another runner, needs a new set first.
     runs-on: xcode-27
     timeout-minutes: 45
@@ -109,6 +109,8 @@ jobs:
         testSharingFromSafariThroughOpenInBoppinLandsOnTheBopPage
         testSharingFromSafariThroughOpenInMyMusicAppOpensTheSavedMusicApp
         testSharingFromSafariThroughOpenInMyMusicAppWithNoSavedMusicAppOpensWhereOneIsPicked
+        testASongLinkFromAnotherAppIsCaughtInSafariAndOpensTheSavedMusicApp
+        testACaughtLinkThatGivesNoSongLeavesItsPageInSafari
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       DEVICE: iPhone 17
       RUNTIME: iOS 27.2
@@ -157,7 +159,12 @@ jobs:
           # The simulator's launchd reads this file when it starts and leaves the services it names off, which took
           # the job from 34 minutes to 22. The names are from the MIT-licensed simslim (MobAI-App/simslim), whose
           # licence is in ios/simulator-services-off.LICENSE.
-          if [ "$SERVICES" = off ]; then
+          if [ "$SERVICES" != on ]; then
+            # Safari, its extensions and Maps need theirs. With all of them on, Settings' list of apps, where a Safari
+            # extension is turned on, was still empty after 40 s.
+            needed='^$'
+            [ "$SERVICES" != for-safari ] || needed='maps|navd|geo|extension|safari|webkit|linkd|searchd|suggestd'
+            grep -viE "$needed" ios/simulator-services-off.txt > "$RUNNER_TEMP/services-off.txt"
             store="/private/var/tmp/com.apple.CoreSimulator.SimDevice.$udid"
             mkdir -p "$store"
             chmod 700 "$store"
@@ -168,7 +175,7 @@ jobs:
               echo '<dict>'
               while read -r label; do
                 [ -z "$label" ] || printf '\t<key>%s</key>\n\t<true/>\n' "$label"
-              done < ios/simulator-services-off.txt
+              done < "$RUNNER_TEMP/services-off.txt"
               echo '</dict>'
               echo '</plist>'
             } > "$store/disabled.plist"
@@ -179,11 +186,11 @@ jobs:
           xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
             --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
           echo "UDID=$udid" >> "$GITHUB_ENV"
-          if [ "$SERVICES" = off ]; then
+          if [ "$SERVICES" != on ]; then
             perl -e 'alarm 60; exec @ARGV' xcrun simctl spawn "$udid" launchctl print-disabled system > "$RUNNER_TEMP/disabled.txt" 2>&1 || true
             off="$(grep -c '=> disabled' "$RUNNER_TEMP/disabled.txt" || true)"
             echo "Services the simulator's launchd holds off: $off"
-            [ "$off" -ge 100 ] || echo "::warning title=Screens::The simulator's launchd holds $off services off, not the $(grep -c . ios/simulator-services-off.txt) ios/simulator-services-off.txt names: the job runs as slowly as without the file."
+            [ "$off" -ge 100 ] || echo "::warning title=Screens::The simulator's launchd holds $off services off, not the $(grep -c . "$RUNNER_TEMP/services-off.txt") it was given from ios/simulator-services-off.txt: the job runs as slowly as without the file."
           fi
 
       # Safari's first launch on a simulator just booted has taken longer than a test waits for it.
@@ -207,6 +214,13 @@ jobs:
           fi
           [ "$(asked)" -ge 2 ] || echo "::warning title=Screens::Safari didn't load the stand-in's page before the tests (the simulator opened it: $opened), so its first launch is theirs to wait for."
           xcrun simctl terminate "$UDID" com.apple.mobilesafari || true
+
+      # xcodebuild installs only the app under test, and Maps' question for the location would lie over Safari's page.
+      - name: Install the stand-in chat, and answer Maps' question for the location
+        if: matrix.safari == 'only'
+        run: |
+          xcrun simctl install "$UDID" "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/StandInChat.app"
+          xcrun simctl privacy "$UDID" revoke location com.apple.Maps
 
       # A failed test runs once more: on a slow runner the first launch of Safari or the boppin app has outlasted a
       # test's wait.

@@ -66,15 +66,7 @@ extension XCTestCase {
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari didn't open the page")
         // Until a slow page loads, Safari's start page shows a card whose own Not Now would be tapped below as it goes.
         _ = safari.cells["resumeBrowsingItemIdentifierContent"].waitForNonExistence(timeout: 20)
-        // Safari's first launch on a simulator covers the page with sheets of what's new, and on iOS 26 with a tip
-        // over the toolbar whose dismiss region takes the next tap.
-        for _ in 1...4 {
-            let firstLaunch = [
-                safari.buttons["Continue"], safari.buttons["Not Now"], safari.buttons["xmark.circle.fill"],
-            ]
-            guard let button = firstLaunch.first(where: { $0.waitForExistence(timeout: 3) }) else { break }
-            button.tap()
-        }
+        dismissSafarisFirstLaunch(in: safari)
 
         let share = safari.buttons.matching(
             NSPredicate(format: "label CONTAINS[c] 'share' OR identifier CONTAINS[c] 'share'")
@@ -86,6 +78,18 @@ extension XCTestCase {
         }
         XCTAssertTrue(share.waitForExistence(timeout: 10), "no Share in Safari")
         share.tap()
+    }
+
+    /// Safari's first launch on a simulator covers the page with sheets of what's new, and on iOS 26 with a tip over the
+    /// toolbar whose dismiss region takes the next tap.
+    @MainActor func dismissSafarisFirstLaunch(in safari: XCUIApplication) {
+        for _ in 1...4 {
+            let firstLaunch = [
+                safari.buttons["Continue"], safari.buttons["Not Now"], safari.buttons["xmark.circle.fill"],
+            ]
+            guard let button = firstLaunch.first(where: { $0.waitForExistence(timeout: 3) }) else { break }
+            button.tap()
+        }
     }
 
     /// iOS puts a new Share entry at the end of the row of apps, off a small screen.

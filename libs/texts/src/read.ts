@@ -6,6 +6,7 @@ import { INFO_PLISTS, type InfoPlist, infoPlistProblems } from "./info-plists.ts
 import { isObject, own } from "./records.ts";
 import { type Store, storeProblems, STORES } from "./stores.ts";
 import { byCodeUnit, type Language, LANGUAGES, perLanguage, type Text, VALUE, valuesIn } from "./text.ts";
+import { messageProblems, WEB_EXTENSION } from "./web-extension.ts";
 
 interface Entry {
   readonly builds: readonly string[];
@@ -79,6 +80,7 @@ function problemsWith(key: string, entries: Record<Language, Entry>): string[] {
       const plist = own<InfoPlist>(INFO_PLISTS, build);
       if (plist !== undefined) problems.push(...infoPlistProblems(plist, key, text, language));
     }
+    if (builds.includes(WEB_EXTENSION)) problems.push(...messageProblems(text, language));
     if (/[{}]/u.test(text.replaceAll(VALUE, ""))) problems.push(`a { or } in ${language}.json that isn't a value`);
     // Not written as %%: whether iOS reads a text with no value as a format depends on the call, so neither spelling is
     // right everywhere.

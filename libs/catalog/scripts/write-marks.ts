@@ -2,6 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { ANDROID_RES, androidMarkFiles, androidMarksOnDisk } from "./android-marks.ts";
 import { IOS_ASSETS, iosMarkFiles, MARKS_FOLDER } from "./ios-marks.ts";
 import { linkHostFiles, REPO } from "./link-hosts.ts";
+import { safariManifests } from "./safari-manifests.ts";
 
 function writeAll(root: URL, files: ReadonlyMap<string, string>): void {
   for (const [path, content] of files) {
@@ -19,5 +20,7 @@ for (const path of androidMarksOnDisk()) rmSync(new URL(path, ANDROID_RES));
 writeAll(ANDROID_RES, androidMarkFiles());
 console.log(`Wrote ${ANDROID_RES.pathname}drawable*/music_app_*.xml`);
 
-writeAll(REPO, linkHostFiles());
-for (const path of linkHostFiles().keys()) console.log(`Wrote ${path}`);
+for (const files of [linkHostFiles(), safariManifests()]) {
+  writeAll(REPO, files);
+  for (const path of files.keys()) console.log(`Wrote ${path}`);
+}

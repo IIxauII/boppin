@@ -2,7 +2,10 @@ import XCTest
 
 extension XCTestCase {
     @MainActor func keepScreen(_ name: String, in folder: String) {
-        let shot = settledScreen()
+        keep(settledScreen(), as: name, in: folder)
+    }
+
+    @MainActor func keep(_ shot: XCUIScreenshot, as name: String, in folder: String) {
         let attachment = XCTAttachment(screenshot: shot)
         attachment.name = name
         attachment.lifetime = .keepAlways

@@ -2,7 +2,7 @@ import { TEXTS, type Language } from "@boppin/texts/website";
 import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
 import { CONTACT } from "../rules/contact";
-import { RECORD } from "../rules/look";
+import { RECORD_LABEL as LABEL } from "../rules/look";
 import { drawnOnce } from "./markup";
 import { WORDMARK_SHAPES, WORDMARK_VIEW_BOX } from "./wordmark";
 
@@ -42,16 +42,11 @@ export function Foot({ language, children }: InLanguage & { readonly children?: 
   );
 }
 
-const MIDDLE = RECORD.labelUnits / 2;
-
 export const RECORD_LABEL = drawnOnce(
-  <svg class="disc-label" viewBox={`0 0 ${RECORD.labelUnits} ${RECORD.labelUnits}`}>
-    <circle class="lbl-bg" cx={MIDDLE} cy={MIDDLE} r={MIDDLE} />
-    <circle class="lbl-ring" cx={MIDDLE} cy={MIDDLE} r={RECORD.labelRing} />
-    <path
-      class="lbl-line"
-      d={`M${MIDDLE} ${MIDDLE - RECORD.labelLineFrom}v${RECORD.labelLineFrom - RECORD.labelLineTo}`}
-    />
+  <svg class="disc-label" viewBox={`0 0 ${LABEL.units} ${LABEL.units}`}>
+    <circle class="lbl-bg" cx={LABEL.middle} cy={LABEL.middle} r={LABEL.middle} />
+    <circle class="lbl-ring" cx={LABEL.middle} cy={LABEL.middle} r={LABEL.ring} />
+    <path class="lbl-line" d={LABEL.line} />
   </svg>,
 );
 

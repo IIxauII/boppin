@@ -28,13 +28,23 @@ public struct BuildSettings: Equatable, Sendable {
         ])
     }
 
+    /// Only a link an installed app takes leaves Safari, and of a simulator's apps Maps takes one.
+    func musicAppLinkFromSafari(_ link: URL) -> URL {
+        guard screensRun else { return link }
+        return URL(string: "https://maps.apple.com/")!.appending(queryItems: [
+            URLQueryItem(name: "q", value: link.absoluteString)
+        ])
+    }
+
     private static let musicAppLinkPath = "/music-app-link"
+    /// The page tools/stand-in/ serves in the place of a music app's.
+    private static let songPagePath = "/song-page"
     private static let musicAppLinkItem = "to"
 
     /// The other way round: a UI test shares a page from Safari, which only the stand-in can serve it.
     func asShared(_ text: String) -> String {
         guard screensRun, let address = URL(string: text), let base = address.host(), base == apiBase.host(),
-            address.port == apiBase.port, address.path() == Self.musicAppLinkPath,
+            address.port == apiBase.port, [Self.musicAppLinkPath, Self.songPagePath].contains(address.path()),
             let items = URLComponents(url: address, resolvingAgainstBaseURL: false)?.queryItems,
             let link = items.first(where: { $0.name == Self.musicAppLinkItem })?.value
         else { return text }

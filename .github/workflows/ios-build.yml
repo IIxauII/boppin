@@ -143,6 +143,23 @@ jobs:
           OpenMusicApp|openInMyMusicAppTitle|music.note|Open in my music app
           ACTIONS
 
+      - name: The Safari extension is in the boppin app, with its scripts, its manifest and its words in both languages
+        run: |
+          safari="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Boppin.app/PlugIns/SafariExtension.appex"
+          [ -f "$safari/Info.plist" ] || { echo "::error::The boppin app has no PlugIns/SafariExtension.appex"; exit 1; }
+          point="$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$safari/Info.plist")"
+          [ "$point" = com.apple.Safari.web-extension ] || { echo "::error::The Safari extension is a $point extension"; exit 1; }
+          cmp "$safari/manifest.json" ios/SafariExtension/manifests/debug/manifest.json \
+            || { echo "::error::The Safari extension's manifest isn't the Debug build's"; exit 1; }
+          jq -r '.background.scripts[], .content_scripts[].js[]' "$safari/manifest.json" | while read -r script; do
+            [ -f "$safari/$script" ] || { echo "::error::The Safari extension has no $script"; find "$safari"; exit 1; }
+          done
+          for language in en de; do
+            [ -f "$safari/_locales/$language/messages.json" ] \
+              || { echo "::error::The Safari extension has no _locales/$language/messages.json"; find "$safari"; exit 1; }
+          done
+          echo "The Safari extension: a $point extension with its scripts, manifest, and words in English and German"
+
   texts:
     needs: affected
     if: needs.affected.outputs.ios == 'true'

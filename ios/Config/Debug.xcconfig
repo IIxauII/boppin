@@ -6,3 +6,6 @@ GCC_OPTIMIZATION_LEVEL = 0
 ONLY_ACTIVE_ARCH = YES
 ENABLE_TESTABILITY = YES
 DEBUG_INFORMATION_FORMAT = dwarf
+
+// The Safari extension has a manifest for each configuration, and takes the other one's too unless it is left out.
+EXCLUDED_SOURCE_FILE_NAMES = manifests/release/manifest.json

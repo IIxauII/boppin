@@ -234,6 +234,56 @@ final class ScreensTests: XCTestCase {
         }
     }
 
+    @MainActor func testASongLinkFromAnotherAppIsCaughtInSafariAndOpensTheSavedMusicApp() throws {
+        executionTimeAllowance = catchingsTimeAllowance
+        warmUpSafariOnce()
+        try withSafari { safari in
+            saveDeezer(in: XCUIApplication())
+            turnOnTheSafariExtension(allowingItOn: try standIn(noSongPage))
+            letTheNativePartStart(on: try standIn(noSongPage))
+            openInSafariFromAChat(try standIn("song-page?to=https://stand-in.test/bop/v1/bops/new-song"))
+            let cover = waitUntilTheSongPageShows(.theCover, within: 60)
+            if let cover { keep(cover, as: "catching-cover", in: "LOOKED_AT_DIR") }
+            XCTAssertNotNil(cover, "boppin's record didn't cover the song's page")
+            // Of the apps on a simulator, Maps stands for the Saved music app: it takes its https links from Safari.
+            let maps = XCUIApplication(bundleIdentifier: "com.apple.Maps")
+            defer { maps.terminate() }
+            XCTAssertTrue(maps.wait(for: .runningForeground, timeout: 60), "the bop's link didn't open its app")
+            lookAt("catching-opened")
+
+            safari.activate()
+            expectTheSongPageWholeAndUsable(in: safari)
+            lookAt("catching-back-in-safari")
+        }
+    }
+
+    @MainActor func testACaughtLinkThatGivesNoSongLeavesItsPageInSafari() throws {
+        executionTimeAllowance = catchingsTimeAllowance
+        warmUpSafariOnce()
+        try withSafari { safari in
+            saveDeezer(in: XCUIApplication())
+            turnOnTheSafariExtension(allowingItOn: try standIn(noSongPage))
+            openInSafariFromAChat(try standIn("song-page?to=https://stand-in.test/bop/v1/bops/answers-after-20-s"))
+            XCTAssertNotNil(
+                waitUntilTheSongPageShows(.theCover, within: 60), "boppin's record didn't cover the song's page")
+            expectTheSongPageWholeAndUsable(in: safari)
+            lookAt("catching-stepped-aside")
+        }
+    }
+
+    /// The first of Catching's tests also turns the extension on, in Settings and in Safari.
+    private let catchingsTimeAllowance: TimeInterval = 480
+
+    private let noSongPage = "song-page?to=https://stand-in.test/paste/v1/bops/not-a-song"
+
+    @MainActor private func expectTheSongPageWholeAndUsable(in safari: XCUIApplication) {
+        XCTAssertNotNil(waitUntilTheSongPageShows(.thePage, within: 30), "the song's page isn't back")
+        let play = safari.buttons["Play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10), "no Play on the song's page")
+        play.tap()
+        XCTAssertTrue(safari.buttons["Playing"].waitForExistence(timeout: 5), "the song's page doesn't take a tap")
+    }
+
     private func standIn(_ path: String) throws -> URL {
         let standIn = try XCTUnwrap(
             ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")

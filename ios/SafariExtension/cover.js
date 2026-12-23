@@ -1,0 +1,149 @@
+// The files before it in the manifest leave `boppinLook` and `boppinPaste`.
+(() => {
+  const openedAt = Date.now();
+  const address = location.href;
+  /** What the boppin app adds to a music app's link that no app takes: `CaughtPage.leftAlone` in BoppinKit. */
+  const PICKED_IN_BOPPIN = "#boppin";
+
+  const STYLES = `
+:host{all:initial!important;position:fixed!important;inset:0!important;box-sizing:border-box!important;width:100vw!important;height:100lvh!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;padding:0!important;overflow:hidden!important;background:var(--bg)!important;z-index:2147483647!important;touch-action:none!important;-webkit-user-select:none!important;user-select:none!important;outline:none!important}
+.disc{position:fixed;width:min(62vmin,300px);left:50vw;top:50svh;translate:-50% -50%;cursor:default}
+.strip{position:fixed;left:0;width:100vw;height:12px;background:var(--bg)}
+.strip.top{top:0}
+.strip.bottom{bottom:0}
+.close{position:fixed;top:12px;right:12px;display:grid;place-items:center;width:${boppinLook.closeButton}px;height:${boppinLook.closeButton}px;margin:0;border:0;padding:0;border-radius:50%;background:var(--share-card-close);color:var(--fg);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.close svg{width:${boppinLook.closeGlyph}px;height:${boppinLook.closeGlyph}px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.close:focus-visible{outline:2px solid var(--fg);outline-offset:2px}`;
+
+  const NOT_THE_PAGES = [
+    "touchstart touchmove touchend touchcancel pointerdown pointermove pointerup pointercancel",
+    "mousedown mousemove mouseup click dblclick auxclick contextmenu wheel",
+    "gesturestart gesturechange gestureend keydown keypress keyup",
+  ].flatMap((types) => types.split(" "));
+  const MOVES_THE_PAGE = new Set(["touchmove", "wheel", "gesturestart", "gesturechange"]);
+
+  /** Without markup: a page that enforces Trusted Types refuses `innerHTML` to content scripts too. */
+  const make = (name, attributes = {}, ...children) => {
+    const drawn = ["svg", "circle", "path"].includes(name);
+    const element = drawn ? document.createElementNS("http://www.w3.org/2000/svg", name) : document.createElement(name);
+    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+    element.append(...children);
+    return element;
+  };
+
+  const record = () => {
+    const { units, middle, ring, line } = boppinLook.label;
+    const label = make(
+      "svg",
+      { class: "disc-label", viewBox: `0 0 ${units} ${units}` },
+      make("circle", { class: "lbl-bg", cx: middle, cy: middle, r: middle }),
+      make("circle", { class: "lbl-ring", cx: middle, cy: middle, r: ring }),
+      make("path", { class: "lbl-line", d: line }),
+    );
+    const parts = [make("div", { class: "platter" }, label), make("div", { class: "sheen" })];
+    return make("div", { class: "disc", "aria-hidden": "true" }, ...parts);
+  };
+
+  const cover = () => {
+    const listening = new AbortController();
+    const close = make(
+      "button",
+      { class: "close", type: "button", "aria-label": browser.i18n.getMessage("close") },
+      make("svg", { viewBox: "0 0 14 14", "aria-hidden": "true" }, make("path", { d: "M1 1l12 12M13 1L1 13" })),
+    );
+    const host = make("div", {
+      popover: "manual",
+      role: "dialog",
+      "aria-modal": "true",
+      "aria-label": "boppin",
+      tabindex: "-1",
+    });
+    const styles = new CSSStyleSheet();
+    styles.replaceSync(boppinLook.styles + STYLES);
+    const root = host.attachShadow({ mode: "open" });
+    root.adoptedStyleSheets = [styles];
+    // Safari colours its bars by what is fixed along the page's edges.
+    root.append(make("div", { class: "strip top" }), record(), make("div", { class: "strip bottom" }), close);
+
+    let timer = 0;
+    const isUp = () => !listening.signal.aborted;
+    const takeAway = () => {
+      clearInterval(watching);
+      clearTimeout(timer);
+      listening.abort();
+      host.remove();
+    };
+    const takeAwayIn = (ms) => {
+      clearTimeout(timer);
+      timer = setTimeout(takeAway, ms);
+    };
+
+    const onKey = (event) => {
+      if (event.type !== "keydown") return;
+      if (event.key === "Escape") takeAway();
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === "Tab") close.focus();
+      if (!event.composedPath().includes(close) || event.key === "Tab") event.preventDefault();
+    };
+    // On the window and before the page's own scripts run, so nothing done to the cover reaches them.
+    const keepFromThePage = (event) => {
+      event.stopImmediatePropagation();
+      if (MOVES_THE_PAGE.has(event.type)) event.preventDefault();
+      if (event.type.startsWith("key")) onKey(event);
+      if (event.type === "click" && event.composedPath().includes(close)) takeAway();
+    };
+    const { signal } = listening;
+    for (const type of NOT_THE_PAGES) {
+      window.addEventListener(type, keepFromThePage, { capture: true, passive: false, signal });
+    }
+    const silence = ({ target }) => {
+      if (target instanceof HTMLMediaElement && !target.muted) target.pause();
+    };
+    for (const type of ["play", "playing", "volumechange"]) {
+      document.addEventListener(type, silence, { capture: true, signal });
+    }
+    document.addEventListener("visibilitychange", () => document.hidden && takeAway(), { signal });
+    window.addEventListener("pagehide", takeAway, { signal });
+
+    // A dialog of the page's opens over the cover, where neither it nor ✕ takes a tap.
+    const watching = setInterval(() => {
+      const { left, top, width, height } = close.getBoundingClientRect();
+      const onTop = document.elementFromPoint(left + width / 2, top + height / 2);
+      if (onTop !== null && onTop !== host) takeAway();
+    }, 250);
+
+    document.documentElement.append(host);
+    host.showPopover();
+    host.focus({ preventScroll: true });
+    takeAwayIn(openedAt + boppinLook.giveUp - Date.now());
+    return { isUp, takeAway, takeAwayIn };
+  };
+
+  const ask = () => browser.runtime.sendMessage({ address, openedAt });
+
+  const catchThePage = async () => {
+    const { isUp, takeAway, takeAwayIn } = cover();
+    // Safari may end the background script, and the native part with it, during the wait.
+    const answer = await ask().catch(() => (isUp() ? ask().catch(() => null) : null));
+    if (!isUp()) return;
+    if (!answer?.goTo || document.hidden) return takeAway();
+    // The page it goes on to, or the music app, takes a moment to come up over the cover.
+    takeAwayIn(boppinLook.giveUp);
+    location.href = answer.goTo;
+  };
+
+  // Safari has no "navigation" entry yet when the page has only started.
+  const cameBack = performance.navigation.type !== performance.navigation.TYPE_NAVIGATE;
+  const fromAnotherApp = document.referrer === "" && location.hash !== PICKED_IN_BOPPIN;
+  if (cameBack || !fromAnotherApp || boppinPaste.plainlyNoSong(address)) return;
+
+  if (document.documentElement !== null) {
+    catchThePage();
+    return;
+  }
+  new MutationObserver((_, watching) => {
+    if (document.documentElement === null) return;
+    watching.disconnect();
+    catchThePage();
+  }).observe(document, { childList: true });
+})();

@@ -26,5 +26,6 @@
   "spaced": { "builds": ["android"], "text": "?Zwei  Leerzeichen\nund eine Zeile" },
   "shareBoppinLinkTitle": { "builds": ["iosShareLink"], "text": "boppin-Link „teilen“" },
   "openInBoppinTitle": { "builds": ["iosOpen"], "text": "In „boppin“ öffnen" },
-  "openInMyMusicAppTitle": { "builds": ["iosOpenMusicApp"], "text": "In meiner „Musik-App“ öffnen" }
+  "openInMyMusicAppTitle": { "builds": ["iosOpenMusicApp"], "text": "In meiner „Musik-App“ öffnen" },
+  "extensionDescription": { "builds": ["iosSafariExtension"], "text": "Öffnet „Songlinks“." }
 }

@@ -19,5 +19,5 @@ description = "Run the tests and print how much of each file they ran; line by l
 run = "pnpm run coverage"
 
 [tasks.marks]
-description = "Write the music apps' marks and link hosts into the iOS and Android boppin apps"
-run = "node scripts/write-marks.ts"
+description = "Write the music apps' marks and link hosts into the iOS and Android boppin apps, and the Safari extension's lists"
+run = ["node scripts/write-marks.ts", { task = "//libs/paste:plainly-no-song" }]

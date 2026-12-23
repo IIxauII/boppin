@@ -151,7 +151,11 @@
     "text": "Diese Version von boppin funktioniert nicht mehr. Aktualisiere boppin, um es weiter zu nutzen."
   },
   "tryAgain": { "builds": ["website", "ios", "android"], "text": "Noch mal versuchen" },
-  "close": { "builds": ["ios", "android"], "text": "Schließen" },
+  "close": { "builds": ["ios", "iosSafariExtension", "android"], "text": "Schließen" },
+  "extensionDescription": {
+    "builds": ["iosSafariExtension"],
+    "text": "Öffnet Songlinks aus anderen Musik-Apps in deiner."
+  },
   "takingAWhile": { "builds": ["website", "ios", "android"], "text": "Eine Musik-App braucht gerade etwas länger." },
   "boppinTakingAWhile": { "builds": ["ios", "android"], "text": "boppin braucht gerade etwas länger." },
   "shareBoppinLinkTitle": { "builds": ["ios", "iosShareLink"], "text": "boppin-Link teilen" },

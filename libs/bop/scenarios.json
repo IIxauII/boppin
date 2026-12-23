@@ -41,10 +41,22 @@
       "builds": ["ios", "android"],
       "cases": ["sending-a-song-link-on.json"],
       "tests": {
-        "android": "android/app/src/test/kotlin/de/boppin/SendingOnTest.kt#aCaughtLinkIsSentOnOrLeftAsTheRuleCasesSay"
-      },
-      "gaps": {
-        "ios": "The iOS boppin app has no Catching yet: #421 runs these cases."
+        "android": "android/app/src/test/kotlin/de/boppin/SendingOnTest.kt#aCaughtLinkIsSentOnOrLeftAsTheRuleCasesSay",
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/SendingOnTests.swift#aCaughtSongLinkIsSentOnOrLeftAsTheRuleCasesSay"
+      }
+    },
+    {
+      "scenario": "Stepping aside leaves a caught link's page whole and usable",
+      "builds": ["ios"],
+      "tests": {
+        "ios": "website/checks/safari-extension.checks.ts#stepping aside leaves the page as if boppin weren't there"
+      }
+    },
+    {
+      "scenario": "A music app's link picked in boppin is never caught on its way there",
+      "builds": ["ios"],
+      "tests": {
+        "ios": "website/checks/safari-extension.checks.ts#picked in the boppin app and opened by no music app"
       }
     },
     {

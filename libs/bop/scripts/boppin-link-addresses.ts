@@ -1,6 +1,12 @@
 // Node runs this with nothing built, so imports name their .ts files and reach only files Node can run as they are.
 import { withRegion } from "@boppin/look/region";
-import { BOP_PAGE_FOLDER, BOPPIN_HOST, BROWSER_MEANING, NEVER_AUTO_OPENS } from "../src/boppin-link-addresses.ts";
+import {
+  BOP_PAGE_FOLDER,
+  BOPPIN_HOST,
+  BROWSER_MEANING,
+  NEVER_AUTO_OPENS,
+  WAITED,
+} from "../src/boppin-link-addresses.ts";
 import { SHARE_ID_LENGTH } from "../src/share-ids.ts";
 
 const REPO = new URL("../../../", import.meta.url);
@@ -105,6 +111,7 @@ enum BoppinLinkAddresses {
     static let bopPageFolder = ${JSON.stringify(BOP_PAGE_FOLDER)}
     static let shareIDLength = ${SHARE_ID_LENGTH}
     static let neverAutoOpens: Set<String> = [${quotedSet(NEVER_AUTO_OPENS)}]
+    static let waited = ${JSON.stringify(WAITED)}
 }
 `;
 }

@@ -30,6 +30,7 @@ function pathsIn(root: string): Paths {
     iosShareLink: join(root, "iosShareLink"),
     iosOpen: join(root, "iosOpen"),
     iosOpenMusicApp: join(root, "iosOpenMusicApp"),
+    iosSafariExtension: join(root, "iosSafariExtension"),
   };
 }
 

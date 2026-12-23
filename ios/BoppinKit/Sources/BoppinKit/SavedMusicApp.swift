@@ -14,7 +14,8 @@ import Observation
     private var list: [String]?
     @ObservationIgnored private let defaults: UserDefaults
 
-    /// The entitlements and the App Store profiles of the boppin app and of Open in my music app name it too.
+    /// The entitlements and the App Store profiles of the boppin app, Open in my music app and the Safari extension name
+    /// it too.
     public static let appGroup = "group.boppin"
 
     private static let idKey = "savedMusicApp"
