@@ -49,13 +49,10 @@ private struct CatchingSwitch: View {
         Toggle(isOn: Binding(get: { catching.isOn(openingIn: saved.musicApp) }, set: { catching.turn(on: $0) })) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(Texts.catchingTitle)
-                    .scaledFont(size: 17, relativeTo: .body)
+                    .asTitle()
                     .foregroundStyle(works ? Look.Colours.fg : Look.Colours.muted)
-                    .fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: Texts.catchingWhat(openingIn: saved.musicApp))
-                    .scaledFont(size: 15, relativeTo: .subheadline)
-                    .foregroundStyle(.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .asLine()
             }
         }
         // iOS draws the knob white, which wouldn't show on the dark look's white.
@@ -88,15 +85,12 @@ private struct SetupStep: View {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(shows.title)
-                        .scaledFont(size: 17, relativeTo: .body)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .asTitle()
                         .accessibilityLabel(Text(verbatim: "\(number). \(String(localized: shows.title))"))
                         .accessibilityValue(isDone ? Text(Texts.done) : Text(verbatim: ""))
                     if !isDone {
                         Text(shows.how)
-                            .scaledFont(size: 15, relativeTo: .subheadline)
-                            .foregroundStyle(.muted)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .asLine()
                             // VoiceOver would read each > of a path aloud.
                             .accessibilityLabel(
                                 Text(verbatim: String(localized: shows.how).replacing(" > ", with: ", ")))
@@ -134,5 +128,17 @@ private struct StepMark: View {
         }
         .frame(width: side, height: side)
         .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    fileprivate func asTitle() -> some View {
+        scaledFont(size: 17, relativeTo: .body).fixedSize(horizontal: false, vertical: true)
+    }
+
+    fileprivate func asLine() -> some View {
+        scaledFont(size: 15, relativeTo: .subheadline)
+            .foregroundStyle(.muted)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }

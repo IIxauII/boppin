@@ -44,8 +44,11 @@
     return make("div", { class: "disc", "aria-hidden": "true" }, ...parts);
   };
 
+  const listening = new AbortController();
+  const { signal } = listening;
+  let onTheCover = () => {};
+
   const cover = () => {
-    const listening = new AbortController();
     const close = make(
       "button",
       { class: "close", type: "button", "aria-label": browser.i18n.getMessage("close") },
@@ -85,17 +88,12 @@
       if (event.key === "Tab") close.focus();
       if (!event.composedPath().includes(close) || event.key === "Tab") event.preventDefault();
     };
-    // On the window and before the page's own scripts run, so nothing done to the cover reaches them.
-    const keepFromThePage = (event) => {
+    onTheCover = (event) => {
       event.stopImmediatePropagation();
       if (MOVES_THE_PAGE.has(event.type)) event.preventDefault();
       if (event.type.startsWith("key")) onKey(event);
       if (event.type === "click" && event.composedPath().includes(close)) takeAway();
     };
-    const { signal } = listening;
-    for (const type of NOT_THE_PAGES) {
-      window.addEventListener(type, keepFromThePage, { capture: true, passive: false, signal });
-    }
     const silence = ({ target }) => {
       if (target instanceof HTMLMediaElement && !target.muted) target.pause();
     };
@@ -119,12 +117,15 @@
     return { isUp, takeAway, takeAwayIn };
   };
 
-  const ask = () => browser.runtime.sendMessage({ address, openedAt });
+  /** Safari may end the background script, and the native part with it, before the answer. */
+  const ask = (message, again = () => true) =>
+    browser.runtime
+      .sendMessage(message)
+      .catch(() => (again() ? browser.runtime.sendMessage(message).catch(() => null) : null));
 
   const catchThePage = async () => {
     const { isUp, takeAway, takeAwayIn } = cover();
-    // Safari may end the background script, and the native part with it, during the wait.
-    const answer = await ask().catch(() => (isUp() ? ask().catch(() => null) : null));
+    const answer = await ask({ address, openedAt }, isUp);
     if (!isUp()) return;
     if (!answer?.goTo || document.hidden) return takeAway();
     // The page it goes on to, or the music app, takes a moment to come up over the cover.
@@ -132,12 +133,11 @@
     location.href = answer.goTo;
   };
 
-  /** iOS lets the boppin app tell the extension nothing, so while the answer was last no, each page asks again unseen. */
+  /** While the kept answer is no, every page asks again, so switched on it works from the first link. */
   const catches = async () => {
     const kept = await browser.storage.local.get("catches").catch(() => ({}));
     if (kept.catches !== false) return true;
-    const answer = await browser.runtime.sendMessage({ asks: "catches" }).catch(() => null);
-    return answer?.catches === true;
+    return (await ask({ asks: "catches" }))?.catches === true;
   };
 
   const hasStarted = () =>
@@ -155,5 +155,9 @@
   const fromAnotherApp = document.referrer === "" && location.hash !== PICKED_IN_BOPPIN;
   if (cameBack || !fromAnotherApp || boppinPaste.plainlyNoSong(address)) return;
 
-  Promise.all([catches(), hasStarted()]).then(([does]) => does && catchThePage());
+  // Before the page's own scripts run, so nothing done to the cover reaches them.
+  for (const type of NOT_THE_PAGES) {
+    window.addEventListener(type, (event) => onTheCover(event), { capture: true, passive: false, signal });
+  }
+  Promise.all([catches(), hasStarted()]).then(([does]) => (does ? catchThePage() : listening.abort()));
 })();

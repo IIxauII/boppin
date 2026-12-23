@@ -1,11 +1,12 @@
 // Safari hands a native message only from here, not from a content script.
 const tellNativePart = async (message) => {
   const answer = await browser.runtime.sendNativeMessage("application.id", message);
-  if (typeof answer?.catches === "boolean") await browser.storage.local.set({ catches: answer.catches });
+  const { catches } = answer ?? {};
+  if (typeof catches === "boolean") await browser.storage.local.set({ catches }).catch(() => {});
   return answer;
 };
 
-browser.runtime.onMessage.addListener((page) => tellNativePart(page));
+browser.runtime.onMessage.addListener((message) => tellNativePart(message));
 
 const sitesAllowed = async () => {
   const { host_permissions: origins } = browser.runtime.getManifest();

@@ -1,8 +1,8 @@
 import BoppinKit
 import SafariServices
 
-/// The Safari extension's native part: `background.js` sends it each page that `cover.js` covered, and which sites Safari
-/// lets the extension open.
+/// The Safari extension's native part: `background.js` sends it each page that `cover.js` covered, which sites Safari lets
+/// the extension open, and `cover.js`'s question whether links are caught.
 final class SafariExtensionHandler: NSObject, NSExtensionRequestHandling {
     func beginRequest(with context: NSExtensionContext) {
         let item = context.inputItems.first as? NSExtensionItem
@@ -14,7 +14,7 @@ final class SafariExtensionHandler: NSObject, NSExtensionRequestHandling {
         Task { @MainActor in
             let response = NSExtensionItem()
             response.userInfo = [
-                SFExtensionMessageKey: await Catching.answer(to: page, for: SavedMusicApp().musicApp)
+                SFExtensionMessageKey: await Catching.reply(to: page) { SavedMusicApp().musicApp }
             ]
             context.completeRequest(returningItems: [response])
         }

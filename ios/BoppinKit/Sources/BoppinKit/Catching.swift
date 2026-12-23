@@ -49,15 +49,17 @@ import Observation
         keep(sites.rawValue, as: noteKey, in: defaults, at: now)
     }
 
-    /// The native part's answer to every message. The extension keeps `catches`, as iOS lets the boppin app tell it
-    /// nothing, and leaves the next pages alone while it is false.
-    public static func answer(
-        to page: CaughtPage?, for savedMusicApp: MusicApp?, in defaults: UserDefaults = .appGroup
+    /// The extension keeps `catches` for its next pages, as iOS lets the boppin app tell it nothing.
+    public static func reply(
+        to page: CaughtPage?, for savedMusicApp: () -> MusicApp?, in defaults: UserDefaults = .appGroup,
+        asking: (CaughtPage, MusicApp?) async -> [String: String] = { await $0.answer(for: $1) }
     ) async -> [String: Any] {
-        let musicApp = defaults.bool(forKey: switchedOffKey) ? nil : savedMusicApp
-        var answer: [String: Any] = await page?.answer(for: musicApp) ?? [:]
-        answer["catches"] = musicApp != nil
-        return answer
+        func musicApp() -> MusicApp? { defaults.bool(forKey: switchedOffKey) ? nil : savedMusicApp() }
+        var reply: [String: Any] = [:]
+        if let page { reply = await asking(page, musicApp()) }
+        // Only now, as a song can take 10 s to find and the extension keeps the answer that comes last.
+        reply["catches"] = musicApp() != nil
+        return reply
     }
 
     private nonisolated static func keep(_ what: Any, as key: String, in defaults: UserDefaults, at now: Date) {

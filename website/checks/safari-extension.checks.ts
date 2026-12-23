@@ -261,7 +261,9 @@ test("switched off in the boppin app, no song's page is covered or looked up", a
   expect(asked).toHaveLength(0);
 });
 
-test("switched on again, the next song's page is caught", async ({ newContext }) => {
+test("switched on again, the next song's page is caught, also where the first question fails", async ({
+  newContext,
+}) => {
   const { page } = await openMusicAppPage(newContext, {
     answers: ({ address }) => Promise.resolve({ goTo: address === SONG ? IN_THE_SAVED_MUSIC_APP : "" }),
     catches: { kept: false, now: true },

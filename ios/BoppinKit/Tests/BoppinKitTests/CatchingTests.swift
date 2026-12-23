@@ -88,8 +88,7 @@ func iOSsAnswerSaysWhetherTheFirstStepIsDoneAndTheNoteTheSecond(sites: String?, 
 
 /// On iOS 26.2 the question can take 17 s and then fail (#406).
 @MainActor @Test func iOSsLastAnswerStillCountsWhenTheBoppinAppStartsAgain() async {
-    let defaults = freshDefaults()
-    Catching.keepNote(["sites": "every"], in: defaults, at: start)
+    let defaults = withNote("every")
     let catching = Catching(defaults: defaults) { false }
     catching.cameToTheFront(at: after(1))
     #expect(await eventually { catching.done == [false, false] })
@@ -163,23 +162,34 @@ func theSwitchWorksOnceTheExtensionMayOpenAnySite(sites: String, second: Catchin
 @MainActor @Test func switchedOffOrWithNoSavedMusicAppTheExtensionIsToldToLeaveEveryPageAlone() async {
     let defaults = freshDefaults()
     let page = CaughtPage(["address": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "openedAt": 0.0])
-    #expect(await Catching.answer(to: nil, for: deezer, in: defaults)["catches"] as? Bool == true)
-    #expect(await Catching.answer(to: nil, for: nil, in: defaults)["catches"] as? Bool == false)
+    #expect(await Catching.reply(to: nil, for: { deezer }, in: defaults)["catches"] as? Bool == true)
+    #expect(await Catching.reply(to: nil, for: { nil }, in: defaults)["catches"] as? Bool == false)
 
     let catching = Catching(defaults: defaults) { nil }
     catching.turn(on: false)
-    let answer = await Catching.answer(to: page, for: deezer, in: defaults)
+    let answer = await Catching.reply(to: page, for: { deezer }, in: defaults)
     #expect(answer["catches"] as? Bool == false)
     #expect(answer["goTo"] as? String == "")
 
     catching.turn(on: true)
-    #expect(await Catching.answer(to: nil, for: deezer, in: defaults)["catches"] as? Bool == true)
+    #expect(await Catching.reply(to: nil, for: { deezer }, in: defaults)["catches"] as? Bool == true)
+}
+
+@MainActor @Test func aSongFoundOnlyAfterItWasSwitchedOffDoesntTellTheExtensionItIsOnAgain() async {
+    let defaults = freshDefaults()
+    let page = CaughtPage(["address": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "openedAt": 0.0])
+    let answer = await Catching.reply(
+        to: page, for: { deezer }, in: defaults,
+        asking: { _, _ in
+            Catching(defaults: defaults) { nil }.turn(on: false)
+            return ["goTo": "https://www.deezer.com/track/14408104"]
+        })
+    #expect(answer["catches"] as? Bool == false)
 }
 
 @MainActor @Test(arguments: [["address": "https://www.deezer.com/track/908604612"], ["sites": "most"], [:]])
 func aMessageThatIsNoNoteLeavesTheEarlierOne(message: [String: String]) {
-    let defaults = freshDefaults()
-    Catching.keepNote(["sites": "every"], in: defaults, at: start)
+    let defaults = withNote("every")
     Catching.keepNote(message, in: defaults, at: after(1))
     let catching = Catching(defaults: defaults) { nil }
     catching.cameToTheFront(at: after(2))

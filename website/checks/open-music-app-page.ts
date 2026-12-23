@@ -50,6 +50,30 @@ export interface MusicAppPageOptions {
   readonly extension?: boolean;
 }
 
+function safarisBrowser(catches: MusicAppPageOptions["catches"]): string {
+  const words = extensionFile("_locales/en/messages.json");
+  const kept = catches ? { catches: catches.kept } : {};
+  return `let asked = 0;
+    const browser = {
+      i18n: { getMessage: (key) => (${words})[key].message },
+      runtime: {
+        sendMessage: async (message) => {
+          if ("address" in message) return window.askBoppin(message);
+          asked += 1;
+          if (asked === 1) throw new Error("Safari ended the background script");
+          return { catches: ${JSON.stringify(catches?.now)} };
+        },
+      },
+      // As slow as Safari can be, whose answer may come after the page's own scripts have run.
+      storage: {
+        local: {
+          get: () => new Promise((answer) =>
+            document.addEventListener("DOMContentLoaded", () => answer(${JSON.stringify(kept)}))),
+        },
+      },
+    };`;
+}
+
 /** A music app's page with the Safari extension's own files run as its manifest says, the native part's answer given. */
 export async function openMusicAppPage(
   newContext: Opener["newContext"],
@@ -75,17 +99,8 @@ export async function openMusicAppPage(
     });
     const [, scripts = ""] = /"js": \[([^\]]+)\]/u.exec(extensionFile("manifests/release/manifest.json")) ?? [];
     const files = scripts.split('"').filter((name) => name.endsWith(".js"));
-    const words = extensionFile("_locales/en/messages.json");
-    const browser = `const browser = {
-      i18n: { getMessage: (key) => (${words})[key].message },
-      runtime: {
-        sendMessage: async (message) =>
-          "address" in message ? window.askBoppin(message) : { catches: ${JSON.stringify(catches?.now)} },
-      },
-      storage: { local: { get: async () => (${JSON.stringify(catches ? { catches: catches.kept } : {})}) } },
-    };`;
     await context.addInitScript({
-      content: `if (location.protocol === "https:") {\n${[browser, ...files.map((name) => extensionFile(name))].join("\n")}\n}`,
+      content: `if (location.protocol === "https:") {\n${[safarisBrowser(catches), ...files.map((name) => extensionFile(name))].join("\n")}\n}`,
     });
   }
   const page = await context.newPage();

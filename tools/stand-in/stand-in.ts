@@ -40,6 +40,22 @@ body { min-height: 200vh; margin: 0; padding: 20vh 0; background: #1db954; text-
 button { padding: 20px 40px; font: inherit; }
 </style>
 <button onclick="this.textContent = 'Playing'">Play</button>
+<p></p>
+<script>
+let covered = Infinity, painted = Infinity;
+const tell = () => {
+  if (document.querySelector("[popover]")) covered = Math.min(covered, performance.now());
+  if (covered === Infinity || painted === Infinity) return;
+  const order = covered <= painted ? "before" : "after";
+  document.querySelector("p").textContent = \`Covered \${order} the first paint, at \${covered | 0} and \${painted | 0} ms\`;
+};
+tell();
+new MutationObserver(tell).observe(document.documentElement, { childList: true });
+new PerformanceObserver((list) => {
+  painted = list.getEntriesByName("first-contentful-paint")[0]?.startTime ?? painted;
+  tell();
+}).observe({ type: "paint", buffered: true });
+</script>
 </html>
 `;
 

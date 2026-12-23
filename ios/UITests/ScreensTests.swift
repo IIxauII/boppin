@@ -253,6 +253,10 @@ final class ScreensTests: XCTestCase {
 
             safari.activate()
             expectTheSongPageWholeAndUsable(in: safari)
+            let covered = whenItWasCovered(in: safari)
+            XCTAssertTrue(covered.waitForExistence(timeout: 5), "the song's page doesn't say when it was covered")
+            print(covered.label)
+            XCTAssertTrue(covered.label.hasPrefix("Covered before"), covered.label)
             lookAt("catching-back-in-safari")
         }
     }
@@ -303,8 +307,9 @@ final class ScreensTests: XCTestCase {
             let song = try standIn("song-page?to=https://stand-in.test/bop/v1/bops/answers-after-20-s")
             openInSafariFromAChat(song)
             XCTAssertNotNil(waitUntilTheSongPageShows(.thePage, within: 30), "no song's page in Safari")
-            XCTAssertNil(
-                waitUntilTheSongPageShows(.theCover, within: 12), "boppin's record covered a page all the same")
+            XCTAssertFalse(
+                whenItWasCovered(in: safari).waitForExistence(timeout: 12),
+                "boppin's record covered a page all the same")
             lookAt("catching-switched-off")
 
             switchCatching(on: true)
@@ -313,6 +318,11 @@ final class ScreensTests: XCTestCase {
                 waitUntilTheSongPageShows(.theCover, within: 60), "switched on again, no record covered the song's page"
             )
         }
+    }
+
+    /// The stand-in's page writes it, also for a cover that came and went at once.
+    @MainActor private func whenItWasCovered(in safari: XCUIApplication) -> XCUIElement {
+        safari.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Covered'")).firstMatch
     }
 
     @MainActor private func switchCatching(on: Bool) {
@@ -327,6 +337,7 @@ final class ScreensTests: XCTestCase {
 
     @MainActor private func openTheSetupPage(in app: XCUIApplication, language: ListingLanguage = .english) {
         tap(linksFromOtherMusicAppsRow(in: app, language: language), until: app.switches.firstMatch)
+        Thread.sleep(forTimeInterval: 1)
     }
 
     /// The first of Catching's tests also turns the extension on, in Settings and in Safari.
@@ -631,12 +642,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertFalse(app.switches.firstMatch.isEnabled, "the switch works with no music app picked")
         captureSetup("no-music-app", of: app, in: language)
         goBack(in: app)
-        let deezer = app.buttons["Deezer"]
-        tap(
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", language.openLinksIn)).firstMatch,
-            until: deezer)
-        XCTAssertTrue(deezer.appears(within: answered), "the music apps weren't listed")
-        deezer.tap()
+        pickDeezer(in: app, language: language)
         openTheSetupPage(in: app, language: language)
         XCTAssertFalse(app.switches.firstMatch.isEnabled, "the switch works before its two steps are done")
         expectStep("1. \(language.allowInSettings)", isDone: false, in: app, language: language)
@@ -657,6 +663,7 @@ final class ScreensTests: XCTestCase {
             captureSetup(picture, of: app, in: language)
             if sites == "every" {
                 app.switches.firstMatch.turn(on: false)
+                captureSetup("switched-off", of: app, in: language)
                 goBack(in: app)
                 expectTheRow(in: app, toSay: language.off, language: language)
                 if largestText { captureTheEndOfSettings(of: app, in: language) }
@@ -689,7 +696,7 @@ final class ScreensTests: XCTestCase {
 
     @MainActor private func captureSetup(_ picture: String, of app: XCUIApplication, in language: ListingLanguage) {
         capture("catching-setup-\(picture)-\(language.code)", of: app)
-        guard largestText, picture != "no-music-app", picture != "on" else { return }
+        guard largestText, app.buttons[language.openASong].exists else { return }
         swipeToTheEnd(past: app.buttons[language.openASong], in: app)
         capture("catching-setup-\(picture)-end-\(language.code)", of: app)
     }
@@ -1146,14 +1153,20 @@ final class ScreensTests: XCTestCase {
 
     @MainActor private func saveDeezer(in app: XCUIApplication) {
         openSettings(in: app)
-        let openLinksIn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch
+        pickDeezer(in: app)
+        goBack(in: app)
+    }
+
+    @MainActor private func pickDeezer(in app: XCUIApplication, language: ListingLanguage = .english) {
+        let openLinksIn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", language.openLinksIn))
+            .firstMatch
         XCTAssertTrue(openLinksIn.appears(within: 10), "no Open links in in Settings")
-        openOpenLinksIn(openLinksIn, in: app)
         let deezer = app.buttons["Deezer"]
+        tap(openLinksIn, until: deezer)
         XCTAssertTrue(deezer.appears(within: answered), "the music apps weren't listed")
         deezer.tap()
         XCTAssertTrue(label(of: openLinksIn, contains: "Deezer"), "Settings doesn't say Deezer: \(openLinksIn.label)")
-        goBack(in: app)
+        Thread.sleep(forTimeInterval: 1)
     }
 
     @MainActor func testHowToShareOpensSlide1() throws {
