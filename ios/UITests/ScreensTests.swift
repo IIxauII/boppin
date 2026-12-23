@@ -622,6 +622,8 @@ final class ScreensTests: XCTestCase {
                     NSPredicate(format: "label BEGINSWITH 'Version'"))
                 swipeToTheEnd(past: version.firstMatch, in: app)
                 XCTAssertTrue(version.firstMatch.isHittable, "Version doesn't scroll into view")
+                // Unscaled, its two lines are 41 pt tall together.
+                XCTAssertGreaterThan(version.firstMatch.frame.height, 50, "Version doesn't grow with the text size")
                 capture("settings-end-\(language.code)", of: app)
             }
             app.terminate()
