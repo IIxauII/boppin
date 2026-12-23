@@ -1,12 +1,19 @@
 import type { Page } from "@playwright/test";
-import { IN_THE_SAVED_MUSIC_APP, openMusicAppPage, SONG, THE_COVER, type MusicAppPage } from "./open-music-app-page";
+import {
+  close,
+  IN_THE_SAVED_MUSIC_APP,
+  isWholeAndUsable,
+  never,
+  openMusicAppPage,
+  SONG,
+  THE_COVER,
+  type MusicAppPage,
+} from "./open-music-app-page";
 import { expect, held, PAGE_COLOURS, PHONE, test } from "./pages";
 
 const markup = ({ page }: MusicAppPage) => page.evaluate(() => document.documentElement.outerHTML);
 const runTo = async ({ page, asked }: MusicAppPage, ms: number) =>
   page.clock.runFor(asked[0]!.openedAt + ms - (await page.evaluate(() => Date.now())));
-const never = () => new Promise<never>(() => {});
-const close = (page: Page) => page.getByRole("button", { name: "Close" });
 
 const atEveryEdge = (page: Page) =>
   page.evaluate(({ width, height }) => {
@@ -16,18 +23,6 @@ const atEveryEdge = (page: Page) =>
       down.map((y) => document.elementFromPoint(x, y)?.getAttribute("popover") ?? "the page"),
     );
   }, PHONE);
-
-const shownAtFirst = (page: Page) => page.evaluate(() => window.shownAtFirst);
-
-async function isWholeAndUsable(page: Page) {
-  await expect(page.locator(THE_COVER)).toHaveCount(0);
-  await page.evaluate(() => void (window.heard = []));
-  await page.locator("#play").tap();
-  await page.mouse.move(100, 400);
-  await page.mouse.wheel(0, 300);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
-  expect(await page.evaluate(() => window.heard)).toEqual(expect.arrayContaining(["touchstart", "click", "wheel"]));
-}
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`a song's page is covered whole by boppin's record, in ${colorScheme} mode, turning at the wait's speed`, async ({
@@ -252,35 +247,4 @@ test("a song's page reloaded, come back to, or reached from the music app's own 
   await page.goBack();
   await isWholeAndUsable(page);
   expect(asked).toHaveLength(1);
-});
-
-test("switched off in the boppin app, no song's page is covered or looked up", async ({ newContext }) => {
-  const { page, asked } = await openMusicAppPage(newContext, {
-    answers: never,
-    catches: { kept: false, now: false },
-  });
-  await isWholeAndUsable(page);
-  expect(asked).toHaveLength(0);
-});
-
-test("the page stays blank until the extension knows whether to cover it, and shows if it never does", async ({
-  newContext,
-}) => {
-  const covered = await openMusicAppPage(newContext, { answers: never });
-  await expect(close(covered.page)).toBeVisible();
-  expect(await shownAtFirst(covered.page)).toBe(false);
-
-  const { page } = await openMusicAppPage(newContext, { answers: never, catches: "never read" });
-  expect(await shownAtFirst(page)).toBe(false);
-  await isWholeAndUsable(page);
-});
-
-test("switched on again, the next song's page is caught, also where the first question fails", async ({
-  newContext,
-}) => {
-  const { page } = await openMusicAppPage(newContext, {
-    answers: ({ address }) => Promise.resolve({ goTo: address === SONG ? IN_THE_SAVED_MUSIC_APP : "" }),
-    catches: { kept: false, now: true },
-  });
-  await expect(page).toHaveURL(IN_THE_SAVED_MUSIC_APP);
 });

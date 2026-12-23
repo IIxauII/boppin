@@ -76,8 +76,9 @@
     },
     {
       "scenario": "With Catching switched off in Settings, a tapped song link opens in the browser and a shared one still in the Saved music app",
-      "builds": ["android"],
+      "builds": ["ios", "android"],
       "tests": {
+        "ios": "website/checks/safari-extension-switch.checks.ts#switched off in the boppin app, no song's page is covered or looked up",
         "android": "android/app/src/test/kotlin/de/boppin/OpenInMyMusicAppTest.kt#switchedOffInSettingsACaughtLinkOpensInTheBrowserAndASharedOneStillInTheMusicApp"
       }
     },

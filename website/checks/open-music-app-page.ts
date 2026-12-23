@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { PHONE } from "./screens";
 import type { Opener } from "./serving";
 
@@ -18,14 +18,34 @@ const A_MUSIC_APPS_PAGE = `<!doctype html><html lang="en"><head><title>A song</t
 <body><button id="play">Play</button><a href="/track/2WfaOiMkCvy7F5fcp2zZ8L">Another song</a><audio></audio>
 <script>
 window.heard = [];
-window.shownAtFirst = getComputedStyle(document.body).visibility === "visible";
+window.isShown = () => getComputedStyle(document.body).visibility === "visible";
+window.shownAtFirst = isShown();
+const sheets = [...document.adoptedStyleSheets];
+window.addEventListener("load", () => void (document.adoptedStyleSheets = sheets));
 for (const type of ["touchstart", "touchend", "pointerdown", "mousedown", "click", "wheel", "keydown", "keyup"])
   window.addEventListener(type, () => heard.push(type), true);
 </script></body></html>`;
 
+export const never = () => new Promise<never>(() => {});
+export const close = (page: Page) => page.getByRole("button", { name: "Close" });
+
+export async function isWholeAndUsable(page: Page) {
+  await expect(page.locator(THE_COVER)).toHaveCount(0);
+  await page.evaluate(() => void (window.heard = []));
+  await page.locator("#play").tap();
+  await page.mouse.move(100, 400);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.heard)).toEqual(expect.arrayContaining(["touchstart", "click", "wheel"]));
+}
+
 export interface AskedOf {
   readonly address: string;
   readonly openedAt: number;
+}
+
+interface Question {
+  readonly asks: string;
 }
 
 export interface MusicAppPage {
@@ -37,7 +57,8 @@ declare global {
   interface Window {
     heard: string[];
     shownAtFirst: boolean;
-    askBoppin: (page: AskedOf) => Promise<unknown>;
+    isShown: () => boolean;
+    askBoppin: (message: AskedOf | Question) => Promise<unknown>;
   }
 }
 
@@ -45,7 +66,7 @@ export interface MusicAppPageOptions {
   readonly at?: string;
   readonly answers?: (page: AskedOf) => Promise<unknown>;
   /** What the extension kept of the native part's last answer, and what the native part says when asked again. */
-  readonly catches?: { readonly kept: boolean; readonly now: boolean } | "never read";
+  readonly catches?: { readonly kept: boolean; readonly now: () => Promise<boolean> } | "never read";
   readonly colorScheme?: "light" | "dark";
   readonly reducedMotion?: "reduce" | "no-preference";
   readonly stopped?: boolean;
@@ -54,7 +75,7 @@ export interface MusicAppPageOptions {
 
 function safarisBrowser(catches: MusicAppPageOptions["catches"]): string {
   const words = extensionFile("_locales/en/messages.json");
-  const { kept, now } = typeof catches === "object" ? catches : {};
+  const { kept } = typeof catches === "object" ? catches : {};
   return `let asked = 0;
     const browser = {
       i18n: { getMessage: (key) => (${words})[key].message },
@@ -63,7 +84,7 @@ function safarisBrowser(catches: MusicAppPageOptions["catches"]): string {
           if ("address" in message) return window.askBoppin(message);
           asked += 1;
           if (asked === 1) throw new Error("Safari ended the background script");
-          return { catches: ${now} };
+          return window.askBoppin(message);
         },
       },
       // As slow as Safari can be, whose answer may come after the page's own scripts have run.
@@ -95,9 +116,10 @@ export async function openMusicAppPage(
   );
   if (stopped) await context.clock.install();
   if (extension) {
-    await context.exposeFunction("askBoppin", (page: AskedOf) => {
-      asked.push(page);
-      return answers(page);
+    await context.exposeFunction("askBoppin", async (message: AskedOf | Question) => {
+      if ("asks" in message) return { catches: typeof catches === "object" && (await catches.now()) };
+      asked.push(message);
+      return answers(message);
     });
     const [, scripts = ""] = /"js": \[([^\]]+)\]/u.exec(extensionFile("manifests/release/manifest.json")) ?? [];
     const files = scripts.split('"').filter((name) => name.endsWith(".js"));

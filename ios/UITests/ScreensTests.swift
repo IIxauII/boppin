@@ -255,7 +255,6 @@ final class ScreensTests: XCTestCase {
             expectTheSongPageWholeAndUsable(in: safari)
             let covered = whenItWasCovered(in: safari)
             XCTAssertTrue(covered.waitForExistence(timeout: 5), "the song's page doesn't say when it was covered")
-            print(covered.label)
             XCTAssertTrue(covered.label.hasPrefix("Covered before"), covered.label)
             lookAt("catching-back-in-safari")
         }

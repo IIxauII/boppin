@@ -20,6 +20,7 @@
     "mousedown mousemove mouseup click dblclick auxclick contextmenu wheel",
     "gesturestart gesturechange gestureend keydown keypress keyup",
   ].flatMap((types) => types.split(" "));
+  const USES_THE_PAGE = new Set(["touchstart", "mousedown", "keydown", "wheel"]);
   const MOVES_THE_PAGE = new Set(["touchmove", "wheel", "gesturestart", "gesturechange"]);
 
   /** Without markup: a page that enforces Trusted Types refuses `innerHTML` to content scripts too. */
@@ -46,7 +47,7 @@
 
   const listening = new AbortController();
   const { signal } = listening;
-  let onTheCover = () => {};
+  let onEvent = () => {};
 
   const cover = () => {
     const close = make(
@@ -88,7 +89,7 @@
       if (event.key === "Tab") close.focus();
       if (!event.composedPath().includes(close) || event.key === "Tab") event.preventDefault();
     };
-    onTheCover = (event) => {
+    onEvent = (event) => {
       event.stopImmediatePropagation();
       if (MOVES_THE_PAGE.has(event.type)) event.preventDefault();
       if (event.type.startsWith("key")) onKey(event);
@@ -133,15 +134,23 @@
     location.href = answer.goTo;
   };
 
+  let isInUse = false;
+
   /** So the page never shows before the record, the page is blank until the extension knows whether to cover it. */
   const blank = () => {
     const styles = new CSSStyleSheet();
     styles.replaceSync("html,body{visibility:hidden!important}");
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, styles];
     const show = () => {
+      clearTimeout(soon);
+      // Emptied too, as the page may put back a list it copied.
+      styles.replaceSync("");
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== styles);
+      onEvent = ({ type }) => {
+        isInUse ||= USES_THE_PAGE.has(type);
+      };
     };
-    setTimeout(show, 1000);
+    const soon = setTimeout(show, 1000);
     return show;
   };
 
@@ -159,13 +168,11 @@
     const show = blank();
     const kept = await browser.storage.local.get("catches").catch(() => ({}));
     await hasStarted();
-    if (kept.catches !== false) {
-      catchThePage();
-      return show();
-    }
     show();
     // Asked on every page while it is off, so switched on again it works from the first link.
-    if ((await ask({ asks: "catches" }))?.catches === true) catchThePage();
+    const isOn = kept.catches !== false || (await ask({ asks: "catches" }))?.catches === true;
+    const isTooLate = isInUse || location.href !== address || Date.now() >= openedAt + boppinLook.giveUp;
+    if (isOn && !isTooLate) await catchThePage();
     else listening.abort();
   };
 
@@ -176,7 +183,7 @@
 
   // Before the page's own scripts run, so nothing done to the cover reaches them.
   for (const type of NOT_THE_PAGES) {
-    window.addEventListener(type, (event) => onTheCover(event), { capture: true, passive: false, signal });
+    window.addEventListener(type, (event) => onEvent(event), { capture: true, passive: false, signal });
   }
   catchUnlessOff();
 })();
