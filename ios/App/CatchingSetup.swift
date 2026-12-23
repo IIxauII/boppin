@@ -45,8 +45,8 @@ struct CatchingSetup: View {
                 action: openSettings)
         case .allowTheOtherSites:
             SetupStep.Shows(
-                title: Texts.catchingAllowSites, how: Texts.catchingAllowEverySite,
-                button: Texts.catchingOpenSettings, action: openSettings)
+                title: Texts.catchingAllowSites, how: Texts.catchingAllowEverySite, button: Texts.catchingOpenASong,
+                action: SafariExtension.openASongOnAnotherSite)
         case .allowEverySite:
             SetupStep.Shows(
                 title: Texts.catchingAllowSites, how: Texts.catchingAllowSitesHow, button: Texts.catchingOpenASong,
