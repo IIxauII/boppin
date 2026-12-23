@@ -111,6 +111,7 @@
       "path": "SafariExtension",
       "opaque-folders": [
         "_locales",
+        "images",
       ],
       "target-membership": [
         "SafariExtension",

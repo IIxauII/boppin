@@ -2,6 +2,7 @@ import type { Dirent } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { SAFARI_ICONS } from "@boppin/catalog/safari-icons";
 import { ASSET_INFO } from "@boppin/look/asset-catalog";
 import { encodePng, holdsImage, pngImage, type PngImage } from "@boppin/look/png";
 import { Resvg } from "@resvg/resvg-js";
@@ -41,20 +42,24 @@ const ANDROID_ICON = `<?xml version="1.0" encoding="utf-8"?>
 export async function writeIcons({
   favicon,
   ios,
+  safari,
   android,
   play,
 }: {
   readonly favicon: string;
   readonly ios: string;
+  readonly safari: string;
   readonly android: string;
   readonly play: string;
 }): Promise<{ changed: string[] }> {
-  const shapes = recordShapes(await readFile(favicon, "utf8"));
+  const drawing = await readFile(favicon, "utf8");
+  const shapes = recordShapes(drawing);
   const icons = new Map<string, PngImage | string>([
     [join(ios, "AppIcon.png"), opaque(draw(shapes, IOS_SIZE, IOS_SIZE, "#fff"), IOS_SIZE, IOS_SIZE)],
     [join(ios, "Contents.json"), IOS_CONTENTS],
     [join(android, "mipmap-anydpi", "ic_launcher.xml"), ANDROID_ICON],
   ]);
+  for (const [size, file] of SAFARI_ICONS) icons.set(join(safari, file), straight(draw(drawing, size, size), size));
   const layer = padded(shapes, ANDROID_LAYER_DP / ANDROID_SHOWN_DP);
   for (const [density, scale] of Object.entries(ANDROID_DENSITIES)) {
     const size = ANDROID_LAYER_DP * scale;
@@ -141,6 +146,8 @@ function draw(svg: string, width: number, height: number, background?: string): 
   const rendered = new Resvg(svg, {
     ...(background !== undefined && { background }),
     fitTo: { mode: "width", value: width },
+    // No icon has text, and loading the system's fonts takes longer than the drawing.
+    font: { loadSystemFonts: false },
   }).render();
   if (rendered.height !== height)
     throw new Error(`Expected the drawing to be ${width} x ${height}; it is ${rendered.height} high.`);
@@ -179,6 +186,7 @@ if (process.argv[1] === import.meta.filename) {
   const { changed } = await writeIcons({
     favicon: join(root, "website/public/favicon.svg"),
     ios: join(root, "ios/App/Assets.xcassets/AppIcon.appiconset"),
+    safari: join(root, "ios/SafariExtension"),
     android: join(root, "android/app/src/main/res"),
     play: join(root, "android/fastlane/metadata/android"),
   });

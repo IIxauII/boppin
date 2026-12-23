@@ -1,4 +1,5 @@
 import { CATALOG } from "../src/catalog.ts";
+import { SAFARI_ICONS } from "./safari-icons.ts";
 
 export const SAFARI_MANIFEST = "ios/SafariExtension/manifests/release/manifest.json";
 /** A Debug build also runs on the page tools/stand-in/ serves in the place of a music app's. */
@@ -17,6 +18,8 @@ function manifest(more: readonly string[]): string {
     description: "__MSG_extensionDescription__",
     version: "1.0",
     default_locale: "en",
+    // Apple refuses an upload whose manifest names none.
+    icons: Object.fromEntries(SAFARI_ICONS),
     permissions: ["nativeMessaging"],
     host_permissions: matches,
     background: { scripts: ["background.js"], persistent: false },
