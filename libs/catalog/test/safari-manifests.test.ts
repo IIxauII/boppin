@@ -24,6 +24,19 @@ it("the Safari extension runs on the Catalog's link hosts and nowhere else, befo
   expect(manifest).not.toHaveProperty("optional_host_permissions");
 });
 
+it.each([SAFARI_MANIFEST, SAFARI_DEBUG_MANIFEST])("%s names an icon in each size Apple asks for", (path) => {
+  expect(read(path)).toMatchObject({
+    icons: {
+      "48": "images/icon-48.png",
+      "64": "images/icon-64.png",
+      "96": "images/icon-96.png",
+      "128": "images/icon-128.png",
+      "256": "images/icon-256.png",
+      "512": "images/icon-512.png",
+    },
+  });
+});
+
 it("only a Debug build's also runs on the stand-in's song page", () => {
   const hosts = [...linkHosts, STAND_IN];
   expect(read(SAFARI_DEBUG_MANIFEST)).toMatchObject({ host_permissions: hosts, content_scripts: [{ matches: hosts }] });
