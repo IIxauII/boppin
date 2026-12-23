@@ -88,17 +88,19 @@ private func at(_ seconds: Double) -> Duration {
             }
             #expect(await eventually { tries.pending == 1 }, "\(says): no first try")
         }
+        // A clock moved on before the wait for the next try has started would leave that wait without an end.
+        let atRest: @MainActor () -> Bool = {
+            !rule.address || tries.pending == 1 || !moments.waiting.isEmpty || tries.ended != nil
+        }
 
         for answer in rule.then {
             moments.pass(to: at(answer.atS))
             #expect(await eventually { tries.pending == 1 }, "\(says): no try to answer at \(answer.atS) s")
             tries.answer(withCover: answer.comes == "the cover")
-            #expect(await eventually { tries.pending == 0 })
-            try await Task.sleep(for: .milliseconds(20))
+            #expect(await eventually(atRest), "\(says): neither a wait nor an end after the answer at \(answer.atS) s")
         }
         moments.pass(to: at(rule.atS))
-        _ = await eventually { tries.count == rule.tries }
-        try await Task.sleep(for: .milliseconds(20))
+        #expect(await eventually(atRest), "\(says): neither a try nor a wait nor an end at \(rule.atS) s")
 
         #expect(tries.count == rule.tries, "\(says)")
         let ended = tries.ended
