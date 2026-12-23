@@ -76,9 +76,9 @@ fun FirstOpenSlides(firstOpen: FirstOpen, musicApps: MusicAppsList, setUpCatchin
         }
         return
     }
-    pickedName?.let { musicApp ->
+    pickedName?.let { musicAppName ->
         BackHandler { pickedName = null }
-        SentASongSlide(musicApp, setUpCatching, notNow = done)
+        SentASongSlide(musicAppName, setUpCatching, notNow = done)
         return
     }
     BackHandler { onWhereLinksOpen = false }
@@ -151,7 +151,7 @@ private fun WhereLinksOpenSlide(listed: MusicAppsOutcome?, notNow: () -> Unit, c
 }
 
 @Composable
-private fun SentASongSlide(musicApp: String, setUp: () -> Unit, notNow: () -> Unit) {
+private fun SentASongSlide(musicAppName: String, setUp: () -> Unit, notNow: () -> Unit) {
     Slide(
         stringResource(R.string.sentASongTitle),
         bottom = {
@@ -163,13 +163,16 @@ private fun SentASongSlide(musicApp: String, setUp: () -> Unit, notNow: () -> Un
     ) {
         val entry = stringResource(R.string.openInMyMusicAppTitle)
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            WayToOpen(entry, stringResource(R.string.sentASongShareIt, musicApp)) { EntryInTheShareSheet(entry) }
-            WayToOpen(stringResource(R.string.catchingTitle), stringResource(R.string.sentASongTapTheLink, musicApp))
+            WayToOpen(entry, stringResource(R.string.sentASongShareIt, musicAppName)) { EntryInTheShareSheet(entry) }
+            WayToOpen(
+                stringResource(R.string.catchingTitle),
+                stringResource(R.string.sentASongTapTheLink, musicAppName)
+            )
         }
     }
 }
 
-/** What "tap this" points at. A screen reader hears its name from the heading above it. */
+/** Silent to a screen reader, which hears the same name from the heading above. */
 @Composable
 private fun EntryInTheShareSheet(name: String) {
     Row(
