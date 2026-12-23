@@ -283,11 +283,50 @@ final class ScreensTests: XCTestCase {
             switchTheExtensionInSettings(on: false)
             app.activate()
             expectTheRow(in: app, toSay: ListingLanguage.english.off)
-            lookAt("catching-switched-off")
+            lookAt("catching-extension-off")
             switchTheExtensionInSettings(on: true)
             app.activate()
             expectTheRow(in: app, toSay: ListingLanguage.english.on)
         }
+    }
+
+    @MainActor func testSwitchedOffInTheBoppinAppNoSongLinkIsCaughtUntilItIsOnAgain() throws {
+        executionTimeAllowance = catchingsTimeAllowance
+        warmUpSafariOnce()
+        try withSafari { safari in
+            saveDeezer(in: XCUIApplication())
+            turnCatchingOn(in: safari)
+            switchCatching(on: false)
+            defer { switchCatching(on: true) }
+            // The extension hears of the switch with the first page it hands over.
+            letTheNativePartStart(on: try standIn(noSongPage))
+            let song = try standIn("song-page?to=https://stand-in.test/bop/v1/bops/answers-after-20-s")
+            openInSafariFromAChat(song)
+            XCTAssertNotNil(waitUntilTheSongPageShows(.thePage, within: 30), "no song's page in Safari")
+            XCTAssertNil(
+                waitUntilTheSongPageShows(.theCover, within: 12), "boppin's record covered a page all the same")
+            lookAt("catching-switched-off")
+
+            switchCatching(on: true)
+            openInSafariFromAChat(song)
+            XCTAssertNotNil(
+                waitUntilTheSongPageShows(.theCover, within: 60), "switched on again, no record covered the song's page"
+            )
+        }
+    }
+
+    @MainActor private func switchCatching(on: Bool) {
+        let app = appThatAsksSafari()
+        openSettings(in: app)
+        openTheSetupPage(in: app)
+        app.switches.firstMatch.turn(on: on)
+        goBack(in: app)
+        expectTheRow(in: app, toSay: on ? ListingLanguage.english.on : ListingLanguage.english.off)
+        app.terminate()
+    }
+
+    @MainActor private func openTheSetupPage(in app: XCUIApplication, language: ListingLanguage = .english) {
+        tap(linksFromOtherMusicAppsRow(in: app, language: language), until: app.switches.firstMatch)
     }
 
     /// The first of Catching's tests also turns the extension on, in Settings and in Safari.
@@ -301,9 +340,8 @@ final class ScreensTests: XCTestCase {
         let app = appThatAsksSafari()
         openSettings(in: app)
         expectTheRow(in: app, toSay: ListingLanguage.english.off)
-        let leadsToSettings = app.buttons["Open Settings"]
-        tap(linksFromOtherMusicAppsRow(in: app), until: leadsToSettings)
-        leadsToSettings.tap()
+        openTheSetupPage(in: app)
+        app.buttons["Open Settings"].tap()
         XCTAssertTrue(
             XCUIApplication.iOSSettings.wait(for: .runningForeground, timeout: 30), "Open Settings didn't open Settings"
         )
@@ -311,11 +349,11 @@ final class ScreensTests: XCTestCase {
         switchTheExtensionInSettings(on: true)
 
         app.activate()
-        expectStep("1. \(ListingLanguage.english.turnOn)", isDone: true, in: app)
-        expectStep("2. \(ListingLanguage.english.allowSites)", isDone: false, in: app)
+        expectStep("1. \(ListingLanguage.english.allowInSettings)", isDone: true, in: app)
+        expectStep("2. \(ListingLanguage.english.allowInSafari)", isDone: false, in: app)
         lookAt("catching-setup-one-step-left")
-        app.buttons["Open a song in Safari"].tap()
-        XCTAssertTrue(safari.hasLaunched(within: 90), "Open a song in Safari didn't open Safari")
+        app.buttons["Open a song"].tap()
+        XCTAssertTrue(safari.hasLaunched(within: 90), "Open a song didn't open Safari")
         dismissSafarisFirstLaunch(in: safari)
         XCTAssertNotNil(waitUntilTheSongPageShows(.thePage, within: 30), "no song's page in Safari")
         allowTheExtensionOnEveryWebsite(in: safari)
@@ -323,7 +361,7 @@ final class ScreensTests: XCTestCase {
         Thread.sleep(forTimeInterval: nativePartsFirstStart)
 
         app.activate()
-        expectStep("2. \(ListingLanguage.english.allowSites)", isDone: true, in: app)
+        expectStep("2. \(ListingLanguage.english.allowInSafari)", isDone: true, in: app)
         lookAt("catching-setup-on")
         goBack(in: app)
         expectTheRow(in: app, toSay: ListingLanguage.english.on)
@@ -589,45 +627,51 @@ final class ScreensTests: XCTestCase {
         let app = settings(whereSafariAllows: nil, in: language)
         expectTheRow(in: app, toSay: language.off, language: language)
         capture("settings-catching-off-\(language.code)", of: app)
-        let pick = app.buttons[language.openLinksIn]
-        tap(linksFromOtherMusicAppsRow(in: app, language: language), until: pick)
+        openTheSetupPage(in: app, language: language)
+        XCTAssertFalse(app.switches.firstMatch.isEnabled, "the switch works with no music app picked")
         captureSetup("no-music-app", of: app, in: language)
+        goBack(in: app)
         let deezer = app.buttons["Deezer"]
-        tap(pick, until: deezer)
+        tap(
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", language.openLinksIn)).firstMatch,
+            until: deezer)
         XCTAssertTrue(deezer.appears(within: answered), "the music apps weren't listed")
         deezer.tap()
-        XCTAssertTrue(
-            app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' Deezer.'")).firstMatch.appears(within: 10),
-            "the setup page doesn't name the music app just picked")
-        expectStep("1. \(language.turnOn)", isDone: false, in: app, language: language)
+        openTheSetupPage(in: app, language: language)
+        XCTAssertFalse(app.switches.firstMatch.isEnabled, "the switch works before its two steps are done")
+        expectStep("1. \(language.allowInSettings)", isDone: false, in: app, language: language)
         captureSetup("off", of: app, in: language)
         app.terminate()
 
-        for (sites, state, picture) in [
-            ("none", language.oneStepLeft, "one-step-left"), ("some", language.oneStepLeft, "some-sites"),
-            ("every", language.on, "on"),
-        ] where !picturesOnly || sites == "every" {
+        for (sites, picture) in [("none", "one-step-left"), ("some", "some-sites"), ("every", "on")]
+        where !picturesOnly || sites == "every" {
             let app = settings(whereSafariAllows: sites, in: language)
-            expectTheRow(in: app, toSay: state, language: language)
-            if sites != "some" { capture("settings-catching-\(picture)-\(language.code)", of: app) }
-            tap(
-                linksFromOtherMusicAppsRow(in: app, language: language),
-                until: app.navigationBars[language.linksFromOtherMusicApps])
-            expectStep("1. \(language.turnOn)", isDone: true, in: app, language: language)
-            expectStep("2. \(language.allowSites)", isDone: sites == "every", in: app, language: language)
+            if sites == "every" {
+                expectTheRow(in: app, toSay: language.on, language: language)
+                capture("settings-catching-on-\(language.code)", of: app)
+            }
+            openTheSetupPage(in: app, language: language)
+            expectStep("1. \(language.allowInSettings)", isDone: true, in: app, language: language)
+            expectStep("2. \(language.allowInSafari)", isDone: sites == "every", in: app, language: language)
+            XCTAssertEqual(app.switches.firstMatch.isEnabled, sites != "none", "the switch with \(sites) sites allowed")
             captureSetup(picture, of: app, in: language)
-            if largestText, sites == "every" {
+            if sites == "every" {
+                app.switches.firstMatch.turn(on: false)
                 goBack(in: app)
-                let version = app.descendants(matching: .any).matching(
-                    NSPredicate(format: "label BEGINSWITH 'Version'"))
-                swipeToTheEnd(past: version.firstMatch, in: app)
-                XCTAssertTrue(version.firstMatch.isHittable, "Version doesn't scroll into view")
-                // Unscaled, its two lines are 41 pt tall together.
-                XCTAssertGreaterThan(version.firstMatch.frame.height, 50, "Version doesn't grow with the text size")
-                capture("settings-end-\(language.code)", of: app)
+                expectTheRow(in: app, toSay: language.off, language: language)
+                if largestText { captureTheEndOfSettings(of: app, in: language) }
             }
             app.terminate()
         }
+    }
+
+    @MainActor private func captureTheEndOfSettings(of app: XCUIApplication, in language: ListingLanguage) {
+        let version = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Version'"))
+        swipeToTheEnd(past: version.firstMatch, in: app)
+        XCTAssertTrue(version.firstMatch.isHittable, "Version doesn't scroll into view")
+        // Unscaled, its two lines are 41 pt tall together.
+        XCTAssertGreaterThan(version.firstMatch.frame.height, 50, "Version doesn't grow with the text size")
+        capture("settings-end-\(language.code)", of: app)
     }
 
     @MainActor private func settings(whereSafariAllows sites: String?, in language: ListingLanguage) -> XCUIApplication
@@ -645,9 +689,8 @@ final class ScreensTests: XCTestCase {
 
     @MainActor private func captureSetup(_ picture: String, of app: XCUIApplication, in language: ListingLanguage) {
         capture("catching-setup-\(picture)-\(language.code)", of: app)
-        guard largestText else { return }
-        let warning = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Safari'")).firstMatch
-        swipeToTheEnd(past: warning, in: app)
+        guard largestText, picture != "no-music-app", picture != "on" else { return }
+        swipeToTheEnd(past: app.buttons[language.openASong], in: app)
         capture("catching-setup-\(picture)-end-\(language.code)", of: app)
     }
 
@@ -1270,10 +1313,10 @@ private struct ListingLanguage {
     let openLinksIn: String
     let linksFromOtherMusicApps: String
     let off: String
-    let oneStepLeft: String
     let on: String
-    let turnOn: String
-    let allowSites: String
+    let allowInSettings: String
+    let allowInSafari: String
+    let openASong: String
     let done: String
 
     var launchArguments: [String] { ["-AppleLanguages", "(\(code))", "-AppleLocale", locale] }
@@ -1281,11 +1324,12 @@ private struct ListingLanguage {
     static let english = ListingLanguage(
         code: "en", locale: "en_US", paste: "Paste", moreApps: "More apps", tidalSearch: "Tidal search",
         settings: "Settings", openLinksIn: "Open links in", linksFromOtherMusicApps: "Links from other music apps",
-        off: "Off", oneStepLeft: "One step left", on: "On", turnOn: "Turn boppin on for Safari",
-        allowSites: "Allow it on songs' pages", done: "Done")
+        off: "Off", on: "On", allowInSettings: "Allow it in Settings", allowInSafari: "Allow it in Safari",
+        openASong: "Open a song", done: "Done")
     static let german = ListingLanguage(
         code: "de", locale: "de_DE", paste: "Einsetzen", moreApps: "Weitere Apps", tidalSearch: "In Tidal suchen",
         settings: "Einstellungen", openLinksIn: "Links öffnen in",
-        linksFromOtherMusicApps: "Links aus anderen Musik-Apps", off: "Aus", oneStepLeft: "Noch ein Schritt", on: "An",
-        turnOn: "Schalte boppin für Safari ein", allowSites: "Erlaub es auf Songseiten", done: "Fertig")
+        linksFromOtherMusicApps: "Links aus anderen Musik-Apps", off: "Aus", on: "An",
+        allowInSettings: "Erlaub es in den Einstellungen", allowInSafari: "Erlaub es in Safari",
+        openASong: "Song öffnen", done: "Fertig")
 }

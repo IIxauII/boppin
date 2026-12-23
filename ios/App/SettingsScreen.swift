@@ -28,7 +28,7 @@ struct SettingsScreen: View {
                 } label: {
                     SettingsRow(
                         label: Texts.catchingTitle,
-                        value: Text(Texts.says(catching.state(openingIn: saved.musicApp))), mark: .leadsOn)
+                        value: Text(Texts.catching(isOn: catching.isOn(openingIn: saved.musicApp))), mark: .leadsOn)
                 }
                 .greyWhilePressed()
             }
@@ -49,20 +49,8 @@ struct SettingsScreen: View {
         }
         .scrollContentBackground(.hidden)
         .background { PaperGrain().ignoresSafeArea() }
-        // No title in sight, as on boppin.de: the principal item takes its place with a heading only VoiceOver reads,
-        // and the title still names the screen in the back button's menu on Open links in.
-        .navigationTitle(Text(Texts.settings))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Color.clear
-                    .frame(width: 1, height: 1)
-                    .accessibilityElement()
-                    .accessibilityLabel(Text(Texts.settings))
-                    .accessibilityAddTraits(.isHeader)
-            }
-            .sharedBackgroundVisibility(.hidden)
-        }
+        // As on boppin.de.
+        .titledForVoiceOverAlone(Texts.settings)
         // Not `.task`, which opening Open links in would cancel.
         .onAppear {
             guard list.reads == 0 else { return }
@@ -75,6 +63,23 @@ struct SettingsScreen: View {
 }
 
 extension View {
+    /// The principal item takes the title's place with a heading only VoiceOver reads, and the title still names the
+    /// screen in the back button's menu on the next one.
+    func titledForVoiceOverAlone(_ title: LocalizedStringResource) -> some View {
+        navigationTitle(Text(title))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Color.clear
+                        .frame(width: 1, height: 1)
+                        .accessibilityElement()
+                        .accessibilityLabel(Text(title))
+                        .accessibilityAddTraits(.isHeader)
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
+    }
+
     fileprivate func greyWhilePressed() -> some View {
         modifier(GreyWhilePressed())
     }

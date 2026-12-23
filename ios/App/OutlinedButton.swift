@@ -15,6 +15,7 @@ struct OutlinedButton: View {
                     RoundedRectangle(cornerRadius: Look.Measures.buttonRadius)
                         .strokeBorder(Look.Colours.tryAgainEdge, lineWidth: Look.Measures.tryAgainEdge)
                 )
+                .contentShape(RoundedRectangle(cornerRadius: Look.Measures.buttonRadius))
         }
         .foregroundStyle(Look.Colours.fg)
     }

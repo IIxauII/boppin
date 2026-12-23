@@ -5,7 +5,8 @@
   "version": "1.0",
   "default_locale": "en",
   "permissions": [
-    "nativeMessaging"
+    "nativeMessaging",
+    "storage"
   ],
   "host_permissions": [
     "https://open.spotify.com/*",

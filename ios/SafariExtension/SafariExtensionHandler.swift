@@ -13,7 +13,9 @@ final class SafariExtensionHandler: NSObject, NSExtensionRequestHandling {
         nonisolated(unsafe) let context = context
         Task { @MainActor in
             let response = NSExtensionItem()
-            response.userInfo = [SFExtensionMessageKey: await page?.answer(for: SavedMusicApp().musicApp) ?? [:]]
+            response.userInfo = [
+                SFExtensionMessageKey: await Catching.answer(to: page, for: SavedMusicApp().musicApp)
+            ]
             context.completeRequest(returningItems: [response])
         }
     }

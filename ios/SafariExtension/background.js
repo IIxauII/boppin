@@ -1,5 +1,9 @@
 // Safari hands a native message only from here, not from a content script.
-const tellNativePart = (message) => browser.runtime.sendNativeMessage("application.id", message);
+const tellNativePart = async (message) => {
+  const answer = await browser.runtime.sendNativeMessage("application.id", message);
+  if (typeof answer?.catches === "boolean") await browser.storage.local.set({ catches: answer.catches });
+  return answer;
+};
 
 browser.runtime.onMessage.addListener((page) => tellNativePart(page));
 

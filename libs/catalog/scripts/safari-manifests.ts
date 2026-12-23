@@ -17,7 +17,7 @@ function manifest(more: readonly string[]): string {
     description: "__MSG_extensionDescription__",
     version: "1.0",
     default_locale: "en",
-    permissions: ["nativeMessaging"],
+    permissions: ["nativeMessaging", "storage"],
     host_permissions: matches,
     background: { scripts: ["background.js"], persistent: false },
     content_scripts: [

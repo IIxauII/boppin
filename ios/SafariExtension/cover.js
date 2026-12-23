@@ -132,18 +132,28 @@
     location.href = answer.goTo;
   };
 
+  /** iOS lets the boppin app tell the extension nothing, so while the answer was last no, each page asks again unseen. */
+  const catches = async () => {
+    const kept = await browser.storage.local.get("catches").catch(() => ({}));
+    if (kept.catches !== false) return true;
+    const answer = await browser.runtime.sendMessage({ asks: "catches" }).catch(() => null);
+    return answer?.catches === true;
+  };
+
+  const hasStarted = () =>
+    new Promise((started) => {
+      if (document.documentElement !== null) return started();
+      new MutationObserver((_, watching) => {
+        if (document.documentElement === null) return;
+        watching.disconnect();
+        started();
+      }).observe(document, { childList: true });
+    });
+
   // Safari has no "navigation" entry yet when the page has only started.
   const cameBack = performance.navigation.type !== performance.navigation.TYPE_NAVIGATE;
   const fromAnotherApp = document.referrer === "" && location.hash !== PICKED_IN_BOPPIN;
   if (cameBack || !fromAnotherApp || boppinPaste.plainlyNoSong(address)) return;
 
-  if (document.documentElement !== null) {
-    catchThePage();
-    return;
-  }
-  new MutationObserver((_, watching) => {
-    if (document.documentElement === null) return;
-    watching.disconnect();
-    catchThePage();
-  }).observe(document, { childList: true });
+  Promise.all([catches(), hasStarted()]).then(([does]) => does && catchThePage());
 })();

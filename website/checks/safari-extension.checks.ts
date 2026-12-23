@@ -251,3 +251,20 @@ test("a song's page reloaded, come back to, or reached from the music app's own 
   await isWholeAndUsable(page);
   expect(asked).toHaveLength(1);
 });
+
+test("switched off in the boppin app, no song's page is covered or looked up", async ({ newContext }) => {
+  const { page, asked } = await openMusicAppPage(newContext, {
+    answers: never,
+    catches: { kept: false, now: false },
+  });
+  await isWholeAndUsable(page);
+  expect(asked).toHaveLength(0);
+});
+
+test("switched on again, the next song's page is caught", async ({ newContext }) => {
+  const { page } = await openMusicAppPage(newContext, {
+    answers: ({ address }) => Promise.resolve({ goTo: address === SONG ? IN_THE_SAVED_MUSIC_APP : "" }),
+    catches: { kept: false, now: true },
+  });
+  await expect(page).toHaveURL(IN_THE_SAVED_MUSIC_APP);
+});

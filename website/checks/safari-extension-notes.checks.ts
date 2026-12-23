@@ -7,6 +7,8 @@ const EVERY_WEBSITE = "*://*/*";
 
 interface Safari {
   allowed: string[];
+  catches: boolean;
+  readonly kept: Record<string, unknown>;
   readonly told: unknown[];
   readonly tells: (event: "added" | "removed") => void;
   readonly hands: (page: unknown) => Promise<unknown>;
@@ -26,10 +28,12 @@ async function startBackground(newContext: Opener["newContext"], allowed: readon
   await page.addScriptTag({
     content: `{
       let sent = 0;
-      const told = [], added = [], removed = [], hands = [];
+      const told = [], added = [], removed = [], hands = [], kept = {};
       const listenersIn = (list) => ({ addListener: (listener) => list.push(listener) });
       window.safari = {
         allowed: ${JSON.stringify(allowed)},
+        catches: true,
+        kept,
         told,
         tells: (event) => (event === "added" ? added : removed).forEach((listener) => listener()),
         hands: (page) => hands[0](page),
@@ -43,13 +47,15 @@ async function startBackground(newContext: Opener["newContext"], allowed: readon
             sent += 1;
             await new Promise((done) => setTimeout(done, sent === 1 ? 50 : 0));
             told.push(message);
-            return "address" in message ? { goTo: "${IN_THE_SAVED_MUSIC_APP}" } : {};
+            const { catches } = safari;
+            return "address" in message ? { goTo: "${IN_THE_SAVED_MUSIC_APP}", catches } : { catches };
           },
         },
+        storage: { local: { set: async (values) => void Object.assign(kept, values) } },
         permissions: {
           contains: async ({ origins }) =>
             origins.every((origin) => safari.allowed.some((site) => site === "${EVERY_WEBSITE}" || site === origin)),
-          getAll: async () => ({ permissions: ["nativeMessaging"], origins: [...safari.allowed] }),
+          getAll: async () => ({ permissions: ["nativeMessaging", "storage"], origins: [...safari.allowed] }),
           onAdded: listenersIn(added),
           onRemoved: listenersIn(removed),
         },
@@ -109,6 +115,20 @@ test("a covered page is still handed to the native part, and its answer handed b
   const page = await startBackground(newContext, [EVERY_WEBSITE]);
   expect(await page.evaluate((address) => window.safari.hands({ address }), SONG)).toEqual({
     goTo: IN_THE_SAVED_MUSIC_APP,
+    catches: true,
   });
   expect(await told(page)).toContainEqual({ address: SONG });
+});
+
+test("the extension keeps whether links are caught, as the boppin app last answered", async ({ newContext }) => {
+  const page = await startBackground(newContext, [EVERY_WEBSITE]);
+  const kept = () => page.evaluate(() => window.safari.kept);
+  await expect.poll(kept).toEqual({ catches: true });
+  for (const catches of [false, true]) {
+    await page.evaluate((now) => {
+      window.safari.catches = now;
+      return window.safari.hands({ asks: "catches" });
+    }, catches);
+    expect(await kept()).toEqual({ catches });
+  }
 });

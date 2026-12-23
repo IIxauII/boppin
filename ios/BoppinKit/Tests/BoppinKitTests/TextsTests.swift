@@ -108,21 +108,21 @@ func howToShareIsInTheDevicesLanguage(
 
 @Test(arguments: [
     (
-        "en_US", "Links from other music apps", ["Off", "One step left", "On"],
+        "en_US", "Links from other music apps", ["Off", "On"],
         "Tap a song link from a music app you don't have, and the song opens in Deezer.",
-        "Tap a song link from a music app you don't have, and the song opens in your music app."
+        "Pick a music app under “Open links in” first."
     ),
     (
-        "de_DE", "Links aus anderen Musik-Apps", ["Aus", "Noch ein Schritt", "An"],
+        "de_DE", "Links aus anderen Musik-Apps", ["Aus", "An"],
         "Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in Deezer.",
-        "Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in deiner Musik-App."
+        "Wähl zuerst unter „Links öffnen in“ eine Musik-App."
     ),
 ])
 func linksFromOtherMusicAppsAreInTheDevicesLanguage(
     locale: String, title: String, states: [String], what: String, whatWithNoneSaved: String
 ) {
     let locale = Locale(identifier: locale)
-    let said = [Texts.catchingTitle, Texts.says(.off), Texts.says(.oneStepLeft), Texts.says(.on)].map { text in
+    let said = [Texts.catchingTitle, Texts.catching(isOn: false), Texts.catching(isOn: true)].map { text in
         var text = text
         text.locale = locale
         return String(localized: text)

@@ -42,6 +42,8 @@ declare global {
 export interface MusicAppPageOptions {
   readonly at?: string;
   readonly answers?: (page: AskedOf) => Promise<unknown>;
+  /** What the extension kept of the native part's last answer, and what the native part says when asked again. */
+  readonly catches?: { readonly kept: boolean; readonly now: boolean };
   readonly colorScheme?: "light" | "dark";
   readonly reducedMotion?: "reduce" | "no-preference";
   readonly stopped?: boolean;
@@ -54,7 +56,7 @@ export async function openMusicAppPage(
   options: MusicAppPageOptions = {},
 ): Promise<MusicAppPage> {
   const { at = SONG, answers = () => Promise.resolve({ goTo: "" }), extension = true, stopped = false } = options;
-  const { colorScheme = "light", reducedMotion = "no-preference" } = options;
+  const { colorScheme = "light", reducedMotion = "no-preference", catches } = options;
   const context = await newContext({ viewport: PHONE, hasTouch: true, colorScheme, reducedMotion });
   const asked: AskedOf[] = [];
   await context.route("**/*", (route) =>
@@ -76,7 +78,11 @@ export async function openMusicAppPage(
     const words = extensionFile("_locales/en/messages.json");
     const browser = `const browser = {
       i18n: { getMessage: (key) => (${words})[key].message },
-      runtime: { sendMessage: (page) => window.askBoppin(page) },
+      runtime: {
+        sendMessage: async (message) =>
+          "address" in message ? window.askBoppin(message) : { catches: ${JSON.stringify(catches?.now)} },
+      },
+      storage: { local: { get: async () => (${JSON.stringify(catches ? { catches: catches.kept } : {})}) } },
     };`;
     await context.addInitScript({
       content: `if (location.protocol === "https:") {\n${[browser, ...files.map((name) => extensionFile(name))].join("\n")}\n}`,

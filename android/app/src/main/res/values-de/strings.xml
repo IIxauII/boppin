@@ -7,9 +7,9 @@
     <string name="catchingTitle">Links aus anderen Musik-Apps</string>
     <!-- %1$s is {musicApp}. -->
     <string name="catchingWhat">Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in %1$s.</string>
-    <string name="catchingOpenSettings">Einstellungen öffnen</string>
     <!-- %1$s is {openLinksIn}. -->
     <string name="catchingPickFirst">Wähl zuerst unter „%1$s“ eine Musik-App.</string>
+    <string name="catchingOpenSettings">Einstellungen öffnen</string>
     <string name="catchingAllowInSettings">Erlaub es in den Android-Einstellungen</string>
     <string name="catchingAddAll">Tippe auf Link hinzufügen, hak alle Adressen an und tippe auf Hinzufügen.</string>
     <string name="catchingAllowThenAddAll">Lass boppin dort Links öffnen. Tippe dann auf Link hinzufügen, hak alle Adressen an und tippe auf Hinzufügen.</string>

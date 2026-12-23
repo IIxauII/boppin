@@ -34,6 +34,18 @@ extension XCUIScreenshot {
     }
 }
 
+extension XCUIElement {
+    @MainActor func turn(on: Bool, line: UInt = #line) {
+        let wanted = on ? "1" : "0"
+        // The row is the switch too, and a tap in its middle now and then changes nothing.
+        for right in [0.93, 0.9, 0.5] where value as? String != wanted {
+            coordinate(withNormalizedOffset: CGVector(dx: right, dy: 0.5)).tap()
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+        XCTAssertEqual(value as? String, wanted, "\(label) didn't turn \(on ? "on" : "off")", line: line)
+    }
+}
+
 extension XCUIApplication {
     @MainActor static var iOSSettings: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.Preferences") }
 }
@@ -114,13 +126,7 @@ extension XCTestCase {
         defer { settings.terminate() }
         let allow = settings.switches.matching(NSPredicate(format: "label BEGINSWITH 'Allow Extension'")).firstMatch
         XCTAssertTrue(allow.waitForExistence(timeout: 10), "no Allow Extension in Settings")
-        let wanted = on ? "1" : "0"
-        // The row is the switch too, and a tap in its middle now and then changes nothing.
-        for right in [0.93, 0.9, 0.5] where allow.value as? String != wanted {
-            allow.coordinate(withNormalizedOffset: CGVector(dx: right, dy: 0.5)).tap()
-            Thread.sleep(forTimeInterval: 1.5)
-        }
-        XCTAssertEqual(allow.value as? String, wanted, "Allow Extension didn't turn \(on ? "on" : "off")")
+        allow.turn(on: on)
     }
 
     @MainActor private func labelled(_ label: String, in app: XCUIApplication) -> XCUIElement {

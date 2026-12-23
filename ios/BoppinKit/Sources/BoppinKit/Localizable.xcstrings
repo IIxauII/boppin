@@ -75,13 +75,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erlaub es auf Songseiten"
+            "value" : "Erlaub es in Safari"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Allow it on songs' pages"
+            "value" : "Allow it in Safari"
           }
         }
       }
@@ -92,30 +92,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffne auf der Songseite Safaris Seitenmenü, tippe auf boppin, dann Immer erlauben … > Auf jeder Website immer erlauben."
+            "value" : "Tippe in Safaris Seitenmenü auf boppin und wähl Auf jeder Website immer erlauben."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On the song's page, open Safari's page menu and tap boppin, then Always Allow… > Always Allow on Every Website."
-          }
-        }
-      }
-    },
-    "catchingAllowTheOtherSites" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bisher ist boppin nur auf den Seiten einiger Musik-Apps erlaubt. Öffne auf dieser Songseite Safaris Seitenmenü, tippe auf boppin, dann Immer erlauben … > Auf jeder Website immer erlauben. Fragt Safari nicht, erlaub jede Website, die unter Einstellungen > Apps > Safari > Erweiterungen > boppin steht."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "So far boppin is allowed only on some music apps' pages. On this song's page, open Safari's page menu and tap boppin, then Always Allow… > Always Allow on Every Website. If Safari doesn't ask, allow every website listed in Settings > Apps > Safari > Extensions > boppin."
+            "value" : "In Safari's page menu tap boppin, then Always Allow on Every Website."
           }
         }
       }
@@ -154,36 +137,19 @@
         }
       }
     },
-    "catchingOneStepLeft" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noch ein Schritt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One step left"
-          }
-        }
-      }
-    },
     "catchingOpenASong" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Song in Safari öffnen"
+            "value" : "Song öffnen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open a song in Safari"
+            "value" : "Open a song"
           }
         }
       }
@@ -205,53 +171,20 @@
         }
       }
     },
-    "catchingPickMusicApp" : {
+    "catchingPickFirst" : {
+      "comment" : "%1$@ is {openLinksIn}.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähl deine Musik-App"
+            "value" : "Wähl zuerst unter „%1$@“ eine Musik-App."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pick your music app"
-          }
-        }
-      }
-    },
-    "catchingPickMusicAppWhy" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Songs, die du geschickt bekommst, öffnen sich dort."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Songs you're sent open in it."
-          }
-        }
-      }
-    },
-    "catchingSafariWarning" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safari warnt, dass boppin Webseiten lesen kann. Es läuft nur auf den Seiten der Musik-Apps und liest nur den Link. Links im eingebauten Browser einer anderen App bleiben dort."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safari will warn that boppin can read webpages. It only runs on music apps' pages, and only reads the link. Links opened inside another app's own browser stay there."
+            "value" : "Pick a music app under “%1$@” first."
           }
         }
       }
@@ -279,13 +212,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schalte boppin für Safari ein"
+            "value" : "Erlaub es in den Einstellungen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn boppin on for Safari"
+            "value" : "Allow it in Settings"
           }
         }
       }
@@ -296,13 +229,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Einstellungen > Apps > Safari > Erweiterungen > boppin > Erweiterung erlauben"
+            "value" : "Apps > Safari > Erweiterungen > boppin > Erweiterung erlauben"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings > Apps > Safari > Extensions > boppin > Allow Extension"
+            "value" : "Apps > Safari > Extensions > boppin > Allow Extension"
           }
         }
       }
@@ -321,23 +254,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tap a song link from a music app you don't have, and the song opens in %1$@."
-          }
-        }
-      }
-    },
-    "catchingWhatNoneSaved" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in deiner Musik-App."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap a song link from a music app you don't have, and the song opens in your music app."
           }
         }
       }

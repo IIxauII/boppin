@@ -4,13 +4,9 @@ import Observation
 /// Safari tells the boppin app nothing of the sites it lets the extension open, so `SafariExtension/background.js` has the
 /// native part keep a note of them in the app group.
 @MainActor @Observable public final class Catching {
-    public enum State: Equatable, Sendable {
-        case off, oneStepLeft, on
-    }
-
     public struct Step: Equatable, Sendable {
         public enum What: Sendable {
-            case pickAMusicApp, turnOnTheExtension, allowEverySite, allowTheOtherSites
+            case turnOnTheExtension, allowEverySite, allowTheOtherSites
         }
 
         public let what: What
@@ -28,11 +24,13 @@ import Observation
 
     private var note: Told<Sites>?
     private var answer: Told<Bool>?
+    private var isSwitchedOff: Bool
     @ObservationIgnored private let isExtensionOn: @MainActor () async -> Bool?
     @ObservationIgnored private let defaults: UserDefaults
 
     private nonisolated static let noteKey = "safariExtensionSites"
     private nonisolated static let answerKey = "safariExtensionIsOn"
+    private nonisolated static let switchedOffKey = "catchingIsSwitchedOff"
 
     public init(
         defaults: UserDefaults = .appGroup,
@@ -40,6 +38,7 @@ import Observation
     ) {
         self.defaults = defaults
         self.isExtensionOn = isExtensionOn
+        isSwitchedOff = defaults.bool(forKey: Self.switchedOffKey)
     }
 
     /// `message` is any the extension sends, and only one that says which sites is a note.
@@ -48,6 +47,17 @@ import Observation
     ) {
         guard let sites = ((message as? [String: Any])?["sites"] as? String).flatMap(Sites.init) else { return }
         keep(sites.rawValue, as: noteKey, in: defaults, at: now)
+    }
+
+    /// The native part's answer to every message. The extension keeps `catches`, as iOS lets the boppin app tell it
+    /// nothing, and leaves the next pages alone while it is false.
+    public static func answer(
+        to page: CaughtPage?, for savedMusicApp: MusicApp?, in defaults: UserDefaults = .appGroup
+    ) async -> [String: Any] {
+        let musicApp = defaults.bool(forKey: switchedOffKey) ? nil : savedMusicApp
+        var answer: [String: Any] = await page?.answer(for: musicApp) ?? [:]
+        answer["catches"] = musicApp != nil
+        return answer
     }
 
     private nonisolated static func keep(_ what: Any, as key: String, in defaults: UserDefaults, at now: Date) {
@@ -72,23 +82,30 @@ import Observation
     }
 
     /// Safari starts the extension, which leaves the note, only while Allow Extension is on.
-    private var isOn: Bool {
+    private var isAllowed: Bool {
         guard let answer else { return note != nil }
         return answer.what || (note.map { $0.at > answer.at } ?? false)
     }
 
-    public func state(openingIn musicApp: MusicApp?) -> State {
-        guard isOn else { return .off }
-        return steps(openingIn: musicApp).allSatisfy(\.isDone) ? .on : .oneStepLeft
+    private var sites: Sites { isAllowed ? note?.what ?? .none : .none }
+
+    public var steps: [Step] {
+        [
+            Step(what: .turnOnTheExtension, isDone: isAllowed),
+            Step(what: sites == .some ? .allowTheOtherSites : .allowEverySite, isDone: sites == .every),
+        ]
     }
 
-    public func steps(openingIn musicApp: MusicApp?) -> [Step] {
-        let pick = Step(what: .pickAMusicApp, isDone: false)
-        return (musicApp == nil ? [pick] : []) + [
-            Step(what: .turnOnTheExtension, isDone: isOn),
-            Step(
-                what: isOn && note?.what == .some ? .allowTheOtherSites : .allowEverySite,
-                isDone: isOn && note?.what == .every),
-        ]
+    public func canBeSwitched(openingIn musicApp: MusicApp?) -> Bool {
+        musicApp != nil && sites != .none
+    }
+
+    public func isOn(openingIn musicApp: MusicApp?) -> Bool {
+        canBeSwitched(openingIn: musicApp) && !isSwitchedOff
+    }
+
+    public func turn(on: Bool) {
+        isSwitchedOff = !on
+        defaults.set(!on, forKey: Self.switchedOffKey)
     }
 }

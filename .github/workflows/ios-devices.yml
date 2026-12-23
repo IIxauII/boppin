@@ -133,6 +133,7 @@ jobs:
             -skip-testing:UITests/ScreensTests/testASongLinkFromAnotherAppIsCaughtInSafariAndOpensTheSavedMusicApp
             -skip-testing:UITests/ScreensTests/testACaughtLinkThatGivesNoSongLeavesItsPageInSafari
             -skip-testing:UITests/ScreensTests/testTheRowFollowsAllowExtensionInSettings
+            -skip-testing:UITests/ScreensTests/testSwitchedOffInTheBoppinAppNoSongLinkIsCaughtUntilItIsOnAgain
           )
           # xcodebuild hands TEST_RUNNER_ variables to the UI tests without the prefix.
           TEST_RUNNER_THEME=light TEST_RUNNER_AUDIT=CLIPPED_TEXT \

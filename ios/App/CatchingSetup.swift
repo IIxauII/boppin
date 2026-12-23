@@ -4,58 +4,63 @@ import SwiftUI
 struct CatchingSetup: View {
     @Environment(SavedMusicApp.self) private var saved
     @Environment(Catching.self) private var catching
-    @State private var openLinksIn = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                Text(verbatim: Texts.catchingWhat(openingIn: saved.musicApp))
-                    .scaledFont(size: 17, relativeTo: .body)
-                    .fixedSize(horizontal: false, vertical: true)
-                ForEach(Array(catching.steps(openingIn: saved.musicApp).enumerated()), id: \.element.what) {
-                    place, step in
-                    SetupStep(number: place + 1, isDone: step.isDone, shows: shows(step.what))
+        List {
+            Section { CatchingSwitch() }
+            if saved.musicApp != nil {
+                Section {
+                    ForEach(Array(catching.steps.enumerated()), id: \.offset) { place, step in
+                        SetupStep(number: place + 1, isDone: step.isDone, shows: shows(step.what))
+                    }
                 }
-                Look.Colours.line.frame(height: 1)
-                Text(Texts.catchingSafariWarning)
-                    .scaledFont(size: 15, relativeTo: .subheadline)
-                    .foregroundStyle(.muted)
-                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, Look.Measures.columnPadding)
-            .padding(.vertical, 20)
-            .frame(maxWidth: Look.Measures.column, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
+        .scrollContentBackground(.hidden)
         .background { PaperGrain().ignoresSafeArea() }
-        .navigationTitle(Text(Texts.catchingTitle))
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: $openLinksIn) { OpenLinksInScreen() }
+        .titledForVoiceOverAlone(Texts.catchingTitle)
     }
 
     private func shows(_ step: Catching.Step.What) -> SetupStep.Shows {
         switch step {
-        case .pickAMusicApp:
-            SetupStep.Shows(
-                title: Texts.catchingPickMusicApp, how: Texts.catchingPickMusicAppWhy, button: Texts.changeMenuLabel
-            ) { openLinksIn = true }
         case .turnOnTheExtension:
             SetupStep.Shows(
                 title: Texts.catchingTurnOn, how: Texts.catchingTurnOnPath, button: Texts.catchingOpenSettings,
                 action: openSettings)
-        case .allowTheOtherSites:
-            SetupStep.Shows(
-                title: Texts.catchingAllowSites, how: Texts.catchingAllowTheOtherSites, button: Texts.catchingOpenASong,
-                action: SafariExtension.openASongOnAnotherSite)
-        case .allowEverySite:
+        case .allowEverySite, .allowTheOtherSites:
             SetupStep.Shows(
                 title: Texts.catchingAllowSites, how: Texts.catchingAllowSitesHow, button: Texts.catchingOpenASong,
-                action: SafariExtension.openASong)
+                action: step == .allowEverySite ? SafariExtension.openASong : SafariExtension.openASongOnAnotherSite)
         }
     }
 
     private func openSettings() {
         Task { await SafariExtension.openSettings() }
+    }
+}
+
+private struct CatchingSwitch: View {
+    @Environment(SavedMusicApp.self) private var saved
+    @Environment(Catching.self) private var catching
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let works = catching.canBeSwitched(openingIn: saved.musicApp)
+        Toggle(isOn: Binding(get: { catching.isOn(openingIn: saved.musicApp) }, set: { catching.turn(on: $0) })) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Texts.catchingTitle)
+                    .scaledFont(size: 17, relativeTo: .body)
+                    .foregroundStyle(works ? Look.Colours.fg : Look.Colours.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: Texts.catchingWhat(openingIn: saved.musicApp))
+                    .scaledFont(size: 15, relativeTo: .subheadline)
+                    .foregroundStyle(.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        // iOS draws the knob white, which wouldn't show on the dark look's white.
+        .tint(colorScheme == .dark ? Look.Colours.muted : Look.Colours.fg)
+        .disabled(!works)
     }
 }
 
@@ -83,7 +88,7 @@ private struct SetupStep: View {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(shows.title)
-                        .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
+                        .scaledFont(size: 17, relativeTo: .body)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityLabel(Text(verbatim: "\(number). \(String(localized: shows.title))"))
                         .accessibilityValue(isDone ? Text(Texts.done) : Text(verbatim: ""))
@@ -99,11 +104,13 @@ private struct SetupStep: View {
                 }
                 .accessibilityElement(children: .combine)
                 if !isDone {
-                    OutlinedButton(label: shows.button, action: shows.action)
+                    // Without a style of its own, a List gives the button's tap to the whole row.
+                    OutlinedButton(label: shows.button, action: shows.action).buttonStyle(.plain)
                 }
             }
             .padding(.top, 3)
         }
+        .padding(.vertical, 6)
     }
 }
 
