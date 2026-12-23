@@ -54,15 +54,16 @@ import Observation
         defaults.set(["what": what, "at": now], forKey: key)
     }
 
-    private func kept<Kept, Value>(_ key: String, _ read: (Kept) -> Value?) -> Told<Value>? {
+    private func kept<Kept, Value>(_ key: String, at now: Date, _ read: (Kept) -> Value?) -> Told<Value>? {
         let kept = defaults.dictionary(forKey: key)
         guard let what = (kept?["what"] as? Kept).flatMap(read), let at = kept?["at"] as? Date else { return nil }
-        return Told(what: what, at: at)
+        // Kept before the clock was set back, it would outrank all that is new.
+        return Told(what: what, at: at <= now ? at : .distantPast)
     }
 
     public func cameToTheFront(at now: Date = .now) {
-        note = kept(Self.noteKey, Sites.init)
-        answer = kept(Self.answerKey) { (isOn: Bool) in isOn }
+        note = kept(Self.noteKey, at: now, Sites.init)
+        answer = kept(Self.answerKey, at: now) { (isOn: Bool) in isOn }
         Task {
             guard let isOn = await isExtensionOn(), now >= answer?.at ?? .distantPast else { return }
             Self.keep(isOn, as: Self.answerKey, in: defaults, at: now)

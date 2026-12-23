@@ -69,23 +69,6 @@
         }
       }
     },
-    "catchingAllowEverySite" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bisher ist boppin nur auf den Seiten einiger Musik-Apps erlaubt. Öffne auf dieser Songseite Safaris Seitenmenü, tippe auf boppin, dann Immer erlauben … > Auf jeder Website immer erlauben."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "So far boppin is allowed only on some music apps' pages. On this song's page, open Safari's page menu and tap boppin, then Always Allow… > Always Allow on Every Website."
-          }
-        }
-      }
-    },
     "catchingAllowSites" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -116,6 +99,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On the song's page, open Safari's page menu and tap boppin, then Always Allow… > Always Allow on Every Website."
+          }
+        }
+      }
+    },
+    "catchingAllowTheOtherSites" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bisher ist boppin nur auf den Seiten einiger Musik-Apps erlaubt. Öffne auf dieser Songseite Safaris Seitenmenü, tippe auf boppin, dann Immer erlauben … > Auf jeder Website immer erlauben. Fragt Safari nicht, erlaub jede Website, die unter Einstellungen > Apps > Safari > Erweiterungen > boppin steht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So far boppin is allowed only on some music apps' pages. On this song's page, open Safari's page menu and tap boppin, then Always Allow… > Always Allow on Every Website. If Safari doesn't ask, allow every website listed in Settings > Apps > Safari > Extensions > boppin."
           }
         }
       }

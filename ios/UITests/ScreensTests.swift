@@ -621,6 +621,7 @@ final class ScreensTests: XCTestCase {
                 let version = app.descendants(matching: .any).matching(
                     NSPredicate(format: "label BEGINSWITH 'Version'"))
                 swipeToTheEnd(past: version.firstMatch, in: app)
+                XCTAssertTrue(version.firstMatch.isHittable, "Version doesn't scroll into view")
                 capture("settings-end-\(language.code)", of: app)
             }
             app.terminate()

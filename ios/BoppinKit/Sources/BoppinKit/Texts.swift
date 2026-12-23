@@ -69,7 +69,7 @@ public enum Texts {
     public static var catchingOpenSettings: LocalizedStringResource { text("catchingOpenSettings") }
     public static var catchingAllowSites: LocalizedStringResource { text("catchingAllowSites") }
     public static var catchingAllowSitesHow: LocalizedStringResource { text("catchingAllowSitesHow") }
-    public static var catchingAllowEverySite: LocalizedStringResource { text("catchingAllowEverySite") }
+    public static var catchingAllowTheOtherSites: LocalizedStringResource { text("catchingAllowTheOtherSites") }
     public static var catchingOpenASong: LocalizedStringResource { text("catchingOpenASong") }
     public static var catchingSafariWarning: LocalizedStringResource { text("catchingSafariWarning") }
 

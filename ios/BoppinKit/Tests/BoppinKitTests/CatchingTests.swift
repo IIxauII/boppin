@@ -157,3 +157,16 @@ func aMessageThatIsNoNoteLeavesTheEarlierOne(message: [String: String]) {
     catching.cameToTheFront(at: after(2))
     #expect(catching.state(openingIn: deezer) == .on)
 }
+
+@MainActor @Test(arguments: [(false, true, Catching.State.on), (true, false, .off)])
+func whatWasKeptBeforeTheClockWasSetBackGivesWayToWhatIsNew(said: Bool, says: Bool, state: Catching.State) async {
+    let defaults = freshDefaults()
+    Catching.keepNote(["sites": "every"], in: defaults, at: after(1_000_000))
+    let ahead = Catching(defaults: defaults) { said }
+    ahead.cameToTheFront(at: after(1_000_001))
+    #expect(await eventually { ahead.state(openingIn: deezer) == (said ? .on : .off) })
+
+    let catching = Catching(defaults: defaults) { says }
+    catching.cameToTheFront(at: after(1))
+    #expect(await eventually { catching.state(openingIn: deezer) == state })
+}
