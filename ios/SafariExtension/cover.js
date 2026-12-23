@@ -133,11 +133,16 @@
     location.href = answer.goTo;
   };
 
-  /** While the kept answer is no, every page asks again, so switched on it works from the first link. */
-  const catches = async () => {
-    const kept = await browser.storage.local.get("catches").catch(() => ({}));
-    if (kept.catches !== false) return true;
-    return (await ask({ asks: "catches" }))?.catches === true;
+  /** So the page never shows before the record, the page is blank until the extension knows whether to cover it. */
+  const blank = () => {
+    const styles = new CSSStyleSheet();
+    styles.replaceSync("html,body{visibility:hidden!important}");
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, styles];
+    const show = () => {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== styles);
+    };
+    setTimeout(show, 1000);
+    return show;
   };
 
   const hasStarted = () =>
@@ -150,6 +155,20 @@
       }).observe(document, { childList: true });
     });
 
+  const catchUnlessOff = async () => {
+    const show = blank();
+    const kept = await browser.storage.local.get("catches").catch(() => ({}));
+    await hasStarted();
+    if (kept.catches !== false) {
+      catchThePage();
+      return show();
+    }
+    show();
+    // Asked on every page while it is off, so switched on again it works from the first link.
+    if ((await ask({ asks: "catches" }))?.catches === true) catchThePage();
+    else listening.abort();
+  };
+
   // Safari has no "navigation" entry yet when the page has only started.
   const cameBack = performance.navigation.type !== performance.navigation.TYPE_NAVIGATE;
   const fromAnotherApp = document.referrer === "" && location.hash !== PICKED_IN_BOPPIN;
@@ -159,5 +178,5 @@
   for (const type of NOT_THE_PAGES) {
     window.addEventListener(type, (event) => onTheCover(event), { capture: true, passive: false, signal });
   }
-  Promise.all([catches(), hasStarted()]).then(([does]) => (does ? catchThePage() : listening.abort()));
+  catchUnlessOff();
 })();

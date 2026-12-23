@@ -18,6 +18,7 @@ const A_MUSIC_APPS_PAGE = `<!doctype html><html lang="en"><head><title>A song</t
 <body><button id="play">Play</button><a href="/track/2WfaOiMkCvy7F5fcp2zZ8L">Another song</a><audio></audio>
 <script>
 window.heard = [];
+window.shownAtFirst = getComputedStyle(document.body).visibility === "visible";
 for (const type of ["touchstart", "touchend", "pointerdown", "mousedown", "click", "wheel", "keydown", "keyup"])
   window.addEventListener(type, () => heard.push(type), true);
 </script></body></html>`;
@@ -35,6 +36,7 @@ export interface MusicAppPage {
 declare global {
   interface Window {
     heard: string[];
+    shownAtFirst: boolean;
     askBoppin: (page: AskedOf) => Promise<unknown>;
   }
 }
@@ -43,7 +45,7 @@ export interface MusicAppPageOptions {
   readonly at?: string;
   readonly answers?: (page: AskedOf) => Promise<unknown>;
   /** What the extension kept of the native part's last answer, and what the native part says when asked again. */
-  readonly catches?: { readonly kept: boolean; readonly now: boolean };
+  readonly catches?: { readonly kept: boolean; readonly now: boolean } | "never read";
   readonly colorScheme?: "light" | "dark";
   readonly reducedMotion?: "reduce" | "no-preference";
   readonly stopped?: boolean;
@@ -52,7 +54,7 @@ export interface MusicAppPageOptions {
 
 function safarisBrowser(catches: MusicAppPageOptions["catches"]): string {
   const words = extensionFile("_locales/en/messages.json");
-  const kept = catches ? { catches: catches.kept } : {};
+  const { kept, now } = typeof catches === "object" ? catches : {};
   return `let asked = 0;
     const browser = {
       i18n: { getMessage: (key) => (${words})[key].message },
@@ -61,14 +63,14 @@ function safarisBrowser(catches: MusicAppPageOptions["catches"]): string {
           if ("address" in message) return window.askBoppin(message);
           asked += 1;
           if (asked === 1) throw new Error("Safari ended the background script");
-          return { catches: ${JSON.stringify(catches?.now)} };
+          return { catches: ${now} };
         },
       },
       // As slow as Safari can be, whose answer may come after the page's own scripts have run.
       storage: {
         local: {
           get: () => new Promise((answer) =>
-            document.addEventListener("DOMContentLoaded", () => answer(${JSON.stringify(kept)}))),
+            ${catches === "never read"} || document.addEventListener("DOMContentLoaded", () => answer({ catches: ${kept} }))),
         },
       },
     };`;

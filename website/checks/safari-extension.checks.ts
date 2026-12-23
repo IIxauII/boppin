@@ -17,6 +17,8 @@ const atEveryEdge = (page: Page) =>
     );
   }, PHONE);
 
+const shownAtFirst = (page: Page) => page.evaluate(() => window.shownAtFirst);
+
 async function isWholeAndUsable(page: Page) {
   await expect(page.locator(THE_COVER)).toHaveCount(0);
   await page.evaluate(() => void (window.heard = []));
@@ -259,6 +261,18 @@ test("switched off in the boppin app, no song's page is covered or looked up", a
   });
   await isWholeAndUsable(page);
   expect(asked).toHaveLength(0);
+});
+
+test("the page stays blank until the extension knows whether to cover it, and shows if it never does", async ({
+  newContext,
+}) => {
+  const covered = await openMusicAppPage(newContext, { answers: never });
+  await expect(close(covered.page)).toBeVisible();
+  expect(await shownAtFirst(covered.page)).toBe(false);
+
+  const { page } = await openMusicAppPage(newContext, { answers: never, catches: "never read" });
+  expect(await shownAtFirst(page)).toBe(false);
+  await isWholeAndUsable(page);
 });
 
 test("switched on again, the next song's page is caught, also where the first question fails", async ({

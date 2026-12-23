@@ -412,6 +412,12 @@ final class ScreensTests: XCTestCase {
     ) {
         let step = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", title))
             .firstMatch
+        // A List builds only what is near the screen, and at the largest text size the switch fills it.
+        for _ in 1...4 where !step.appears(within: 5) {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 2)
+        }
+        XCTAssertTrue(step.exists, "no \(title)", line: line)
         XCTAssertTrue(
             meets(isDone ? "value == %@" : "value != %@", language.done, step, within: iOSsAnswer),
             "\(title) isn't \(isDone ? "done" : "left to do")", line: line)
@@ -657,13 +663,15 @@ final class ScreensTests: XCTestCase {
                 capture("settings-catching-on-\(language.code)", of: app)
             }
             openTheSetupPage(in: app, language: language)
-            expectStep("1. \(language.allowInSettings)", isDone: true, in: app, language: language)
-            expectStep("2. \(language.allowInSafari)", isDone: sites == "every", in: app, language: language)
             XCTAssertEqual(app.switches.firstMatch.isEnabled, sites != "none", "the switch with \(sites) sites allowed")
+            expectStep("1. \(language.allowInSettings)", isDone: true, in: app, language: language)
             captureSetup(picture, of: app, in: language)
             if sites == "every" {
                 app.switches.firstMatch.turn(on: false)
                 captureSetup("switched-off", of: app, in: language)
+            }
+            expectStep("2. \(language.allowInSafari)", isDone: sites == "every", in: app, language: language)
+            if sites == "every" {
                 goBack(in: app)
                 expectTheRow(in: app, toSay: language.off, language: language)
                 if largestText { captureTheEndOfSettings(of: app, in: language) }
@@ -696,7 +704,7 @@ final class ScreensTests: XCTestCase {
 
     @MainActor private func captureSetup(_ picture: String, of app: XCUIApplication, in language: ListingLanguage) {
         capture("catching-setup-\(picture)-\(language.code)", of: app)
-        guard largestText, app.buttons[language.openASong].exists else { return }
+        guard largestText, ["off", "one-step-left", "some-sites"].contains(picture) else { return }
         swipeToTheEnd(past: app.buttons[language.openASong], in: app)
         capture("catching-setup-\(picture)-end-\(language.code)", of: app)
     }

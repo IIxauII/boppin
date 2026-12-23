@@ -105,6 +105,8 @@ private struct SetupStep: View {
             .padding(.top, 3)
         }
         .padding(.vertical, 6)
+        // Else it starts at the row's first text, which is the number while a step is open.
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
     }
 }
 
