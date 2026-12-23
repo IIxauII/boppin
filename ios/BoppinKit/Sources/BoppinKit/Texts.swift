@@ -61,6 +61,31 @@ public enum Texts {
     public static var nextTimeYes: LocalizedStringResource { text("nextTimeYes") }
     public static var nextTimeDetail: LocalizedStringResource { text("nextTimeDetail") }
 
+    public static var catchingTitle: LocalizedStringResource { text("catchingTitle") }
+    public static var catchingPickMusicApp: LocalizedStringResource { text("catchingPickMusicApp") }
+    public static var catchingPickMusicAppWhy: LocalizedStringResource { text("catchingPickMusicAppWhy") }
+    public static var catchingTurnOn: LocalizedStringResource { text("catchingTurnOn") }
+    public static var catchingTurnOnPath: LocalizedStringResource { text("catchingTurnOnPath") }
+    public static var catchingOpenSettings: LocalizedStringResource { text("catchingOpenSettings") }
+    public static var catchingAllowSites: LocalizedStringResource { text("catchingAllowSites") }
+    public static var catchingAllowSitesHow: LocalizedStringResource { text("catchingAllowSitesHow") }
+    public static var catchingAllowEverySite: LocalizedStringResource { text("catchingAllowEverySite") }
+    public static var catchingOpenASong: LocalizedStringResource { text("catchingOpenASong") }
+    public static var catchingSafariWarning: LocalizedStringResource { text("catchingSafariWarning") }
+
+    public static func says(_ state: Catching.State) -> LocalizedStringResource {
+        switch state {
+        case .off: text("catchingOff")
+        case .oneStepLeft: text("catchingOneStepLeft")
+        case .on: text("catchingOn")
+        }
+    }
+
+    public static func catchingWhat(openingIn musicApp: MusicApp?, locale: Locale = .current) -> String {
+        guard let musicApp else { return string("catchingWhatNoneSaved", locale: locale) }
+        return string("catchingWhat", locale: locale, [musicApp.name])
+    }
+
     public static func nextTimeQuestion(_ musicApp: String, locale: Locale = .current) -> String {
         string("nextTimeQuestion", locale: locale, [musicApp])
     }

@@ -4,7 +4,7 @@ import { PHONE } from "./screens";
 import type { Opener } from "./serving";
 
 const EXTENSION = new URL("../../ios/SafariExtension/", import.meta.url);
-const read = (path: string) => readFileSync(new URL(path, EXTENSION), "utf8");
+export const extensionFile = (path: string) => readFileSync(new URL(path, EXTENSION), "utf8");
 
 export const SONG = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
 export const IN_THE_SAVED_MUSIC_APP = "https://www.deezer.com/track/14408104";
@@ -71,15 +71,15 @@ export async function openMusicAppPage(
       asked.push(page);
       return answers(page);
     });
-    const [, scripts = ""] = /"js": \[([^\]]+)\]/u.exec(read("manifests/release/manifest.json")) ?? [];
+    const [, scripts = ""] = /"js": \[([^\]]+)\]/u.exec(extensionFile("manifests/release/manifest.json")) ?? [];
     const files = scripts.split('"').filter((name) => name.endsWith(".js"));
-    const words = read("_locales/en/messages.json");
+    const words = extensionFile("_locales/en/messages.json");
     const browser = `const browser = {
       i18n: { getMessage: (key) => (${words})[key].message },
       runtime: { sendMessage: (page) => window.askBoppin(page) },
     };`;
     await context.addInitScript({
-      content: `if (location.protocol === "https:") {\n${[browser, ...files.map((name) => read(name))].join("\n")}\n}`,
+      content: `if (location.protocol === "https:") {\n${[browser, ...files.map((name) => extensionFile(name))].join("\n")}\n}`,
     });
   }
   const page = await context.newPage();

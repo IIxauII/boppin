@@ -42,6 +42,10 @@
     "builds": ["ios"],
     "text": "Öffne auf der Songseite Safaris Seitenmenü, tippe auf boppin, dann Immer erlauben … > Auf jeder Website immer erlauben."
   },
+  "catchingAllowEverySite": {
+    "builds": ["ios"],
+    "text": "boppin darf bisher nur auf die Seiten einiger Musik-Apps. Erlaub es auf jeder Website: Einstellungen > Apps > Safari > Erweiterungen > boppin > Andere Websites > Erlauben."
+  },
   "catchingOpenASong": { "builds": ["ios"], "text": "Song in Safari öffnen" },
   "catchingSafariWarning": {
     "builds": ["ios"],

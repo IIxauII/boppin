@@ -69,6 +69,23 @@
         }
       }
     },
+    "catchingAllowEverySite" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "boppin darf bisher nur auf die Seiten einiger Musik-Apps. Erlaub es auf jeder Website: Einstellungen > Apps > Safari > Erweiterungen > boppin > Andere Websites > Erlauben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "boppin may open only some music apps' pages so far. Allow it on Every Website: Settings > Apps > Safari > Extensions > boppin > Other Websites > Allow."
+          }
+        }
+      }
+    },
     "catchingAllowSites" : {
       "extractionState" : "manual",
       "localizations" : {

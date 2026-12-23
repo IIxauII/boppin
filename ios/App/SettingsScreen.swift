@@ -5,8 +5,10 @@ import UIKit
 /// Links out open in the browser: an in-app browser would cost the boppin app its 4+ rating.
 struct SettingsScreen: View {
     @Environment(SavedMusicApp.self) private var saved
+    @Environment(Catching.self) private var catching
     @State private var list = MusicAppsList(api: BoppinAPI(base: BuildSettings.main.apiBase))
     @State private var openLinksIn = false
+    @State private var linksFromOtherMusicApps = false
     @State private var howToShare = false
 
     var body: some View {
@@ -22,10 +24,16 @@ struct SettingsScreen: View {
                         } else {
                             Text(Texts.askEachTime)
                         }
-                        Image(systemName: "chevron.forward")
-                            .scaledFont(size: 14, weight: .semibold, relativeTo: .body)
-                            .foregroundStyle(Color(uiColor: .tertiaryLabel))
-                            .accessibilityHidden(true)
+                        LeadsOn()
+                    }
+                }
+                .greyWhilePressed()
+                Button {
+                    linksFromOtherMusicApps = true
+                } label: {
+                    SettingsRow(Texts.catchingTitle) {
+                        Text(Texts.says(catching.state(openingIn: saved.musicApp)))
+                        LeadsOn()
                     }
                 }
                 .greyWhilePressed()
@@ -69,6 +77,7 @@ struct SettingsScreen: View {
             Task { await list.load(telling: saved) }
         }
         .navigationDestination(isPresented: $openLinksIn) { MusicAppPicker(list: list) }
+        .navigationDestination(isPresented: $linksFromOtherMusicApps) { CatchingSetup() }
         .howToShare(isPresented: $howToShare)
     }
 }
@@ -114,6 +123,7 @@ private struct PressedGround: View {
 private struct SettingsRow<Value: View>: View {
     let label: LocalizedStringResource
     let value: Value
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(_ label: LocalizedStringResource, @ViewBuilder value: () -> Value) {
         self.label = label
@@ -121,12 +131,28 @@ private struct SettingsRow<Value: View>: View {
     }
 
     var body: some View {
-        HStack {
-            Text(label).foregroundStyle(.primary)
-            Spacer()
-            value.foregroundStyle(.muted)
+        // Side by side, at the largest text sizes neither has room for a whole word.
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        layout {
+            Text(label)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+            if !stacked { Spacer() }
+            HStack { value }
+                .foregroundStyle(.muted)
+                .layoutPriority(1)
         }
         .scaledFont(size: 17, relativeTo: .body)
+    }
+}
+
+private struct LeadsOn: View {
+    var body: some View {
+        Image(systemName: "chevron.forward")
+            .scaledFont(size: 14, weight: .semibold, relativeTo: .body)
+            .foregroundStyle(Color(uiColor: .tertiaryLabel))
+            .accessibilityHidden(true)
     }
 }
 

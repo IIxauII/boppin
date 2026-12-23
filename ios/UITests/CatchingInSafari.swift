@@ -34,9 +34,14 @@ extension XCUIScreenshot {
     }
 }
 
-extension XCTestCase {
-    @MainActor private static var safariExtensionIsOn = false
+extension XCUIApplication {
+    @MainActor static var settings: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.Preferences") }
+}
 
+/// It took 15 s on a runner, past the cover's 10 s, and it ends with Safari.
+let nativePartsFirstStart: TimeInterval = 25
+
+extension XCTestCase {
     @MainActor func waitUntilTheSongPageShows(_ wanted: SongPageShows, within timeout: TimeInterval) -> XCUIScreenshot?
     {
         let deadline = Date.now.addingTimeInterval(timeout)
@@ -58,15 +63,7 @@ extension XCTestCase {
         link.tap()
     }
 
-    /// The two steps a person takes: Allow Extension in Settings, then every website on a page in Safari.
-    @MainActor func turnOnTheSafariExtension(allowingItOn page: URL) {
-        guard !Self.safariExtensionIsOn else { return }
-        allowTheExtensionInSettings()
-
-        let safari = XCUIApplication.safari
-        openInSafariFromAChat(page)
-        XCTAssertTrue(safari.hasLaunched(within: 90), "the chat's link didn't open Safari")
-        dismissSafarisFirstLaunch(in: safari)
+    @MainActor func allowTheExtensionOnEveryWebsite(in safari: XCUIApplication) {
         let menus = [safari.buttons["PageFormatMenuButton"], safari.buttons["MoreMenuButton"]]
         guard let menu = menus.first(where: { $0.waitForExistence(timeout: 10) }) else {
             return XCTFail("no page menu in Safari")
@@ -80,22 +77,18 @@ extension XCTestCase {
             XCTAssertTrue(button.waitForExistence(timeout: 10), "Safari didn't offer \(answer)")
             button.tap()
         }
-        Self.safariExtensionIsOn = true
-        Thread.sleep(forTimeInterval: 2)
-        safari.terminate()
     }
 
-    /// The native part's first start took 15 s on a runner, past the cover's 10 s. It ends with Safari.
     @MainActor func letTheNativePartStart(on page: URL) {
         openInSafariFromAChat(page)
-        Thread.sleep(forTimeInterval: 25)
+        Thread.sleep(forTimeInterval: nativePartsFirstStart)
     }
 
-    @MainActor private func allowTheExtensionInSettings() {
-        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+    /// By the path the setup page writes out.
+    @MainActor func openTheExtensionInSettings() {
+        let settings = XCUIApplication.settings
         settings.terminate()
         settings.launch()
-        defer { settings.terminate() }
         for row in ["Apps", "Safari", "Extensions", "boppin"] {
             let found = labelled(row, in: settings)
             // Under the search bar at the bottom a row counts as hittable, and the bar takes its tap.
@@ -113,14 +106,21 @@ extension XCTestCase {
                 if settings.navigationBars[row].waitForExistence(timeout: 10) { break }
             }
         }
+    }
+
+    @MainActor func switchTheExtensionInSettings(on: Bool) {
+        openTheExtensionInSettings()
+        let settings = XCUIApplication.settings
+        defer { settings.terminate() }
         let allow = settings.switches.matching(NSPredicate(format: "label BEGINSWITH 'Allow Extension'")).firstMatch
         XCTAssertTrue(allow.waitForExistence(timeout: 10), "no Allow Extension in Settings")
+        let wanted = on ? "1" : "0"
         // The row is the switch too, and a tap in its middle now and then changes nothing.
-        for right in [0.93, 0.9, 0.5] where allow.value as? String != "1" {
+        for right in [0.93, 0.9, 0.5] where allow.value as? String != wanted {
             allow.coordinate(withNormalizedOffset: CGVector(dx: right, dy: 0.5)).tap()
             Thread.sleep(forTimeInterval: 1.5)
         }
-        XCTAssertEqual(allow.value as? String, "1", "Allow Extension didn't turn on")
+        XCTAssertEqual(allow.value as? String, wanted, "Allow Extension didn't turn \(on ? "on" : "off")")
     }
 
     @MainActor private func labelled(_ label: String, in app: XCUIApplication) -> XCUIElement {

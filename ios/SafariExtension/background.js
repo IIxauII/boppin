@@ -1,2 +1,22 @@
 // Safari hands a native message only from here, not from a content script.
-browser.runtime.onMessage.addListener((page) => browser.runtime.sendNativeMessage("application.id", page));
+const tellNativePart = (message) => browser.runtime.sendNativeMessage("application.id", message);
+
+browser.runtime.onMessage.addListener((page) => tellNativePart(page));
+
+const sitesAllowed = async () => {
+  const { host_permissions: origins } = browser.runtime.getManifest();
+  if (await browser.permissions.contains({ origins })) return "every";
+  // Not each of the manifest's sites: one artist's own Bandcamp site is only a part of one.
+  return (await browser.permissions.getAll()).origins.length > 0 ? "some" : "none";
+};
+
+// For Settings in the boppin app, which Safari tells nothing of the sites: `Catching` in BoppinKit. One note after the
+// other, so an older one never comes last.
+let lastNote = Promise.resolve();
+const noteTheSites = () => {
+  lastNote = lastNote.then(async () => tellNativePart({ sites: await sitesAllowed() })).catch(() => {});
+};
+browser.permissions.onAdded.addListener(noteTheSites);
+browser.permissions.onRemoved.addListener(noteTheSites);
+// At every start, as sites can be allowed and taken back in Settings while this isn't running.
+noteTheSites();

@@ -211,14 +211,17 @@ private struct FirstOpenSlidesCover: ViewModifier {
 
 private struct ComingBack: ViewModifier {
     @Environment(FirstOpen.self) private var firstOpen
+    @Environment(Catching.self) private var catching
     @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: scenePhase) { _, phase in
+            .onChange(of: scenePhase, initial: true) { _, phase in
                 switch phase {
                 case .background: firstOpen.wentAway()
-                case .active: firstOpen.cameBack()
+                case .active:
+                    firstOpen.cameBack()
+                    catching.cameToTheFront()
                 default: break
                 }
             }
