@@ -499,19 +499,19 @@
       }
     },
     "howToSharePicture" : {
-      "comment" : "%1$@ is {open}, %2$@ is {shareLink}.",
+      "comment" : "%1$@ is {open}, %2$@ is {openInMyMusicApp}, %3$@ is {shareLink}.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Teilen-Menü, mit boppin in der Reihe der Apps und %2$@ und %1$@ in der Liste der Aktionen."
+            "value" : "Das Teilen-Menü, mit boppin in der Reihe der Apps und %3$@, %1$@ und %2$@ in der Liste der Aktionen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The share sheet, with boppin in the row of apps, and %2$@ and %1$@ in the list of actions."
+            "value" : "The share sheet, with boppin in the row of apps, and %3$@, %1$@ and %2$@ in the list of actions."
           }
         }
       }

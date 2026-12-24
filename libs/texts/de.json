@@ -227,7 +227,7 @@
   },
   "howToSharePicture": {
     "builds": ["ios"],
-    "text": "Das Teilen-Menü, mit boppin in der Reihe der Apps und {shareLink} und {open} in der Liste der Aktionen."
+    "text": "Das Teilen-Menü, mit boppin in der Reihe der Apps und {shareLink}, {open} und {openInMyMusicApp} in der Liste der Aktionen."
   },
   "next": { "builds": ["ios", "android"], "text": "Weiter" },
   "done": { "builds": ["ios", "android"], "text": "Fertig" },
@@ -394,7 +394,7 @@
   },
   "appStoreDescription": {
     "builds": ["appStore"],
-    "text": "Ohrwurm gefunden? Mit boppin teilen, und alle hören ihn in ihrer Musik-App."
+    "text": "Ohrwurm gefunden? Mit boppin teilen, und alle hören ihn in ihrer Musik-App. Einen aus einer anderen Musik-App bekommen? boppin öffnet ihn in deiner, über das Teilen-Fenster oder mit der Safari-Erweiterung."
   },
   "googlePlayDescription": {
     "builds": ["googlePlay"],

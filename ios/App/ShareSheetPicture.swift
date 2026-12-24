@@ -7,8 +7,6 @@ struct ShareSheetPicture: View {
             Color.clear.frame(height: 36)
             VStack(spacing: 16) {
                 header
-                spread(4) { Circle().fill(Self.shape).frame(width: 52, height: 52) }
-                    .padding(.horizontal, 6)
                 apps
                 actions
             }
@@ -22,8 +20,7 @@ struct ShareSheetPicture: View {
         .background(Self.musicApp)
         .clipShape(RoundedRectangle(cornerRadius: 28))
         .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(Self.edge))
-        // A picture's words grow only so far: at the largest sizes "boppin" broke over two lines under its tile.
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .asAPicture()
         // Hidden, as with `.ignore` alone the accessibility audit still checked the words inside.
         .accessibilityHidden(true)
         .overlay {
@@ -77,30 +74,49 @@ struct ShareSheetPicture: View {
     }
 
     private var actions: some View {
-        VStack(spacing: 4) {
-            VStack(spacing: 0) {
-                actionShape(width: 112)
-                actionShape(width: 88)
+        ShareSheetActions {
+            HStack {
+                Capsule().fill(Self.shape).frame(width: 112, height: 9)
+                Spacer(minLength: 8)
+                RoundedRectangle(cornerRadius: 5).fill(Self.shape).frame(width: 18, height: 18)
             }
-            // The same symbols as `CFBundleSymbolName` in `ShareLink/Info.plist` and `Open/Info.plist`.
-            action(Texts.shareBoppinLinkTitle, symbol: "square.and.arrow.up")
-            action(Texts.openInBoppinTitle, symbol: "arrow.up.forward.app")
+            .padding(.horizontal, 12)
+            .frame(height: 40)
+            ShareSheetAction.shareBoppinLink
+            ShareSheetAction.openInBoppin
+            ShareSheetAction.openInMyMusicApp
         }
-        .padding(4)
-        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
     }
 
-    private func actionShape(width: CGFloat) -> some View {
-        HStack {
-            Capsule().fill(Self.shape).frame(width: width, height: 9)
-            Spacer(minLength: 8)
-            RoundedRectangle(cornerRadius: 5).fill(Self.shape).frame(width: 18, height: 18)
-        }
-        .padding(.horizontal, 12)
-        .frame(height: 40)
-    }
+    private static let musicApp = Color(
+        uiColor: UIColor {
+            $0.userInterfaceStyle == .dark ? UIColor(white: 0.25, alpha: 1) : UIColor(white: 0.56, alpha: 1)
+        })
+    fileprivate static let shape = Color.primary.opacity(0.10)
+    fileprivate static let faintShape = Color.primary.opacity(0.06)
+    private static let edge = Color.primary.opacity(0.12)
+}
 
-    private func action(_ title: LocalizedStringResource, symbol: String) -> some View {
+struct ShareSheetActions<Actions: View>: View {
+    @ViewBuilder let actions: Actions
+
+    var body: some View {
+        VStack(spacing: 4) { actions }
+            .padding(4)
+            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+struct ShareSheetAction: View {
+    let title: LocalizedStringResource
+    /// The action's `CFBundleSymbolName` in its `Info.plist`.
+    let symbol: String
+
+    static var shareBoppinLink: Self { Self(title: Texts.shareBoppinLinkTitle, symbol: "square.and.arrow.up") }
+    static var openInBoppin: Self { Self(title: Texts.openInBoppinTitle, symbol: "arrow.up.forward.app") }
+    static var openInMyMusicApp: Self { Self(title: Texts.openInMyMusicAppTitle, symbol: "music.note") }
+
+    var body: some View {
         HStack(spacing: 8) {
             Text(title)
                 .scaledFont(size: 15, relativeTo: .subheadline)
@@ -114,27 +130,14 @@ struct ShareSheetPicture: View {
         .frame(minHeight: 40)
         .marked(cornerRadius: 10)
     }
-
-    private func spread<Item: View>(_ count: Int, @ViewBuilder _ item: () -> Item) -> some View {
-        let item = item()
-        return HStack(spacing: 0) {
-            ForEach(0..<count, id: \.self) { index in
-                item
-                if index < count - 1 { Spacer(minLength: 4) }
-            }
-        }
-    }
-
-    private static let musicApp = Color(
-        uiColor: UIColor {
-            $0.userInterfaceStyle == .dark ? UIColor(white: 0.25, alpha: 1) : UIColor(white: 0.56, alpha: 1)
-        })
-    fileprivate static let shape = Color.primary.opacity(0.10)
-    fileprivate static let faintShape = Color.primary.opacity(0.06)
-    private static let edge = Color.primary.opacity(0.12)
 }
 
 extension View {
+    /// A picture's words grow only so far: at the largest sizes "boppin" broke over two lines under its tile.
+    func asAPicture() -> some View {
+        dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
     fileprivate func marked(cornerRadius: CGFloat) -> some View {
         background(ShareSheetPicture.faintShape, in: RoundedRectangle(cornerRadius: cornerRadius))
             .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(ShareSheetPicture.shape))

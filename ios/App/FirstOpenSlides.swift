@@ -10,17 +10,18 @@ struct FirstOpenSlides: View {
 
     var body: some View {
         Group {
-            if slide == .whereLinksOpen {
+            if slide == .sentASong, let musicApp = saved.musicApp {
+                LeadsToTheSetupPage(done: done) { setUp in
+                    SentASongSlide(musicApp: musicApp.name, setUp: setUp, notNow: done)
+                }
+            } else if slide == .whereLinksOpen || slide == .sentASong {
                 WhereLinksOpenSlide(
                     list: list,
                     notNow: {
                         firstOpen.askedForAMusicApp()
                         done()
                     },
-                    choose: { musicApp in
-                        firstOpen.chose(musicApp)
-                        done()
-                    }
+                    choose: { slide = firstOpen.chose($0) }
                 )
             } else {
                 HowToShareSlide(button: Texts.next) {
@@ -36,8 +37,32 @@ struct FirstOpenSlides: View {
     }
 }
 
+/// In a stack of its own, so the setup page opens over whatever page is under the slides or the sheet.
+private struct LeadsToTheSetupPage<Slide: View>: View {
+    let done: () -> Void
+    @ViewBuilder let slide: (_ setUp: @escaping () -> Void) -> Slide
+    @State private var settingUp = false
+
+    var body: some View {
+        NavigationStack {
+            slide { settingUp = true }
+                .toolbarVisibility(.hidden, for: .navigationBar)
+                .navigationDestination(isPresented: $settingUp) {
+                    CatchingSetup()
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button(action: done) { Text(Texts.done) }.tint(Look.Colours.fg)
+                            }
+                        }
+                }
+        }
+    }
+}
+
 struct HowToShareSlide: View {
     let button: LocalizedStringResource
+    /// None on a first open, where no music app is picked yet and slide 3 offers the same.
+    var setUp: (() -> Void)?
     let action: () -> Void
 
     var body: some View {
@@ -48,6 +73,7 @@ struct HowToShareSlide: View {
                     Text(Texts.howToShareLine)
                         .scaledFont(size: 17, relativeTo: .body)
                         .fixedSize(horizontal: false, vertical: true)
+                    SentASongLine(setUp: setUp)
                     Text(Texts.howToShareMore)
                         .scaledFont(size: 15, relativeTo: .subheadline)
                         .foregroundStyle(.muted)
@@ -57,6 +83,78 @@ struct HowToShareSlide: View {
         } bottom: {
             WideButton(label: button, filled: true, action: action)
         }
+    }
+}
+
+private struct SentASongLine: View {
+    let setUp: (() -> Void)?
+
+    /// Never opened: a link in a text acts only through its address.
+    private static let setupPage = URL(string: "boppin:setup")!
+
+    var body: some View {
+        Text(said)
+            .scaledFont(size: 17, relativeTo: .body)
+            .fixedSize(horizontal: false, vertical: true)
+            .tint(Look.Colours.fg)
+            .environment(
+                \.openURL,
+                OpenURLAction { _ in
+                    setUp?()
+                    return .handled
+                })
+    }
+
+    private var said: AttributedString {
+        var said = Texts.howToShareSentASong(leadingTo: setUp == nil ? nil : Self.setupPage)
+        if let link = said.runs.first(where: { $0.link != nil }) { said[link.range].underlineStyle = .single }
+        return said
+    }
+}
+
+private struct SentASongSlide: View {
+    let musicApp: String
+    let setUp: () -> Void
+    let notNow: () -> Void
+
+    var body: some View {
+        Slide(title: Texts.sentASongTitle) {
+            VStack(spacing: 16) {
+                WayToOpen(name: Texts.openInMyMusicAppTitle, how: Texts.sentASongShareIt(openingIn: musicApp)) {
+                    ShareSheetActions { ShareSheetAction.openInMyMusicApp }
+                        .asAPicture()
+                        // The heading above says the same name.
+                        .accessibilityHidden(true)
+                }
+                WayToOpen(name: Texts.catchingTitle, how: Texts.sentASongTapTheLink(openingIn: musicApp)) {}
+            }
+        } bottom: {
+            VStack(spacing: 8) {
+                WideButton(label: Texts.setUp, filled: true, action: setUp)
+                WideButton(label: Texts.notNow, filled: false, action: notNow)
+            }
+        }
+    }
+}
+
+private struct WayToOpen<Picture: View>: View {
+    let name: LocalizedStringResource
+    let how: String
+    @ViewBuilder let picture: Picture
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(name)
+                .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: how)
+                .scaledFont(size: 17, relativeTo: .body)
+                .fixedSize(horizontal: false, vertical: true)
+            picture
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .overlay(RoundedRectangle(cornerRadius: Look.Measures.buttonRadius).strokeBorder(Look.Colours.lineStrong))
     }
 }
 
@@ -173,7 +271,10 @@ extension View {
 
     func howToShare(isPresented: Binding<Bool>) -> some View {
         sheet(isPresented: isPresented) {
-            HowToShareSlide(button: Texts.done) { isPresented.wrappedValue = false }
+            let close = { isPresented.wrappedValue = false }
+            LeadsToTheSetupPage(done: close) { setUp in
+                HowToShareSlide(button: Texts.done, setUp: setUp, action: close)
+            }
         }
     }
 }
