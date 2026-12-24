@@ -79,6 +79,16 @@ import XCTest
             onlyAtLargestText: true,
             onlyOutOfView: true
         ),
+        FalseAlarm(
+            check: .contrast,
+            element: "Sent a song from another music app?",
+            why: """
+                Slide 3's title, scrolled out of view so the end of the slide shows above Set up at the largest text \
+                size: it failed in one try of two (run 51487755420). The same pass audits it in view at the top of the \
+                slide, where it passes.
+                """,
+            onlyAtLargestText: true
+        ),
         FalseAlarm(check: .dynamicType, element: "Version", why: versionGrows),
         FalseAlarm(check: .dynamicType, element: "0.0.0 (1)", why: versionGrows),
     ]
