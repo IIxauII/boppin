@@ -61,8 +61,10 @@ public enum FirstOpenSlide: Int, Sendable {
         sentToPick = false
     }
 
-    @discardableResult public func chose(_ musicApp: MusicApp) -> FirstOpenSlide {
+    /// Not now picks none.
+    public func slideAfterWhereLinksOpen(picked musicApp: MusicApp?) -> FirstOpenSlide {
         sentToPick = false
+        guard let musicApp else { return .closed }
         saved.save(musicApp)
         settleNextTime()
         return .sentASong

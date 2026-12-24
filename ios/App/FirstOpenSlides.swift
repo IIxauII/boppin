@@ -17,16 +17,12 @@ struct FirstOpenSlides: View {
             } else if slide == .whereLinksOpen || slide == .sentASong {
                 WhereLinksOpenSlide(
                     list: list,
-                    notNow: {
-                        firstOpen.askedForAMusicApp()
-                        done()
-                    },
-                    choose: { slide = firstOpen.chose($0) }
+                    notNow: { go(to: firstOpen.slideAfterWhereLinksOpen(picked: nil)) },
+                    choose: { go(to: firstOpen.slideAfterWhereLinksOpen(picked: $0)) }
                 )
             } else {
                 HowToShareSlide(button: Texts.next) {
-                    let next = FirstOpen.slideAfterHowToShare(list.listed)
-                    if next == .closed { done() } else { slide = next }
+                    go(to: FirstOpen.slideAfterHowToShare(list.listed))
                 }
             }
         }
@@ -34,6 +30,10 @@ struct FirstOpenSlides: View {
         .onChange(of: FirstOpen.skipsWhereLinksOpen(list.listed)) { _, skipped in
             if skipped && slide == .whereLinksOpen { done() }
         }
+    }
+
+    private func go(to next: FirstOpenSlide) {
+        if next == .closed { done() } else { slide = next }
     }
 }
 

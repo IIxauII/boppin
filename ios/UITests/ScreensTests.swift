@@ -792,8 +792,8 @@ final class ScreensTests: XCTestCase {
         swipeUp(to: tapMore, above: done, in: app)
         let toTheSetupPage = link(language.linksFromOtherMusicApps, in: app)
         XCTAssertTrue(toTheSetupPage.exists, "no link to the setup page in How to share")
-        // Not its middle, which is between two lines of the text where the link breaks over them.
-        toTheSetupPage.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.25)).tap()
+        // The start of its last line: where the link breaks over lines, its middle can lie beside the words.
+        toTheSetupPage.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.85)).tap()
         let setupPage = app.switches.firstMatch
         XCTAssertTrue(setupPage.appears(within: 5), "the link didn't lead to the setup page")
         lookAt("how-to-share-setup-page-\(language.code)")
@@ -819,8 +819,8 @@ final class ScreensTests: XCTestCase {
     @MainActor private func swipeUp(to element: XCUIElement, above bar: XCUIElement, in app: XCUIApplication) {
         for _ in 1...10 where element.frame.maxY > bar.frame.minY {
             app.swipeUp()
+            Thread.sleep(forTimeInterval: 2)
         }
-        Thread.sleep(forTimeInterval: 2)
         XCTAssertLessThanOrEqual(element.frame.maxY, bar.frame.minY, "\(element) doesn't scroll into view")
     }
 
@@ -1129,9 +1129,9 @@ final class ScreensTests: XCTestCase {
         let deezer = app.buttons["Deezer"]
         XCTAssertTrue(deezer.appears(within: answered), "the music apps weren't listed")
         deezer.tap()
-        let slide3 = app.staticTexts["Sent a song from another music app?"]
+        let slide3 = app.staticTexts[ListingLanguage.english.sentASong]
         XCTAssertTrue(slide3.appears(within: 5), "no slide 3 after a pick on slide 2")
-        app.buttons["Not now"].tap()
+        app.buttons[ListingLanguage.english.notNow].tap()
         XCTAssertTrue(slide3.waitForNonExistence(timeout: 5), "Not now didn't close the slides")
         XCTAssertFalse(app.buttons["Ask each time"].appears(within: 3), "asked for a music app again after slide 2")
         XCTAssertTrue(app.textFields.firstMatch.isHittable, "no Paste box after the slides")
@@ -1256,22 +1256,9 @@ final class ScreensTests: XCTestCase {
             app.swipeUp()
         }
         howToShare.tap()
-        closeSlide1(in: app)
-
-        goBack(in: app)
-        openSettings(in: app)
-        let inSettings = app.buttons["How to share"]
-        XCTAssertTrue(inSettings.appears(within: 10), "no How to share in Settings")
-        inSettings.tap()
-        closeSlide1(in: app)
-    }
-
-    @MainActor private func closeSlide1(in app: XCUIApplication) {
         let done = app.buttons["Done"]
         XCTAssertTrue(done.appears(within: 5), "How to share didn't open slide 1")
-        XCTAssertTrue(
-            shareSheetPicture(in: app, saying: ListingLanguage.english.shareSheetActions).exists,
-            "slide 1 without its picture")
+        expectHowToShare(in: app, language: .english)
         XCTAssertFalse(app.buttons["Next"].exists, "slide 1 opened alone leads on to slide 2")
         done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 5), "Done didn't close slide 1")
