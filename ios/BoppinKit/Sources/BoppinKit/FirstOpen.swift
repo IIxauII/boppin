@@ -3,7 +3,7 @@ import Observation
 
 /// The scene stores the raw value, so the cases keep their order.
 public enum FirstOpenSlide: Int, Sendable {
-    case closed, howToShare, whereLinksOpen
+    case closed, howToShare, whereLinksOpen, sentASong
 }
 
 @MainActor @Observable public final class FirstOpen {
@@ -61,10 +61,13 @@ public enum FirstOpenSlide: Int, Sendable {
         sentToPick = false
     }
 
-    public func chose(_ musicApp: MusicApp) {
+    /// Not now picks none.
+    public func slideAfterWhereLinksOpen(picked musicApp: MusicApp?) -> FirstOpenSlide {
         sentToPick = false
+        guard let musicApp else { return .closed }
         saved.save(musicApp)
         settleNextTime()
+        return .sentASong
     }
 
     public static func skipsWhereLinksOpen(_ listed: Result<MusicApps, Refusal>?) -> Bool {

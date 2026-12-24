@@ -201,7 +201,7 @@
   },
   "howToSharePicture": {
     "builds": ["ios"],
-    "text": "The share sheet, with boppin in the row of apps, and {shareLink} and {open} in the list of actions."
+    "text": "The share sheet, with boppin in the row of apps, and {shareLink}, {open} and {openInMyMusicApp} in the list of actions."
   },
   "next": { "builds": ["ios", "android"], "text": "Next" },
   "done": { "builds": ["ios", "android"], "text": "Done" },
@@ -365,7 +365,7 @@
   },
   "appStoreDescription": {
     "builds": ["appStore"],
-    "text": "Found a bop? Share it with boppin. Your friend gets a link that plays in their music app."
+    "text": "Found a bop? Share it with boppin. Your friend gets a link that plays in their music app. Sent one from another music app? boppin opens it in yours, from the share sheet or with its Safari extension."
   },
   "googlePlayDescription": {
     "builds": ["googlePlay"],

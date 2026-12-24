@@ -708,55 +708,120 @@ final class ScreensTests: XCTestCase {
         capture("catching-setup-\(picture)-end-\(language.code)", of: app)
     }
 
-    @MainActor func testTheFirstOpenSlides() throws {
-        let app = firstOpen()
-        XCTAssertTrue(app.staticTexts["How to share"].appears(within: 10), "no slide 1 on first open")
-        XCTAssertTrue(
-            shareSheetPicture(in: app, saying: "Share boppin link and Open in boppin").exists,
-            "slide 1 without its picture")
-        let more = app.staticTexts["Don't see boppin? Tap More."]
-        XCTAssertTrue(
-            app.staticTexts["Share a song, then tap boppin."].exists && more.exists, "slide 1 without its words")
-        capture("first-open-how-to-share", of: app)
+    @MainActor func testTheFirstOpenSlidesInEnglish() {
+        theFirstOpenSlides(in: .english)
+    }
+
+    @MainActor func testTheFirstOpenSlidesInGerman() throws {
+        try XCTSkipIf(theme != "light", "The First-open slides are looked at in German in light alone")
+        theFirstOpenSlides(in: .german)
+    }
+
+    @MainActor private func theFirstOpenSlides(in language: ListingLanguage) {
+        executionTimeAllowance = 600
+        let app = firstOpen(in: language)
+        let next = app.buttons[language.next]
+        XCTAssertTrue(next.appears(within: 10), "no slide 1 on first open")
+        expectHowToShare(in: app, language: language)
+        XCTAssertFalse(
+            link(language.linksFromOtherMusicApps, in: app).exists, "slide 1 leads to the setup page on first open")
+        capture("first-open-how-to-share-\(language.code)", of: app)
         if largestText {
-            // The audit sees only what is on screen, and this picture is never compared, so a swipe's glide is fine.
-            let next = app.buttons["Next"]
-            for _ in 1...6 where more.frame.maxY > next.frame.minY {
-                app.swipeUp()
-            }
-            Thread.sleep(forTimeInterval: 2)
-            XCTAssertLessThanOrEqual(more.frame.maxY, next.frame.minY, "the words don't scroll into view above Next")
-            capture("first-open-how-to-share-words", of: app)
-            return
+            swipeUp(to: app.staticTexts[language.tapMore], above: next, in: app)
+            capture("first-open-how-to-share-words-\(language.code)", of: app)
         }
-        let next = app.buttons["Next"]
-        let slide2 = app.staticTexts["Where should boppin links open?"]
-        for _ in 1...3 where !slide2.exists && next.exists {
-            next.tap()
-            _ = slide2.appears(within: 5)
-        }
+
+        let slide2 = app.staticTexts[language.whereLinksOpen]
+        tap(next, until: slide2)
         XCTAssertTrue(slide2.exists, "no slide 2")
-        XCTAssertTrue(app.buttons["Deezer"].appears(within: answered), "the music apps weren't listed")
-        capture("first-open-where-links-open", of: app)
-        if picturesOnly { return }
-        app.buttons["Not now"].tap()
+        let deezer = app.buttons["Deezer"]
+        XCTAssertTrue(deezer.appears(within: answered), "the music apps weren't listed")
+        // At the largest text size slide 2 is only on the way to slide 3.
+        if largestText {
+            swipeUp(to: deezer, above: app.buttons[language.notNow], in: app)
+        } else {
+            capture("first-open-where-links-open-\(language.code)", of: app)
+        }
+
+        let slide3 = app.staticTexts[language.sentASong]
+        tap(deezer, until: slide3)
+        XCTAssertTrue(slide3.exists, "no slide 3 after a pick on slide 2")
+        let opensByItself = app.staticTexts[language.opensInDeezerByItself]
         XCTAssertTrue(
-            app.staticTexts["Where should boppin links open?"].waitForNonExistence(timeout: 5),
-            "Not now didn't close the slides")
-        XCTAssertTrue(app.textFields.firstMatch.isHittable, "no Paste box after Not now")
+            app.staticTexts[language.shareItToOpenInDeezer].exists && opensByItself.exists,
+            "slide 3 doesn't name both ways into Deezer")
+        capture("first-open-sent-a-song-\(language.code)", of: app)
+        let setUp = app.buttons[language.setUp]
+        if largestText {
+            swipeUp(to: opensByItself, above: setUp, in: app)
+            capture("first-open-sent-a-song-end-\(language.code)", of: app)
+        }
+        if picturesOnly { return }
+
+        let setupPage = app.switches.firstMatch
+        tap(setUp, until: setupPage)
+        XCTAssertTrue(setupPage.exists, "Set up didn't open the setup page")
+        lookAt("first-open-setup-page-\(language.code)")
+        app.buttons[language.done].tap()
+        XCTAssertTrue(setupPage.waitForNonExistence(timeout: 5), "Done didn't close the slides")
+        XCTAssertTrue(app.textFields.firstMatch.isHittable, "no Paste box after the slides")
+    }
+
+    @MainActor func testHowToShareInEnglish() {
+        howToShare(in: .english)
     }
 
     @MainActor func testHowToShareInGerman() throws {
-        try XCTSkipIf(largestText, "How to share in German is left out of the largest text size pass")
-        try XCTSkipIf(theme != "light", "How to share in German is looked at in light alone")
-        let app = firstOpen(in: .german)
-        XCTAssertTrue(app.staticTexts["So teilst du"].appears(within: 10), "no slide 1 in German")
+        try XCTSkipIf(theme != "light", "How to share is looked at in German in light alone")
+        howToShare(in: .german)
+    }
+
+    @MainActor private func howToShare(in language: ListingLanguage) {
+        let app = XCUIApplication()
+        app.launchArguments = language.launchArguments
+        app.launch()
+        openSettings(in: app, language: language)
+        let done = app.buttons[language.done]
+        tap(app.buttons[language.howToShare], until: done)
+        XCTAssertTrue(done.exists, "How to share didn't open")
+        expectHowToShare(in: app, language: language)
+        capture("how-to-share-\(language.code)", of: app)
+        if picturesOnly { return }
+
+        let tapMore = app.staticTexts[language.tapMore]
+        swipeUp(to: tapMore, above: done, in: app)
+        let toTheSetupPage = link(language.linksFromOtherMusicApps, in: app)
+        XCTAssertTrue(toTheSetupPage.exists, "no link to the setup page in How to share")
+        // The start of its last line: where the link breaks over lines, its middle can lie beside the words.
+        toTheSetupPage.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.85)).tap()
+        let setupPage = app.switches.firstMatch
+        XCTAssertTrue(setupPage.appears(within: 5), "the link didn't lead to the setup page")
+        lookAt("how-to-share-setup-page-\(language.code)")
+        goBack(in: app)
+        XCTAssertTrue(tapMore.appears(within: 5), "back from the setup page didn't lead to How to share")
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5), "Done didn't close How to share")
+    }
+
+    @MainActor private func expectHowToShare(in app: XCUIApplication, language: ListingLanguage) {
+        XCTAssertTrue(app.staticTexts[language.howToShare].exists, "How to share without its title")
         XCTAssertTrue(
-            shareSheetPicture(in: app, saying: "boppin-Link teilen und In boppin öffnen").exists,
-            "slide 1's picture isn't described in German")
+            shareSheetPicture(in: app, saying: language.shareSheetActions).exists, "How to share without its picture")
         XCTAssertTrue(
-            app.staticTexts["Kein boppin zu sehen? Tippe auf Mehr."].exists, "slide 1 without its words in German")
-        lookAt("first-open-how-to-share-de")
+            app.staticTexts[language.tapBoppin].exists && app.staticTexts[language.tapMore].exists,
+            "How to share without its words")
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", language.wereYouSentIt)).firstMatch
+                .exists, "How to share without its line for a person who was sent a song")
+    }
+
+    /// The audit sees only what is on screen.
+    @MainActor private func swipeUp(to element: XCUIElement, above bar: XCUIElement, in app: XCUIApplication) {
+        for _ in 1...10 where element.frame.maxY > bar.frame.minY {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 2)
+        }
+        XCTAssertLessThanOrEqual(element.frame.maxY, bar.frame.minY, "\(element) doesn't scroll into view")
     }
 
     @MainActor private func shareSheetPicture(in app: XCUIApplication, saying actions: String) -> XCUIElement {
@@ -1064,7 +1129,10 @@ final class ScreensTests: XCTestCase {
         let deezer = app.buttons["Deezer"]
         XCTAssertTrue(deezer.appears(within: answered), "the music apps weren't listed")
         deezer.tap()
-        XCTAssertTrue(slide2.waitForNonExistence(timeout: 5), "picking a music app didn't close the slides")
+        let slide3 = app.staticTexts[ListingLanguage.english.sentASong]
+        XCTAssertTrue(slide3.appears(within: 5), "no slide 3 after a pick on slide 2")
+        app.buttons[ListingLanguage.english.notNow].tap()
+        XCTAssertTrue(slide3.waitForNonExistence(timeout: 5), "Not now didn't close the slides")
         XCTAssertFalse(app.buttons["Ask each time"].appears(within: 3), "asked for a music app again after slide 2")
         XCTAssertTrue(app.textFields.firstMatch.isHittable, "no Paste box after the slides")
     }
@@ -1188,22 +1256,9 @@ final class ScreensTests: XCTestCase {
             app.swipeUp()
         }
         howToShare.tap()
-        closeSlide1(in: app)
-
-        goBack(in: app)
-        openSettings(in: app)
-        let inSettings = app.buttons["How to share"]
-        XCTAssertTrue(inSettings.appears(within: 10), "no How to share in Settings")
-        inSettings.tap()
-        closeSlide1(in: app)
-    }
-
-    @MainActor private func closeSlide1(in app: XCUIApplication) {
         let done = app.buttons["Done"]
         XCTAssertTrue(done.appears(within: 5), "How to share didn't open slide 1")
-        XCTAssertTrue(
-            shareSheetPicture(in: app, saying: "Share boppin link and Open in boppin").exists,
-            "slide 1 without its picture")
+        expectHowToShare(in: app, language: .english)
         XCTAssertFalse(app.buttons["Next"].exists, "slide 1 opened alone leads on to slide 2")
         done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 5), "Done didn't close slide 1")
@@ -1338,6 +1393,18 @@ private struct ListingLanguage {
     let allowInSafari: String
     let openASong: String
     let done: String
+    let next: String
+    let notNow: String
+    let howToShare: String
+    let shareSheetActions: String
+    let tapBoppin: String
+    let wereYouSentIt: String
+    let tapMore: String
+    let whereLinksOpen: String
+    let sentASong: String
+    let shareItToOpenInDeezer: String
+    let opensInDeezerByItself: String
+    let setUp: String
 
     var launchArguments: [String] { ["-AppleLanguages", "(\(code))", "-AppleLocale", locale] }
 
@@ -1345,11 +1412,30 @@ private struct ListingLanguage {
         code: "en", locale: "en_US", paste: "Paste", moreApps: "More apps", tidalSearch: "Tidal search",
         settings: "Settings", openLinksIn: "Open links in", linksFromOtherMusicApps: "Links from other music apps",
         off: "Off", on: "On", allowInSettings: "Allow it in Settings", allowInSafari: "Allow it in Safari",
-        openASong: "Open a song", done: "Done")
+        openASong: "Open a song", done: "Done", next: "Next", notNow: "Not now", howToShare: "How to share",
+        shareSheetActions: "Share boppin link, Open in boppin and Open in my music app",
+        tapBoppin: "Share a song, then tap boppin.",
+        wereYouSentIt: "Were you sent it? Tap Open in my music app.", tapMore: "Don't see boppin? Tap More.",
+        whereLinksOpen: "Where should boppin links open?", sentASong: "Sent a song from another music app?",
+        shareItToOpenInDeezer: "Share the song you were sent, then tap this. It opens in Deezer.",
+        opensInDeezerByItself:
+            "Tap a song link, and it opens in Deezer by itself. For music apps you don't have.",
+        setUp: "Set up")
     static let german = ListingLanguage(
         code: "de", locale: "de_DE", paste: "Einsetzen", moreApps: "Weitere Apps", tidalSearch: "In Tidal suchen",
         settings: "Einstellungen", openLinksIn: "Links öffnen in",
         linksFromOtherMusicApps: "Links aus anderen Musik-Apps", off: "Aus", on: "An",
         allowInSettings: "Erlaub es in den Einstellungen", allowInSafari: "Erlaub es in Safari",
-        openASong: "Song öffnen", done: "Fertig")
+        openASong: "Song öffnen", done: "Fertig", next: "Weiter", notNow: "Jetzt nicht", howToShare: "So teilst du",
+        shareSheetActions: "boppin-Link teilen, In boppin öffnen und In meiner Musik-App öffnen",
+        tapBoppin: "Teile einen Song und tippe auf boppin.",
+        wereYouSentIt: "Wurde er dir geschickt? Tippe auf In meiner Musik-App öffnen.",
+        tapMore: "Kein boppin zu sehen? Tippe auf Mehr.",
+        whereLinksOpen: "Wo sollen sich boppin-Links öffnen?",
+        sentASong: "Einen Song aus einer anderen Musik-App bekommen?",
+        shareItToOpenInDeezer:
+            "Teile den Song, den du bekommen hast, und tippe hierauf. Er öffnet sich in Deezer.",
+        opensInDeezerByItself:
+            "Tippe auf einen Songlink, und er öffnet sich von selbst in Deezer. Für Musik-Apps, die du nicht hast.",
+        setUp: "Einrichten")
 }

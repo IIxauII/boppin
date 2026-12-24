@@ -54,9 +54,12 @@ public enum Texts {
     public static var howToShareMore: LocalizedStringResource { text("howToShareMore") }
     public static var shareBoppinLinkTitle: LocalizedStringResource { text("shareBoppinLinkTitle") }
     public static var openInBoppinTitle: LocalizedStringResource { text("openInBoppinTitle") }
+    public static var openInMyMusicAppTitle: LocalizedStringResource { text("openInMyMusicAppTitle") }
     public static var next: LocalizedStringResource { text("next") }
     public static var done: LocalizedStringResource { text("done") }
     public static var whereLinksOpen: LocalizedStringResource { text("whereLinksOpen") }
+    public static var sentASongTitle: LocalizedStringResource { text("sentASongTitle") }
+    public static var setUp: LocalizedStringResource { text("setUp") }
     public static var notNow: LocalizedStringResource { text("notNow") }
     public static var nextTimeYes: LocalizedStringResource { text("nextTimeYes") }
     public static var nextTimeDetail: LocalizedStringResource { text("nextTimeDetail") }
@@ -88,7 +91,26 @@ public enum Texts {
         // The String Catalog numbers a text's values in the order of their names.
         string(
             "howToSharePicture", locale: locale,
-            [string("openInBoppinTitle", locale: locale), string("shareBoppinLinkTitle", locale: locale)])
+            [
+                string("openInBoppinTitle", locale: locale), string("openInMyMusicAppTitle", locale: locale),
+                string("shareBoppinLinkTitle", locale: locale),
+            ])
+    }
+
+    public static func howToShareSentASong(leadingTo setupPage: URL?, locale: Locale = .current) -> AttributedString {
+        let catching = string("catchingTitle", locale: locale)
+        var said = AttributedString(
+            string("howToShareSentASong", locale: locale, [catching, string("openInMyMusicAppTitle", locale: locale)]))
+        if let named = said.range(of: catching, options: .backwards) { said[named].link = setupPage }
+        return said
+    }
+
+    public static func sentASongShareIt(openingIn musicApp: String, locale: Locale = .current) -> String {
+        string("sentASongShareIt", locale: locale, [musicApp])
+    }
+
+    public static func sentASongTapTheLink(openingIn musicApp: String, locale: Locale = .current) -> String {
+        string("sentASongTapTheLink", locale: locale, [musicApp])
     }
 
     public static func openingIn(_ musicApp: String, locale: Locale = .current) -> String {

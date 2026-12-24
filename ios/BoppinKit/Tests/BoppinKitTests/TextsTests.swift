@@ -83,12 +83,12 @@ func boppinTakingAWhileIsInTheDevicesLanguage(locale: String, expected: String) 
 @Test(arguments: [
     (
         "en_US", "Share boppin link", "Open in boppin", "Share a song, then tap boppin.", "Don't see boppin? Tap More.",
-        "The share sheet, with boppin in the row of apps, and Share boppin link and Open in boppin in the list of actions."
+        "The share sheet, with boppin in the row of apps, and Share boppin link, Open in boppin and Open in my music app in the list of actions."
     ),
     (
         "de_DE", "boppin-Link teilen", "In boppin öffnen", "Teile einen Song und tippe auf boppin.",
         "Kein boppin zu sehen? Tippe auf Mehr.",
-        "Das Teilen-Menü, mit boppin in der Reihe der Apps und boppin-Link teilen und In boppin öffnen in der Liste der Aktionen."
+        "Das Teilen-Menü, mit boppin in der Reihe der Apps und boppin-Link teilen, In boppin öffnen und In meiner Musik-App öffnen in der Liste der Aktionen."
     ),
 ])
 func howToShareIsInTheDevicesLanguage(
@@ -130,6 +130,66 @@ func linksFromOtherMusicAppsAreInTheDevicesLanguage(
     #expect(said == [title] + states)
     #expect(Texts.catchingWhat(openingIn: MusicApp(id: "deezer", name: "Deezer"), locale: locale) == what)
     #expect(Texts.catchingWhat(openingIn: nil, locale: locale) == whatWithNoneSaved)
+}
+
+@Test(arguments: [
+    (
+        "en_US", "Were you sent it? Tap Open in my music app. Or set it up once: Links from other music apps.",
+        "Links from other music apps"
+    ),
+    (
+        "de_DE",
+        "Wurde er dir geschickt? Tippe auf In meiner Musik-App öffnen. Oder richte es einmal ein: Links aus anderen Musik-Apps.",
+        "Links aus anderen Musik-Apps"
+    ),
+])
+func howToShareLeadsAPersonWhoWasSentASongToTheSetupPage(locale: String, said: String, link: String) {
+    let locale = Locale(identifier: locale)
+    let setupPage = URL(string: "boppin:setup")!
+    let leading = Texts.howToShareSentASong(leadingTo: setupPage, locale: locale)
+    #expect(String(leading.characters) == said)
+    let linked = leading.runs.filter { $0.link != nil }
+    #expect(linked.map(\.link) == [setupPage])
+    #expect(linked.map { String(leading[$0.range].characters) } == [link])
+
+    let plain = Texts.howToShareSentASong(leadingTo: nil, locale: locale)
+    #expect(String(plain.characters) == said)
+    #expect(plain.runs.allSatisfy { $0.link == nil })
+}
+
+@Test(arguments: [
+    (
+        "en_US",
+        [
+            "Sent a song from another music app?", "Open in my music app",
+            "Share the song you were sent, then tap this. It opens in Deezer.", "Links from other music apps",
+            "Tap a song link, and it opens in Deezer by itself. For music apps you don't have.", "Set up",
+        ]
+    ),
+    (
+        "de_DE",
+        [
+            "Einen Song aus einer anderen Musik-App bekommen?", "In meiner Musik-App öffnen",
+            "Teile den Song, den du bekommen hast, und tippe hierauf. Er öffnet sich in Deezer.",
+            "Links aus anderen Musik-Apps",
+            "Tippe auf einen Songlink, und er öffnet sich von selbst in Deezer. Für Musik-Apps, die du nicht hast.",
+            "Einrichten",
+        ]
+    ),
+])
+func slide3NamesBothWaysToOpenASongInTheMusicAppPickedOnSlide2(locale: String, said: [String]) {
+    let locale = Locale(identifier: locale)
+    func words(_ text: LocalizedStringResource) -> String {
+        var text = text
+        text.locale = locale
+        return String(localized: text)
+    }
+    #expect(
+        [
+            words(Texts.sentASongTitle), words(Texts.openInMyMusicAppTitle),
+            Texts.sentASongShareIt(openingIn: "Deezer", locale: locale), words(Texts.catchingTitle),
+            Texts.sentASongTapTheLink(openingIn: "Deezer", locale: locale), words(Texts.setUp),
+        ] == said)
 }
 
 @Test func howToShareHoldsNoStepsAndNothingAboutPinning() throws {

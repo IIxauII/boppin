@@ -60,16 +60,6 @@ import XCTest
         ),
         FalseAlarm(
             check: .contrast,
-            element: "How to share",
-            why: """
-                Slide 1's title, scrolled up under the status bar so the words under the picture show above Next at \
-                the largest text size (run 48889204250). The same pass audits it in view at the top of the slide, \
-                where it passes; the slide has no navigation bar for `isUnderTheBar` to measure.
-                """,
-            onlyAtLargestText: true
-        ),
-        FalseAlarm(
-            check: .contrast,
             element: "Don't see boppin? Tap More.",
             why: """
                 Slide 1's last words, below the fold at the largest text size, under the bar that holds Next: the audit \
@@ -95,6 +85,24 @@ import XCTest
         }
         if element.frame.minY < edge { return true }
         return element.frame.minY < edge + scrollEdgeFade && isScrolledUnderTheBar(app, edge: edge)
+    }
+
+    /// A page without a bar fades its scrolled text under the status bar.
+    static func isUnderTheStatusBar(_ issue: XCUIAccessibilityAuditIssue, before texts: [XCUIElementSnapshot]) -> Bool {
+        guard issue.auditType == .contrast, let label = issue.element?.label else { return false }
+        let places = texts.filter { $0.label == label }
+        return !places.isEmpty && places.allSatisfy { $0.frame.minY < scrollEdgeFade }
+    }
+
+    /// Read before the audit, which gives text it saw scrolled away the frame it has at the top of the page
+    /// (runs 51487755420 and 51504435220).
+    static func texts(in app: XCUIApplication) -> [XCUIElementSnapshot] {
+        guard let page = try? app.snapshot() else { return [] }
+        return texts(in: page)
+    }
+
+    private static func texts(in element: XCUIElementSnapshot) -> [XCUIElementSnapshot] {
+        (element.elementType == .staticText ? [element] : []) + element.children.flatMap { texts(in: $0) }
     }
 
     /// On iOS 26 the bar may show only its floating back button.
@@ -139,6 +147,7 @@ extension XCTestCase {
         _ app: XCUIApplication, screen: String, largestText: Bool, only: XCUIAccessibilityAuditType? = nil
     ) {
         let checks = only ?? XCUIAccessibilityAuditType(AccessibilityAudit.checks.map(\.check))
+        let texts = largestText ? AccessibilityAudit.texts(in: app) : []
         grain(stepsAside: true)
         defer { grain(stepsAside: false) }
         // On a simulator just booted the audit now and then "failed to complete in time".
@@ -147,6 +156,7 @@ extension XCTestCase {
                 try app.performAccessibilityAudit(for: checks) { issue in
                     if AccessibilityAudit.falseAlarms.contains(where: { $0.matches(issue, largestText: largestText) })
                         || AccessibilityAudit.isUnderTheBar(issue, in: app)
+                        || AccessibilityAudit.isUnderTheStatusBar(issue, before: texts)
                     {
                         return true
                     }

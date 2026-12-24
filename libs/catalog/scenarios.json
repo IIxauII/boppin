@@ -133,9 +133,9 @@
       "scenario": "Slide 3 names both ways to open a song someone sent in the music app picked on slide 2",
       "builds": ["ios", "android"],
       "tests": {
+        "ios": "ios/BoppinKit/Tests/BoppinKitTests/TextsTests.swift#slide3NamesBothWaysToOpenASongInTheMusicAppPickedOnSlide2",
         "android": "android/app/src/test/kotlin/de/boppin/FirstOpenSlidesTest.kt#slide3NamesBothWaysToOpenASongInTheMusicAppPickedOnSlide2"
-      },
-      "gaps": { "ios": "The iOS boppin app has no slide 3 yet: #424 adds it." }
+      }
     },
     {
       "scenario": "Set up on slide 3 opens Catching's setup",
@@ -143,7 +143,9 @@
       "tests": {
         "android": "android/app/src/test/kotlin/de/boppin/PickAMusicAppTest.kt#setUpOnSlide3OpensSettingsWithTheCardForAndroidsSettingsOpen"
       },
-      "gaps": { "ios": "The iOS boppin app has no slide 3 yet: #424 adds it." }
+      "gaps": {
+        "ios": "A view in App/FirstOpenSlides.swift, which BoppinKit's unit tests don't reach; the iOS Screens run's testTheFirstOpenSlidesInEnglish taps Set up and sees the setup page."
+      }
     },
     {
       "scenario": "How to share leads a person who was sent a song to Catching's setup",
@@ -151,7 +153,9 @@
       "tests": {
         "android": "android/app/src/test/kotlin/de/boppin/SettingsScreenTest.kt#howToShareLeadsToTheSwitchForLinksFromOtherMusicApps"
       },
-      "gaps": { "ios": "The iOS boppin app's How to share has no such line yet: #424 adds it." }
+      "gaps": {
+        "ios": "The line and its link are tested in TextsTests; the view that follows the link is in App/FirstOpenSlides.swift, which BoppinKit's unit tests don't reach: the iOS Screens run's testHowToShareInEnglish taps it and sees the setup page."
+      }
     },
     {
       "scenario": "The system keeps the First-open slide that shows with the scene when it ends the boppin app",
