@@ -87,8 +87,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          started="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/deploy.yml?ref=$GITHUB_SHA" --jq .sha)"
-          [ "$started" = "$(git rev-parse HEAD:.github/workflows/deploy.yml)" ] || { echo "::error::deploy.yml changed on main since $GITHUB_SHA started this run. Start a new run: gh workflow run deploy.yml"; exit 1; }
+          bash .github/check-deploy-workflow.sh
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
@@ -145,8 +144,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHECKED_SHA: ${{ needs.check.outputs.sha }}
         run: |
-          started="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/deploy.yml?ref=$GITHUB_SHA" --jq .sha)"
-          [ "$started" = "$(git rev-parse HEAD:.github/workflows/deploy.yml)" ] || { echo "::error::deploy.yml changed on main since $GITHUB_SHA started this run. Start a new run: gh workflow run deploy.yml"; exit 1; }
+          bash .github/check-deploy-workflow.sh
           [ "$(git rev-parse HEAD)" = "$CHECKED_SHA" ] || { echo "::error::main moved from $CHECKED_SHA to $(git rev-parse HEAD) after the checks ran. Start a new run: gh workflow run deploy.yml"; exit 1; }
 
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0

@@ -1,4 +1,5 @@
-import { hasSubdomain, type LinkUrl } from "../link-url";
+import { hasSubdomain } from "@boppin/catalog";
+import type { LinkUrl } from "../link-url";
 import type { SourceMusicAppLinks } from "../source-music-app-links";
 
 const WATCH_HOSTS = new Set(["music.youtube.com", "youtube.com", "www.youtube.com", "m.youtube.com"]);

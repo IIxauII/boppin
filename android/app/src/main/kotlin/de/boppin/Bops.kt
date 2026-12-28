@@ -39,12 +39,13 @@ sealed interface PasteOutcome {
     data class Refused(val refusal: Refusal) : PasteOutcome
 }
 
+// Copies `SHARE_ID_PATTERN` in ../libs/bop/src/share-ids.ts.
+internal fun isShareId(id: String): Boolean = id.length == BoppinLinkAddresses.SHARE_ID_LENGTH &&
+    id.all { it in '0'..'9' || it in 'A'..'Z' || it in 'a'..'z' }
+
 internal fun pasteOutcome(body: String): PasteOutcome = outcome(body, PasteOutcome::Refused) { answer: SentBopAnswer ->
-    if (LinkOut.isWebUrl(answer.bop.shortLink)) {
-        PasteOutcome.Made(bop(answer.bop), answer.looking)
-    } else {
-        PasteOutcome.Refused(Refusal.notBoppinsAnswer)
-    }
+    bop(answer.bop)?.let { PasteOutcome.Made(it, answer.looking) }
+        ?: PasteOutcome.Refused(Refusal.notBoppinsAnswer)
 }
 
 /** Read by the body alone, not the status: a proxy's 200 can be a challenge page. */
@@ -55,18 +56,21 @@ internal inline fun <reified Sent : Any, Outcome> outcome(
 ): Outcome = sent<Sent>(body)?.let(answered)
     ?: refused(sent<SentRefusalAnswer>(body)?.let { refusal(it.refusal) } ?: Refusal.notBoppinsAnswer)
 
-private fun bop(sent: SentBop): Bop = Bop(
-    id = sent.id,
-    shortLink = sent.shortLink,
-    title = sent.title,
-    artist = sent.artist,
-    album = sent.album,
-    cover = sent.cover?.takeIf(LinkOut::isWebUrl),
-    shown = sent.shown,
-    musicApps = sent.musicApps
-        .filter { LinkOut.isWebUrl(it.url) }
-        .map { MusicAppLink(it.id, it.name, it.url, it.real) }
-)
+private fun bop(sent: SentBop): Bop? {
+    if (!isShareId(sent.id) || !LinkOut.isWebUrl(sent.shortLink)) return null
+    if (sent.cover != null && !LinkOut.isWebUrl(sent.cover)) return null
+    if (sent.musicApps.any { !LinkOut.isWebUrl(it.url) }) return null
+    return Bop(
+        id = sent.id,
+        shortLink = sent.shortLink,
+        title = sent.title,
+        artist = sent.artist,
+        album = sent.album,
+        cover = sent.cover,
+        shown = sent.shown,
+        musicApps = sent.musicApps.map { MusicAppLink(it.id, it.name, it.url, it.real) }
+    )
+}
 
 internal fun refusal(sent: SentRefusal): Refusal = Refusal(
     code = sent.code,

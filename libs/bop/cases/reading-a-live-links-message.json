@@ -461,7 +461,7 @@
       "listening": true
     },
     {
-      "builds": ["ios"],
+      "builds": ["ios", "android"],
       "has": "a link whose url is empty",
       "messages": [
         {
@@ -491,7 +491,7 @@
       "listening": true
     },
     {
-      "builds": ["ios"],
+      "builds": ["ios", "android"],
       "has": "a link whose url is words",
       "messages": [
         {
@@ -521,7 +521,7 @@
       "listening": true
     },
     {
-      "builds": ["ios"],
+      "builds": ["ios", "android"],
       "has": "a link whose url has no host",
       "messages": [
         {

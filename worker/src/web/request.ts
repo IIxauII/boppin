@@ -13,10 +13,6 @@ export function visitorOf(request: Request): string | null {
   return ip === null ? null : normalizeVisitor(ip);
 }
 
-export function isCrossSite(request: Request): boolean {
-  return request.headers.get("Sec-Fetch-Site")?.trim().toLowerCase() === "cross-site";
-}
-
 export function methodNotAllowed(allow: string): Response {
   return new Response("Method not allowed", {
     status: 405,

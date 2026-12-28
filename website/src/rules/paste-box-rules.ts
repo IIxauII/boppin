@@ -18,7 +18,7 @@ export const PASTE_BOX_RULES: PasteBoxRules = {
   },
   // A bare host and path is not a link here: telling a known host from will.i.am takes the server's list.
   isLink(text) {
-    return LINK_PATTERN.test(text) || text.indexOf("spotify:") === 0 || ISRC_PATTERN.test(text);
+    return LINK_PATTERN.test(text) || text.slice(0, 8).toLowerCase() === "spotify:" || ISRC_PATTERN.test(text);
   },
   songsAskedFor(text) {
     const words = text.trim();

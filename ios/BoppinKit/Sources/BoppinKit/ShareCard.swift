@@ -47,7 +47,6 @@ public final class ShareCard: OnTheShareCard {
 
     /// Short, because nothing of boppin's shows once the card has slid out.
     public nonisolated static let coverWait = Duration.seconds(Look.Times.secondShareSheetCover)
-    public nonisolated static let maxCoverBytes = 5 * 1024 * 1024
 
     public private(set) var state = State.bopping
     public private(set) var told: [PasteBox.Told] = []
@@ -62,25 +61,12 @@ public final class ShareCard: OnTheShareCard {
         api: BoppinAPI,
         sleep: @escaping Sleep = { try await Task.sleep(for: $0) },
         fetchCover: @escaping FetchCover = { url in
-            try await ShareCard.downloadCover(from: url)
+            try await CoverImage.download(from: url)
         }
     ) {
         makeBop = { text in await api.makeBop(from: text) }
         self.sleep = sleep
         self.fetchCover = fetchCover
-    }
-
-    public nonisolated static func downloadCover(from url: URL, session: URLSession = .shared) async throws -> Data {
-        guard url.isHTTPS else { throw URLError(.badURL) }
-        let (data, response) = try await session.data(from: url)
-        try checkCoverSize(data: data, response: response)
-        return data
-    }
-
-    nonisolated static func checkCoverSize(data: Data, response: URLResponse) throws {
-        if response.expectedContentLength > Int64(maxCoverBytes) || data.count > maxCoverBytes {
-            throw URLError(.dataLengthExceedsMaximum)
-        }
     }
 
     public var refusal: Refusal? {
@@ -123,7 +109,7 @@ public final class ShareCard: OnTheShareCard {
         // Outside the group, which would wait for a cancelled download that takes its time to stop.
         let answer = Answer<Data?>()
         let download = Task {
-            guard let data = try? await fetchCover(url), data.count <= Self.maxCoverBytes else {
+            guard let data = try? await fetchCover(url), data.count <= CoverImage.maxBytes else {
                 answer.give(nil)
                 return
             }

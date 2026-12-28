@@ -1,5 +1,5 @@
 {
-  "rule": "A link is on a music app's link hosts when it is https and its host, in any case, is one the Catalog lists for that music app. A host starting with `*.` stands for every host under that domain, at any depth, and not for the domain itself. Any other link is not on them: another music app's, http, a music app's own scheme, a link with a sign-in or custom port, an empty or malformed wildcard label, or a host that only looks alike. A music app the build's Catalog doesn't hold has no link hosts. `builds` names the builds that follow a case.",
+  "rule": "A link is on a music app's link hosts when it is https and its host, in any case, is one the Catalog lists for that music app. A host starting with `*.` stands for every host under that domain, at any depth, and not for the domain itself. Any other link is not on them: another music app's, http, a music app's own scheme, a link with a sign-in or port, an empty or malformed wildcard label, or a host that only looks alike. A music app the build's Catalog doesn't hold has no link hosts. `builds` names the builds that follow a case.",
   "cases": [
     {
       "builds": ["worker", "ios", "android"],
@@ -45,7 +45,19 @@
     },
     {
       "builds": ["worker", "ios", "android"],
+      "link": "https://open.spotify.com:443/track/4uLU6hMCjMI75M1A2tKUQC",
+      "musicApp": "spotify",
+      "onItsHosts": false
+    },
+    {
+      "builds": ["worker", "ios", "android"],
       "link": "https://someone@open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "musicApp": "spotify",
+      "onItsHosts": false
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "link": "https://@open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
       "musicApp": "spotify",
       "onItsHosts": false
     },

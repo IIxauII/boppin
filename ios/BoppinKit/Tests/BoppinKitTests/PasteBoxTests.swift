@@ -1,6 +1,7 @@
-import BoppinKit
 import Foundation
 import Testing
+
+@testable import BoppinKit
 
 private let link = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
 
@@ -73,6 +74,14 @@ private struct LinkRowCase: Decodable {
         #expect(
             PasteBoxRules.onArrival(rule.text, arrived: arrived) == then[rule.then], "\(rule.text), \(rule.arrived)")
     }
+}
+
+@Test func linkExtractionRequiresABoundaryAndTrimsTrailingPunctuation() {
+    #expect(PasteBoxRules.link(in: "javascript:https://open.spotify.com/track/1") == nil)
+    #expect(PasteBoxRules.link(in: "ftp://example.com/?next=https://open.spotify.com/track/1") == nil)
+    #expect(
+        PasteBoxRules.link(in: "(https://open.spotify.com/track/1).")
+            == URL(string: "https://open.spotify.com/track/1"))
 }
 
 private struct SongSearchLetterCase: Decodable {

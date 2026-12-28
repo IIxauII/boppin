@@ -230,6 +230,31 @@ class LiveLinksTest {
     }
 
     @Test
+    fun liveLinksRejectMalformedOrHostlessUrlsAndAcceptUppercaseHttps() {
+        val links = LiveLinks(bop("deezer", "search link"))
+        val bad = listOf(
+            "https://",
+            "https:///track/1",
+            "http://www.deezer.com/track/14408104",
+            "https://evil@www.deezer.com/track/14408104",
+            "https://www.deezer.com:8443/track/14408104"
+        )
+        for (url in bad) {
+            assertNull(url, LiveMessage.read(linkMessage("link", "deezer", url)))
+            assertEquals(
+                url,
+                emptyList<MusicAppLink>(),
+                links.receive(LiveMessage.Links(listOf(LiveLink("deezer", url))), 1.seconds)
+            )
+        }
+        val upper = "HTTPS://www.deezer.com/track/14408104"
+        assertEquals(
+            listOf(MusicAppLink("deezer", "deezer", upper, real = true)),
+            links.receive(LiveMessage.Links(listOf(LiveLink("deezer", upper))), 2.seconds)
+        )
+    }
+
+    @Test
     fun aLiveLinksMessageIsReadWholeOrSkippedAsTheRuleCasesSay() {
         val cases = RuleCases.android("bop/cases/reading-a-live-links-message.json")
         assertTrue(cases.size >= 19)

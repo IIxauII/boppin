@@ -220,3 +220,130 @@ private func pngData(width: Int, height: Int) throws -> Data {
     #expect(CoverImage.downsample(Data(repeating: 0, count: CoverImage.maxBytes + 1)) == nil)
 }
 #endif
+
+private final class CoverStubProtocol: URLProtocol, @unchecked Sendable {
+    enum Reply: Sendable {
+        case chunks(status: Int, expectedLength: Int64, chunks: [Data])
+        case redirect(to: URL)
+    }
+
+    static let replies = Mutex<[URL: Reply]>([:])
+    static let requested = Mutex<[URL]>([])
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    private let stopped = Mutex(false)
+
+    override func startLoading() {
+        guard let url = request.url else { return }
+        Self.requested.withLock { $0.append(url) }
+        guard let reply = Self.replies.withLock({ $0[url] }) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.fileDoesNotExist))
+            return
+        }
+        switch reply {
+        case .redirect(let target):
+            let response = HTTPURLResponse(
+                url: url, statusCode: 302, httpVersion: nil, headerFields: ["Location": target.absoluteString])!
+            client?.urlProtocol(self, wasRedirectedTo: URLRequest(url: target), redirectResponse: response)
+        case .chunks(let status, let expectedLength, let chunks):
+            var headers: [String: String] = ["Content-Type": "image/jpeg"]
+            if expectedLength >= 0 { headers["Content-Length"] = String(expectedLength) }
+            let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: headers)!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            for chunk in chunks {
+                if stopped.withLock({ $0 }) { return }
+                client?.urlProtocol(self, didLoad: chunk)
+            }
+            if !stopped.withLock({ $0 }) { client?.urlProtocolDidFinishLoading(self) }
+        }
+    }
+
+    override func stopLoading() {
+        stopped.withLock { $0 = true }
+    }
+}
+
+private func coverStubSession() -> URLSession {
+    let config = URLSessionConfiguration.ephemeral
+    config.protocolClasses = [CoverStubProtocol.self]
+    return URLSession(configuration: config)
+}
+
+@Suite(.serialized)
+struct CoverDownloadTests {
+    @Test func downloadStreamsWithinLimitAndFollowsHttpsRedirects() async throws {
+        let start = URL(string: "https://i.scdn.co/cover-redirect")!
+        let target = URL(string: "https://cdn-images.dzcdn.net/cover-ok")!
+        let part1 = Data(repeating: 0xAA, count: 40)
+        let part2 = Data(repeating: 0xBB, count: 60)
+        CoverStubProtocol.replies.withLock {
+            $0[start] = .redirect(to: target)
+            $0[target] = .chunks(status: 200, expectedLength: 100, chunks: [part1, part2])
+        }
+        let body = try await CoverImage.download(from: start, session: coverStubSession(), maxBytes: 100)
+        #expect(body == part1 + part2)
+    }
+
+    @Test func downloadRefusesNonHttpsOriginAndHttpsToHttpRedirect() async throws {
+        let http = URL(string: "http://i.scdn.co/cover-http")!
+        await #expect(throws: URLError.self) {
+            _ = try await CoverImage.download(from: http, session: coverStubSession(), maxBytes: 100)
+        }
+        let downgrade = URL(string: "https://i.scdn.co/cover-downgrade")!
+        let target = URL(string: "http://i.scdn.co/cover-insecure")!
+        CoverStubProtocol.replies.withLock {
+            $0[downgrade] = .redirect(to: target)
+            $0[target] = .chunks(status: 200, expectedLength: 10, chunks: [Data(repeating: 1, count: 10)])
+        }
+        CoverStubProtocol.requested.withLock { $0.removeAll() }
+        await #expect(throws: URLError.self) {
+            _ = try await CoverImage.download(from: downgrade, session: coverStubSession(), maxBytes: 100)
+        }
+        #expect(!CoverStubProtocol.requested.withLock { $0.contains(target) })
+    }
+
+    @Test func downloadAbortsOnOversizedHeaderAndOversizedStream() async throws {
+        let bigHeader = URL(string: "https://i.scdn.co/cover-big-header")!
+        CoverStubProtocol.replies.withLock {
+            $0[bigHeader] = .chunks(status: 200, expectedLength: 101, chunks: [Data(repeating: 1, count: 10)])
+        }
+        await #expect(throws: URLError.self) {
+            _ = try await CoverImage.download(from: bigHeader, session: coverStubSession(), maxBytes: 100)
+        }
+
+        let bigStream = URL(string: "https://i.scdn.co/cover-big-stream")!
+        CoverStubProtocol.replies.withLock {
+            $0[bigStream] = .chunks(
+                status: 200, expectedLength: -1,
+                chunks: [Data(repeating: 1, count: 60), Data(repeating: 2, count: 60)])
+        }
+        await #expect(throws: URLError.self) {
+            _ = try await CoverImage.download(from: bigStream, session: coverStubSession(), maxBytes: 100)
+        }
+    }
+}
+
+@MainActor @Test func observerTokenDeliversUntilRemovedOrDeallocated() async {
+    let center = NotificationCenter()
+    let name = Notification.Name("de.boppin.test.observerToken")
+    let hits = Mutex(0)
+    var token: ObserverToken? = ObserverToken(center: center, forName: name) { hits.withLock { $0 += 1 } }
+    center.post(name: name, object: nil)
+    #expect(await eventually { hits.withLock { $0 } == 1 })
+
+    token?.remove()
+    center.post(name: name, object: nil)
+    try? await Task.sleep(for: .milliseconds(20))
+    #expect(hits.withLock { $0 } == 1)
+
+    token = ObserverToken(center: center, forName: name) { hits.withLock { $0 += 1 } }
+    center.post(name: name, object: nil)
+    #expect(await eventually { hits.withLock { $0 } == 2 })
+
+    token = nil
+    center.post(name: name, object: nil)
+    try? await Task.sleep(for: .milliseconds(20))
+    #expect(hits.withLock { $0 } == 2)
+}

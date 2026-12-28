@@ -23,16 +23,16 @@ beforeEach(resetBops);
 describe("a look a new paste starts", () => {
   it("starts with a paste that leaves a music app some finder covers without a real link, and shows as running", async () => {
     const store = testBopStore();
-    const { bop, startedLook } = await store.recordPaste(look({ links: [DEEZER] }));
-    expect(startedLook).toBe(true);
+    const { bop, lockUntil } = await store.recordPaste(look({ links: [DEEZER] }));
+    expect(lockUntil).not.toBeNull();
     expect(await store.open(bop.recording.id)).toEqual({ bop, looking: true });
     expect(await store.startLook(bop.recording.id)).toBeNull();
   });
 
   it("doesn't start with a paste that has a real link for every music app", async () => {
     const store = testBopStore();
-    const { bop, startedLook } = await store.recordPaste(look({ links: EVERY_OTHER_MUSIC_APP }));
-    expect(startedLook).toBe(false);
+    const { bop, lockUntil } = await store.recordPaste(look({ links: EVERY_OTHER_MUSIC_APP }));
+    expect(lockUntil).toBeNull();
     expect(await store.open(bop.recording.id)).toEqual({ bop, looking: false });
   });
 });
@@ -49,7 +49,7 @@ describe("a look a paste that joins a bop starts", () => {
     const joined = await store.recordPaste(
       look({ source: { meta: RICK, link: { ...DEEZER, match: "source" } }, ...NOTHING, pastedLinks: [DEEZER.url] }),
     );
-    expect(joined).toMatchObject({ joined: true, startedLook: false });
+    expect(joined).toMatchObject({ joined: true, lockUntil: null });
     expect(matches(joined.bop).apple).toBe("search");
     expect(await store.open(first.bop.recording.id)).toMatchObject({ looking: false });
   });
@@ -66,10 +66,10 @@ describe("a look a paste that joins a bop starts", () => {
       );
 
     clock = testStart() + 10 * MINUTE - 1;
-    expect(await join()).toMatchObject({ joined: true, startedLook: false });
+    expect(await join()).toMatchObject({ joined: true, lockUntil: null });
     clock = testStart() + 10 * MINUTE;
     const joined = await join();
-    expect(joined).toMatchObject({ joined: true, startedLook: true });
+    expect(joined).toMatchObject({ joined: true, lockUntil: clock + 35_000 });
 
     const after = await store.recordLook({
       bop: first.bop,
@@ -80,9 +80,9 @@ describe("a look a paste that joins a bop starts", () => {
     });
     await linesDrained();
     clock += DAY - 1;
-    expect(await join()).toMatchObject({ joined: true, startedLook: false });
+    expect(await join()).toMatchObject({ joined: true, lockUntil: null });
     clock += 1;
-    expect(await join()).toMatchObject({ joined: true, startedLook: true });
+    expect(await join()).toMatchObject({ joined: true, lockUntil: clock + 35_000 });
     expect(after?.recording.id).toBe(first.bop.recording.id);
   });
 });
@@ -233,9 +233,9 @@ describe("a finder that names a secret", () => {
 
     let clock = testStart();
     const store = testBopStore(() => clock, undefined, finders);
-    const { bop, startedLook } = await store.recordPaste(look({ links: ALL_BUT_AMAZON }));
+    const { bop, lockUntil } = await store.recordPaste(look({ links: ALL_BUT_AMAZON }));
     expect(matches(bop).amazon).toBe("search");
-    expect(startedLook).toBe(false);
+    expect(lockUntil).toBeNull();
     clock = testStart() + 365 * DAY;
     expect(store.isDue(bop)).toBe(false);
   });
@@ -254,8 +254,8 @@ describe("a finder that names a secret", () => {
 
     let clock = testStart();
     const store = testBopStore(() => clock, undefined, finders);
-    const { bop, startedLook } = await store.recordPaste(look({ links: ALL_BUT_AMAZON }));
-    expect(startedLook).toBe(true);
+    const { bop, lockUntil } = await store.recordPaste(look({ links: ALL_BUT_AMAZON }));
+    expect(lockUntil).not.toBeNull();
     clock = testStart() + DAY;
     expect(store.isDue(bop)).toBe(true);
   });

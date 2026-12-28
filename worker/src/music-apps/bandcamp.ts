@@ -1,4 +1,5 @@
-import { asIsrc, linkIn, type TrackOf, bandcampLinks } from "@boppin/paste";
+import { plainHttpsUrl } from "@boppin/catalog";
+import { asIsrc, bandcampArtistHost, bandcampLinks, linkIn, type TrackOf } from "@boppin/paste";
 import { musicAppNotAnswering, noSongAt } from "../http/errors";
 import { ask, isoDurationMs } from "../http/http";
 import { field } from "../lib/json";
@@ -50,8 +51,6 @@ const SEARCH = "https://bandcamp.com/api/bcsearch_public_api/1/autocomplete_elas
 const SEARCH_LIMIT_BYTES = 256 * 1024;
 /** Bandcamp documents neither, so both are taken as a block. */
 const BLOCKED = [403, 429];
-/** Bandcamp Pro custom domains redirect off bandcamp.com; only artist subdomains are followed. */
-const BANDCAMP_ARTIST_HOST = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.bandcamp\.com$/u;
 const MAX_HOPS = 3;
 const REDIRECTED: Unusable = { kind: "unusable", reason: "redirected" };
 
@@ -60,19 +59,10 @@ const isChallenge = (body: string): boolean => body.includes("<title>Client Chal
 
 const isRedirectStatus = (status: number | null): boolean => status !== null && status >= 300 && status < 400;
 
+/** Bandcamp Pro custom domains redirect off bandcamp.com; only artist subdomains are followed. */
 function bandcampRedirectTarget(location: string, base: string): string | null {
-  if (location.trim() === "" || !URL.canParse(location, base)) return null;
-  const next = new URL(location, base);
-  if (
-    next.protocol !== "https:" ||
-    next.username !== "" ||
-    next.password !== "" ||
-    next.port !== "" ||
-    !BANDCAMP_ARTIST_HOST.test(next.hostname)
-  ) {
-    return null;
-  }
-  return next.toString();
+  const next = plainHttpsUrl(location, base);
+  return next !== null && bandcampArtistHost(next.hostname) !== null ? next.toString() : null;
 }
 
 async function readTrackPage(fetcher: Fetcher, url: string): Promise<TrackRead> {

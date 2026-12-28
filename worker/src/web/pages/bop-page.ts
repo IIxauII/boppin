@@ -3,7 +3,6 @@ import { Refusal } from "@boppin/paste";
 import { bopPageOutcome, messagePage } from "@boppin/website";
 import { Hono } from "hono";
 import { pasteAndOpen } from "../../looks/paste-and-open";
-import { isCrossSite } from "../request";
 import type { RouterOptions, Web } from "../types";
 
 const ADDRESS = `/${BOP_PAGE_FOLDER}/:id` as const;
@@ -26,7 +25,7 @@ export function bopPage({ looksFor }: Pick<RouterOptions, "looksFor">): Hono<Web
         c.req.param("id"),
         isGet && !reader.previewBot,
       );
-      const url = urlForOutcome(c.get("url"), isGet && !isCrossSite(c.req.raw));
+      const url = urlForOutcome(c.get("url"), isGet);
       return c.render(
         opened instanceof Refusal
           ? messagePage(reader.language, "bopMissing")

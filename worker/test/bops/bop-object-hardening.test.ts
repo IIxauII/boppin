@@ -1,59 +1,23 @@
 import { runInDurableObject } from "cloudflare:test";
-import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { LiveMessage, MusicAppLink, Recording } from "@boppin/bop";
+import type { LiveMessage } from "@boppin/bop";
 import { MAX_SOCKETS } from "../../src/bops/bop-object";
-import { listenTo, resetBops } from "../bops";
+import { resetBops } from "../bops";
+import {
+  APPLE,
+  connect,
+  DETAILS,
+  liveRequest,
+  lock,
+  LOOK,
+  object,
+  RECORDING,
+  settle,
+  SPOTIFY,
+  T0,
+} from "./bop-object-setup";
 
 beforeEach(resetBops);
-
-const T0 = Date.now();
-const LOOK = 35_000;
-const RECORDING: Recording = {
-  id: "Ab3dE9xZ",
-  isrc: "GBARL0600786",
-  title: "Never Gonna Give You Up",
-  artist: "Rick Astley",
-  album: null,
-  durationMs: 213_573,
-  artworkUrl: null,
-  createdAt: T0,
-  checkedAt: T0,
-};
-const SPOTIFY: MusicAppLink = {
-  musicApp: "spotify",
-  trackId: "4uLU6hMCjMI75M1A2tKUQC",
-  url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-  match: "source",
-};
-const APPLE: MusicAppLink = {
-  musicApp: "apple",
-  trackId: "1559885421",
-  url: "https://music.apple.com/de/album/x/1559885420?i=1559885421",
-  match: "fuzzy",
-};
-
-const { id: _id, createdAt: _createdAt, ...DETAILS } = RECORDING;
-
-const object = () => env.BOPS.getByName(RECORDING.id);
-
-const lock = (now: number, dueIfCheckedBy = now) => ({
-  now,
-  until: now + LOOK,
-  forMusicApps: ["apple" as const],
-  dueIfCheckedBy,
-});
-
-const liveRequest = () =>
-  new Request(`https://boppin.test/api/v1/bops/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } });
-
-async function connect(): Promise<{ readonly messages: readonly unknown[]; readonly closed: Promise<void> }> {
-  const response = await object().fetch(liveRequest());
-  expect(response.status).toBe(101);
-  return listenTo(response.webSocket!);
-}
-
-const settle = () => scheduler.wait(20);
 
 describe("a look's lock ownership", () => {
   it("ignores a late finishLook whose lock another look took, while keeping its found links", async () => {

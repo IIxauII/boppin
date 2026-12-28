@@ -46,7 +46,7 @@ function musicAppParam(url: URL, name: typeof MUSIC_APP_PARAM | "saved" | "stopp
 }
 
 function musicAppToSave(url: URL, reader: Reader): MusicAppId | null {
-  return reader.previewBot ? null : musicAppParam(url, MUSIC_APP_PARAM);
+  return reader.previewBot || reader.crossSite === true ? null : musicAppParam(url, MUSIC_APP_PARAM);
 }
 
 export const SETTINGS_PATH = "/settings";
@@ -114,13 +114,19 @@ function bopPageNotice(url: URL, bop: Bop, savedMusicApp: MusicAppId | null): Bo
 
 export function changeDecision(reader: Reader, url: URL): WithoutPage {
   if (url.searchParams.has(ASKED)) {
-    return { status: 204, ...(reader.asked || reader.previewBot ? {} : { cookie: savedCookie(ASKED) }) };
+    return {
+      status: 204,
+      ...(reader.asked || reader.previewBot || reader.crossSite === true ? {} : { cookie: savedCookie(ASKED) }),
+    };
   }
   if (url.searchParams.has(MUSIC_APP_PARAM)) {
     const chosen = musicAppToSave(url, reader);
     return redirect(SETTINGS_PATH, chosen === null ? undefined : savedCookie(chosen));
   }
   const id = url.searchParams.get("id");
+  if (reader.crossSite === true) {
+    return redirect(id !== null && SHARE_ID_PATTERN.test(id) ? bopPagePath(id) : SETTINGS_PATH);
+  }
   const query = reader.savedMusicApp === null ? "" : `?stopped=${reader.savedMusicApp}`;
   const back = id !== null && SHARE_ID_PATTERN.test(id) ? `${bopPagePath(id)}${query}` : SETTINGS_PATH;
   return redirect(back, clearedCookie());

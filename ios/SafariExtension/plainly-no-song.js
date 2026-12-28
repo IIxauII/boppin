@@ -43,9 +43,6 @@ var boppinPaste = (() => {
       url
     };
   }
-  function hasSubdomain(host, suffix) {
-    return host.endsWith(suffix) && host.length > suffix.length && !host.startsWith(".") && !host.includes("..");
-  }
   var LINK_PATTERN = anyCase(/(?:^|[\s([<{"'])(https?:\/\/[^\s<>"']+)/u);
 
   // src/keys-of.ts
@@ -102,14 +99,101 @@ var boppinPaste = (() => {
     canonical: (id) => `https://audiomack.com/${id.replace("/", "/song/")}`
   };
 
+  // ../catalog/src/catalog.ts
+  var q = encodeURIComponent;
+  var CATALOG = [
+    {
+      id: "spotify",
+      name: "Spotify",
+      searchUrl: (query) => `https://open.spotify.com/search/${q(query)}`,
+      linkHosts: ["open.spotify.com"],
+      artworkHosts: ["*.scdn.co", "*.spotifycdn.com"]
+    },
+    {
+      id: "apple",
+      name: "Apple Music",
+      searchUrl: (query) => `https://music.apple.com/de/search?term=${q(query)}`,
+      linkHosts: ["music.apple.com", "geo.music.apple.com"],
+      artworkHosts: ["*.mzstatic.com"]
+    },
+    {
+      id: "deezer",
+      name: "Deezer",
+      searchUrl: (query) => `https://www.deezer.com/search/${q(query)}`,
+      linkHosts: ["deezer.com", "www.deezer.com"],
+      artworkHosts: ["*.dzcdn.net"]
+    },
+    {
+      id: "youtube",
+      name: "YouTube Music",
+      searchUrl: (query) => `https://music.youtube.com/search?q=${q(query)}`,
+      linkHosts: ["music.youtube.com"]
+    },
+    {
+      id: "tidal",
+      name: "Tidal",
+      searchUrl: (query) => `https://tidal.com/search?q=${q(query)}`,
+      linkHosts: ["tidal.com"]
+    },
+    {
+      id: "amazon",
+      name: "Amazon Music",
+      searchUrl: (query) => `https://music.amazon.de/search/${q(query)}`,
+      linkHosts: ["music.amazon.com"]
+    },
+    {
+      id: "soundcloud",
+      name: "SoundCloud",
+      searchUrl: (query) => `https://soundcloud.com/search/sounds?q=${q(query)}`,
+      linkHosts: ["soundcloud.com"]
+    },
+    {
+      id: "qobuz",
+      name: "Qobuz",
+      // The player's search (play.qobuz.com) shows nothing without a login.
+      searchUrl: (query) => `https://www.qobuz.com/de-de/search/tracks/${q(query)}`,
+      linkHosts: ["open.qobuz.com"]
+    },
+    {
+      id: "audiomack",
+      name: "Audiomack",
+      searchUrl: (query) => `https://audiomack.com/search?q=${q(query)}`,
+      linkHosts: ["audiomack.com"],
+      artworkHosts: ["i.audiomack.com"]
+    },
+    {
+      id: "qqmusic",
+      name: "QQ Music",
+      searchUrl: (query) => `https://y.qq.com/n/ryqq_v2/search?w=${q(query)}&t=song`,
+      linkHosts: ["y.qq.com", "i.y.qq.com"],
+      artworkHosts: ["y.gtimg.cn"]
+    },
+    {
+      id: "bandcamp",
+      name: "Bandcamp",
+      searchUrl: (query) => `https://bandcamp.com/search?q=${q(query)}&item_type=t`,
+      linkHosts: ["*.bandcamp.com"],
+      artworkHosts: ["*.bcbits.com"]
+    }
+  ];
+  var BY_ID = new Map(CATALOG.map((musicApp) => [musicApp.id, musicApp]));
+  function hasSubdomain(host, suffix) {
+    return host.length > suffix.length && host.endsWith(suffix) && !host.startsWith(".") && !host.includes("..");
+  }
+  var ANY_MUSIC_APP_ARTWORK = CATALOG.flatMap((musicApp) => musicApp.artworkHosts ?? []);
+  var ARTWORK_SOURCES = ANY_MUSIC_APP_ARTWORK.map((host) => `https://${host}`);
+
   // src/music-apps/bandcamp.ts
   var ARTIST_HOST = /^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?)\.bandcamp\.com$/u;
   var SLUG2 = /^[A-Za-z0-9_-]+$/u;
+  function bandcampArtistHost(host) {
+    const matched = ARTIST_HOST.exec(host)?.[1];
+    return matched !== void 0 && matched !== "www" ? matched : null;
+  }
   var bandcampLinks = {
     read({ host, segments }) {
       if (host !== "bandcamp.com" && !hasSubdomain(host, ".bandcamp.com")) return null;
-      const matched = ARTIST_HOST.exec(host)?.[1];
-      const artist = matched !== void 0 && matched !== "www" ? matched : void 0;
+      const artist = bandcampArtistHost(host) ?? void 0;
       const [type, slug, ...rest] = segments;
       if (artist !== void 0 && type === "track" && slug !== void 0 && SLUG2.test(slug) && rest.length === 0) {
         return { kind: "track", id: `${artist}/${slug.toLowerCase()}` };

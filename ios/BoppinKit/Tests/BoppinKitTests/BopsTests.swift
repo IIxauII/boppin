@@ -114,7 +114,7 @@ func anAnswerThatIsntBoppinsJSONIsAMusicAppNotAnsweringWithTryAgain(status: Int,
 }
 
 @Test(arguments: ["", "abc", "../admin", "Ab3d/9xZ", "Ab3dE9xZZ", "Ab3d-9_Z"])
-func aBopWithAnInvalidShareIDIsRejected(id: String) async throws {
+func aBopWithAnInvalidShareIDIsRefused(id: String) async throws {
     let bop: [String: Any] = [
         "id": id,
         "shortLink": "https://boppin.de/s/Ab3dE9xZ",

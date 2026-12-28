@@ -1,4 +1,4 @@
-import { hasSubdomain } from "../link-url";
+import { hasSubdomain } from "@boppin/catalog";
 import type { SourceMusicAppLinks } from "../source-music-app-links";
 
 const HOSTS = new Set(["tidal.com", "www.tidal.com", "listen.tidal.com"]);

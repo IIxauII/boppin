@@ -37,6 +37,30 @@
       "arrived": "pasted",
       "then": "bop"
     },
+    {
+      "builds": ["website", "ios", "android"],
+      "text": "SPOTIFY:track:4uLU6hMCjMI75M1A2tKUQC",
+      "arrived": "typed",
+      "then": "link row"
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "text": "SPOTIFY:track:4uLU6hMCjMI75M1A2tKUQC",
+      "arrived": "pasted",
+      "then": "bop"
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "text": "javascript:https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "arrived": "pasted",
+      "then": "no row"
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "text": "ftp://example.com/?next=https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+      "arrived": "pasted",
+      "then": "no row"
+    },
     { "builds": ["website", "ios", "android"], "text": "USUG11904206", "arrived": "typed", "then": "isrc row" },
     { "builds": ["website", "ios", "android"], "text": "isrc: usug1-19-04206", "arrived": "typed", "then": "isrc row" },
     { "builds": ["website", "ios", "android"], "text": "USUG11904206", "arrived": "pasted", "then": "bop" },

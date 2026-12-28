@@ -76,6 +76,18 @@ Rejected: counting the line's day from midnight Pacific. It needs the offset wit
 saving, and it still misses searches YouTube counted that the line didn't make, such as a retry of
 a call that timed out.
 
+### Amended 2026-12-28 in #566: cooldown on `BudgetSpent` and fairness for waited calls
+
+Two safeguards bound abuse and wasted upstream calls in `Line`:
+
+- **10-minute `BudgetSpent` cooldown**: when a finder throws `BudgetSpent`, the line records a
+  10-minute cooldown in its SQLite `cooldown` table and goes straight to `whenBudgetSpent` until the
+  cooldown expires, then tries `ask` once more. This stops repeated refused searches during quota
+  exhaustion while still recovering within 10 minutes of YouTube's quota reset.
+- **Waited-call fairness cap (`MAX_WAITED_IN_A_ROW = 5`)**: after 5 waited calls (`askFirst`) run
+  in a row while waiting bops are queued, the line yields to serve 1 waiting bop before the next
+  waited call, so a continuous burst of pastes cannot starve background lookups indefinitely.
+
 ## Rejected
 
 - **The MusicBrainz line calls YouTube's search itself when its answer has no link**, with the

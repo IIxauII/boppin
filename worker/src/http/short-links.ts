@@ -1,3 +1,4 @@
+import { plainHttpsUrl } from "@boppin/catalog";
 import {
   findTrackUrl,
   linkUrl,
@@ -45,9 +46,8 @@ export async function expandShortLink(fetcher: Fetcher, short: ShortRef): Promis
   for (let hop = 0; hop < MAX_HOPS; hop++) {
     const answer = await askHop(fetcher, url, route);
     if (answer.kind === "redirected") {
-      if (!URL.canParse(answer.location, url)) throw gone;
-      const next = new URL(answer.location, url);
-      if (next.protocol !== "https:" || next.port !== "" || next.username !== "" || next.password !== "") throw gone;
+      const next = plainHttpsUrl(answer.location, url);
+      if (next === null) throw gone;
       const track = asTrack(next, short.musicApp);
       if (track !== null) return track;
       if (route.hops?.test(next.hostname) !== true) throw gone;

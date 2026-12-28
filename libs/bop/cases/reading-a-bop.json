@@ -1243,7 +1243,7 @@
       "cover": null
     },
     {
-      "builds": ["ios"],
+      "builds": ["ios", "android"],
       "has": "a link whose url is empty",
       "answer": {
         "bop": {
@@ -1277,7 +1277,7 @@
       "cover": null
     },
     {
-      "builds": ["ios"],
+      "builds": ["ios", "android"],
       "has": "a link whose url is words",
       "answer": {
         "bop": {
@@ -1311,7 +1311,7 @@
       "cover": null
     },
     {
-      "builds": ["ios"],
+      "builds": ["ios", "android"],
       "has": "a link whose url has no host",
       "answer": {
         "bop": {
@@ -1345,7 +1345,7 @@
       "cover": null
     },
     {
-      "builds": ["ios"],
+      "builds": ["ios", "android"],
       "has": "a cover that is empty",
       "answer": {
         "bop": {
@@ -1379,7 +1379,7 @@
       "cover": null
     },
     {
-      "builds": ["ios"],
+      "builds": ["ios", "android"],
       "has": "a short link that is empty",
       "answer": {
         "bop": {

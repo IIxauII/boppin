@@ -33,10 +33,9 @@ class SharedCover(context: Context, private val client: OkHttpClient = covers, p
         val type = response.body.contentType()?.let { "${it.type}/${it.subtype}" }
         val extension = CoverProvider.EXTENSIONS.entries.firstOrNull { it.value == type }?.key
         if (!response.isSuccessful || extension == null || response.body.contentLength() > maxBytes) return null
-        val safeId = id.filter { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' }
-        if (safeId.isEmpty()) return null
+        if (!isShareId(id)) return null
         val folder = CoverProvider.folder(app)
-        val name = "$safeId.$extension"
+        val name = "$id.$extension"
         val target = File(folder, name)
         val temp = File.createTempFile("cover-", ".tmp", folder)
         var renamed = false

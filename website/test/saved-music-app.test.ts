@@ -171,6 +171,18 @@ describe("changeDecision: /change", () => {
     const { reader, url } = visit("/change?asked=1", cookie, who);
     expect(changeDecision(reader, url)).toEqual(expected);
   });
+
+  it("never sets or clears the cookie on a cross-site request and preserves music-app precedence", () => {
+    const reader = { ...visit("/change", "saved-music-app=deezer", "person").reader, crossSite: true };
+    expect(changeDecision(reader, new URL("https://boppin.de/change?asked=1"))).toEqual({ status: 204 });
+    expect(outcome(changeDecision(reader, new URL(`https://boppin.de/change?music-app=tidal&id=${ID}`)))).toEqual(
+      go("/settings"),
+    );
+    expect(outcome(changeDecision(reader, new URL(`https://boppin.de/change?id=${ID}`)))).toEqual(go(`/s/${ID}`));
+    expect(outcome(changeDecision(reader, new URL("https://boppin.de/change?id=//evil.example")))).toEqual(
+      go("/settings"),
+    );
+  });
 });
 
 describe("the page asks its question once", () => {

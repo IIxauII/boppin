@@ -52,7 +52,6 @@ export interface PasteLook {
 export interface PasteRecorded {
   readonly bop: Bop;
   readonly joined: boolean;
-  readonly startedLook: boolean;
   readonly lockUntil: number | null;
 }
 
@@ -172,7 +171,6 @@ async function recordPaste({ object, index, covered, now }: StoreParts, look: Pa
   return {
     bop: withSearchLinks(bop.recording, bop.links),
     joined,
-    startedLook: started,
     lockUntil: started ? lock.until : null,
   };
 }

@@ -22,12 +22,9 @@ open class OpenInMyMusicAppController: OpeningController {
     open override func viewDidLoad() {
         super.viewDidLoad()
         // Home during the wait: nothing may open once the person is elsewhere.
-        let token = NotificationCenter.default.addObserver(
-            forName: .NSExtensionHostDidEnterBackground, object: nil, queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor [weak self] in self?.leave() }
+        backgroundObserver = ObserverToken(forName: .NSExtensionHostDidEnterBackground) { [weak self] in
+            self?.leave()
         }
-        backgroundObserver = ObserverToken(token)
     }
 
     override func take(_ shared: String) {
@@ -48,29 +45,6 @@ open class OpenInMyMusicAppController: OpeningController {
         backgroundObserver?.remove()
         backgroundObserver = nil
         super.end()
-    }
-}
-
-private final class ObserverToken: @unchecked Sendable {
-    private let lock = NSLock()
-    private var token: (any NSObjectProtocol)?
-
-    init(_ token: any NSObjectProtocol) {
-        self.token = token
-    }
-
-    func remove() {
-        let current: (any NSObjectProtocol)? = lock.withLock {
-            defer { token = nil }
-            return token
-        }
-        if let current {
-            NotificationCenter.default.removeObserver(current)
-        }
-    }
-
-    deinit {
-        remove()
     }
 }
 #endif

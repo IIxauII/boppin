@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
             SHOW_THE_BOP_PAGE -> {
                 if (!intent.hasInternalToken()) return
                 val id = intent.safeStringExtra(BOP_ID) ?: return
-                if (!isValidBopId(id)) return
+                if (!isShareId(id)) return
                 pasteBox.box.open(ClaimedLink(id, true), savedMusicApp = null)
             }
 
@@ -118,9 +118,6 @@ class MainActivity : ComponentActivity() {
         private val internalToken: String = UUID.randomUUID().toString()
 
         private fun Intent.hasInternalToken(): Boolean = safeStringExtra(EXTRA_INTERNAL_TOKEN) == internalToken
-
-        private fun isValidBopId(id: String): Boolean = id.length == BoppinLinkAddresses.SHARE_ID_LENGTH &&
-            id.all { it in '0'..'9' || it in 'A'..'Z' || it in 'a'..'z' }
 
         /** A Receiver's, never Auto-opened. */
         fun showingTheBopPage(context: Context, id: String): Intent = Intent(SHOW_THE_BOP_PAGE)

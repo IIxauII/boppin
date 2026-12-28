@@ -131,6 +131,12 @@ class LinkOutTest {
             "https://",
             "https:///track/1",
             "https:example.com",
+            "https://open.spotify.com:443/track/1",
+            "https://open.spotify.com:8443/track/1",
+            "https://evil@open.spotify.com/track/1",
+            "https://@open.spotify.com/track/1",
+            "https://u:p@open.spotify.com/track/1",
+            "https://evil.example\\@open.spotify.com/track/1",
             "  https://www.deezer.com/track/14408104",
             ""
         )

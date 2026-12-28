@@ -154,25 +154,11 @@ func aNonHttpsCoverDownloadsNothing(address: String) async throws {
 }
 
 @Test @MainActor func anOversizedCoverIsDropped() async throws {
-    let oversized = Data(repeating: 0, count: ShareCard.maxCoverBytes + 1)
+    let oversized = Data(repeating: 0, count: CoverImage.maxBytes + 1)
     let card = ShareCard(
         api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"),
         fetchCover: { _ in oversized })
     #expect(await card.cover(of: made) == nil)
-}
-
-@Test func coverSizeCheckRejectsOversizedHeaderOrBodyAndAllowsUnknownLength() throws {
-    let unknownLength = URLResponse(
-        url: cover, mimeType: "image/jpeg", expectedContentLength: -1, textEncodingName: nil)
-    #expect(throws: Never.self) { try ShareCard.checkCoverSize(data: coverBytes, response: unknownLength) }
-
-    let tooLongHeader = URLResponse(
-        url: cover, mimeType: "image/jpeg", expectedContentLength: ShareCard.maxCoverBytes + 1,
-        textEncodingName: nil)
-    #expect(throws: URLError.self) { try ShareCard.checkCoverSize(data: coverBytes, response: tooLongHeader) }
-
-    let tooLongBody = Data(repeating: 0, count: ShareCard.maxCoverBytes + 1)
-    #expect(throws: URLError.self) { try ShareCard.checkCoverSize(data: tooLongBody, response: unknownLength) }
 }
 
 @Test func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist() throws {

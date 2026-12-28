@@ -35,5 +35,4 @@ export interface LineTurn {
   /** Must send the request with no await before it: the gap is stamped as soon as the call returns. */
   readonly fetcher: Fetcher;
   readonly log: Log;
-  readonly budgetCooldownMs?: number;
 }

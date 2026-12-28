@@ -209,7 +209,7 @@ export class Line extends DurableObject<Env> {
   private async ask(
     finder: QueuedFinder,
     bopId: string,
-    { parts, fetcher, budgetCooldownMs = BUDGET_COOLDOWN_MS }: LineTurn,
+    { parts, fetcher }: LineTurn,
   ): Promise<{ answer: QueuedAnswer; countFrom: number | null }> {
     let calledAt: number | null = null;
     let spentAt: number | null = null;
@@ -230,7 +230,7 @@ export class Line extends DurableObject<Env> {
         } catch (error) {
           if (!(error instanceof BudgetSpent)) throw error;
           this.rows.giveBack(finder, spentAt);
-          this.rows.setBudgetCooldownUntil(Date.now() + budgetCooldownMs);
+          this.rows.setBudgetCooldownUntil(Date.now() + BUDGET_COOLDOWN_MS);
           spentAt = null;
         }
       }

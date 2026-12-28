@@ -9,10 +9,18 @@ import androidx.core.net.toUri
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object LinkOut {
+    private val PLAIN_HTTPS_AUTHORITY = Regex("""^https://([^/?#\s]+)(?:[/?#]|$)""", RegexOption.IGNORE_CASE)
+
     fun isWebUrl(url: String): Boolean {
-        if (url != url.trim() || !url.startsWith("https://", ignoreCase = true)) return false
+        if (url != url.trim()) return false
+        val authority = PLAIN_HTTPS_AUTHORITY.find(url)?.groupValues?.get(1) ?: return false
+        if (authority.any { it == '@' || it == ':' || it == '\\' }) return false
         val parsed = url.toHttpUrlOrNull() ?: return false
-        return parsed.scheme == "https" && parsed.host.isNotBlank()
+        return parsed.scheme == "https" &&
+            parsed.host.isNotBlank() &&
+            parsed.username.isEmpty() &&
+            parsed.password.isEmpty() &&
+            parsed.port == 443
     }
 
     fun intent(url: String): Intent = intent(inSmallLetters(url))

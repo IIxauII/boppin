@@ -366,7 +366,7 @@ object PasteBoxRules {
     enum class OnArrival { Bop, LinkRow, IsrcRow, NoRow }
 
     // Copies of `LINK_PATTERN` in ../libs/paste/src/link-url.ts and `ISRC_PATTERN` in ../libs/paste/src/isrc.ts.
-    private val link = Regex("""https?://[^\s<>"']+""", RegexOption.IGNORE_CASE)
+    private val link = Regex("""(?:^|[\s(\[<{"'])(https?://[^\s<>"']+)""", RegexOption.IGNORE_CASE)
     private val isrc =
         Regex("""(?:isrc[\s:]*)?[a-z]{2}[-\s]?[a-z0-9]{3}[-\s]?\d{2}[-\s]?\d{5}""", RegexOption.IGNORE_CASE)
 
@@ -384,7 +384,8 @@ object PasteBoxRules {
     fun holdsALink(text: String): Boolean = onArrival(text, pasted = false) == OnArrival.LinkRow
 
     /** As `linkTextIn` in ../libs/paste/src/link-url.ts reads it: a message can put punctuation right after a link. */
-    fun linkIn(text: String): String? = link.find(text)?.value?.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}')
+    fun linkIn(text: String): String? =
+        link.find(text)?.groupValues?.get(1)?.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}')
 
     fun songsAskedFor(text: String): String? {
         val words = text.trim()
@@ -419,7 +420,8 @@ object PasteBoxRules {
     }
 
     // A bare host and path is not a link here: it goes as words, as on boppin.de.
-    fun isLink(text: String): Boolean = link.containsMatchIn(text) || text.startsWith("spotify:") || isIsrc(text)
+    fun isLink(text: String): Boolean =
+        link.containsMatchIn(text) || text.startsWith("spotify:", ignoreCase = true) || isIsrc(text)
 
     private fun isIsrc(text: String): Boolean = isrc.matches(text)
 }

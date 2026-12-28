@@ -48,7 +48,7 @@ describe("the Visitor limit on pastes", () => {
     });
   });
 
-  it("shares a rate-limit bucket across IPv6 addresses in the same /64, while keeping other /64 prefixes separate", async () => {
+  it("shares a Visitor limit across IPv6 addresses in the same /64, while keeping other /64 prefixes separate", async () => {
     const { paste } = setup();
     const [a = 0, b = 0] = [...crypto.getRandomValues(new Uint16Array(2))];
     const subnet = `2001:db8:${a.toString(16)}:${b.toString(16)}`;

@@ -217,6 +217,16 @@ class PasteBoxTest {
     }
 
     @Test
+    fun linkExtractionRequiresABoundaryAndTrimsTrailingPunctuation() {
+        assertEquals(null, PasteBoxRules.linkIn("javascript:https://open.spotify.com/track/1"))
+        assertEquals(null, PasteBoxRules.linkIn("ftp://example.com/?next=https://open.spotify.com/track/1"))
+        assertEquals(
+            "https://open.spotify.com/track/1",
+            PasteBoxRules.linkIn("(https://open.spotify.com/track/1).")
+        )
+    }
+
+    @Test
     fun suggestionsAreAskedForAsTheSongSearchLetterRuleCasesSay() {
         val cases = RuleCases.android("paste/cases/song-search-letters.json")
         assertTrue(cases.size > 5)

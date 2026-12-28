@@ -14,10 +14,6 @@ export function linkUrl(url: URL): LinkUrl {
   };
 }
 
-export function hasSubdomain(host: string, suffix: string): boolean {
-  return host.endsWith(suffix) && host.length > suffix.length && !host.startsWith(".") && !host.includes("..");
-}
-
 const TRAILING_PUNCTUATION = new Set([".", ",", ";", ":", "!", "?", ")", "]", "}"]);
 
 export function trimTrailingPunctuation(raw: string): string {

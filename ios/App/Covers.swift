@@ -5,7 +5,7 @@ import UIKit
 @MainActor @Observable
 final class Covers {
     private let loads: CoverLoads<UIImage>
-    @ObservationIgnored private let memoryWarning: MemoryWarningObserver
+    @ObservationIgnored private let memoryWarning: ObserverToken
     /// A Screens run loads no covers, and a pick's label still has to show in its pictures.
     private static let drawn: Image? = {
         let renderer = ImageRenderer(content: Sleeve(art: nil).frame(width: 250, height: 250))
@@ -16,7 +16,9 @@ final class Covers {
     init() {
         let loads = CoverLoads<UIImage>(fetch: { try await Covers.fetch($0) })
         self.loads = loads
-        memoryWarning = MemoryWarningObserver { [weak loads] in loads?.clear() }
+        memoryWarning = ObserverToken(forName: UIApplication.didReceiveMemoryWarningNotification) { [weak loads] in
+            loads?.clear()
+        }
     }
 
     func image(_ url: URL?) -> Image? {
@@ -39,24 +41,8 @@ final class Covers {
     }
 
     nonisolated private static func fetch(_ url: URL) async throws -> UIImage {
-        let data = try await ShareCard.downloadCover(from: url)
+        let data = try await CoverImage.download(from: url)
         guard let picture = CoverImage.decode(data) else { throw URLError(.cannotDecodeContentData) }
         return picture
-    }
-}
-
-private final class MemoryWarningObserver: @unchecked Sendable {
-    private let token: any NSObjectProtocol
-
-    init(handler: @escaping @MainActor @Sendable () -> Void) {
-        token = NotificationCenter.default.addObserver(
-            forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
-        ) { _ in
-            Task { @MainActor in handler() }
-        }
-    }
-
-    deinit {
-        NotificationCenter.default.removeObserver(token)
     }
 }

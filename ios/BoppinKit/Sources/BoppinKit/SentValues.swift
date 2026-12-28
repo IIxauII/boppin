@@ -11,7 +11,17 @@ import Foundation
 
 extension URL {
     public var isHTTPS: Bool {
-        scheme?.lowercased() == "https" && host()?.isEmpty == false
+        let text = absoluteString
+        guard text == text.trimmingCharacters(in: .whitespacesAndNewlines),
+            scheme?.lowercased() == "https",
+            host()?.isEmpty == false,
+            user() == nil,
+            password() == nil,
+            port == nil
+        else { return false }
+        let authorityPattern = #/^https://([^/?#\s]+)(?:[/?#]|$)/#.ignoresCase()
+        guard let authority = text.firstMatch(of: authorityPattern)?.output.1 else { return false }
+        return !authority.contains(where: { $0 == "@" || $0 == ":" || $0 == "\\" })
     }
 
     init(sent text: String) throws {

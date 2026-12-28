@@ -24,9 +24,10 @@ sealed interface LiveMessage {
     data object Done : LiveMessage
 
     companion object {
-        fun read(text: String): LiveMessage? =
-            sent<SentLiveLinksMessage>(text)?.let { Links(it.links.map { link -> LiveLink(link.id, link.url) }) }
-                ?: sent<SentLiveLinksDone>(text)?.let { Done }
+        fun read(text: String): LiveMessage? = sent<SentLiveLinksMessage>(text)
+            ?.takeIf { it.links.all { link -> LinkOut.isWebUrl(link.url) } }
+            ?.let { Links(it.links.map { link -> LiveLink(link.id, link.url) }) }
+            ?: sent<SentLiveLinksDone>(text)?.let { Done }
     }
 }
 
@@ -55,7 +56,7 @@ class LiveLinks(bop: Bop) {
     }
 
     private fun replaceSearchLink(link: LiveLink): MusicAppLink? {
-        if (!link.url.startsWith("https://")) return null
+        if (!LinkOut.isWebUrl(link.url)) return null
         val index = bop.musicApps.indexOfFirst { it.id == link.id }
         if (index < 0 || bop.musicApps[index].real) return null
         val real = bop.musicApps[index].copy(url = link.url, real = true)

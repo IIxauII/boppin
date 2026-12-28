@@ -1,4 +1,4 @@
-import { onArtworkHost } from "@boppin/catalog";
+import { safeArtwork } from "@boppin/catalog";
 import { asIsrc, refused, type TrackOf, deezerLinks } from "@boppin/paste";
 import { musicAppNotAnswering, noSongAt, ThrottledError } from "../http/errors";
 import { ask, bodyOf, retryAfterSeconds } from "../http/http";
@@ -247,17 +247,13 @@ export interface SongHit {
   readonly cover: string | null;
 }
 
-function safeCover(url: string | null): string | null {
-  return url !== null && onArtworkHost(url) ? new URL(url).toString() : null;
-}
-
 export async function searchSongs(fetcher: Fetcher, words: string, limit: number): Promise<SongHit[]> {
   // The ID becomes the link a pick posts back, so only a plain number makes a hit.
   return (await searchTracks(fetcher, words, limit)).flatMap((track) => {
     const song = toCandidate(track);
     if (song === null || !/^\d+$/u.test(song.trackId)) return [];
     const { trackId, isrc, title, artist, album } = song;
-    const cover = safeCover(text(field(track, "album", "cover_medium")));
+    const cover = safeArtwork(text(field(track, "album", "cover_medium")));
     return [{ link: deezerLinks.canonical(trackId), isrc, title, artist, album, cover }];
   });
 }
