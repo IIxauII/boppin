@@ -21,5 +21,5 @@ its code (`not-a-source-music-app.json` is `notASourceMusicApp`). `canRetry` is 
 `saved/` is written by the Worker's tests and never edited by hand; `by-hand/` holds hand-written
 answers, marked `"byHand"`: "Update boppin", a code no boppin app knows, and a Suggestion whose song
 takes 20 s to bop, for a UI test's picture of a pick's wait, and a refusal held 3 s, for a recording of the
-record going back to its rest. `libs/CLAUDE.md`
+record going back to its rest. `libs/AGENTS.md`
 says how both work and how to rewrite the saved ones on purpose.
