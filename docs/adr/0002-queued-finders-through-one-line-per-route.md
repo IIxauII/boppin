@@ -86,7 +86,7 @@ Two safeguards bound abuse and wasted upstream calls in `Line`:
   exhaustion while still recovering within 10 minutes of YouTube's quota reset.
 - **Waited-call fairness cap (`MAX_WAITED_IN_A_ROW = 5`)**: after 5 waited calls (`askFirst`) run
   in a row while waiting bops are queued, the line yields to serve 1 waiting bop before the next
-  waited call, so a continuous burst of pastes cannot starve background lookups indefinitely.
+  waited call, so a continuous burst of pastes cannot starve waiting bops indefinitely.
 
 ## Rejected
 

@@ -94,7 +94,7 @@ public enum CoverImage {
     public static let maxBytes = 5 * 1024 * 1024
     public static let maxPixelSize = 600
 
-    /// Streams with a byte cap and rejects non-HTTPS redirects so a cover cannot exhaust share-extension memory.
+    /// Streams with a byte cap and rejects non-HTTPS redirects so a cover cannot exhaust the Share entry's memory.
     public static func download(
         from url: URL,
         session: URLSession = .shared,

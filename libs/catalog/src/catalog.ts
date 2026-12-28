@@ -1,3 +1,5 @@
+import { hasSubdomain } from "./host";
+
 export type MusicAppId =
   | "spotify"
   | "apple"
@@ -110,10 +112,6 @@ export function musicAppName(id: MusicAppId): string {
   return BY_ID.get(id)?.name ?? id;
 }
 
-export function hasSubdomain(host: string, suffix: string): boolean {
-  return host.length > suffix.length && host.endsWith(suffix) && !host.startsWith(".") && !host.includes("..");
-}
-
 function matchesHost(host: Host, hostname: string): boolean {
   if (!host.startsWith("*.")) return hostname === host;
   return hasSubdomain(hostname, host.slice(1));
@@ -129,7 +127,9 @@ export function plainHttpsUrl(url: string, base?: string): URL | null {
     const raw = url.trim();
     if (raw === "" || !URL.canParse(raw, base)) return null;
     if (HAS_SCHEME.test(raw)) return plainHttpsUrl(raw);
-    if (PROTOCOL_RELATIVE.test(raw)) return plainHttpsUrl(`https://${raw.slice(2)}`);
+    if (PROTOCOL_RELATIVE.test(raw)) {
+      return new URL(base).protocol === "https:" ? plainHttpsUrl(`https://${raw.slice(2)}`) : null;
+    }
     return plainHttpsUrl(new URL(raw, base).toString());
   }
   if (url !== url.trim()) return null;

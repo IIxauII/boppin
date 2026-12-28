@@ -1,6 +1,5 @@
 import Foundation
 
-/// Removes its `NotificationCenter` observer on `remove()` or deallocation.
 public final class ObserverToken: @unchecked Sendable {
     private let center: NotificationCenter
     private let lock = NSLock()

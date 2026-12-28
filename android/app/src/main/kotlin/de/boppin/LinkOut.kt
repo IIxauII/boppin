@@ -9,6 +9,7 @@ import androidx.core.net.toUri
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object LinkOut {
+    // Copies `plainHttpsUrl` in ../libs/catalog/src/catalog.ts.
     private val PLAIN_HTTPS_AUTHORITY = Regex("""^https://([^/?#\s]+)(?:[/?#]|$)""", RegexOption.IGNORE_CASE)
 
     fun isWebUrl(url: String): Boolean {

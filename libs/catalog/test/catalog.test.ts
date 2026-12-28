@@ -56,6 +56,7 @@ describe("host checks reject userinfo, ports, and malformed wildcard subdomains"
     expect(plainHttpsUrl("//other.bandcamp.com:443/track/new", base)).toBeNull();
     expect(plainHttpsUrl("https://@other.bandcamp.com/track/new", base)).toBeNull();
     expect(plainHttpsUrl("http://artist.bandcamp.com/track/new", base)).toBeNull();
+    expect(plainHttpsUrl("//other.bandcamp.com/track/new", "http://artist.bandcamp.com/track/old")).toBeNull();
     expect(plainHttpsUrl("   ", base)).toBeNull();
   });
 });

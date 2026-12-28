@@ -10,6 +10,7 @@ import Foundation
 }
 
 extension URL {
+    // Copies `plainHttpsUrl` in ../libs/catalog/src/catalog.ts.
     public var isHTTPS: Bool {
         let text = absoluteString
         guard text == text.trimmingCharacters(in: .whitespacesAndNewlines),

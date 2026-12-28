@@ -124,12 +124,10 @@ export function changeDecision(reader: Reader, url: URL): WithoutPage {
     return redirect(SETTINGS_PATH, chosen === null ? undefined : savedCookie(chosen));
   }
   const id = url.searchParams.get("id");
-  if (reader.crossSite === true) {
-    return redirect(id !== null && SHARE_ID_PATTERN.test(id) ? bopPagePath(id) : SETTINGS_PATH);
-  }
+  const bop = id !== null && SHARE_ID_PATTERN.test(id) ? bopPagePath(id) : null;
+  if (reader.crossSite === true) return redirect(bop ?? SETTINGS_PATH);
   const query = reader.savedMusicApp === null ? "" : `?stopped=${reader.savedMusicApp}`;
-  const back = id !== null && SHARE_ID_PATTERN.test(id) ? `${bopPagePath(id)}${query}` : SETTINGS_PATH;
-  return redirect(back, clearedCookie());
+  return redirect(bop === null ? SETTINGS_PATH : `${bop}${query}`, clearedCookie());
 }
 
 /** The saved music app keeps its place in the order, as in the boppin apps' picker. */

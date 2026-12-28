@@ -17,8 +17,8 @@ a malformed link cost that link alone, so a fault of ours could stay unseen.
 - **Reading is strict**: one malformed link, cover or Refusal value makes the whole answer unreadable, on
   purpose, and the reader shows `musicAppNotAnswering`. The boppin apps read so from #515 on, and boppin.de
   since it calls the same endpoints (#516). Installed boppin apps stay lenient. A Live links message with a malformed
-  link is skipped whole, and listening goes on. The iOS boppin app holds a bop's
-  links, its short link and covers as `URL`, so text that is no address is malformed there too, though the
+  link is skipped whole, and listening goes on. Both boppin apps check a bop's links, its short link
+  and covers as https addresses, so text that is no https address is malformed there too, though the
   schemas take any text.
 - **What stays open**, so an older page or boppin app still reads a newer answer: unknown fields are passed
   by, and music app ids, Refusal codes and each `kind` (of a Suggestions answer, and of what a Refusal says
