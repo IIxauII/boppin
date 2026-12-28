@@ -132,7 +132,7 @@ describe("what a Screens run says about each screen", () => {
       "different     c.png: 50 x 100, its reference 100 x 100",
       "missing       d.png: a reference with no screen of its name",
       "unreferenced  e.png: a screen with no reference",
-      "Failed: 4 of 5 screens. A change you meant records a new set of references: git show origin/screenshots:CLAUDE.md",
+      "Failed: 4 of 5 screens. A change you meant records a new set of references: git show origin/screenshots:AGENTS.md",
     ]);
   });
 

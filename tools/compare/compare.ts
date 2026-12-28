@@ -87,7 +87,7 @@ export function reportLines(report: Report): string[] {
   lines.push(
     report.passed
       ? `Passed: ${total} ${total === 1 ? "screen" : "screens"}, each the same as its reference.`
-      : `Failed: ${failed} of ${total} screens. A change you meant records a new set of references: git show origin/screenshots:CLAUDE.md`,
+      : `Failed: ${failed} of ${total} screens. A change you meant records a new set of references: git show origin/screenshots:AGENTS.md`,
   );
   return lines;
 }
