@@ -12,15 +12,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.DEFAULT_ARGS_KEY
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import java.util.UUID
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    override val defaultViewModelCreationExtras: CreationExtras
+        get() = MutableCreationExtras(super.defaultViewModelCreationExtras).apply {
+            // Intent extras come from other apps and can hold unreadable Parcelables; ViewModels don't read them.
+            this[DEFAULT_ARGS_KEY] = Bundle.EMPTY
+        }
+
     // Android's own factory keeps the first `Application` it sees in a static: in the unit tests, an earlier test's.
     private val settings: SettingsModel by viewModels {
         viewModelFactory { initializer { SettingsModel(application) } }

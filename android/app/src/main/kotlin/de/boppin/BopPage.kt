@@ -101,6 +101,7 @@ import coil3.request.ImageRequest
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @Composable
 fun BopPage(
@@ -270,7 +271,7 @@ private fun BopPageInfo(
 private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handover: RecordHandover?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val coverUrl = bop.cover?.takeIf(LinkOut::isWebUrl)
+    val coverUrl = bop.cover?.takeIf(::isCoverUrl)
     val cover = loadedCover(coverUrl)
     var spinning by remember { mutableStateOf(false) }
     var copies by remember { mutableIntStateOf(0) }
@@ -396,7 +397,7 @@ sealed interface CoverLoad {
 
 @Composable
 internal fun coverLoad(url: String?, place: CoverTries.Place, pixels: Int = COVER_PIXELS): CoverLoad {
-    if (url == null || !LinkOut.isWebUrl(url)) return CoverLoad.Missing
+    if (url == null || !isCoverUrl(url)) return CoverLoad.Missing
     // Covers come from the music apps' servers, not the stand-in: a Screens run draws its own, so its pictures compare.
     if (BuildConfig.SCREENS_RUN) {
         return if (screensRunShowsNoCover) {
@@ -441,6 +442,15 @@ internal var screensRunShowsNoCover = false
 
 // The widest sleeve, 400 px in two columns, at a phone's densest screens: a music app's cover can have 3000 pixels.
 private const val COVER_PIXELS = 1200
+
+private val LOOPBACK_COVER_HOSTS = setOf("localhost", "127.0.0.1", "10.0.2.2")
+
+private fun isCoverUrl(url: String): Boolean {
+    if (LinkOut.isWebUrl(url)) return true
+    if (!BuildConfig.DEBUG) return false
+    val parsed = url.toHttpUrlOrNull() ?: return false
+    return parsed.scheme == "http" && parsed.host in LOOPBACK_COVER_HOSTS
+}
 
 @Composable
 internal fun Sleeve(cover: Painter?, modifier: Modifier) {
