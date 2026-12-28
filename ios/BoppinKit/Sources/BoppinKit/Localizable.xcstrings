@@ -92,13 +92,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe in Safaris Seitenmenü auf boppin und wähl Auf jeder Website immer erlauben."
+            "value" : "Tippe auf Safaris Seitenmenü, dann auf boppin, Immer erlauben… und Auf jeder Website immer erlauben."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Safari's page menu tap boppin, then Always Allow on Every Website."
+            "value" : "Tap Safari's page menu, then boppin, Always Allow…, and Always Allow on Every Website."
           }
         }
       }
@@ -143,13 +143,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Song öffnen"
+            "value" : "Beispielsong in Safari öffnen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open a song"
+            "value" : "Open sample song in Safari"
           }
         }
       }
@@ -470,13 +470,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Teile einen Song und tippe auf boppin."
+            "value" : "Tippe bei einem Song auf Teilen. Du kannst einen boppin-Link teilen, ihn in boppin öffnen oder jeden Songlink direkt in deiner Musik-App öffnen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Share a song, then tap boppin."
+            "value" : "Tap Share on any song. You can share a boppin link, open it in boppin, or open any song link straight in your music app."
           }
         }
       }
@@ -512,24 +512,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The share sheet, with boppin in the row of apps, and %3$@, %1$@ and %2$@ in the list of actions."
-          }
-        }
-      }
-    },
-    "howToShareSentASong" : {
-      "comment" : "%1$@ is {linksFromOtherMusicApps}, %2$@ is {openInMyMusicApp}.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wurde er dir geschickt? Tippe auf %2$@. Oder richte es einmal ein: %1$@."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Were you sent it? Tap %2$@. Or set it up once: %1$@."
           }
         }
       }
@@ -1491,13 +1473,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wo sollen sich boppin-Links öffnen?"
+            "value" : "Standard-Musik-App?"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Where should boppin links open?"
+            "value" : "Default music app?"
           }
         }
       }

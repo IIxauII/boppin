@@ -99,7 +99,7 @@ class PickAMusicAppTest {
         askedForAMusicApp()
         compose.onNode(openLinksIn).assertDoesNotExist()
         compose.onNodeWithText("Next").performClick()
-        compose.onNodeWithText("Where should boppin links open?").assertIsDisplayed()
+        compose.onNodeWithText("Default music app?").assertIsDisplayed()
         compose.onNodeWithText("Not now").performClick()
         compose.onNodeWithTag("paste-box").assertIsDisplayed()
         compose.onNode(openLinksIn).assertDoesNotExist()

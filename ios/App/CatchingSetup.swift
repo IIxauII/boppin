@@ -26,10 +26,11 @@ struct CatchingSetup: View {
         case .turnOnTheExtension:
             SetupStep.Shows(
                 title: Texts.catchingTurnOn, how: Texts.catchingTurnOnPath, button: Texts.catchingOpenSettings,
-                action: openSettings)
+                showsSafariPageMenu: false, action: openSettings)
         case .allowEverySite, .allowTheOtherSites:
             SetupStep.Shows(
                 title: Texts.catchingAllowSites, how: Texts.catchingAllowSitesHow, button: Texts.catchingOpenASong,
+                showsSafariPageMenu: true,
                 action: step == .allowEverySite ? SafariExtension.openASong : SafariExtension.openASongOnAnotherSite)
         }
     }
@@ -66,6 +67,7 @@ private struct SetupStep: View {
         let title: LocalizedStringResource
         let how: LocalizedStringResource
         let button: LocalizedStringResource
+        let showsSafariPageMenu: Bool
         let action: () -> Void
     }
 
@@ -98,6 +100,9 @@ private struct SetupStep: View {
                 }
                 .accessibilityElement(children: .combine)
                 if !isDone {
+                    if shows.showsSafariPageMenu {
+                        SafariPageMenuPicture()
+                    }
                     // Without a style of its own, a List gives the button's tap to the whole row.
                     OutlinedButton(label: shows.button, action: shows.action).buttonStyle(.plain)
                 }

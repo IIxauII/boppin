@@ -88,7 +88,7 @@
     <string name="howToShareSentASong">Were you sent it? Tap %2$s. Or set it up once: %1$s.</string>
     <string name="next">Next</string>
     <string name="done">Done</string>
-    <string name="whereLinksOpen">Where should boppin links open?</string>
+    <string name="whereLinksOpen">Default music app?</string>
     <string name="sentASongTitle">Sent a song from another music app?</string>
     <!-- %1$s is {musicApp}. -->
     <string name="sentASongShareIt">Share the song you were sent, then tap this. It opens in %1$s.</string>

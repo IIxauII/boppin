@@ -362,8 +362,8 @@ final class ScreensTests: XCTestCase {
         expectStep("1. \(ListingLanguage.english.allowInSettings)", isDone: true, in: app)
         expectStep("2. \(ListingLanguage.english.allowInSafari)", isDone: false, in: app)
         lookAt("catching-setup-one-step-left")
-        app.buttons["Open a song"].tap()
-        XCTAssertTrue(safari.hasLaunched(within: 90), "Open a song didn't open Safari")
+        app.buttons[ListingLanguage.english.openASong].tap()
+        XCTAssertTrue(safari.hasLaunched(within: 90), "Open sample song in Safari didn't open Safari")
         dismissSafarisFirstLaunch(in: safari)
         XCTAssertNotNil(waitUntilTheSongPageShows(.thePage, within: 30), "no song's page in Safari")
         allowTheExtensionOnEveryWebsite(in: safari)
@@ -723,8 +723,6 @@ final class ScreensTests: XCTestCase {
         let next = app.buttons[language.next]
         XCTAssertTrue(next.appears(within: 10), "no slide 1 on first open")
         expectHowToShare(in: app, language: language)
-        XCTAssertFalse(
-            link(language.linksFromOtherMusicApps, in: app).exists, "slide 1 leads to the setup page on first open")
         capture("first-open-how-to-share-\(language.code)", of: app)
         if largestText {
             swipeUp(to: app.staticTexts[language.tapMore], above: next, in: app)
@@ -788,17 +786,6 @@ final class ScreensTests: XCTestCase {
         capture("how-to-share-\(language.code)", of: app)
         if picturesOnly { return }
 
-        let tapMore = app.staticTexts[language.tapMore]
-        swipeUp(to: tapMore, above: done, in: app)
-        let toTheSetupPage = link(language.linksFromOtherMusicApps, in: app)
-        XCTAssertTrue(toTheSetupPage.exists, "no link to the setup page in How to share")
-        // The start of its last line: where the link breaks over lines, its middle can lie beside the words.
-        toTheSetupPage.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.85)).tap()
-        let setupPage = app.switches.firstMatch
-        XCTAssertTrue(setupPage.appears(within: 5), "the link didn't lead to the setup page")
-        lookAt("how-to-share-setup-page-\(language.code)")
-        goBack(in: app)
-        XCTAssertTrue(tapMore.appears(within: 5), "back from the setup page didn't lead to How to share")
         done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 5), "Done didn't close How to share")
     }
@@ -808,11 +795,9 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(
             shareSheetPicture(in: app, saying: language.shareSheetActions).exists, "How to share without its picture")
         XCTAssertTrue(
-            app.staticTexts[language.tapBoppin].exists && app.staticTexts[language.tapMore].exists,
+            app.staticTexts.matching(NSPredicate(format: "label == %@", language.howToShareLine)).firstMatch.exists
+                && app.staticTexts[language.tapMore].exists,
             "How to share without its words")
-        XCTAssertTrue(
-            app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", language.wereYouSentIt)).firstMatch
-                .exists, "How to share without its line for a person who was sent a song")
     }
 
     /// The audit sees only what is on screen.
@@ -1064,7 +1049,7 @@ final class ScreensTests: XCTestCase {
         handPasteAddress("https://stand-in.test/bop/v1/bops/new-song", to: app)
         let next = app.buttons["Next"]
         XCTAssertTrue(next.appears(within: 10), "the slides didn't stay over the address")
-        let slide2 = app.staticTexts["Where should boppin links open?"]
+        let slide2 = app.staticTexts[ListingLanguage.english.whereLinksOpen]
         tap(next, until: slide2)
         XCTAssertTrue(slide2.exists, "no slide 2")
         app.buttons["Not now"].tap()
@@ -1123,7 +1108,7 @@ final class ScreensTests: XCTestCase {
         handMusicAppPickerAddress(to: app)
         let next = app.buttons["Next"]
         XCTAssertTrue(next.appears(within: 10), "the slides didn't stay over the address")
-        let slide2 = app.staticTexts["Where should boppin links open?"]
+        let slide2 = app.staticTexts[ListingLanguage.english.whereLinksOpen]
         tap(next, until: slide2)
         XCTAssertTrue(slide2.exists, "no slide 2")
         let deezer = app.buttons["Deezer"]
@@ -1397,8 +1382,7 @@ private struct ListingLanguage {
     let notNow: String
     let howToShare: String
     let shareSheetActions: String
-    let tapBoppin: String
-    let wereYouSentIt: String
+    let howToShareLine: String
     let tapMore: String
     let whereLinksOpen: String
     let sentASong: String
@@ -1412,11 +1396,13 @@ private struct ListingLanguage {
         code: "en", locale: "en_US", paste: "Paste", moreApps: "More apps", tidalSearch: "Tidal search",
         settings: "Settings", openLinksIn: "Open links in", linksFromOtherMusicApps: "Links from other music apps",
         off: "Off", on: "On", allowInSettings: "Allow it in Settings", allowInSafari: "Allow it in Safari",
-        openASong: "Open a song", done: "Done", next: "Next", notNow: "Not now", howToShare: "How to share",
+        openASong: "Open sample song in Safari", done: "Done", next: "Next", notNow: "Not now",
+        howToShare: "How to share",
         shareSheetActions: "Share boppin link, Open in boppin and Open in my music app",
-        tapBoppin: "Share a song, then tap boppin.",
-        wereYouSentIt: "Were you sent it? Tap Open in my music app.", tapMore: "Don't see boppin? Tap More.",
-        whereLinksOpen: "Where should boppin links open?", sentASong: "Sent a song from another music app?",
+        howToShareLine:
+            "Tap Share on any song. You can share a boppin link, open it in boppin, or open any song link straight in your music app.",
+        tapMore: "Don't see boppin? Tap More.",
+        whereLinksOpen: "Default music app?", sentASong: "Sent a song from another music app?",
         shareItToOpenInDeezer: "Share the song you were sent, then tap this. It opens in Deezer.",
         opensInDeezerByItself:
             "Tap a song link, and it opens in Deezer by itself. For music apps you don't have.",
@@ -1426,12 +1412,13 @@ private struct ListingLanguage {
         settings: "Einstellungen", openLinksIn: "Links öffnen in",
         linksFromOtherMusicApps: "Links aus anderen Musik-Apps", off: "Aus", on: "An",
         allowInSettings: "Erlaub es in den Einstellungen", allowInSafari: "Erlaub es in Safari",
-        openASong: "Song öffnen", done: "Fertig", next: "Weiter", notNow: "Jetzt nicht", howToShare: "So teilst du",
+        openASong: "Beispielsong in Safari öffnen", done: "Fertig", next: "Weiter", notNow: "Jetzt nicht",
+        howToShare: "So teilst du",
         shareSheetActions: "boppin-Link teilen, In boppin öffnen und In meiner Musik-App öffnen",
-        tapBoppin: "Teile einen Song und tippe auf boppin.",
-        wereYouSentIt: "Wurde er dir geschickt? Tippe auf In meiner Musik-App öffnen.",
+        howToShareLine:
+            "Tippe bei einem Song auf Teilen. Du kannst einen boppin-Link teilen, ihn in boppin öffnen oder jeden Songlink direkt in deiner Musik-App öffnen.",
         tapMore: "Kein boppin zu sehen? Tippe auf Mehr.",
-        whereLinksOpen: "Wo sollen sich boppin-Links öffnen?",
+        whereLinksOpen: "Standard-Musik-App?",
         sentASong: "Einen Song aus einer anderen Musik-App bekommen?",
         shareItToOpenInDeezer:
             "Teile den Song, den du bekommen hast, und tippe hierauf. Er öffnet sich in Deezer.",

@@ -9,7 +9,10 @@ struct OutlinedButton: View {
         Button(action: action) {
             Text(label)
                 .scaledFont(size: Look.Measures.tryAgainText, weight: .medium, relativeTo: .subheadline)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, Look.Measures.tryAgainPaddingHorizontal)
+                .padding(.vertical, 8)
                 .frame(minHeight: Look.Measures.tryAgain)
                 .overlay(
                     RoundedRectangle(cornerRadius: Look.Measures.buttonRadius)

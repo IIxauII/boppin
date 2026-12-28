@@ -97,14 +97,6 @@ public enum Texts {
             ])
     }
 
-    public static func howToShareSentASong(leadingTo setupPage: URL?, locale: Locale = .current) -> AttributedString {
-        let catching = string("catchingTitle", locale: locale)
-        var said = AttributedString(
-            string("howToShareSentASong", locale: locale, [catching, string("openInMyMusicAppTitle", locale: locale)]))
-        if let named = said.range(of: catching, options: .backwards) { said[named].link = setupPage }
-        return said
-    }
-
     public static func sentASongShareIt(openingIn musicApp: String, locale: Locale = .current) -> String {
         string("sentASongShareIt", locale: locale, [musicApp])
     }

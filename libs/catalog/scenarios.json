@@ -149,12 +149,9 @@
     },
     {
       "scenario": "How to share leads a person who was sent a song to Catching's setup",
-      "builds": ["ios", "android"],
+      "builds": ["android"],
       "tests": {
         "android": "android/app/src/test/kotlin/de/boppin/SettingsScreenTest.kt#howToShareLeadsToTheSwitchForLinksFromOtherMusicApps"
-      },
-      "gaps": {
-        "ios": "The line and its link are tested in TextsTests; the view that follows the link is in App/FirstOpenSlides.swift, which BoppinKit's unit tests don't reach: the iOS Screens run's testHowToShareInEnglish taps it and sees the setup page."
       }
     },
     {
