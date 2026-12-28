@@ -114,4 +114,30 @@ class LinkOutTest {
         assertFalse(LinkOut.openInTheBrowser(activity, BOPPINS_OWN))
         assertNull(shadowOf(activity).nextStartedActivity)
     }
+
+    @Test
+    fun nonHttpsAndHostlessAddressesAreRefusedWithoutOpeningAnything() {
+        installed("de.browser", host = null)
+        val refused = listOf(
+            "tel:+49123456789",
+            "sms:+49123456789",
+            "mailto:person@example.com",
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "content://de.boppin.covers/Ab3dE9xZ.jpg",
+            "intent:#Intent;scheme=https;package=de.browser;end",
+            "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+            "http://example.com/track/1",
+            "https://",
+            "https:///track/1",
+            "https:example.com",
+            "  https://www.deezer.com/track/14408104",
+            ""
+        )
+        for (url in refused) {
+            assertFalse("open $url", LinkOut.open(activity, url))
+            assertFalse("openInTheBrowser $url", LinkOut.openInTheBrowser(activity, url))
+            assertNull(url, shadowOf(activity).nextStartedActivity)
+        }
+    }
 }

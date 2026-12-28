@@ -1,5 +1,5 @@
 import { AnsweredError, ThrottledError, musicAppNotAnswering, noSongAt } from "../../http/errors";
-import { type TrackOf, tidalLinks } from "@boppin/paste";
+import { asIsrc, type TrackOf, tidalLinks } from "@boppin/paste";
 import { isoDurationMs } from "../../http/http";
 import { field, list, text } from "../../lib/json";
 import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../../matching/normalize";
@@ -75,11 +75,14 @@ function refuseTrack(error: unknown): never {
 function mostPopular(body: unknown, isrc: string): MusicAppLink | null {
   const data = field(body, "data");
   if (!Array.isArray(data)) throw new TypeError("TIDAL tracks answer has no data");
+  const expected = asIsrc(isrc);
+  if (expected === null) return null;
   let best: { link: MusicAppLink; popularity: number } | null = null;
   for (const track of list(data)) {
     const id = field(track, "id");
     const attributes = field(track, "attributes");
-    if (typeof id !== "string" || text(field(attributes, "isrc"))?.toUpperCase() !== isrc.toUpperCase()) continue;
+    const trackIsrc = text(field(attributes, "isrc"));
+    if (typeof id !== "string" || trackIsrc === null || asIsrc(trackIsrc) !== expected) continue;
     const shared = list(field(attributes, "externalLinks")).find(
       (external) => field(external, "meta", "type") === "TIDAL_SHARING",
     );
@@ -133,13 +136,14 @@ function metaOf(track: unknown, names: ReadonlyMap<unknown, string>): TrackMeta 
   );
   // Other music apps put the version in the title: "Never Gonna Give You Up (Remastered)".
   const version = text(field(attributes, "version"));
+  const rawIsrc = text(field(attributes, "isrc"));
   return {
     title: version === null ? title : `${title} (${version})`,
     artist: artists.join(", "),
     album: null,
     durationMs: durationMs(field(attributes, "duration")),
     artworkUrl: null,
-    isrc: text(field(attributes, "isrc"))?.toUpperCase() ?? null,
+    isrc: rawIsrc === null ? null : asIsrc(rawIsrc),
     // TIDAL's Developer Terms (v3.0) allow only "temporary caching" of its metadata and cover art.
     notKept: true,
   };

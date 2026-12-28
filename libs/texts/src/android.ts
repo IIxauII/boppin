@@ -9,8 +9,12 @@ const JAVA_KEYWORDS = new Set(
   ),
 );
 
+const KOTLIN_KEYWORDS = new Set("as fun in is object typealias typeof val var when".split(/\s+/u));
+
 export function androidNameProblems(key: string): string[] {
-  return JAVA_KEYWORDS.has(key) ? ["a word Java reserves, which can't name a string resource"] : [];
+  if (JAVA_KEYWORDS.has(key)) return ["a word Java reserves, which can't name a string resource"];
+  if (KOTLIN_KEYWORDS.has(key)) return ["a word Kotlin reserves, which can't name a string resource"];
+  return [];
 }
 
 /** English has no `values-en/`: Android falls back to `values/`, and reads it as English when it picks a language. */
@@ -44,8 +48,8 @@ function androidString(text: string, number: (name: string) => string): string {
     .split(VALUE)
     .map((part, index) => (index % 2 === 1 ? number(part) : escapeAndroid(part)))
     .join("");
-  const notAReference = /^[@?]/u.test(escaped) ? `\\${escaped}` : escaped;
-  return /^\s|\s$|\s\s|[^\S ]/u.test(text) ? `"${notAReference}"` : notAReference;
+  if (/^\s|\s$|\s\s|[^\S ]/u.test(text)) return `"${escaped}"`;
+  return /^[@?]/u.test(escaped) ? `\\${escaped}` : escaped;
 }
 
 function escapeAndroid(text: string): string {
@@ -54,9 +58,11 @@ function escapeAndroid(text: string): string {
     .replaceAll("'", "\\'")
     .replaceAll('"', '\\"')
     .replaceAll("\n", "\\n")
+    .replaceAll("\r", "\\r")
     .replaceAll("\t", "\\t")
     .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;");
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
 }
 
 function kotlinNames(values: readonly string[]): string {

@@ -42,7 +42,7 @@ export async function compareScreens(folders: Folders, tolerance: Tolerance = TO
     else if (references.includes(name)) screens.push(await compareScreen(name, folders, tolerance));
     else screens.push({ name, verdict: "unreferenced" });
   }
-  return { passed: screens.every((screen) => screen.verdict === "same"), screens };
+  return { passed: screens.length > 0 && screens.every((screen) => screen.verdict === "same"), screens };
 }
 
 async function pngsIn(folder: string): Promise<string[]> {
@@ -84,6 +84,10 @@ export function reportLines(report: Report): string[] {
   });
   const total = report.screens.length;
   const failed = report.screens.filter((screen) => screen.verdict !== "same").length;
+  if (total === 0) {
+    lines.push("Failed: no screens or references found to compare.");
+    return lines;
+  }
   lines.push(
     report.passed
       ? `Passed: ${total} ${total === 1 ? "screen" : "screens"}, each the same as its reference.`

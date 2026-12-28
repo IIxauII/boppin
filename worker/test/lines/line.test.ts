@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AnsweredError } from "../../src/http/errors";
 import { lineOf } from "../../src/lines/line";
+import { LineRows, MAX_WAITING } from "../../src/lines/line-rows";
 import { musicBrainzFinder } from "../../src/music-apps/musicbrainz";
 import type { Fetcher } from "../../src/lib/types";
 import { foundLink, resetBops, storedMatches, storedTables, testBopStore } from "../bops";
@@ -222,5 +223,70 @@ describe("a line whose finder needs a secret", () => {
     await enqueue(id, "keyed");
     await linesDrained();
     expect(fake.secretsGiven).toEqual([{ TEST_SECRET: "test-secret-value" }]);
+  });
+});
+
+describe("a line's waiting index and row cap", () => {
+  it("indexes waiting rows by sequence number", async () => {
+    const indexes = await runInDurableObject(lineOf(env.LINES, "musicbrainz"), (_, state) =>
+      state.storage.sql
+        .exec<{ readonly name: string }>("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'waiting'")
+        .toArray()
+        .map((row) => row.name),
+    );
+    expect(indexes).toContain("waiting_by_seq");
+  });
+
+  it("enforces maxWaiting for new bops while allowing already-queued bops and freeing slots on remove", async () => {
+    const result = await runInDurableObject(lineOf(env.LINES, "capped"), (_, state) => {
+      const rows = new LineRows(state);
+      const first = rows.add("capped", "bop-1", 2);
+      const second = rows.add("capped", "bop-2", 2);
+      const third = rows.add("capped", "bop-3", 2);
+      const duplicate = rows.add("capped", "bop-1", 2);
+      rows.remove("bop-1");
+      const afterRemove = rows.add("capped", "bop-3", 2);
+      const head = rows.first();
+      rows.remove("bop-2");
+      rows.remove("bop-3");
+      return { first, second, third, duplicate, afterRemove, head };
+    });
+    expect(result).toEqual({
+      first: true,
+      second: true,
+      third: false,
+      duplicate: true,
+      afterRemove: true,
+      head: { bopId: "bop-2", finder: "capped", tries: 0 },
+    });
+  });
+});
+
+describe("a line's waiting capacity on enqueue", () => {
+  it("refuses new bops in enqueue once MAX_WAITING bops are waiting, while accepting already-queued bops", async () => {
+    addQueuedFinder("full", { queued: { gapMs: 0 } });
+    const line = lineOf(env.LINES, "full");
+    await runInDurableObject(line, (_, state) => {
+      state.storage.transactionSync(() => {
+        for (let i = 0; i < MAX_WAITING; i++) {
+          state.storage.sql.exec(
+            "INSERT INTO waiting (bop_id, finder, tries, seq) VALUES (?, 'full', 0, ?)",
+            `bop-${i}`,
+            i + 1,
+          );
+        }
+        // Keep the alarm from draining the synthetic rows while enqueue is checked.
+        state.storage.sql.exec(
+          "INSERT INTO clock (one, next_call_at) VALUES (1, ?) ON CONFLICT DO UPDATE SET next_call_at = excluded.next_call_at",
+          Date.now() + 60_000,
+        );
+      });
+    });
+    expect(await enqueue("overflow", "full")).toBe(false);
+    expect(await enqueue("bop-0", "full")).toBe(true);
+    await runInDurableObject(line, async (_, state) => {
+      state.storage.sql.exec("DELETE FROM waiting");
+      await state.storage.deleteAlarm();
+    });
   });
 });

@@ -76,12 +76,14 @@ function musicApps(expected: readonly string[]): (answer: Answer) => Outcome {
     if (!Array.isArray(named)) return { passed: false, detail: "with no musicApps list" };
     const ids = named.map((musicApp: unknown) => String(field(musicApp, "id")));
     const missing = expected.filter((id) => !ids.includes(id)).toSorted();
-    const unknown = ids.filter((id) => !expected.includes(id)).toSorted();
-    if (missing.length === 0 && unknown.length === 0)
+    const unknown = [...new Set(ids.filter((id) => !expected.includes(id)))].toSorted();
+    const twice = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))].toSorted();
+    if (missing.length === 0 && unknown.length === 0 && twice.length === 0)
       return { passed: true, detail: `naming the Catalog's ${expected.length} music apps` };
     const problems = [
       missing.length > 0 ? `missing ${missing.join(", ")}` : "",
       unknown.length > 0 ? `not in the Catalog ${unknown.join(", ")}` : "",
+      twice.length > 0 ? `twice ${twice.join(", ")}` : "",
     ];
     return { passed: false, detail: `against this checkout's Catalog: ${problems.filter(Boolean).join("; ")}` };
   };

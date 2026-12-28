@@ -7,10 +7,16 @@ describe("parseLink: Spotify", () => {
     `https://open.spotify.com/track/${SPOTIFY_ID}`,
     `https://open.spotify.com/track/${SPOTIFY_ID}?si=abc123def456`,
     `https://open.spotify.com/intl-de/track/${SPOTIFY_ID}?si=abc`,
+    `https://open.spotify.com/intl-DE/track/${SPOTIFY_ID}`,
     `https://open.spotify.com/embed/track/${SPOTIFY_ID}`,
+    `https://open.spotify.com/intl-de/embed/track/${SPOTIFY_ID}`,
+    `https://open.spotify.com/embed/intl-de/track/${SPOTIFY_ID}`,
     `http://open.spotify.com/track/${SPOTIFY_ID}/`,
     `open.spotify.com/track/${SPOTIFY_ID}`,
+    `open.spotify.com/track/${SPOTIFY_ID}.`,
     `spotify:track:${SPOTIFY_ID}`,
+    `SPOTIFY:track:${SPOTIFY_ID}`,
+    `Spotify:Track:${SPOTIFY_ID}`,
     `  https://open.spotify.com/track/${SPOTIFY_ID}\n`,
     `Check out this song! https://open.spotify.com/track/${SPOTIFY_ID}?si=x`,
   ])("reads the track from %s", (input) => {
@@ -53,5 +59,19 @@ describe("parseLink: Spotify links to something else", () => {
       expect(error).toMatchObject({ code: "notASong", values: {} });
     }
     expect(errorOf("spotify:album:6N9PS4QXF1D0OWPk0Sxtb4").code).toBe("notASong");
+    expect(errorOf("SPOTIFY:album:6N9PS4QXF1D0OWPk0Sxtb4").code).toBe("notASong");
+  });
+
+  it.each([
+    `https://open.spotify.com/track/${SPOTIFY_ID}/extra`,
+    `https://open.spotify.com/track/embed/${SPOTIFY_ID}`,
+    `https://open.spotify.com/embed/embed/track/${SPOTIFY_ID}`,
+    `https://open.spotify.com/intl-de/intl-en/track/${SPOTIFY_ID}`,
+    "spotify:track:short",
+    "spotify:track:",
+    `spotify:track:${SPOTIFY_ID}:extra`,
+    "spotify:unknown:123",
+  ])("says %s doesn't point to a song", (input) => {
+    expect(errorOf(input)).toMatchObject({ code: "notASongLink", values: { musicApp: "Spotify" } });
   });
 });

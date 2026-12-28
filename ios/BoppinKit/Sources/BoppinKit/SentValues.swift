@@ -10,9 +10,13 @@ import Foundation
 }
 
 extension URL {
+    public var isHTTPS: Bool {
+        scheme?.lowercased() == "https" && host()?.isEmpty == false
+    }
+
     init(sent text: String) throws {
         // `URL(string:)` also takes "hello", as an address relative to another.
-        guard let address = URL(string: text), address.scheme != nil, address.host()?.isEmpty == false else {
+        guard let address = URL(string: text), address.isHTTPS else {
             throw URLError(.badURL)
         }
         self = address

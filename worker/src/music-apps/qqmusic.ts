@@ -168,7 +168,10 @@ function toCandidate(track: unknown, mid: string): Candidate | null {
     artist: names.join(", "),
     album: text(field(album, "name")),
     durationMs: interval > 0 ? interval * 1000 : null,
-    artworkUrl: albumMid === null ? null : `https://y.gtimg.cn/music/photo_new/T002R300x300M000${albumMid}.jpg`,
+    artworkUrl:
+      albumMid !== null && isQqMusicMid(albumMid)
+        ? `https://y.gtimg.cn/music/photo_new/T002R300x300M000${albumMid}.jpg`
+        : null,
     isrc: null,
   };
 }

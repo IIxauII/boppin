@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { Fetcher } from "../../../src/lib/types";
 import tokenJson from "../../fixtures/tidal-token.json?raw";
 import tracksJson from "../../fixtures/tidal-tracks-isrc.json?raw";
 import tracksNoneJson from "../../fixtures/tidal-tracks-none.json?raw";
-import { BROKEN_CACHE } from "../../helpers";
+import { BROKEN_CACHE, sharedCache } from "../../helpers";
 import {
   TOKEN_URL,
   TRACKS_URL,
@@ -18,6 +19,25 @@ import {
 
 const HOUR = 60 * 60 * 1000;
 
+function holdTokenCall(onCallNumber: number) {
+  const { promise: started, resolve: markStarted } = Promise.withResolvers<void>();
+  const { promise: released, resolve: release } = Promise.withResolvers<void>();
+  let tokenPosts = 0;
+  const wrapFetcher =
+    (fetch: Fetcher): Fetcher =>
+    async (url, init) => {
+      if (url === TOKEN_URL) {
+        tokenPosts += 1;
+        if (tokenPosts === onCallNumber) {
+          markStarted();
+          await released;
+        }
+      }
+      return fetch(url, init);
+    };
+  return { started, release, wrapFetcher };
+}
+
 describe("the Tidal finder", () => {
   it("takes the most popular of the ISRC's tracks, by its sharing link, with a client-credentials token", async () => {
     const { sent, find } = tidalLookups({ [TOKEN_URL]: { body: tokenJson }, [TRACKS_URL]: { body: tracksJson } });
@@ -28,11 +48,17 @@ describe("the Tidal finder", () => {
       calls: 2,
     });
     const [token, tracks] = sent;
-    expect(token).toMatchObject({ url: TOKEN_URL, method: "POST", body: "grant_type=client_credentials" });
+    expect(token).toMatchObject({
+      url: TOKEN_URL,
+      method: "POST",
+      body: "grant_type=client_credentials",
+      redirect: "manual",
+    });
     expect(token!.headers.get("Authorization")).toBe(`Basic ${btoa("client-id:client-secret")}`);
     expect(tracks!.url).toBe("https://openapi.tidal.com/v2/tracks?filter[isrc]=GBARL0600786&countryCode=DE");
     expect(tracks!.headers.get("Authorization")).toBe("Bearer REMOVED-TOKEN-1");
     expect(tracks!.headers.get("Accept")).toBe("application/vnd.api+json");
+    expect(tracks!.redirect).toBe("manual");
   });
 
   it("finds nothing, without failing, when TIDAL has no track with the ISRC", async () => {
@@ -73,6 +99,43 @@ describe("a key TIDAL rejects", () => {
     const { logged, find } = tidalLookups({ [TOKEN_URL]: { body: tokenJson }, [TRACKS_URL]: { status: 401 } });
     expect(await find()).toEqual({ links: [], details: {}, failed: false, calls: 2 });
     expect(logged).toContainEqual({ event: "key_rejected", finder: "tidal", status: 401 });
+  });
+});
+
+describe("a revoked TIDAL token: refresh edge cases", () => {
+  it("clears a revoked token when its refresh fails, so the next look fetches a new one", async () => {
+    const { sent, find } = tidalLookups({
+      [TOKEN_URL]: inTurn(
+        { body: JSON.stringify({ access_token: "first", expires_in: 14400 }) },
+        { status: 503 },
+        { body: JSON.stringify({ access_token: "second", expires_in: 14400 }) },
+      ),
+      [TRACKS_URL]: inTurn({ body: tracksJson }, { status: 401 }, { body: tracksJson }),
+    });
+    expect(await find()).toMatchObject({ failed: false, links: [{ trackId: "1781883" }] });
+    expect(await find()).toMatchObject({ failed: true, links: [] });
+    expect(await find()).toMatchObject({ failed: false, links: [{ trackId: "1781883" }] });
+    expect(bearers(sent)).toEqual(["Bearer first", "Bearer first", "Bearer second"]);
+    expect(tokenCalls(sent)).toBe(3);
+  });
+
+  it("shares one refresh when concurrent looks both get a 401 on the held token", async () => {
+    const refresh = holdTokenCall(2);
+    const { sent, find } = tidalLookups(
+      {
+        [TOKEN_URL]: tokens("first", "second"),
+        [TRACKS_URL]: inTurn({ body: tracksJson }, { status: 401 }, { status: 401 }, { body: tracksJson }),
+      },
+      { wrapFetcher: refresh.wrapFetcher },
+    );
+    await find();
+    const pending = Promise.all([find(), find()]);
+    await refresh.started;
+    refresh.release();
+    const [a, b] = await pending;
+    expect(a).toMatchObject({ failed: false, links: [{ trackId: "1781883" }] });
+    expect(b).toMatchObject({ failed: false, links: [{ trackId: "1781883" }] });
+    expect(tokenCalls(sent)).toBe(2);
   });
 });
 
@@ -151,5 +214,51 @@ describe("the TIDAL token", () => {
     expect(await find()).toMatchObject({ calls: 2, failed: false, links: [{ trackId: "1781883" }] });
     expect(await find()).toMatchObject({ calls: 1, failed: false });
     expect(tokenCalls(sent)).toBe(1);
+  });
+});
+
+describe("the TIDAL token: concurrency and answer checks", () => {
+  it("shares one token POST across concurrent looks on a cold start", async () => {
+    const tokenCall = holdTokenCall(1);
+    const { sent, find } = tidalLookups(
+      { [TOKEN_URL]: tokens("first", "second"), [TRACKS_URL]: { body: tracksJson } },
+      { wrapFetcher: tokenCall.wrapFetcher },
+    );
+    const pending = Promise.all([find(), find()]);
+    await tokenCall.started;
+    tokenCall.release();
+    const [first, second] = await pending;
+    expect(first).toMatchObject({ failed: false, links: [{ trackId: "1781883" }] });
+    expect(second).toMatchObject({ failed: false, links: [{ trackId: "1781883" }] });
+    expect(tokenCalls(sent)).toBe(1);
+    expect(bearers(sent)).toEqual(["Bearer first", "Bearer first"]);
+  });
+
+  it.each([300, 120])(
+    "skips writing the mirror cache when expires_in is %d s (within the 5-minute margin)",
+    async (expiresIn) => {
+      const { cache, stored } = sharedCache();
+      const { find } = tidalLookups(
+        {
+          [TOKEN_URL]: { body: JSON.stringify({ access_token: "short", expires_in: expiresIn }) },
+          [TRACKS_URL]: { body: tracksJson },
+        },
+        { sharedCache: () => cache },
+      );
+      expect(await find()).toMatchObject({ failed: false, links: [{ trackId: "1781883" }] });
+      expect(stored.size).toBe(0);
+    },
+  );
+
+  it.each([
+    ["an empty access token", { access_token: "", expires_in: 14400 }],
+    ["a non-positive expires_in", { access_token: "token", expires_in: 0 }],
+  ])("rejects a token answer with %s", async (_, body: Readonly<Record<string, unknown>>) => {
+    const { sent, find } = tidalLookups({
+      [TOKEN_URL]: { body: JSON.stringify(body) },
+      [TRACKS_URL]: { body: tracksJson },
+    });
+    expect(await find()).toMatchObject({ failed: true, links: [] });
+    expect(bearers(sent)).toEqual([]);
   });
 });

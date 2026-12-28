@@ -40,7 +40,11 @@ sealed interface PasteOutcome {
 }
 
 internal fun pasteOutcome(body: String): PasteOutcome = outcome(body, PasteOutcome::Refused) { answer: SentBopAnswer ->
-    PasteOutcome.Made(bop(answer.bop), answer.looking)
+    if (LinkOut.isWebUrl(answer.bop.shortLink)) {
+        PasteOutcome.Made(bop(answer.bop), answer.looking)
+    } else {
+        PasteOutcome.Refused(Refusal.notBoppinsAnswer)
+    }
 }
 
 /** Read by the body alone, not the status: a proxy's 200 can be a challenge page. */
@@ -57,9 +61,11 @@ private fun bop(sent: SentBop): Bop = Bop(
     title = sent.title,
     artist = sent.artist,
     album = sent.album,
-    cover = sent.cover,
+    cover = sent.cover?.takeIf(LinkOut::isWebUrl),
     shown = sent.shown,
-    musicApps = sent.musicApps.map { MusicAppLink(it.id, it.name, it.url, it.real) }
+    musicApps = sent.musicApps
+        .filter { LinkOut.isWebUrl(it.url) }
+        .map { MusicAppLink(it.id, it.name, it.url, it.real) }
 )
 
 internal fun refusal(sent: SentRefusal): Refusal = Refusal(

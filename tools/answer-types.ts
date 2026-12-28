@@ -74,6 +74,12 @@ const requiring = (types: string, optional: (name: string) => string, required: 
     return strict;
   }, types);
 
+export function fromFirstLine(lines: readonly string[], firstLine: string, lang: string): string {
+  const start = lines.indexOf(firstLine);
+  if (start === -1) throw new Error(`No ${JSON.stringify(firstLine)} in quicktype's ${lang} output`);
+  return lines.slice(start).join("\n");
+}
+
 async function typesIn<Lang extends LanguageName>(
   lang: Lang,
   rendererOptions: Options<Lang>["rendererOptions"],
@@ -84,7 +90,7 @@ async function typesIn<Lang extends LanguageName>(
   const inputData = new InputData();
   inputData.addInput(schema);
   const { lines } = await quicktype({ inputData, lang, rendererOptions });
-  const types = lines.slice(lines.indexOf(firstLine)).join("\n");
+  const types = fromFirstLine(lines, firstLine, lang);
   const unnamed = [...types.matchAll(/^(?:struct|data class|enum(?: class)?) (?!class |Sent)(\w+)/gmu)].map(
     ([, name]) => name,
   );

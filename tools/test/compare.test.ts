@@ -103,6 +103,11 @@ describe("comparing sets of screens and references that don't match", () => {
     ]);
   });
 
+  it("fails when neither folder has any screens", async () => {
+    const report = await compareScreens({ references, screens, out });
+    expect(report).toEqual({ passed: false, screens: [] });
+  });
+
   it("fails a screen of another size than its reference, saying both sizes", async () => {
     put(references, "ios-launch-light.png", plain([255, 255, 255]));
     put(screens, "ios-launch-light.png", { width: 50, height: 100, rgba: new Uint8Array(50 * 100 * 4).fill(255) });
@@ -140,5 +145,9 @@ describe("what a Screens run says about each screen", () => {
     expect(reportLines({ passed: true, screens: [{ name: "a.png", verdict: "same" }] }).at(-1)).toBe(
       "Passed: 1 screen, each the same as its reference.",
     );
+  });
+
+  it("says it failed when there are no screens or references to compare", () => {
+    expect(reportLines({ passed: false, screens: [] })).toEqual(["Failed: no screens or references found to compare."]);
   });
 });

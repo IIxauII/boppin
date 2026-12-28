@@ -6,6 +6,7 @@ const ONE_LANGUAGES_FRONT_PAGE = /^(?:intl-)?[a-z]{2}(?:-[a-z]{2})?$/iu;
 
 /** Whether `address` alone tells that a music app's page is no song's: an album, an artist, the front page, a search. */
 export function plainlyNoSong(address: string): boolean {
+  if (!URL.canParse(address)) return false;
   const { segments, ...link } = linkUrl(new URL(address));
   const [first] = segments;
   if (first === undefined || targetOnlyMusicApp(link.host) !== null) return true;

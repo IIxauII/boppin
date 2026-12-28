@@ -160,7 +160,8 @@ export async function resetLines(): Promise<void> {
     ids.map((id) =>
       runInDurableObject(env.LINES.get(id), async (_, state) => {
         await state.storage.deleteAlarm();
-        for (const table of ["waiting", "answered", "spent", "clock"]) state.storage.sql.exec(`DELETE FROM ${table}`);
+        for (const table of ["waiting", "answered", "spent", "clock", "cooldown"])
+          state.storage.sql.exec(`DELETE FROM ${table}`);
       }),
     ),
   );

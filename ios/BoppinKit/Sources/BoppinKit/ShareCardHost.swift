@@ -8,6 +8,7 @@ open class ShareCardHost: UIViewController {
     private(set) var leaving = false
     private(set) var appeared = false
     private var taken = false
+    private var ended = false
 
     func shareCard() -> ShareCardView {
         ShareCardView(didNotOpen: stage, leave: { [weak self] in self?.leave() })
@@ -52,6 +53,13 @@ open class ShareCardHost: UIViewController {
         raiseCard()
     }
 
+    open override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if isBeingDismissed && !leaving {
+            leaveWithNoCard()
+        }
+    }
+
     func leave() {
         guard !leaving else { return }
         leaving = true
@@ -69,6 +77,9 @@ open class ShareCardHost: UIViewController {
     }
 
     func end() {
+        guard !ended else { return }
+        ended = true
+        leaving = true
         extensionContext?.completeRequest(returningItems: nil)
     }
 }

@@ -54,6 +54,17 @@ describe("TIDAL's search, as an ISRC source: the hit it takes", () => {
     });
     expect(await search(ADELE)).toEqual({ isrcs: [], links: [], details: {}, failed: false, calls: 2 });
   });
+
+  it("normalizes a hyphenated ISRC and drops a hit with a bogus ISRC", async () => {
+    const hyphenated = searchAdeleJson.replace("GBBKS1000335", "gb-bks-10-00335");
+    const bogus = searchAdeleJson.replace("GBBKS1000335", "NONE");
+    expect(
+      await tidalLookups({ [TOKEN_URL]: { body: tokenJson }, [SEARCH_URL]: { body: hyphenated } }).search(ADELE),
+    ).toMatchObject({ isrcs: ["GBBKS1000335"], failed: false });
+    expect(
+      await tidalLookups({ [TOKEN_URL]: { body: tokenJson }, [SEARCH_URL]: { body: bogus } }).search(ADELE),
+    ).toMatchObject({ isrcs: [], failed: false });
+  });
 });
 
 describe("TIDAL's search, as an ISRC source: how it asks", () => {

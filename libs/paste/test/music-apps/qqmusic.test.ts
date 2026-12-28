@@ -34,6 +34,7 @@ describe("parseLink: QQ Music", () => {
   it.each([
     "https://y.qq.com/",
     "https://y.qq.com/n/ryqq_v2/songDetail/short",
+    `https://y.qq.com/n/ryqq_v2/songDetail/${MID}/extra`,
     "https://i.y.qq.com/v8/playsong.html",
     "https://i.y.qq.com/v8/playsong.html?songmid=not-a-mid",
     "https://i.y.qq.com/n2/m/index.html",

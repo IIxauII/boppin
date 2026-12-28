@@ -25,3 +25,10 @@ it("draws a faint grain, in the ink of each appearance", () => {
     expect(pixels[0]).toBe(ink);
   }
 });
+
+it("keeps a non-zero tileable frequency when side * baseFrequency is below 1", () => {
+  const lowFrequency = grainNoise(10, 0.05, 1);
+  const values = Array.from({ length: 10 }, (_, x) => lowFrequency(x, 3));
+  expect(lowFrequency(10, 3)).toBeCloseTo(lowFrequency(0, 3), 12);
+  expect(new Set(values).size).toBeGreaterThan(1);
+});

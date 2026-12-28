@@ -1,4 +1,4 @@
-import type { LinkUrl } from "../link-url";
+import { hasSubdomain, type LinkUrl } from "../link-url";
 import type { SourceMusicAppLinks } from "../source-music-app-links";
 
 const WATCH_HOSTS = new Set(["music.youtube.com", "youtube.com", "www.youtube.com", "m.youtube.com"]);
@@ -13,7 +13,7 @@ function videoIdIn({ host, segments, url }: LinkUrl): string | null {
 export const youTubeLinks: SourceMusicAppLinks = {
   read(link) {
     const { host, segments } = link;
-    if (host !== "youtu.be" && host !== "youtube.com" && !host.endsWith(".youtube.com")) return null;
+    if (host !== "youtu.be" && host !== "youtube.com" && !hasSubdomain(host, ".youtube.com")) return null;
     const id = videoIdIn(link);
     if (id !== null && VIDEO_ID.test(id)) return { kind: "track", id };
     return host !== "youtu.be" && (segments[0]?.startsWith("@") === true || OTHER_PAGES.has(segments[0] ?? ""))

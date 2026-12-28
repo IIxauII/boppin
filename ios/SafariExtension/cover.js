@@ -124,14 +124,29 @@
       .sendMessage(message)
       .catch(() => (again() ? browser.runtime.sendMessage(message).catch(() => null) : null));
 
+  const isLocal = (url) => url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1");
+
+  const safeDestination = (goTo) => {
+    if (typeof goTo !== "string" || goTo.trim() === "") return null;
+    try {
+      const target = new URL(goTo, location.href);
+      if (target.protocol === "https:") return target.href;
+      if (isLocal(target) && isLocal(location)) return target.href;
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
   const catchThePage = async () => {
     const { isUp, takeAway, takeAwayIn } = cover();
     const answer = await ask({ address, openedAt }, isUp);
     if (!isUp()) return;
-    if (!answer?.goTo || document.hidden) return takeAway();
+    const destination = safeDestination(answer?.goTo);
+    if (!destination || document.hidden) return takeAway();
     // The page it goes on to, or the music app, takes a moment to come up over the cover.
     takeAwayIn(boppinLook.giveUp);
-    location.href = answer.goTo;
+    location.href = destination;
   };
 
   let isInUse = false;

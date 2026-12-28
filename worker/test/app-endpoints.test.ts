@@ -39,6 +39,7 @@ describe("GET /api/v1/music-apps", () => {
     const response = await request("/api/v1/music-apps", { country: "DE" });
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toMatch(/^application\/json/u);
+    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
     const answer = await response.clone().json<MusicAppsAnswer>();
     expect(answer.shown).toBe(5);
     expect(ids(answer)).toEqual([
@@ -106,6 +107,7 @@ describe("a refusal from an app endpoint", () => {
     expect(response.status).toBe(422);
     expectExact(REFUSAL_ANSWER, await response.clone().json(), "notASourceMusicApp");
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(await response.json()).toEqual({
       refusal: {
         code: "notASourceMusicApp",
@@ -247,6 +249,26 @@ describe("a socket GET /api/v1/bops/<id>/live refuses", () => {
     const posted = await request(`/api/v1/bops/${id}/live`, { method: "POST", headers: { Upgrade: "websocket" } });
     expect(posted.status).toBe(405);
     expect(posted.headers.get("Allow")).toBe("GET");
+  });
+
+  it("refuses a cross-origin Origin with 403, while allowing the same origin and no Origin", async () => {
+    const id = await paste(SPOTIFY_LINK);
+    await linesDrained();
+    const cross = await request(`/api/v1/bops/${id}/live`, {
+      headers: { Upgrade: "websocket", Origin: "https://evil.example" },
+    });
+    expect(cross.status).toBe(403);
+    expect(await cross.json()).toMatchObject({ refusal: { code: "noSuchEndpoint" } });
+
+    const same = await request(`/api/v1/bops/${id}/live`, {
+      headers: { Upgrade: "websocket", Origin: ORIGIN },
+    });
+    expect(same.status).toBe(101);
+    await listenTo(same.webSocket!).closed;
+
+    const absent = await request(`/api/v1/bops/${id}/live`, { headers: { Upgrade: "websocket" } });
+    expect(absent.status).toBe(101);
+    await listenTo(absent.webSocket!).closed;
   });
 
   it("refuses a missing bop, and an ID that isn't a share ID, as noSuchBop, and leaves no bop behind", async () => {

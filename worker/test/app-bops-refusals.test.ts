@@ -128,13 +128,21 @@ describe("a paste POST /api/v1/bops refuses", () => {
     },
   );
 
-  it("a body that isn't {text} as nothing pasted, and one over 8 KiB as a paste too long", async () => {
+  it("a body that isn't {text} as nothing pasted, accepts a 12 KiB escaped JSON body, and refuses one over 16 KiB as a paste too long", async () => {
     const router = testRouter(recordedFetcher(HEALTHY).fetch);
     const send = (body: string) => router.fetch(bopsRequest(body), env, createExecutionContext());
     for (const body of ["", "not json", "[]", JSON.stringify({ url: SPOTIFY_LINK }), JSON.stringify({ text: 42 })]) {
       expect(await (await send(body)).json(), body).toMatchObject({ refusal: { code: "emptyPasteBox" } });
     }
-    expect(await (await send(textBody("x".repeat(9000)))).json()).toMatchObject({ refusal: { code: "pasteTooLong" } });
+    const escapedTwelveKb = `{"text":"${"\\u0020".repeat(2048)}"}`;
+    expect(escapedTwelveKb.length).toBeGreaterThan(12 * 1024);
+    expect(await (await send(escapedTwelveKb)).json()).toMatchObject({ refusal: { code: "emptyPasteBox" } });
+    expect(await (await send(`{"text":"   "${" ".repeat(17_000)}}`)).json()).toMatchObject({
+      refusal: { code: "pasteTooLong" },
+    });
+    expect(await (await send(textBody("x".repeat(17_000)))).json()).toMatchObject({
+      refusal: { code: "pasteTooLong" },
+    });
   });
 
   it("only a post, as any app endpoint", async () => {

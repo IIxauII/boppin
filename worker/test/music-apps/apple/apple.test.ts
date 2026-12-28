@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseSongPage } from "../../../src/music-apps/apple/apple-pages";
 import searchHtml from "../../fixtures/apple-search.html?raw";
 import songHtml from "../../fixtures/apple-song.html?raw";
+import lookup from "../../fixtures/itunes-lookup.json";
 import lookupJson from "../../fixtures/itunes-lookup.json?raw";
 import search from "../../fixtures/itunes-search.json";
 import searchJson from "../../fixtures/itunes-search.json?raw";
@@ -30,6 +31,13 @@ describe("Apple access: a pasted track from the iTunes Lookup API (recorded resp
     const { fake, look } = apple({ "https://itunes.apple.com/lookup": { body: lookupJson } });
     await look().source(pasted("1559885421", null));
     expect(fake.calls[0]).toContain("country=de");
+  });
+
+  it.each([0, -100])("treats trackTimeMillis %d as an unknown duration", async (trackTimeMillis) => {
+    const invalid = structuredClone(lookup);
+    invalid.results[0]!.trackTimeMillis = trackTimeMillis;
+    const { look } = apple({ "https://itunes.apple.com/lookup": { body: JSON.stringify(invalid) } });
+    expect((await look().source(pasted("1559885421", "de"))).meta.durationMs).toBeNull();
   });
 });
 
@@ -61,6 +69,18 @@ describe("Apple access: a real link from the iTunes Search API (recorded respons
     for (const result of poisoned.results) result.trackViewUrl = "https://evil.example/phish?i=1";
     const { look } = apple({ "https://itunes.apple.com/search": { body: JSON.stringify(poisoned) } });
     expect(await look().findRealLink(SOURCE)).toBeNull();
+  });
+
+  it("skips a search result with a malformed trackViewUrl without aborting the search", async () => {
+    const withBadUrl = structuredClone(search);
+    withBadUrl.results[0]!.trackViewUrl = "not a url";
+    const { look } = apple({ "https://itunes.apple.com/search": { body: JSON.stringify(withBadUrl) } });
+    expect(await look().findRealLink(SOURCE)).toEqual({
+      musicApp: "apple",
+      trackId: "1559885421",
+      url: ALBUM_TRACK_URL,
+      match: "fuzzy",
+    });
   });
 });
 

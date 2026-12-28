@@ -67,26 +67,15 @@ jobs:
           echo "deploy=false" >> "$GITHUB_OUTPUT"
           echo "Not deployed: nothing since $base reaches boppin.de." | tee -a "$GITHUB_STEP_SUMMARY"
 
-  deploy:
+  # Secret-free gate before the production environment, so test, lint and Playwright code never runs beside deploy keys.
+  check:
     needs: affected
     if: needs.affected.outputs.deploy == 'true'
-    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
     steps:
-      # Wrangler treats an empty variable as set, so a missing secret would fail later and less clearly.
-      - name: Cloudflare credentials are set
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          missing=0
-          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::Secret CLOUDFLARE_API_TOKEN is not set in the production environment"; missing=1; }
-          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::Secret CLOUDFLARE_ACCOUNT_ID is not set in the production environment"; missing=1; }
-          exit "$missing"
-
-      # main, not a commit handed over from the job above: "Re-run failed jobs" re-runs only this job, and would put
-      # that old code on top of newer migrations.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
@@ -94,16 +83,16 @@ jobs:
 
       # A re-run follows the deploy.yml of the commit that started it, so it could ship new code with old steps.
       - name: This run's deploy steps are main's
+        id: sha
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           started="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/deploy.yml?ref=$GITHUB_SHA" --jq .sha)"
           [ "$started" = "$(git rev-parse HEAD:.github/workflows/deploy.yml)" ] || { echo "::error::deploy.yml changed on main since $GITHUB_SHA started this run. Start a new run: gh workflow run deploy.yml"; exit 1; }
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
-      # These three steps' env leaves out the credentials, which is no isolation: their code shares the runner with the
-      # two steps below that have them.
       - run: mise run install
 
       # The newest main may hold several merges that no PR's Checks run saw together.
@@ -124,6 +113,45 @@ jobs:
           name: page-checks
           path: website/checks/results/
           if-no-files-found: ignore
+
+  deploy:
+    needs: [affected, check]
+    if: needs.affected.outputs.deploy == 'true'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Wrangler treats an empty variable as set, so a missing secret would fail later and less clearly.
+      - name: Cloudflare credentials are set
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=0
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::Secret CLOUDFLARE_API_TOKEN is not set in the production environment"; missing=1; }
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::Secret CLOUDFLARE_ACCOUNT_ID is not set in the production environment"; missing=1; }
+          exit "$missing"
+
+      # main, not the checked commit: "Re-run failed jobs" re-runs only this job, and would put old code on top of
+      # newer migrations.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      # A re-run follows the deploy.yml of the commit that started it, so it could ship new code with old steps.
+      - name: This run's deploy steps and checked commit are main's
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKED_SHA: ${{ needs.check.outputs.sha }}
+        run: |
+          started="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/deploy.yml?ref=$GITHUB_SHA" --jq .sha)"
+          [ "$started" = "$(git rev-parse HEAD:.github/workflows/deploy.yml)" ] || { echo "::error::deploy.yml changed on main since $GITHUB_SHA started this run. Start a new run: gh workflow run deploy.yml"; exit 1; }
+          [ "$(git rev-parse HEAD)" = "$CHECKED_SHA" ] || { echo "::error::main moved from $CHECKED_SHA to $(git rev-parse HEAD) after the checks ran. Start a new run: gh workflow run deploy.yml"; exit 1; }
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+
+      - run: pnpm install --frozen-lockfile --filter @boppin/worker...
 
       # Before the deploy, so new code never runs against an old schema.
       - name: Apply new D1 migrations

@@ -39,7 +39,9 @@ public enum AutoOpen {
 
 extension BoppinAPI {
     public func readBop(_ id: String) async -> Result<BopAnswer, Refusal> {
-        await answer(to: apiRequest("api/v1/bops/\(id)"), read: BopAnswer.init)
+        guard !id.isEmpty, id != ".", id != ".." else { return .failure(.notBoppinsAnswer) }
+        return await answer(
+            to: apiRequest(base.appending(components: "api", "v1", "bops", id)), read: BopAnswer.init)
     }
 }
 

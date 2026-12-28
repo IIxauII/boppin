@@ -56,12 +56,23 @@ export function parseSongPage(html: string, id: string, storefront: string): Can
     title,
     artist: artistNames(field(data, "audio", "byArtist"), "name"),
     album: text(field(data, "audio", "inAlbum", "name")),
-    durationMs: isoDurationMs(
-      field(data, "audio", "duration") ?? field(data, "timeRequired") ?? metaContent(html, "music:song:duration"),
-    ),
+    durationMs: songDurationMs(data, html),
     artworkUrl: artwork600(field(data, "image") ?? metaContent(html, "og:image")),
     isrc: null,
   };
+}
+
+function songDurationMs(data: unknown, html: string): number | null {
+  const fromJson = isoDurationMs(field(data, "audio", "duration")) ?? isoDurationMs(field(data, "timeRequired"));
+  if (fromJson !== null && fromJson > 0) return fromJson;
+  const meta = metaContent(html, "music:song:duration");
+  if (meta === null) return null;
+  const iso = isoDurationMs(meta);
+  if (iso !== null && iso > 0) return iso;
+  const trimmed = meta.trim();
+  if (!/^\d+(?:\.\d+)?$/u.test(trimmed)) return null;
+  const seconds = Number(trimmed);
+  return Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : null;
 }
 
 function artistNames(artists: unknown, nameKey: string): string {

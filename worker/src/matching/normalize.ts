@@ -26,6 +26,7 @@ function fold(text: string): string {
   return text
     .normalize("NFKD")
     .replaceAll(/[̀-ͯ]/gu, "")
+    .normalize("NFC")
     .toLowerCase()
     .replaceAll(/[ßøæœłđðþı]/gu, (c) => LETTER_MAP[c] ?? c);
 }
@@ -33,7 +34,7 @@ function fold(text: string): string {
 function squash(text: string): string {
   return text
     .replaceAll("&", " and ")
-    .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
+    .replaceAll(/[^\p{L}\p{N}\p{M}]+/gu, " ")
     .trim()
     .replaceAll(/\s+/gu, " ");
 }
@@ -86,7 +87,7 @@ export function normalizeArtist(artist: string): string {
 
 export function splitArtists(artist: string): string[] {
   return fold(artist)
-    .split(/\s*(?:,|;|\/|&|\+|\band\b|\bx\b|\bvs\.?|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b)\s*/u)
+    .split(/\s*(?:,|;|\/|&|\+|\band\b|\bx\b|\bvs\b\.?|\bfeat\b\.?|\bft\b\.?|\bfeaturing\b|\bwith\b)\s*/u)
     .map((name) => squash(name))
     .filter((name) => name.length > 0);
 }

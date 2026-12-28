@@ -1,5 +1,6 @@
 package de.boppin
 
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -14,7 +15,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 class CoversTest {
     @Test
@@ -53,5 +57,28 @@ class CoversTest {
                 assertEquals(name, case.getValue("tries").jsonPrimitive.int, cover.tries)
             }
         }
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+class CoverLoadSchemeTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun nonHttpsCoverUrlsReturnMissingWithoutInvokingCoil() {
+        val rejected = listOf(
+            "file:///etc/passwd",
+            "content://de.boppin.covers/Ab3dE9xZ.jpg",
+            "data:image/png;base64,iVBORw0KGgo=",
+            "http://i.scdn.co/image/1",
+            "android.resource://de.boppin/drawable/stand_in_cover"
+        )
+        val loads = mutableListOf<CoverLoad>()
+        compose.setContent {
+            for (url in rejected) loads += coverLoad(url, CoverTries.Place.Suggestion)
+        }
+        compose.waitForIdle()
+        assertEquals(List(rejected.size) { CoverLoad.Missing }, loads)
     }
 }

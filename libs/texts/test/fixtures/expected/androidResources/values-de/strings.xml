@@ -9,5 +9,5 @@
     <string name="noAnswer">Keine Antwort.</string>
     <!-- %1$s is {name}. -->
     <string name="mention">\@%1$ss Auswahl &lt;3 &amp; \\ mehr</string>
-    <string name="spaced">"\?Zwei  Leerzeichen\nund eine Zeile"</string>
+    <string name="spaced">"?Zwei  Leerzeichen\nund eine Zeile"</string>
 </resources>

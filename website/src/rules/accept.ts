@@ -1,6 +1,10 @@
 import type { Language } from "@boppin/texts/website";
 
-const HTML_RANGES: Record<string, number> = { "text/html": 2, "text/*": 1, "*/*": 0 };
+const HTML_RANGES: ReadonlyMap<string, number> = new Map([
+  ["text/html", 2],
+  ["text/*", 1],
+  ["*/*", 0],
+]);
 
 // Only an explicit text/markdown counts: a browser's */* would otherwise tie with text/html and turn every page into
 // markdown.
@@ -15,10 +19,14 @@ export function prefersMarkdown(accept: string | null): boolean {
     if (q === null) continue;
     if (range === "text/markdown") markdown = Math.max(markdown, q);
     // The most specific range that matches text/html gives its quality (RFC 9110, 12.5.1).
-    const specificity = HTML_RANGES[range];
-    if (specificity !== undefined && specificity > htmlRange) {
-      htmlRange = specificity;
-      html = q;
+    const specificity = HTML_RANGES.get(range);
+    if (specificity !== undefined) {
+      if (specificity > htmlRange) {
+        htmlRange = specificity;
+        html = q;
+      } else if (specificity === htmlRange) {
+        html = Math.max(html, q);
+      }
     }
   }
   // A tie goes to markdown, as in Cloudflare's Markdown for Agents.

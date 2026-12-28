@@ -33,6 +33,9 @@ jobs:
       folder: ios
       tag_prefix: ios-v
       version: ${{ inputs.version }}
+      workflows: |
+        .github/workflows/release-version.yml
+        .github/workflows/ios-release.yml
 
   app-review:
     needs: version
@@ -109,6 +112,9 @@ jobs:
           else
             echo "No new features $since." > "$notes"
           fi
+          # App Store Connect refuses reviewer notes over 4,000 characters.
+          jq -Rsr 'rtrimstr("\n") | if length > 4000 then .[0:3997] + "..." else . end' "$notes" > "$notes.capped"
+          mv "$notes.capped" "$notes"
 
           delimiter="review_notes_$(openssl rand -hex 8)"
           { echo "review_notes<<$delimiter"; cat "$notes"; echo "$delimiter"; } >> "$GITHUB_OUTPUT"

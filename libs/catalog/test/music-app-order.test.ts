@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import savedMusicAppFirst from "../cases/saved-music-app-first.json";
-import { inReaderOrder, musicAppsToShow, type MusicAppId } from "../src";
+import { countryOrder, inReaderOrder, musicAppsToShow, type MusicAppId } from "../src";
 
 interface Case {
   readonly builds: readonly string[];
@@ -42,5 +42,17 @@ describe("a bop's links in the reader's order", () => {
 
   it("puts the Saved music app's link first", () => {
     expect(inReaderOrder(links, { country: "DE", savedMusicApp: "tidal" }).shown[0]).toEqual(link("tidal"));
+  });
+});
+
+describe("countryOrder normalizes country codes", () => {
+  it("matches lower-case and padded country codes to upper-case ones", () => {
+    expect(countryOrder("de")).toEqual(countryOrder("DE"));
+    expect(countryOrder(" fr ")).toEqual(countryOrder("FR"));
+  });
+
+  it("treats empty and blank strings as no country", () => {
+    expect(countryOrder("")).toEqual(countryOrder(null));
+    expect(countryOrder("   ")).toEqual(countryOrder(null));
   });
 });

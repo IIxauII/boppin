@@ -16,14 +16,17 @@ const searchBody = (text: string) =>
 function finder(routes: Routes) {
   const fake = recordedFetcher(routes);
   const bodies: unknown[] = [];
+  const redirects: Array<RequestInit["redirect"]> = [];
   const logged: Array<Record<string, unknown>> = [];
   const fetch: Fetcher = (url, init) => {
     bodies.push(init?.body);
+    redirects.push(init?.redirect);
     return fake.fetch(url, init);
   };
   return {
     fake,
     bodies,
+    redirects,
     logged,
     find: (details: TrackMeta) => findBandcampLink(fetch, details, (entry) => void logged.push(entry)),
   };
@@ -138,9 +141,10 @@ describe("Bandcamp finder: an answer it can't read", () => {
     ["a 403", { status: 403 }, "blocked (403)"],
     ["a 429", { status: 429 }, "blocked (429)"],
   ])("finds nothing when the search answers %s, and logs it", async (_, search: Recorded, reason) => {
-    const { fake, logged, find } = finder({ [SEARCH]: search, [PAGE]: { body: trackHtml } });
+    const { fake, redirects, logged, find } = finder({ [SEARCH]: search, [PAGE]: { body: trackHtml } });
     expect(await find(BE_SWEET)).toBeNull();
     expect(fake.calls).toEqual([SEARCH]);
+    expect(redirects).toEqual(["manual"]);
     expect(logged).toEqual([{ event: "bandcamp_unusable_answer", call: "search", reason }]);
   });
 
@@ -150,9 +154,10 @@ describe("Bandcamp finder: an answer it can't read", () => {
     ["a 404", { status: 404 }, "missing"],
     ["a 403", { status: 403 }, "blocked (403)"],
   ])("finds nothing when the hit's page answers %s, and logs it", async (_, page: Recorded, reason) => {
-    const { fake, logged, find } = finder({ [SEARCH]: { body: searchBeSweetJson }, [PAGE]: page });
+    const { fake, redirects, logged, find } = finder({ [SEARCH]: { body: searchBeSweetJson }, [PAGE]: page });
     expect(await find(BE_SWEET)).toBeNull();
     expect(fake.calls).toEqual([SEARCH, PAGE]);
+    expect(redirects).toEqual(["manual", "manual"]);
     expect(logged).toEqual([{ event: "bandcamp_unusable_answer", call: "page", url: PAGE, reason }]);
   });
 
@@ -164,5 +169,69 @@ describe("Bandcamp finder: an answer it can't read", () => {
     const { logged, find } = finder(routes);
     await expect(find(BE_SWEET)).rejects.toThrow(message);
     expect(logged).toEqual([]);
+  });
+});
+
+describe("Bandcamp finder: rejected redirects", () => {
+  it("finds nothing when the search answers a redirect, and logs it", async () => {
+    const { fake, redirects, logged, find } = finder({
+      [SEARCH]: { status: 302, headers: { Location: "https://custom.example/search" } },
+      [PAGE]: { body: trackHtml },
+    });
+    expect(await find(BE_SWEET)).toBeNull();
+    expect(fake.calls).toEqual([SEARCH]);
+    expect(redirects).toEqual(["manual"]);
+    expect(logged).toEqual([{ event: "bandcamp_unusable_answer", call: "search", reason: "redirected" }]);
+  });
+
+  it.each([
+    ["a 301 redirect to a custom domain", 301, "https://custom.example/track/be-sweet"],
+    ["a 302 redirect to a custom domain", 302, "https://custom.example/track/be-sweet"],
+    ["an http downgrade redirect", 302, "http://michellezauner.bandcamp.com/track/be-sweet"],
+  ])("finds nothing when the hit's page answers %s, and logs it", async (_, status, location) => {
+    const { fake, redirects, logged, find } = finder({
+      [SEARCH]: { body: searchBeSweetJson },
+      [PAGE]: { status, headers: { Location: location } },
+    });
+    expect(await find(BE_SWEET)).toBeNull();
+    expect(fake.calls).toEqual([SEARCH, PAGE]);
+    expect(redirects).toEqual(["manual", "manual"]);
+    expect(logged).toEqual([{ event: "bandcamp_unusable_answer", call: "page", url: PAGE, reason: "redirected" }]);
+  });
+});
+
+describe("Bandcamp finder: intra-Bandcamp page redirects", () => {
+  it("follows an intra-Bandcamp redirect on the hit's page", async () => {
+    const moved = "https://japanesebreakfast.bandcamp.com/track/be-sweet";
+    const { fake, redirects, logged, find } = finder({
+      [SEARCH]: { body: searchBeSweetJson },
+      [PAGE]: { status: 301, headers: { Location: moved } },
+      [moved]: { body: trackHtml },
+    });
+    expect(await find(BE_SWEET)).toEqual({
+      musicApp: "bandcamp",
+      trackId: "michellezauner/be-sweet",
+      url: PAGE,
+      match: "fuzzy",
+    });
+    expect(fake.calls).toEqual([SEARCH, PAGE, moved]);
+    expect(redirects).toEqual(["manual", "manual", "manual"]);
+    expect(logged).toEqual([]);
+  });
+
+  it("logs and returns null when the hit's page exceeds the redirect hop limit", async () => {
+    const hop1 = "https://hop1.bandcamp.com/track/be-sweet";
+    const hop2 = "https://hop2.bandcamp.com/track/be-sweet";
+    const hop3 = "https://hop3.bandcamp.com/track/be-sweet";
+    const { fake, logged, find } = finder({
+      [SEARCH]: { body: searchBeSweetJson },
+      [PAGE]: { status: 302, headers: { Location: hop1 } },
+      [hop1]: { status: 302, headers: { Location: hop2 } },
+      [hop2]: { status: 302, headers: { Location: hop3 } },
+      [hop3]: { body: trackHtml },
+    });
+    expect(await find(BE_SWEET)).toBeNull();
+    expect(fake.calls).toEqual([SEARCH, PAGE, hop1, hop2]);
+    expect(logged).toEqual([{ event: "bandcamp_unusable_answer", call: "page", url: PAGE, reason: "redirected" }]);
   });
 });

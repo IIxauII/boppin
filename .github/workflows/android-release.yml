@@ -33,6 +33,11 @@ jobs:
       folder: android
       tag_prefix: android-v
       version: ${{ inputs.version }}
+      workflows: |
+        .github/workflows/release-version.yml
+        .github/workflows/android-release.yml
+        .github/workflows/android-devices.yml
+        .github/workflows/android-live.yml
 
   submission:
     needs: version

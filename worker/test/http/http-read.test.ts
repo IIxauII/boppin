@@ -93,14 +93,19 @@ describe("readSmall", () => {
 
   it("stops as soon as the body is over the limit, without reading the rest", async () => {
     let pulled = 0;
+    let cancelled = false;
     const endless = new ReadableStream<Uint8Array>({
       pull(controller) {
         pulled++;
         controller.enqueue(new Uint8Array(64));
       },
+      cancel() {
+        cancelled = true;
+      },
     });
     expect(await readSmall(endless, 100)).toBeNull();
     expect(pulled).toBeLessThan(10);
+    expect(cancelled).toBe(true);
   });
 });
 
@@ -112,10 +117,24 @@ describe("small parsers", () => {
     expect(decodeEntities("&#233;&#xE9;&quot;&unknown;")).toBe('éé"&unknown;');
   });
 
+  it("does not resolve Object.prototype properties as HTML entities", () => {
+    expect(decodeEntities("&constructor; &amp;")).toBe("&constructor; &");
+    expect(decodeEntities("&toString;&__proto__;")).toBe("&toString;&__proto__;");
+  });
+
+  it("keeps > inside quoted meta attributes and handles unclosed meta tags linearly", () => {
+    expect(metaContent('<meta property="og:title" content="A > B">', "og:title")).toBe("A > B");
+    expect(metaContent("<meta content='A > B' name='og:title'>", "og:title")).toBe("A > B");
+    expect(metaContent('<meta property="og:title" content="it\'s > fine" />', "og:title")).toBe("it's > fine");
+    expect(metaContent("<meta ".repeat(20_000), "og:title")).toBeNull();
+  });
+
   it("parses ISO 8601 durations", () => {
     expect(isoDurationMs("PT3M34S")).toBe(214_000);
     expect(isoDurationMs("PT1H2M3S")).toBe(3_723_000);
     expect(isoDurationMs("PT45S")).toBe(45_000);
+    expect(isoDurationMs("PT0S")).toBeNull();
+    expect(isoDurationMs("PT00H00M00S")).toBeNull();
     expect(isoDurationMs("3:34")).toBeNull();
     expect(isoDurationMs("PT")).toBeNull();
     expect(isoDurationMs()).toBeNull();

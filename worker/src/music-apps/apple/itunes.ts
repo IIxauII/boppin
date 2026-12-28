@@ -56,7 +56,14 @@ function fromItunes(song: unknown): Candidate | null {
   const id = field(song, "trackId");
   const title = text(field(song, "trackName"));
   const viewUrl = text(field(song, "trackViewUrl"));
-  if (field(song, "kind") !== "song" || typeof id !== "number" || title === null || viewUrl === null) return null;
+  if (
+    field(song, "kind") !== "song" ||
+    typeof id !== "number" ||
+    title === null ||
+    viewUrl === null ||
+    !URL.canParse(viewUrl)
+  )
+    return null;
   const url = new URL(viewUrl);
   url.searchParams.delete("uo");
   const length = field(song, "trackTimeMillis");
@@ -66,7 +73,7 @@ function fromItunes(song: unknown): Candidate | null {
     title,
     artist: text(field(song, "artistName")) ?? "",
     album: text(field(song, "collectionName")),
-    durationMs: typeof length === "number" ? length : null,
+    durationMs: typeof length === "number" && Number.isFinite(length) && length > 0 ? length : null,
     artworkUrl: artwork600(field(song, "artworkUrl100")),
     isrc: null,
   };

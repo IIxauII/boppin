@@ -11,6 +11,7 @@ public struct Bop: Equatable, Hashable, Sendable {
     public internal(set) var musicApps: [MusicAppLink]
 
     init(_ sent: SentBop) throws {
+        guard ReceiverAddress.isShareID(sent.id) else { throw URLError(.badURL) }
         id = sent.id
         shortLink = try URL(sent: sent.shortLink)
         title = sent.title
@@ -158,11 +159,15 @@ public struct BoppinAPI: Sendable {
         return .failure(.notBoppinsAnswer)
     }
 
-    func apiRequest(_ path: String) -> URLRequest {
-        var request = URLRequest(url: base.appending(path: path))
+    func apiRequest(_ url: URL) -> URLRequest {
+        var request = URLRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(Boppin.userAgent, forHTTPHeaderField: "User-Agent")
         return request
+    }
+
+    func apiRequest(_ path: String) -> URLRequest {
+        apiRequest(base.appending(path: path))
     }
 }
 

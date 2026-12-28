@@ -111,7 +111,7 @@ export function grainNoise(side: number, baseFrequency: number, octaves: number)
   const lat = lattice();
   const low = Math.floor(side * baseFrequency) / side;
   const high = Math.ceil(side * baseFrequency) / side;
-  const frequency = low === 0 || baseFrequency / low < high / baseFrequency ? low : high;
+  const frequency = low !== 0 && baseFrequency / low < high / baseFrequency ? low : high;
   const width = Math.trunc(side * frequency + 0.5);
   return (px, py) => {
     const stitch = { width, height: width, wrapX: PERLIN_N + width, wrapY: PERLIN_N + width };

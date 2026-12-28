@@ -39,4 +39,12 @@ describe("parseLink: Deezer", () => {
     expect(errorOf("https://www.deezer.com/de/album/1234").code).toBe("notASong");
     expect(errorOf("https://www.deezer.com/playlist/1234").code).toBe("notASong");
   });
+
+  it.each([
+    "https://www.deezer.com/track/14408104/extra",
+    "https://www.deezer.com/de/track/14408104/extra",
+    "https://www.deezer.com/track/123456789012345678901",
+  ])("says %s doesn't point to a song", (input) => {
+    expect(errorOf(input)).toMatchObject({ code: "notASongLink", values: { musicApp: "Deezer" } });
+  });
 });

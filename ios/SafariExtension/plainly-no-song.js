@@ -27,6 +27,7 @@ var boppinPaste = (() => {
 
   // src/any-case.ts
   function anyCase(pattern) {
+    if (pattern.ignoreCase) throw new Error("anyCase pattern must not set the i flag");
     const parts = pattern.source.split(/(\\.|\[(?:\\.|[^\]\\])*\]|[A-Za-z])/u);
     const source = parts.map(
       (part) => /^[A-Za-z]$/u.test(part) ? `[${part.toLowerCase()}${part.toUpperCase()}]` : part
@@ -42,7 +43,10 @@ var boppinPaste = (() => {
       url
     };
   }
-  var LINK_PATTERN = anyCase(/https?:\/\/[^\s<>"']+/u);
+  function hasSubdomain(host, suffix) {
+    return host.endsWith(suffix) && host.length > suffix.length && !host.startsWith(".") && !host.includes("..");
+  }
+  var LINK_PATTERN = anyCase(/(?:^|[\s([<{"'])(https?:\/\/[^\s<>"']+)/u);
 
   // src/keys-of.ts
   function keysOf(table2) {
@@ -54,6 +58,8 @@ var boppinPaste = (() => {
   var HOSTS = /* @__PURE__ */ new Set(["music.apple.com", "geo.music.apple.com", "embed.music.apple.com", "itunes.apple.com"]);
   var SHORT_HOSTS = /* @__PURE__ */ new Set(["apple.co", "www.apple.co"]);
   var OTHER_PAGES = /* @__PURE__ */ new Set(["playlist", "artist", "station", "music-video"]);
+  var APPLE_ID = /^(?:id)?(\d{1,20})$/u;
+  var TRACK_PARAM = /^\d{1,20}(?=\?|$)/u;
   var appleLinks = {
     read({ host, segments, url }) {
       if (SHORT_HOSTS.has(host))
@@ -64,14 +70,12 @@ var boppinPaste = (() => {
       const rest = storefront === null ? segments : segments.slice(1);
       const type = rest[0];
       const last = rest.at(-1);
-      if (type === "album") {
-        const track = /^\d+(?=\?|$)/u.exec(url.searchParams.get("i") ?? "")?.[0];
+      const lastId = (rest.length === 2 || rest.length === 3) && last !== void 0 ? APPLE_ID.exec(last)?.[1] : void 0;
+      if (type === "album" && lastId !== void 0) {
+        const track = TRACK_PARAM.exec(url.searchParams.get("i") ?? "")?.[0];
         return track === void 0 ? { kind: "other-page" } : { kind: "track", id: track, storefront };
       }
-      if (type === "song" && last !== void 0 && rest.length >= 2) {
-        const id = /^(?:id)?(\d+)$/u.exec(last)?.[1];
-        if (id !== void 0) return { kind: "track", id, storefront };
-      }
+      if (type === "song" && lastId !== void 0) return { kind: "track", id: lastId, storefront };
       return type !== void 0 && OTHER_PAGES.has(type) ? { kind: "other-page" } : { kind: "no-song" };
     },
     canonical: (id) => `https://music.apple.com/song/${id}`,
@@ -99,12 +103,13 @@ var boppinPaste = (() => {
   };
 
   // src/music-apps/bandcamp.ts
-  var ARTIST_HOST = /^([a-z0-9-]+)\.bandcamp\.com$/u;
+  var ARTIST_HOST = /^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?)\.bandcamp\.com$/u;
   var SLUG2 = /^[A-Za-z0-9_-]+$/u;
   var bandcampLinks = {
     read({ host, segments }) {
-      if (host !== "bandcamp.com" && !host.endsWith(".bandcamp.com")) return null;
-      const artist = ARTIST_HOST.exec(host)?.[1];
+      if (host !== "bandcamp.com" && !hasSubdomain(host, ".bandcamp.com")) return null;
+      const matched = ARTIST_HOST.exec(host)?.[1];
+      const artist = matched !== void 0 && matched !== "www" ? matched : void 0;
       const [type, slug, ...rest] = segments;
       if (artist !== void 0 && type === "track" && slug !== void 0 && SLUG2.test(slug) && rest.length === 0) {
         return { kind: "track", id: `${artist}/${slug.toLowerCase()}` };
@@ -128,7 +133,8 @@ var boppinPaste = (() => {
       if (!HOSTS3.has(host)) return null;
       const rest = segments[0] !== void 0 && /^[A-Za-z]{2}$/u.test(segments[0]) ? segments.slice(1) : segments;
       const [type, id] = rest;
-      if (type === "track" && id !== void 0 && /^\d+$/u.test(id)) return { kind: "track", id };
+      if (rest.length === 2 && type === "track" && id !== void 0 && /^\d{1,20}$/u.test(id))
+        return { kind: "track", id };
       return type !== void 0 && OTHER_PAGES2.has(type) ? { kind: "other-page" } : { kind: "no-song" };
     },
     canonical: (id) => `https://www.deezer.com/track/${id}`,
@@ -136,7 +142,7 @@ var boppinPaste = (() => {
       hops: /^(deezer\.page\.link|dzr\.page\.link|link\.deezer\.com|(www\.)?deezer\.com)$/u,
       page: {
         hosts: /^(deezer\.page\.link|dzr\.page\.link|link\.deezer\.com)$/u,
-        trackUrl: /https:\/\/(?:www\.)?deezer\.com\/(?:[a-z]{2}\/)?track\/\d+/u
+        trackUrl: /https:\/\/(?:www\.)?deezer\.com\/(?:[A-Za-z]{2}\/)?track\/\d{1,20}(?!\d)/u
       }
     }
   };
@@ -150,7 +156,7 @@ var boppinPaste = (() => {
   function midIn({ host, segments, url }) {
     if (host === "i.y.qq.com") return segments.join("/") === "v8/playsong.html" ? url.searchParams.get("songmid") : null;
     const [prefix, site, type, mid] = segments;
-    return prefix === "n" && (site === "ryqq_v2" || site === "ryqq") && type === "songDetail" ? mid ?? null : null;
+    return segments.length === 4 && prefix === "n" && (site === "ryqq_v2" || site === "ryqq") && type === "songDetail" ? mid ?? null : null;
   }
   var qqMusicLinks = {
     read(link) {
@@ -168,29 +174,51 @@ var boppinPaste = (() => {
   var SHORT_HOSTS3 = /* @__PURE__ */ new Set(["spotify.link", "spotify.app.link"]);
   var OTHER_PAGES4 = /* @__PURE__ */ new Set(["album", "playlist", "artist", "episode", "show", "user", "audiobook"]);
   var LANGUAGE_SEGMENT = anyCase(/^intl-[A-Za-z-]+$/u);
+  var TRACK_ID = /^[0-9A-Za-z]{22}$/u;
+  var SPOTIFY_URI = anyCase(/^spotify:([A-Za-z]+):(.*)$/u);
+  function stripLeadingPrefixes(segments) {
+    let index = 0;
+    let seenLanguage = false;
+    let seenEmbed = false;
+    while (index < segments.length) {
+      const segment = segments[index];
+      if (segment === void 0) break;
+      if (!seenLanguage && LANGUAGE_SEGMENT.test(segment)) {
+        seenLanguage = true;
+        index += 1;
+      } else if (!seenEmbed && segment === "embed") {
+        seenEmbed = true;
+        index += 1;
+      } else {
+        break;
+      }
+    }
+    return index === 0 ? segments : segments.slice(index);
+  }
   var spotifyLinks = {
     read({ host, segments }) {
       if (SHORT_HOSTS3.has(host))
         return segments.length > 0 ? { kind: "short", url: `https://${host}/${segments.join("/")}` } : { kind: "no-path" };
       if (!HOSTS5.has(host)) return null;
-      const rest = segments.filter(
-        (segment, index) => !(index < 2 && (LANGUAGE_SEGMENT.test(segment) || segment === "embed"))
-      );
+      const rest = stripLeadingPrefixes(segments);
       const [type, id] = rest;
-      if (type === "track" && id !== void 0 && /^[0-9A-Za-z]{22}$/u.test(id)) return { kind: "track", id };
+      if (rest.length === 2 && type === "track" && id !== void 0 && TRACK_ID.test(id)) return { kind: "track", id };
       return type !== void 0 && OTHER_PAGES4.has(type) ? { kind: "other-page" } : { kind: "no-song" };
     },
     readUri(text) {
-      const id = /^spotify:track:([0-9A-Za-z]{22})$/u.exec(text)?.[1];
-      if (id !== void 0) return { kind: "track", id };
-      return /^spotify:[a-z]+:/u.test(text) ? { kind: "other-page" } : null;
+      const match = SPOTIFY_URI.exec(text);
+      if (match === null) return null;
+      const [, rawType, id] = match;
+      const type = rawType?.toLowerCase();
+      if (type === "track") return id !== void 0 && TRACK_ID.test(id) ? { kind: "track", id } : { kind: "no-song" };
+      return type !== void 0 && OTHER_PAGES4.has(type) ? { kind: "other-page" } : { kind: "no-song" };
     },
     canonical: (id) => `https://open.spotify.com/track/${id}`,
     shortLinks: {
       hops: /^(spotify\.link|spotify\.app\.link|open\.spotify\.com)$/u,
       page: {
         hosts: /^(spotify\.link|spotify\.app\.link)$/u,
-        trackUrl: /https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/[0-9A-Za-z]{22}/u
+        trackUrl: anyCase(/https:\/\/open\.spotify\.com\/(?:intl-[A-Za-z-]+\/)?track\/[0-9A-Za-z]{22}(?![0-9A-Za-z])/u)
       }
     }
   };
@@ -203,12 +231,12 @@ var boppinPaste = (() => {
     if (rest[0] === "album" && rest[2] === "track") rest = rest.slice(2);
     if (rest.at(-1) === "u") rest = rest.slice(0, -1);
     const [type, id, ...more] = rest;
-    return type === "track" && id !== void 0 && /^\d+$/u.test(id) && more.length === 0 ? id : null;
+    return type === "track" && id !== void 0 && /^\d{1,20}$/u.test(id) && more.length === 0 ? id : null;
   }
   var tidalLinks = {
     read({ host, segments }) {
       const known = HOSTS6.has(host);
-      if (!known && !host.endsWith(".tidal.com")) return null;
+      if (!known && !hasSubdomain(host, ".tidal.com")) return null;
       const rest = segments[0] === "browse" ? segments.slice(1) : segments;
       const id = known ? trackId(rest) : null;
       if (id !== null) return { kind: "track", id };
@@ -228,7 +256,7 @@ var boppinPaste = (() => {
   var youTubeLinks = {
     read(link) {
       const { host, segments } = link;
-      if (host !== "youtu.be" && host !== "youtube.com" && !host.endsWith(".youtube.com")) return null;
+      if (host !== "youtu.be" && host !== "youtube.com" && !hasSubdomain(host, ".youtube.com")) return null;
       const id = videoIdIn(link);
       if (id !== null && VIDEO_ID.test(id)) return { kind: "track", id };
       return host !== "youtu.be" && (segments[0]?.startsWith("@") === true || OTHER_PAGES6.has(segments[0] ?? "")) ? { kind: "other-page" } : { kind: "no-song" };
@@ -256,7 +284,10 @@ var boppinPaste = (() => {
 
   // src/target-only.ts
   var TARGET_ONLY = [
-    [/(^|\.)amazon\.[a-z.]+$/u, "Amazon Music"],
+    [
+      /(^|\.)amazon\.(?:com|de|co\.uk|co\.jp|fr|it|es|ca|com\.au|com\.br|com\.mx|in|nl|pl|se|sg|ae|sa|eg|com\.tr|com\.be)$/u,
+      "Amazon Music"
+    ],
     [/(^|\.)soundcloud\.com$/u, "SoundCloud"],
     [/(^|\.)qobuz\.com$/u, "Qobuz"]
   ];
@@ -267,6 +298,7 @@ var boppinPaste = (() => {
   // src/plainly-no-song.ts
   var ONE_LANGUAGES_FRONT_PAGE = /^(?:intl-)?[a-z]{2}(?:-[a-z]{2})?$/iu;
   function plainlyNoSong(address) {
+    if (!URL.canParse(address)) return false;
     const { segments, ...link } = linkUrl(new URL(address));
     const [first] = segments;
     if (first === void 0 || targetOnlyMusicApp(link.host) !== null) return true;

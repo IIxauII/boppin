@@ -19,6 +19,11 @@ describe("anyCase", () => {
     expect(anyCase(/^sk$/u).test(`${LONG_S}${KELVIN}`)).toBe(false);
     expect(anyCase(/\bvs\b/u).test(`v${LONG_S}`)).toBe(false);
   });
+
+  it("rejects a pattern that already sets the i flag", () => {
+    expect(() => anyCase(/abc/iu)).toThrow("anyCase pattern must not set the i flag");
+    expect(() => anyCase(/abc/giu)).toThrow("anyCase pattern must not set the i flag");
+  });
 });
 
 describe("the paste's patterns take a long s and a Kelvin sign for no s or k", () => {

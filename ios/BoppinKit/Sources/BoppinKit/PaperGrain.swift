@@ -24,14 +24,21 @@ public struct PaperGrain: View {
 
 private struct GrainTiles: View {
     var body: some View {
+        #if DEBUG
         if !GrainForTheAudit.shared.stepsAside {
             Image(Look.Grain.imageName, bundle: PaperGrain.appBundle)
                 .resizable(resizingMode: .tile)
                 .accessibilityHidden(true)
         }
+        #else
+        Image(Look.Grain.imageName, bundle: PaperGrain.appBundle)
+            .resizable(resizingMode: .tile)
+            .accessibilityHidden(true)
+        #endif
     }
 }
 
+#if DEBUG
 /// Apple's contrast audit reads the grain's dots as the ground and fails black text whose colours pass on every dot
 /// (iOS Screens run 49683170183).
 @MainActor @Observable final class GrainForTheAudit {
@@ -66,4 +73,5 @@ private func grainNotified(
     let stepsAside = name.map { $0.rawValue as String } == GrainForTheAudit.stepAside
     Task { @MainActor in GrainForTheAudit.shared.set(stepsAside: stepsAside) }
 }
+#endif
 #endif

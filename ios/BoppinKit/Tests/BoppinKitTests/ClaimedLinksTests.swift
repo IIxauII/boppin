@@ -107,6 +107,23 @@ private let read = "bop/answers/saved/v1/bops/read"
     #expect(request.value(forHTTPHeaderField: "User-Agent") == Boppin.userAgent)
 }
 
+@Test func theReadSafelyEncodesPathSeparatorsAndRejectsDotSegments() async throws {
+    let asked = Mutex<[URLRequest]>([])
+    let (_, body) = try Answers.answer("\(read)/known-bop.json")
+    let api = BoppinAPI(base: BuildSettings.boppinDe) { request in
+        asked.withLock { $0.append(request) }
+        return (body, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+    for bad in ["", ".", ".."] {
+        #expect(await api.readBop(bad) == .failure(.notBoppinsAnswer))
+    }
+    #expect(asked.withLock { $0.isEmpty })
+
+    _ = await api.readBop("../other")
+    let request = try #require(asked.withLock { $0.first })
+    #expect(request.url?.absoluteString == "https://boppin.de/api/v1/bops/..%2Fother")
+}
+
 private func socket(_ messages: [String] = []) -> LiveBop.Socket {
     { _ in
         let stream = AsyncThrowingStream<Data, any Error> { continuation in

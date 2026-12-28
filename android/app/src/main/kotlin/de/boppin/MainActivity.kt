@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import java.util.UUID
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -68,11 +69,16 @@ class MainActivity : ComponentActivity() {
             }
 
             SHOW_THE_BOP_PAGE -> {
-                val id = intent.getStringExtra(BOP_ID) ?: return
+                if (!intent.hasInternalToken()) return
+                val id = intent.safeStringExtra(BOP_ID) ?: return
+                if (!isValidBopId(id)) return
                 pasteBox.box.open(ClaimedLink(id, true), savedMusicApp = null)
             }
 
-            PICK_A_MUSIC_APP -> settings.pickAMusicApp()
+            PICK_A_MUSIC_APP -> {
+                if (!intent.hasInternalToken()) return
+                settings.pickAMusicApp()
+            }
         }
     }
 
@@ -95,15 +101,26 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        private const val SHOW_THE_BOP_PAGE = "de.boppin.SHOW_THE_BOP_PAGE"
-        private const val BOP_ID = "de.boppin.BOP_ID"
-        private const val PICK_A_MUSIC_APP = "de.boppin.PICK_A_MUSIC_APP"
+        internal const val SHOW_THE_BOP_PAGE = "de.boppin.SHOW_THE_BOP_PAGE"
+        internal const val BOP_ID = "de.boppin.BOP_ID"
+        internal const val PICK_A_MUSIC_APP = "de.boppin.PICK_A_MUSIC_APP"
+        internal const val EXTRA_INTERNAL_TOKEN = "de.boppin.INTERNAL_TOKEN"
+
+        private val internalToken: String = UUID.randomUUID().toString()
+
+        private fun Intent.hasInternalToken(): Boolean = safeStringExtra(EXTRA_INTERNAL_TOKEN) == internalToken
+
+        private fun isValidBopId(id: String): Boolean = id.length == BoppinLinkAddresses.SHARE_ID_LENGTH &&
+            id.all { it in '0'..'9' || it in 'A'..'Z' || it in 'a'..'z' }
 
         /** A Receiver's, never Auto-opened. */
-        fun showingTheBopPage(context: Context, id: String): Intent =
-            Intent(SHOW_THE_BOP_PAGE).setClass(context, MainActivity::class.java).putExtra(BOP_ID, id)
+        fun showingTheBopPage(context: Context, id: String): Intent = Intent(SHOW_THE_BOP_PAGE)
+            .setClass(context, MainActivity::class.java)
+            .putExtra(BOP_ID, id)
+            .putExtra(EXTRA_INTERNAL_TOKEN, internalToken)
 
-        fun pickingAMusicApp(context: Context): Intent =
-            Intent(PICK_A_MUSIC_APP).setClass(context, MainActivity::class.java)
+        fun pickingAMusicApp(context: Context): Intent = Intent(PICK_A_MUSIC_APP)
+            .setClass(context, MainActivity::class.java)
+            .putExtra(EXTRA_INTERNAL_TOKEN, internalToken)
     }
 }

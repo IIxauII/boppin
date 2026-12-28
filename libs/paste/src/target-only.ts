@@ -1,5 +1,8 @@
 const TARGET_ONLY: ReadonlyArray<[RegExp, string]> = [
-  [/(^|\.)amazon\.[a-z.]+$/u, "Amazon Music"],
+  [
+    /(^|\.)amazon\.(?:com|de|co\.uk|co\.jp|fr|it|es|ca|com\.au|com\.br|com\.mx|in|nl|pl|se|sg|ae|sa|eg|com\.tr|com\.be)$/u,
+    "Amazon Music",
+  ],
   [/(^|\.)soundcloud\.com$/u, "SoundCloud"],
   [/(^|\.)qobuz\.com$/u, "Qobuz"],
 ];

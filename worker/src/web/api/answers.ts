@@ -13,7 +13,7 @@ import type { GenericSchema, InferOutput } from "valibot";
 import { answerText } from "../../lib/answers";
 
 /** The answers depend on the request's country, which no shared cache keys on. */
-const PRIVATE = { "Cache-Control": "private, no-store" };
+const PRIVATE = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
 
 const named = <Id extends MusicAppId>(ids: readonly Id[]) => ids.map((id) => ({ id, name: musicAppName(id) }));
 

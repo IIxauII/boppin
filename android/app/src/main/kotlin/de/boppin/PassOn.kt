@@ -13,7 +13,7 @@ class PassOn(bop: Bop) {
     val header: String = songLine(bop.title, bop.artist)
 
     fun copy(context: Context) {
-        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(Boppin.NAME, link))
+        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(Boppin.NAME, link))
     }
 
     fun shareIntent(cover: Uri? = null): Intent {

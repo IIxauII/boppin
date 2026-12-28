@@ -17,12 +17,16 @@ export function readPng(bytes: Uint8Array): Picture {
   let channels = 0;
   const data: Uint8Array[] = [];
   for (let at = SIGNATURE.length; at < bytes.length;) {
+    if (at + 12 > bytes.length) throw new Error("truncated PNG chunk");
     const length = view.getUint32(at);
+    if (at + 12 + length > bytes.length) throw new Error("truncated PNG chunk");
     const type = String.fromCodePoint(...bytes.subarray(at + 4, at + 8));
     const body = bytes.subarray(at + 8, at + 8 + length);
     if (type === "IHDR") {
+      if (length < 13) throw new Error("truncated IHDR chunk");
       width = view.getUint32(at + 8);
       height = view.getUint32(at + 12);
+      if (width === 0 || height === 0) throw new Error(`PNG has zero dimension (${width} x ${height})`);
       const [depth, colourType, , , interlace] = body.subarray(8, 13);
       channels = CHANNELS[colourType ?? -1] ?? 0;
       if (depth !== 8 || channels === 0 || interlace !== 0) {
@@ -38,7 +42,12 @@ export function readPng(bytes: Uint8Array): Picture {
     at += 12 + length;
   }
   if (channels === 0) throw new Error("a PNG without an IHDR chunk");
-  return { width, height, rgba: toRgba(unfilter(inflateSync(Buffer.concat(data)), width, height, channels), channels) };
+  const expectedLength = (width * channels + 1) * height;
+  const raw = inflateSync(Buffer.concat(data), { maxOutputLength: expectedLength });
+  if (raw.length !== expectedLength) {
+    throw new Error(`PNG image data is ${raw.length} bytes, expected ${expectedLength}`);
+  }
+  return { width, height, rgba: toRgba(unfilter(raw, width, height, channels), channels) };
 }
 
 export function writePng(picture: Picture): Uint8Array {

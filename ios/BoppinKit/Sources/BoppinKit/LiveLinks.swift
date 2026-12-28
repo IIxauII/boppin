@@ -71,8 +71,8 @@ public struct LiveLinks: Equatable, Sendable {
     }
 
     private mutating func replaceSearchLink(with link: LiveLink) -> MusicAppLink? {
-        guard link.url.absoluteString.hasPrefix("https://"),
-            let index = bop.musicApps.firstIndex(where: { $0.id == link.id }), !bop.musicApps[index].real
+        guard link.url.isHTTPS, let index = bop.musicApps.firstIndex(where: { $0.id == link.id }),
+            !bop.musicApps[index].real
         else { return nil }
         let real = MusicAppLink(id: link.id, name: bop.musicApps[index].name, url: link.url, real: true)
         bop.musicApps[index] = real
@@ -173,6 +173,7 @@ public final class LiveBop {
     }
 
     private func takeMessages() async -> Bool {
+        guard !Task.isCancelled else { return true }
         let opened = socket(request)
         connection = opened
         // A stream whose reader stops early isn't ended, so the socket is closed outright.
@@ -197,15 +198,25 @@ public final class LiveBop {
         for link in foundAway { found(link, backAt) }
         foundAway = []
         guard looking, links.asks(onComingBackAt: backAt) else { return }
-        // Opened again either way: a socket iOS closed in the background may not have said so yet.
-        if let connection {
-            comingsBack.continuation.yield()
-            connection.close()
+        guard case .success(let read) = await api.readBop(bop.id) else {
+            // Opened again either way: a socket iOS closed in the background may not have said so yet.
+            if let connection {
+                comingsBack.continuation.yield()
+                connection.close()
+            }
+            return
         }
-        guard case .success(let read) = await api.readBop(bop.id) else { return }
         let takenAt = clock.elapsed()
         for link in links.caughtUp(with: read.bop.musicApps, at: takenAt) {
             tell(link, foundAt: takenAt)
+        }
+        if !read.looking {
+            links.receive(.done, at: takenAt)
+            comingsBack.continuation.finish()
+            connection?.close()
+        } else if links.listening(at: takenAt), let connection {
+            comingsBack.continuation.yield()
+            connection.close()
         }
     }
 
@@ -228,7 +239,8 @@ public final class LiveBop {
     // Public only for the init's default argument, which a caller outside the package evaluates.
     public nonisolated static func webSocket(_ request: URLRequest) -> Connection {
         let task = URLSession.shared.webSocketTask(with: request)
-        let (messages, continuation) = AsyncThrowingStream<Data, any Error>.makeStream()
+        let (messages, continuation) = AsyncThrowingStream<Data, any Error>.makeStream(
+            bufferingPolicy: .bufferingNewest(64))
         let reader = Task {
             do {
                 while true {
@@ -254,9 +266,13 @@ public final class LiveBop {
 
 extension BoppinAPI {
     func liveLinksRequest(for id: String) -> URLRequest {
-        let address = base.appending(path: "api/v1/bops").appending(path: id).appending(path: "live")
+        let address = base.appending(components: "api", "v1", "bops", id, "live")
         var components = URLComponents(url: address, resolvingAgainstBaseURL: false)
+        #if DEBUG
         components?.scheme = base.scheme == "http" ? "ws" : "wss"
+        #else
+        components?.scheme = "wss"
+        #endif
         var request = URLRequest(url: components?.url ?? address)
         request.setValue(Boppin.userAgent, forHTTPHeaderField: "User-Agent")
         return request

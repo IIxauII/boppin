@@ -19,6 +19,10 @@ on:
         description: "Release this version instead of the next one, such as 1.0.0: the only way to raise the first number"
         required: false
         type: string
+      workflows:
+        description: "Workflow files that must match the commit that started the run, separated by whitespace"
+        required: true
+        type: string
     outputs:
       release:
         description: "true when this run releases the app, false when not"
@@ -71,6 +75,7 @@ jobs:
           FOLDER: ${{ inputs.folder }}
           TAG_PREFIX: ${{ inputs.tag_prefix }}
           VERSION_BY_HAND: ${{ inputs.version }}
+          WORKFLOWS: ${{ inputs.workflows }}
         run: |
           fail() { echo "::error::$1"; exit 1; }
           log="$RUNNER_TEMP/dry-run.log"
@@ -115,15 +120,27 @@ jobs:
           done
 
           sha="$(git rev-parse HEAD)"
+          # A re-run follows the workflows of the commit that started it, so it could ship new code with old steps.
+          while IFS= read -r wf; do
+            [ -n "$wf" ] || continue
+            started="$(git rev-parse "${GITHUB_SHA}:${wf}" 2>/dev/null)" \
+              || fail "Cannot read $wf at $GITHUB_SHA"
+            current="$(git rev-parse "HEAD:${wf}" 2>/dev/null)" \
+              || fail "Cannot read $wf at $sha"
+            [ "$started" = "$current" ] \
+              || fail "$wf changed on main since $GITHUB_SHA started this run: start a new run"
+          done < <(tr '[:space:]' '\n' <<< "$WORKFLOWS")
+
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           last="$(git tag --merged HEAD --list "$TAG_PREFIX*" --sort=-v:refname | head -n 1)"
 
-          if grep -q 'There are no relevant changes, so no new version is released' "$log"; then
+          if grep -qE '^\[[^]]+\] \[semantic-release\] [^[:space:][]+[[:space:]]+[^[:space:]]+[[:space:]]+There are no relevant changes, so no new version is released\.$' "$log"; then
             next=""
             dry_run_answer="no feat:, fix: or perf: merge into $FOLDER/ since $last"
           else
-            next="$(sed -n 's/.*The next release version is \([0-9][0-9.]*\)$/\1/p' "$log")"
-            [ -n "$next" ] || fail "semantic-release gave neither a version nor no release: see its log"
+            next="$(sed -nE 's/^\[[^]]+\] \[semantic-release\] [^[:space:][]+[[:space:]]+[^[:space:]]+[[:space:]]+The next release version is ([0-9][0-9.]*)$/\1/p' "$log" | tail -n 1)"
+            [[ "$next" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] \
+              || fail "semantic-release gave neither a version nor no release: see its log"
             dry_run_answer="$next"
           fi
 

@@ -50,22 +50,55 @@ const SEARCH = "https://bandcamp.com/api/bcsearch_public_api/1/autocomplete_elas
 const SEARCH_LIMIT_BYTES = 256 * 1024;
 /** Bandcamp documents neither, so both are taken as a block. */
 const BLOCKED = [403, 429];
+/** Bandcamp Pro custom domains redirect off bandcamp.com; only artist subdomains are followed. */
+const BANDCAMP_ARTIST_HOST = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.bandcamp\.com$/u;
+const MAX_HOPS = 3;
+const REDIRECTED: Unusable = { kind: "unusable", reason: "redirected" };
 
 /** Some addresses get this page in place of any other, with a 200. */
 const isChallenge = (body: string): boolean => body.includes("<title>Client Challenge</title>");
 
+const isRedirectStatus = (status: number | null): boolean => status !== null && status >= 300 && status < 400;
+
+function bandcampRedirectTarget(location: string, base: string): string | null {
+  if (location.trim() === "" || !URL.canParse(location, base)) return null;
+  const next = new URL(location, base);
+  if (
+    next.protocol !== "https:" ||
+    next.username !== "" ||
+    next.password !== "" ||
+    next.port !== "" ||
+    !BANDCAMP_ARTIST_HOST.test(next.hostname)
+  ) {
+    return null;
+  }
+  return next.toString();
+}
+
 async function readTrackPage(fetcher: Fetcher, url: string): Promise<TrackRead> {
-  const page = await ask(fetcher, url, {
-    label: "Bandcamp",
-    read: { until: "</script>", after: JSON_LD, maxBytes: READ_LIMIT_BYTES },
-    refuses: BLOCKED,
-  });
-  if (page.kind === "missing") return { kind: "missing" };
-  if (page.kind === "refused") return { kind: "unusable", reason: `blocked (${page.status})` };
-  if (page.kind !== "answered") return { kind: "failed", error: page.error };
-  const track = parseTrackPage(page.body);
-  if (track !== null) return { kind: "found", track };
-  return { kind: "unusable", reason: isChallenge(page.body) ? "challenge" : "no recording" };
+  let current = url;
+  for (let hop = 0; hop < MAX_HOPS; hop++) {
+    const page = await ask(fetcher, current, {
+      label: "Bandcamp",
+      read: { until: "</script>", after: JSON_LD, maxBytes: READ_LIMIT_BYTES },
+      refuses: BLOCKED,
+      redirect: "manual",
+    });
+    if (page.kind === "redirected") {
+      const next = bandcampRedirectTarget(page.location, current);
+      if (next === null) return REDIRECTED;
+      current = next;
+      continue;
+    }
+    if (page.kind === "missing") return { kind: "missing" };
+    if (page.kind === "refused") return { kind: "unusable", reason: `blocked (${page.status})` };
+    if (page.kind === "failed" && isRedirectStatus(page.status)) return REDIRECTED;
+    if (page.kind !== "answered") return { kind: "failed", error: page.error };
+    const track = parseTrackPage(page.body);
+    if (track !== null) return { kind: "found", track };
+    return { kind: "unusable", reason: isChallenge(page.body) ? "challenge" : "no recording" };
+  }
+  return REDIRECTED;
 }
 
 function text(value: unknown): string | null {
@@ -145,8 +178,12 @@ async function search(fetcher: Fetcher, searchText: string): Promise<SearchHit[]
     read: { maxBytes: SEARCH_LIMIT_BYTES },
     json: { search_text: searchText, search_filter: "t", full_page: false, fan_id: null },
     refuses: BLOCKED,
+    redirect: "manual",
   });
   if (answer.kind === "refused") return { kind: "unusable", reason: `blocked (${answer.status})` };
+  if (answer.kind === "redirected" || (answer.kind === "failed" && isRedirectStatus(answer.status))) {
+    return REDIRECTED;
+  }
   if (answer.kind !== "answered") throw answer.error;
   if (answer.body === null) return { kind: "unusable", reason: "too long" };
   let body: unknown;

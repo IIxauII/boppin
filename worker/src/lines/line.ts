@@ -1,51 +1,22 @@
 import { DurableObject } from "cloudflare:workers";
-import { queuedIsrcSources, type IsrcSource } from "../isrc-sources/isrc-sources";
+import { queuedIsrcSources, type QueuedIsrcSource } from "../isrc-sources/isrc-sources";
 import { AnsweredError, BudgetSpent, NotAnswered } from "../http/errors";
 import { TIMEOUT_MS } from "../http/http";
-import { describe, type Log } from "../lib/log";
-import type { NeedsSecrets, SecretValues } from "../lib/secrets";
+import { describe } from "../lib/log";
 import { LineRows, type Waiting } from "./line-rows";
+import type { LineParts, LineTurn, QueuedAnswer, WaitedAnswer } from "./line-types";
 import { queuedFinders } from "../finders/real-links";
-import type { AnyFinder, QueuedFinder } from "../music-apps/finder-types";
-import type { MusicAppLink } from "@boppin/bop";
+import type { QueuedFinder } from "../music-apps/finder-types";
 import type { Fetcher, TrackMeta } from "../lib/types";
 
-export type QueuedAnswer =
-  | { readonly kind: "answered"; readonly links: readonly MusicAppLink[] }
-  | { readonly kind: "failed"; readonly error: string }
-  | { readonly kind: "unasked" };
-
-export type WaitedAnswer = (
-  | { readonly kind: "answered"; readonly isrcs: readonly string[] }
-  | { readonly kind: "failed"; readonly error: string }
-) & {
-  readonly calls: number;
-};
+export type { LineParts, LineStore, LineTurn, QueuedAnswer, WaitedAnswer } from "./line-types";
 
 const BUSY = 503;
 const WAITED_TRIES = 2;
 /** Short, since the next turn moves closer once the call that is out is answered. */
 const TURN_CHECK_MS = 20;
-
-export interface LineStore {
-  readonly queuedAsk: (id: string, finder: string) => Promise<TrackMeta | null>;
-  readonly recordQueued: (id: string, finder: string, answer: QueuedAnswer) => Promise<void>;
-}
-
-export interface LineParts {
-  readonly finders: readonly AnyFinder[];
-  readonly isrcSources: readonly IsrcSource[];
-  /** On the runtime's time, as a line's alarms are. */
-  readonly store: () => LineStore;
-  readonly secretsFor: (entry: NeedsSecrets) => SecretValues;
-}
-
-export interface LineTurn {
-  readonly parts: LineParts;
-  /** Must send the request with no await before it: the gap is stamped as soon as the call returns. */
-  readonly fetcher: Fetcher;
-  readonly log: Log;
-}
+export const MAX_WAITED_IN_A_ROW = 5;
+export const BUDGET_COOLDOWN_MS = 10 * 60_000;
 
 function queuedFinder(parts: LineParts, name: string): QueuedFinder | undefined {
   return queuedFinders(parts.finders).find((finder) => finder.name === name);
@@ -61,6 +32,7 @@ export class Line extends DurableObject<Env> {
   /** In memory, not in a table: each waited call has its caller waiting, so none outlives the object. */
   private waitedTurns: Promise<unknown> = Promise.resolve();
   private waited = 0;
+  private waitedInARow = 0;
 
   /**
    * The runtime hands only `ctx` and `env`, so it builds a subclass that hands `turn`. Called anew each turn: the
@@ -76,12 +48,16 @@ export class Line extends DurableObject<Env> {
   }
 
   async enqueue(finder: string, bopId: string): Promise<boolean> {
-    const askAgainAfterMs = queuedFinder(this.turn().parts, finder)?.queued.askAgainAfterMs;
+    const { parts, log } = this.turn();
+    const askAgainAfterMs = queuedFinder(parts, finder)?.queued.askAgainAfterMs;
     if (askAgainAfterMs !== undefined) {
       const answeredAt = this.rows.answeredAt(bopId);
       if (answeredAt !== null && Date.now() - answeredAt < askAgainAfterMs) return false;
     }
-    this.rows.add(finder, bopId);
+    if (!this.rows.add(finder, bopId)) {
+      log({ event: "line_full", finder, id: bopId });
+      return false;
+    }
     if ((await this.ctx.storage.getAlarm()) === null) await this.wakeForNextCall();
     return true;
   }
@@ -106,15 +82,31 @@ export class Line extends DurableObject<Env> {
     const route = source === undefined ? undefined : queuedFinder(parts, source.line);
     if (source === undefined || route === undefined)
       return { kind: "failed", error: `no line for the ISRC source ${name}`, calls: 0 };
+    if (Date.now() < until && this.waitedInARow >= MAX_WAITED_IN_A_ROW && this.rows.anyWaiting())
+      await this.yieldToWaiting();
+    const answer = await this.runWaited(source, route, { details, until, fetcher });
+    if (answer.calls > 0) this.waitedInARow = this.rows.anyWaiting() ? this.waitedInARow + 1 : 0;
+    return answer;
+  }
+
+  private async waitForGap(keepWaiting: () => boolean): Promise<void> {
+    for (
+      let wait = this.rows.nextCallAt() - Date.now();
+      wait > 0 && keepWaiting();
+      wait = this.rows.nextCallAt() - Date.now()
+    ) {
+      await scheduler.wait(Math.min(wait, TURN_CHECK_MS));
+    }
+  }
+
+  private async runWaited(
+    source: QueuedIsrcSource,
+    route: QueuedFinder,
+    { details, until, fetcher }: { readonly details: TrackMeta; readonly until: number; readonly fetcher: Fetcher },
+  ): Promise<WaitedAnswer> {
     const { gapMs } = route.queued;
     for (let calls = 0; ;) {
-      for (
-        let wait = this.rows.nextCallAt() - Date.now();
-        wait > 0 && Date.now() < until;
-        wait = this.rows.nextCallAt() - Date.now()
-      ) {
-        await scheduler.wait(Math.min(wait, TURN_CHECK_MS));
-      }
+      await this.waitForGap(() => Date.now() < until);
       const calledAt = Date.now();
       // A burst of pastes would otherwise leave calls nobody waits for ahead of the next paste's.
       if (calledAt >= until) return { kind: "failed", error: "the paste stopped waiting", calls };
@@ -135,26 +127,34 @@ export class Line extends DurableObject<Env> {
   }
 
   override async alarm(): Promise<void> {
-    const head = this.rows.first();
-    if (head === null) return;
+    if (!this.rows.anyWaiting()) {
+      this.waitedInARow = 0;
+      return;
+    }
     // The last waited call sets the alarm again when it is done; this one is in case it never is.
-    if (this.waited > 0) {
-      await this.ctx.storage.setAlarm(Date.now() + TIMEOUT_MS);
-      return;
-    }
+    if (this.waited > 0 && this.waitedInARow < MAX_WAITED_IN_A_ROW)
+      return this.ctx.storage.setAlarm(Date.now() + TIMEOUT_MS);
     // An enqueue can set the alarm while a call is out, so an alarm can run during another's call.
-    if (Date.now() < this.rows.nextCallAt()) {
-      await this.ctx.storage.setAlarm(this.rows.nextCallAt());
-      return;
-    }
+    if (Date.now() < this.rows.nextCallAt()) return this.ctx.storage.setAlarm(this.rows.nextCallAt());
+    await this.serveHead();
+  }
+
+  private async yieldToWaiting(): Promise<void> {
+    await this.waitForGap(() => this.waitedInARow >= MAX_WAITED_IN_A_ROW && this.rows.anyWaiting());
+    if (this.waitedInARow >= MAX_WAITED_IN_A_ROW && this.rows.anyWaiting()) await this.serveHead();
+  }
+
+  private async serveHead(): Promise<void> {
+    const head = this.rows.first();
+    this.waitedInARow = 0;
+    if (head === null) return this.ctx.storage.deleteAlarm();
     const turn = this.turn();
     const finder = queuedFinder(turn.parts, head.finder);
     // Its finder left the list since: the bop's wait runs out on its own.
     if (finder === undefined) this.rows.remove(head.bopId);
     else await this.takeTurn(finder, head, turn);
     // An enqueue during the call may have set the alarm to the call's own hold.
-    if (this.rows.anyWaiting()) await this.wakeForNextCall();
-    else await this.ctx.storage.deleteAlarm();
+    await (this.rows.anyWaiting() ? this.wakeForNextCall() : this.ctx.storage.deleteAlarm());
   }
 
   private async wakeForNextCall(): Promise<void> {
@@ -209,7 +209,7 @@ export class Line extends DurableObject<Env> {
   private async ask(
     finder: QueuedFinder,
     bopId: string,
-    { parts, fetcher }: LineTurn,
+    { parts, fetcher, budgetCooldownMs = BUDGET_COOLDOWN_MS }: LineTurn,
   ): Promise<{ answer: QueuedAnswer; countFrom: number | null }> {
     let calledAt: number | null = null;
     let spentAt: number | null = null;
@@ -219,7 +219,7 @@ export class Line extends DurableObject<Env> {
       if (details === null) return { answer: { kind: "unasked" }, countFrom: null };
       const secrets = parts.secretsFor(finder);
       const now = Date.now();
-      if (this.rows.spend(finder, now)) spentAt = now;
+      if (now >= this.rows.budgetCooldownUntil() && this.rows.spend(finder, now)) spentAt = now;
       if (spentAt !== null) {
         calledAt = Date.now();
         try {
@@ -230,6 +230,7 @@ export class Line extends DurableObject<Env> {
         } catch (error) {
           if (!(error instanceof BudgetSpent)) throw error;
           this.rows.giveBack(finder, spentAt);
+          this.rows.setBudgetCooldownUntil(Date.now() + budgetCooldownMs);
           spentAt = null;
         }
       }

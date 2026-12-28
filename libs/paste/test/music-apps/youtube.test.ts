@@ -43,4 +43,11 @@ describe("parseLink: YouTube Music", () => {
   ])("says %s doesn't point to a song", (input) => {
     expect(errorOf(input)).toMatchObject({ code: "notASongLink", values: { musicApp: "YouTube Music" } });
   });
+
+  it.each(["https://.youtube.com/watch?v=-aIiQj79b6Q", "https://a..youtube.com/watch?v=-aIiQj79b6Q"])(
+    "doesn't take %s for YouTube Music",
+    (input) => {
+      expect(errorOf(input)).toMatchObject({ code: "unknownSite", values: {} });
+    },
+  );
 });

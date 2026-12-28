@@ -26,7 +26,7 @@ export interface BopStore extends LineStore {
   readonly connect: (id: string, request: Request) => Promise<Response>;
   readonly isDue: (bop: Bop) => boolean;
   readonly recheckAsk: (bop: Bop, source: TrackMeta | null) => RecheckAsk;
-  readonly startLook: (id: string) => Promise<boolean>;
+  readonly startLook: (id: string) => Promise<number | null>;
   readonly recordPaste: (look: PasteLook) => Promise<PasteRecorded>;
   readonly recordFound: (id: string, links: readonly MusicAppLink[]) => Promise<void>;
   readonly recordLook: (look: LookResult) => Promise<Bop | null>;
@@ -53,6 +53,7 @@ export interface PasteRecorded {
   readonly bop: Bop;
   readonly joined: boolean;
   readonly startedLook: boolean;
+  readonly lockUntil: number | null;
 }
 
 export interface LookResult {
@@ -61,6 +62,7 @@ export interface LookResult {
   readonly links: readonly MusicAppLink[];
   readonly details: FoundDetails;
   readonly failed: boolean;
+  readonly lockUntil: number;
 }
 
 export interface BopStoreDeps {
@@ -108,9 +110,9 @@ export function bopStore({ db, bops, lines, finders, now, log }: BopStoreDeps): 
 
     connect: (id, request) => object(id).fetch(request),
 
-    startLook(id) {
+    async startLook(id) {
       const lock = lookLock(now());
-      return object(id).startLook(lock.now, lock.until);
+      return (await object(id).startLook(lock.now, lock.until)) ? lock.until : null;
     },
 
     isDue: (bop) => isDue(bop, covered, now()),
@@ -160,13 +162,19 @@ async function recordPaste({ object, index, covered, now }: StoreParts, look: Pa
     createdAt: pastedAt,
     checkedAt: checkedAt(look.failed, pastedAt),
   };
+  const lock = lookLock(pastedAt);
   const { bop, joined, started } = await object(id).record(recording, links, {
-    ...lookLock(pastedAt),
+    ...lock,
     forMusicApps: [...covered],
     dueIfCheckedBy: dueIfCheckedBy(pastedAt),
   });
   await index.add(id, bop.links, look.pastedLinks);
-  return { bop: withSearchLinks(bop.recording, bop.links), joined, startedLook: started };
+  return {
+    bop: withSearchLinks(bop.recording, bop.links),
+    joined,
+    startedLook: started,
+    lockUntil: started ? lock.until : null,
+  };
 }
 
 async function recordLook({ object, index, bopLines, now }: StoreParts, look: LookResult): Promise<Bop | null> {
@@ -180,6 +188,7 @@ async function recordLook({ object, index, bopLines, now }: StoreParts, look: Lo
   const finished = await object(recording.id).finishLook(
     { ...details, checkedAt: checkedAt(look.failed, endedAt) },
     links,
+    look.lockUntil,
     first.length === 0 ? null : { until: endedAt + QUEUED_WAIT_MS, finders: first },
   );
   if (finished === null) return null;

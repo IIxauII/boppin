@@ -38,18 +38,23 @@ describe("parseLink: Bandcamp", () => {
     "https://michellezauner.bandcamp.com/track/be-sweet/extra",
     "https://bandcamp.com/discover",
     "https://daily.bandcamp.com/features/some-story",
+    "https://www.bandcamp.com/track/be-sweet",
+    "https://-bad.bandcamp.com/track/be-sweet",
+    "https://bad-.bandcamp.com/track/be-sweet",
   ])("says %s is not a song", (input) => {
     expect(errorOf(input)).toMatchObject({ code: "notASongLink", values: { musicApp: "Bandcamp" } });
   });
 });
 
 describe("parseLink: hosts that aren't Bandcamp's", () => {
-  it.each(["https://bandcamp.com.evil.example/track/be-sweet", "https://notbandcamp.com/track/be-sweet"])(
-    "doesn't take %s for Bandcamp",
-    (input) => {
-      expect(errorOf(input)).toMatchObject({ code: "unknownSite", values: {} });
-    },
-  );
+  it.each([
+    "https://bandcamp.com.evil.example/track/be-sweet",
+    "https://notbandcamp.com/track/be-sweet",
+    "https://.bandcamp.com/track/be-sweet",
+    "https://a..bandcamp.com/track/be-sweet",
+  ])("doesn't take %s for Bandcamp", (input) => {
+    expect(errorOf(input)).toMatchObject({ code: "unknownSite", values: {} });
+  });
 
   // An artist's own domain serves the same pages, but nothing in the host says it is Bandcamp's.
   it("refuses a track on an artist's own domain as an unknown site", () => {

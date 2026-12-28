@@ -127,7 +127,7 @@ describe("a bop page shown before its real links are found", () => {
 });
 
 describe("opening a due bop's page", () => {
-  it("starts a re-check when a person opens a due bop, and not when a Preview bot does", async () => {
+  it("starts a re-check when a person opens a due bop, and not for a Preview bot or a HEAD", async () => {
     let clock = testStart();
     let itunes = JSON.stringify({ resultCount: 0, results: [] });
     const fake = recordedFetcher({ ...HEALTHY, "https://itunes.apple.com/search": () => ({ body: itunes }) });
@@ -137,6 +137,11 @@ describe("opening a due bop's page", () => {
     itunes = itunesSearchJson;
     clock += 25 * 60 * 60 * 1000;
     const calls = fake.calls.length;
+
+    const byHead = await request(`/s/${id}`, { method: "HEAD" });
+    expect(byHead.status).toBe(200);
+    await settled();
+    expect(fake.calls).toHaveLength(calls);
 
     const byBot = await pageOf(await request(`/s/${id}`, { headers: { "User-Agent": "WhatsApp/2.23.20.0 A" } }));
     expect(bodyData(byBot)).toEqual({ "saved-music-app": "" });

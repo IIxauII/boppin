@@ -40,7 +40,15 @@ describe("parseLink: TIDAL", () => {
     "https://listen.tidal.com/track/",
     "https://tidal.com/search?q=never",
     "https://offer.tidal.com/track/1781883",
+    "https://tidal.com/track/123456789012345678901",
   ])("says %s doesn't point to a song", (input) => {
     expect(errorOf(input)).toMatchObject({ code: "notASongLink", values: { musicApp: "Tidal" } });
   });
+
+  it.each(["https://.tidal.com/track/1781883", "https://a..tidal.com/track/1781883"])(
+    "doesn't take %s for Tidal",
+    (input) => {
+      expect(errorOf(input)).toMatchObject({ code: "unknownSite", values: {} });
+    },
+  );
 });

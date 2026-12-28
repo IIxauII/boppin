@@ -323,7 +323,8 @@ jobs:
         run: |
           adb shell 'touch /data/local/tmp/stop; pkill -INT screenrecord' || true
           for _ in $(seq 30); do kill -0 "$RECORDING" 2>/dev/null || break; sleep 1; done
-          for file in $(adb shell 'ls /sdcard/screens-*.mp4' | tr -d '\r'); do adb pull "$file" "$OUT/" || true; done
+          files="$(adb shell 'ls /sdcard/screens-*.mp4 2>/dev/null || true' | tr -d '\r' || true)"
+          while IFS= read -r file; do [ -z "$file" ] || adb pull "$file" "$OUT/" || true; done <<< "$files"
           cat "$RUNNER_TEMP/record.log"
 
       - name: Gather the pictures and reports

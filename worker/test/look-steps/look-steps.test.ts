@@ -92,9 +92,9 @@ describe("binding adapter: a lookup whose call is refused or cut off", () => {
       "Worker exceeded CPU time limit.",
     );
     await expect(steps.recordFound("Ab3dE9xZ", [])).rejects.toThrow("Worker exceeded CPU time limit.");
-    await expect(steps.recordLook({ ...look, bop: { recording, links: [link] }, source: META })).rejects.toThrow(
-      "Worker exceeded CPU time limit.",
-    );
+    await expect(
+      steps.recordLook({ ...look, bop: { recording, links: [link] }, source: META, lockUntil: 0 }),
+    ).rejects.toThrow("Worker exceeded CPU time limit.");
   });
 });
 

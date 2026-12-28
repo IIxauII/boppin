@@ -33,7 +33,7 @@ class BoppinApi(base: String, private val client: OkHttpClient = shared) {
 
     suspend fun readBop(id: String): PasteOutcome {
         // Escaped, as an ID taken from a link may hold anything.
-        val address = "$base/api/v1/bops".toHttpUrl().newBuilder().addPathSegment(id).build()
+        val address = bopAddress(id).build()
         val answered = answer(request(address).get().build()) ?: return PasteOutcome.Refused(Refusal.noConnection)
         return pasteOutcome(answered)
     }
@@ -45,9 +45,10 @@ class BoppinApi(base: String, private val client: OkHttpClient = shared) {
     }
 
     fun liveLinks(id: String): Flow<String> = callbackFlow {
+        val address = bopAddress(id).addPathSegment("live").build()
         val socket =
             client.newWebSocket(
-                request("api/v1/bops/$id/live").build(),
+                request(address).build(),
                 object : WebSocketListener() {
                     override fun onMessage(webSocket: WebSocket, text: String) {
                         trySend(text)
@@ -77,6 +78,9 @@ class BoppinApi(base: String, private val client: OkHttpClient = shared) {
         return answer(request(path).post(body).build())
     }
 
+    private fun bopAddress(id: String): HttpUrl.Builder =
+        "$base/api/v1/bops".toHttpUrl().newBuilder().addPathSegment(id)
+
     private fun request(path: String): Request.Builder = request("$base/$path".toHttpUrl())
 
     private fun request(address: HttpUrl): Request.Builder = Request.Builder()
@@ -84,15 +88,26 @@ class BoppinApi(base: String, private val client: OkHttpClient = shared) {
         .header("Accept", "application/json")
         .header("User-Agent", Boppin.USER_AGENT)
 
-    private suspend fun answer(request: Request): String? = client.newCall(request).answered { it.body.string() }
+    private suspend fun answer(request: Request): String? = client.newCall(request).answered(::readBounded)
 
-    private companion object {
-        val JSON = "application/json".toMediaType()
-        const val NORMAL_CLOSURE = 1000
-        const val GOING_AWAY = 1001
+    private fun readBounded(response: Response): String? {
+        val body = response.body
+        if (body.contentLength() > MAX_ANSWER_BYTES) return null
+        val source = body.source()
+        if (source.request(MAX_ANSWER_BYTES + 1L)) return null
+        val charset = body.contentType()?.charset(Charsets.UTF_8) ?: Charsets.UTF_8
+        return source.readString(charset)
+    }
+
+    companion object {
+        internal const val MAX_ANSWER_BYTES = 1024 * 1024L
+
+        private val JSON = "application/json".toMediaType()
+        private const val NORMAL_CLOSURE = 1000
+        private const val GOING_AWAY = 1001
 
         // OkHttp's 10 s would end a paste while the Worker still waits on a slow music app: 60 s, as iOS's URLSession.
-        val shared: OkHttpClient =
+        private val shared: OkHttpClient =
             OkHttpClient.Builder()
                 .readTimeout(60, TimeUnit.SECONDS)
                 .callTimeout(60, TimeUnit.SECONDS)

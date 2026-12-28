@@ -23,10 +23,20 @@ class OpenInMyMusicAppActivity : ComponentActivity() {
     private val model: SendingOnModel by viewModels {
         viewModelFactory {
             initializer {
-                if (intent.action == Intent.ACTION_VIEW) {
-                    SendingOnModel(application, intent.dataString.orEmpty(), SendingOn.Way.Caught)
-                } else {
-                    SendingOnModel(application, intent.sharedText.orEmpty(), SendingOn.Way.Shared)
+                when (intent.action) {
+                    Intent.ACTION_VIEW -> SendingOnModel(
+                        application,
+                        intent.dataString?.takeIf(LinkOut::isWebUrl).orEmpty(),
+                        SendingOn.Way.Caught
+                    )
+
+                    Intent.ACTION_SEND -> SendingOnModel(
+                        application,
+                        intent.sharedText.orEmpty(),
+                        SendingOn.Way.Shared
+                    )
+
+                    else -> SendingOnModel(application, "", SendingOn.Way.Shared)
                 }
             }
         }

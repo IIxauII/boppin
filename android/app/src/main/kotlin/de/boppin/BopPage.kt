@@ -270,7 +270,8 @@ private fun BopPageInfo(
 private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handover: RecordHandover?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val cover = loadedCover(bop.cover)
+    val coverUrl = bop.cover?.takeIf(LinkOut::isWebUrl)
+    val cover = loadedCover(coverUrl)
     var spinning by remember { mutableStateOf(false) }
     var copies by remember { mutableIntStateOf(0) }
     val ownTurntable = remember { Turntable() }
@@ -318,7 +319,7 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handov
                     .size(side)
                     .then(if (handover != null) Modifier.onGloballyPositioned(handover.sleeveAt) else Modifier)
                     .then(
-                        if (bop.cover == null) {
+                        if (coverUrl == null) {
                             Modifier.clearAndSetSemantics {}
                         } else {
                             Modifier.semantics {
@@ -395,7 +396,7 @@ sealed interface CoverLoad {
 
 @Composable
 internal fun coverLoad(url: String?, place: CoverTries.Place, pixels: Int = COVER_PIXELS): CoverLoad {
-    if (url == null) return CoverLoad.Missing
+    if (url == null || !LinkOut.isWebUrl(url)) return CoverLoad.Missing
     // Covers come from the music apps' servers, not the stand-in: a Screens run draws its own, so its pictures compare.
     if (BuildConfig.SCREENS_RUN) {
         return if (screensRunShowsNoCover) {

@@ -21,14 +21,20 @@ public enum ReceiverAddress: Equatable, Sendable {
     }
 
     public var url: URL {
+        var components = URLComponents()
+        components.scheme = SchemeAddress.scheme
         switch self {
-        case .musicAppPicker: URL(string: "\(SchemeAddress.scheme)://\(Self.pickerHost)")!
-        case .bopPage(let id): URL(string: "\(SchemeAddress.scheme)://\(Self.bopHost)?\(Self.item)=\(id)")!
+        case .musicAppPicker:
+            components.host = Self.pickerHost
+        case .bopPage(let id):
+            components.host = Self.bopHost
+            components.queryItems = [URLQueryItem(name: Self.item, value: id)]
         }
+        return components.url!
     }
 
     // Copies `SHARE_ID_PATTERN` in ../libs/bop/src/share-ids.ts.
-    private static func isShareID(_ id: String) -> Bool {
+    static func isShareID(_ id: String) -> Bool {
         id.count == BoppinLinkAddresses.shareIDLength && id.wholeMatch(of: /[0-9A-Za-z]+/) != nil
     }
 }

@@ -31,10 +31,15 @@ interface Sent {
   readonly method: string;
   readonly headers: Readonly<Pick<Headers, "get">>;
   readonly body: string | null;
+  readonly redirect: RequestInit["redirect"];
 }
 
-function notingSent(routes: Routes): { readonly fetcher: Fetcher; readonly sent: readonly Sent[] } {
+function notingSent(
+  routes: Routes,
+  wrapFetcher?: (fetch: Fetcher) => Fetcher,
+): { readonly fetcher: Fetcher; readonly sent: readonly Sent[] } {
   const fake = recordedFetcher(routes);
+  const inner = wrapFetcher === undefined ? fake.fetch : wrapFetcher(fake.fetch);
   const sent: Sent[] = [];
   const fetcher: Fetcher = (url, init) => {
     sent.push({
@@ -42,21 +47,22 @@ function notingSent(routes: Routes): { readonly fetcher: Fetcher; readonly sent:
       method: init?.method ?? "GET",
       headers: new Headers(init?.headers),
       body: typeof init?.body === "string" ? init.body : null,
+      redirect: init?.redirect,
     });
-    return fake.fetch(url, init);
+    return inner(url, init);
   };
   return { fetcher, sent };
 }
 
-export function tidalLookups(
-  routes: Routes,
-  options: {
-    readonly now?: () => number;
-    readonly sharedCache?: () => SharedCache | null;
-    readonly sleep?: (ms: number) => Promise<void>;
-  } = {},
-) {
-  const { fetcher, sent } = notingSent(routes);
+interface TidalLookupsOptions {
+  readonly now?: () => number;
+  readonly sharedCache?: () => SharedCache | null;
+  readonly sleep?: (ms: number) => Promise<void>;
+  readonly wrapFetcher?: (fetch: Fetcher) => Fetcher;
+}
+
+export function tidalLookups(routes: Routes, options: TidalLookupsOptions = {}) {
+  const { fetcher, sent } = notingSent(routes, options.wrapFetcher);
   const logged: Array<Record<string, unknown>> = [];
   const log: Log = (entry) => void logged.push(entry);
   const tidal = tidalAccess({

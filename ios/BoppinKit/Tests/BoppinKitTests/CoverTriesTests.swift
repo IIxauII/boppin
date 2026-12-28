@@ -3,6 +3,12 @@ import Foundation
 import Synchronization
 import Testing
 
+#if canImport(ImageIO)
+import CoreGraphics
+import ImageIO
+import UniformTypeIdentifiers
+#endif
+
 private struct CoverCase: Decodable {
     struct Answer: Decodable {
         let atS: Double
@@ -159,3 +165,58 @@ func aSleeveAskedForWhileOrAfterItsSuggestionsCoverFailsGetsAllItsTries(afterItF
     #expect(await eventually { covers.picture(url) == 1 })
     #expect(tries.count == 2)
 }
+
+@MainActor @Test(.timeLimit(.minutes(1)))
+func coverLoadsEvictsLeastRecentlyUsedPicturesBeyondItsLimitAndClearsOnDemand() async throws {
+    let urls = (1...3).map { URL(string: "https://cdn-images.dzcdn.net/images/cover/\($0)/250x250.jpg")! }
+    let covers = CoverLoads<Int>(
+        limit: 2,
+        fetch: { url in Int(url.pathComponents[3]) ?? 0 },
+        sleep: Moments().sleep)
+    covers.load(urls[0], for: .suggestion)
+    covers.load(urls[1], for: .suggestion)
+    #expect(await eventually { covers.picture(urls[0]) == 1 && covers.picture(urls[1]) == 2 })
+
+    // Touch urls[0] so urls[1] becomes the least recently used entry.
+    #expect(covers.picture(urls[0]) == 1)
+    covers.load(urls[2], for: .suggestion)
+    #expect(await eventually { covers.picture(urls[2]) == 3 })
+    #expect(covers.picture(urls[0]) == 1)
+    #expect(covers.picture(urls[1]) == nil)
+
+    covers.clear()
+    #expect(covers.picture(urls[0]) == nil)
+    #expect(covers.picture(urls[2]) == nil)
+}
+
+#if canImport(ImageIO)
+private func pngData(width: Int, height: Int) throws -> Data {
+    let colorSpace = CGColorSpaceCreateDeviceRGB()
+    let context = try #require(
+        CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: colorSpace,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+    let cgImage = try #require(context.makeImage())
+    let data = NSMutableData()
+    let destination = try #require(
+        CGImageDestinationCreateWithData(data as CFMutableData, UTType.png.identifier as CFString, 1, nil))
+    CGImageDestinationAddImage(destination, cgImage, nil)
+    #expect(CGImageDestinationFinalize(destination))
+    return data as Data
+}
+
+@Test func coverImageDownsamplesLargeImagesAndRejectsOversizedData() throws {
+    let large = try pngData(width: 1200, height: 1200)
+    let downsampled = try #require(CoverImage.downsample(large, maxPixelSize: 600))
+    #expect(downsampled.width == 600)
+    #expect(downsampled.height == 600)
+    #expect(CoverImage.downsample(Data("not an image".utf8)) == nil)
+    #expect(CoverImage.downsample(Data(repeating: 0, count: CoverImage.maxBytes + 1)) == nil)
+}
+#endif

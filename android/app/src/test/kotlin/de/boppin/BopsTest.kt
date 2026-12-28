@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -201,6 +202,55 @@ class BopsTest {
             val refusal = (case.getValue("reads") as? JsonObject)?.let(::refusal) ?: RuleCases.refusalInItsPlace(case)
             assertEquals(RuleCases.has(case), PasteOutcome.Refused(refusal), pasteOutcome(RuleCases.answer(case)))
         }
+    }
+
+    @Test
+    fun nonHttpsLinksAndCoverAreDroppedFromABopsAnswer() {
+        val body =
+            """
+            {
+              "bop": {
+                "id": "Ab3dE9xZ",
+                "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+                "title": "Never Gonna Give You Up",
+                "artist": "Rick Astley",
+                "cover": "file:///etc/passwd",
+                "shown": 5,
+                "musicApps": [
+                  {"id": "spotify", "name": "Spotify", "url": "$RICK_ASTLEY", "real": true},
+                  {"id": "deezer", "name": "Deezer", "url": "tel:12345", "real": true},
+                  {"id": "tidal", "name": "Tidal", "url": "http://tidal.com/track/1", "real": true},
+                  {"id": "apple", "name": "Apple Music", "url": "javascript:alert(1)", "real": true},
+                  {"id": "youtube", "name": "YouTube Music", "url": "content://de.boppin.covers/a.jpg", "real": true},
+                  {"id": "qobuz", "name": "Qobuz", "url": "intent:#Intent;scheme=https;end", "real": true},
+                  {"id": "amazon", "name": "Amazon Music", "url": "https://", "real": true}
+                ]
+              },
+              "looking": false
+            }
+            """.trimIndent()
+        val outcome = pasteOutcome(body) as PasteOutcome.Made
+        assertNull(outcome.bop.cover)
+        assertEquals(listOf(MusicAppLink("spotify", "Spotify", RICK_ASTLEY, real = true)), outcome.bop.musicApps)
+    }
+
+    @Test
+    fun aBopWithANonHttpsShortLinkIsRefusedAsNotBoppinsAnswer() {
+        val body =
+            """
+            {
+              "bop": {
+                "id": "Ab3dE9xZ",
+                "shortLink": "javascript:alert(1)",
+                "title": "Never Gonna Give You Up",
+                "artist": "Rick Astley",
+                "shown": 5,
+                "musicApps": []
+              },
+              "looking": false
+            }
+            """.trimIndent()
+        assertEquals(PasteOutcome.Refused(Refusal.notBoppinsAnswer), pasteOutcome(body))
     }
 }
 

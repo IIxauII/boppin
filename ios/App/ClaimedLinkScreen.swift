@@ -4,6 +4,7 @@ import UIKit
 
 extension View {
     func opensAddresses(pasteBox: PasteBox, saved: SavedMusicApp, firstOpen: FirstOpen) -> some View {
+        #if DEBUG
         onOpenURL { url in
             openAddress(url, pasteBox: pasteBox, saved: saved, firstOpen: firstOpen)
         }
@@ -16,6 +17,11 @@ extension View {
             guard !Task.isCancelled else { return }
             openAddress(later, pasteBox: pasteBox, saved: saved, firstOpen: firstOpen)
         }
+        #else
+        onOpenURL { url in
+            openAddress(url, pasteBox: pasteBox, saved: saved, firstOpen: firstOpen)
+        }
+        #endif
     }
 
     func showsClaimedLinks(_ box: PasteBox, presented: Binding<ClaimedLinkOpening?>, fadingOut: Bool) -> some View {

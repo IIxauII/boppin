@@ -49,7 +49,7 @@ export function createLooks(options: LooksOptions): Looks {
         bop,
         cached,
         upstreamCalls: counter.calls(),
-        look: nextLook === null ? null : lookFor(bop, options, nextLook),
+        look: nextLook === null ? null : lookFor(bop, options, nextLook.outcome, nextLook.lockUntil),
       };
     },
 
@@ -59,8 +59,9 @@ export function createLooks(options: LooksOptions): Looks {
       const { bop, looking } = opened;
       if (looking || !byPerson || !options.store.isDue(bop)) return { bop, looking, look: null };
       // Another opening may have taken the lock since the read above.
-      if (!(await options.store.startLook(id))) return { bop, looking: true, look: null };
-      return { bop, looking: true, look: lookFor(bop, options, "rechecked") };
+      const lockUntil = await options.store.startLook(id);
+      if (lockUntil === null) return { bop, looking: true, look: null };
+      return { bop, looking: true, look: lookFor(bop, options, "rechecked", lockUntil) };
     },
   };
 }
@@ -90,7 +91,7 @@ function counting(steps: Steps): { readonly steps: Steps; readonly calls: () => 
 }
 
 /** A look that fails needn't release its lock, which runs out by itself. */
-async function lookFor(bop: Bop, options: LooksOptions, outcome: LookOutcome): Promise<void> {
+async function lookFor(bop: Bop, options: LooksOptions, outcome: LookOutcome, lockUntil: number): Promise<void> {
   const { recording } = bop;
   try {
     let source: TrackMeta | null = null;
@@ -130,7 +131,7 @@ async function lookFor(bop: Bop, options: LooksOptions, outcome: LookOutcome): P
     );
     failed = failed || found.failed;
 
-    await options.steps.recordLook({ bop, source, links: found.links, details: found.details, failed });
+    await options.steps.recordLook({ bop, source, links: found.links, details: found.details, failed, lockUntil });
     options.log({ event: outcome, id: recording.id, found: found.links.map((link) => link.musicApp), failed });
   } catch (error) {
     options.log({

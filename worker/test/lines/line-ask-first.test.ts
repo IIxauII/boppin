@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { lineOf } from "../../src/lines/line";
+import { lineOf, MAX_WAITED_IN_A_ROW } from "../../src/lines/line";
 import type { TrackMeta } from "../../src/lib/types";
 import { resetBops } from "../bops";
 import { inTurn } from "../helpers";
-import { linesDrained } from "../lines";
+import { addQueuedFinder, addQueuedIsrcSource, linesDrained } from "../lines";
 import searchGotyeJson from "../fixtures/musicbrainz-search-gotye.json?raw";
 import { musicBrainzCalls, musicBrainzHeld, musicBrainzSearchAnswers, musicBrainzSearches } from "../musicbrainz";
 import { BUSY, GAP_MS, enqueue, RICK, OTHER, THIRD, seed } from "./line-setup";
@@ -108,5 +108,67 @@ describe("a Waited call that fails", () => {
     musicBrainzSearchAnswers(() => ({ status: 500 }));
     expect(await askFirst()).toEqual({ kind: "failed", error: "MusicBrainz answered 500", calls: 1 });
     expect(musicBrainzSearches).toHaveLength(1);
+  });
+});
+
+function holdableFairLine(): { readonly order: readonly string[]; readonly release: () => void } {
+  const order: string[] = [];
+  const gate = { held: true };
+  addQueuedFinder("fair", {
+    queued: { gapMs: 25 },
+    answer: inTurn(
+      async (details: TrackMeta) => {
+        order.push(`bop:${details.isrc}`);
+        while (gate.held) await scheduler.wait(5);
+        return [];
+      },
+      (details: TrackMeta) => {
+        order.push(`bop:${details.isrc}`);
+        return Promise.resolve([]);
+      },
+    ),
+  });
+  addQueuedIsrcSource("fair-source", "fair", (details) => {
+    order.push(`waited:${details.title}`);
+    return Promise.resolve([]);
+  });
+  return {
+    order,
+    release: () => {
+      gate.held = false;
+    },
+  };
+}
+
+describe("a line under continuous Waited calls", () => {
+  it("serves a waiting bop after MAX_WAITED_IN_A_ROW consecutive waited turns instead of starving it", async () => {
+    const { order, release } = holdableFairLine();
+    const [first, second, third] = [await seed(RICK), await seed(OTHER), await seed(THIRD)];
+    const line = lineOf(env.LINES, "fair");
+    await line.enqueue("fair", first.id);
+    await line.enqueue("fair", second.id);
+    await line.enqueue("fair", third.id);
+    while (order.length === 0) await scheduler.wait(5);
+
+    const waitedCount = MAX_WAITED_IN_A_ROW + 2;
+    const waited = Array.from({ length: waitedCount }, (_, index) =>
+      line.askFirst("fair-source", { ...GOTYE, title: `paste-${index + 1}` }, Date.now() + 5000),
+    );
+    // One stub's calls reach the line in order, so once this returns every waited call is registered.
+    await line.enqueue("fair", first.id);
+    release();
+
+    const answers = await Promise.all(waited);
+    await linesDrained();
+
+    expect(answers).toEqual(Array.from({ length: waitedCount }, () => ({ kind: "answered", isrcs: [], calls: 1 })));
+    expect(order).toEqual([
+      `bop:${RICK.isrc}`,
+      ...Array.from({ length: MAX_WAITED_IN_A_ROW }, (_, index) => `waited:paste-${index + 1}`),
+      `bop:${OTHER.isrc}`,
+      `waited:paste-${MAX_WAITED_IN_A_ROW + 1}`,
+      `waited:paste-${MAX_WAITED_IN_A_ROW + 2}`,
+      `bop:${THIRD.isrc}`,
+    ]);
   });
 });

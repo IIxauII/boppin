@@ -12,8 +12,9 @@ import { FINDERS } from "../../src/finders/real-links";
 import { switchedOn } from "../../src/lib/secrets";
 import { SOURCE_MUSIC_APPS } from "../../src/music-apps/source-music-apps";
 import songPageHtml from "../fixtures/apple-song.html?raw";
+import deezerQuotaJson from "../fixtures/deezer-quota.json?raw";
 import spotifyHtml from "../fixtures/spotify-track.html?raw";
-import { pastedSong, recordedFetcher, type Routes } from "../helpers";
+import { pastedSong, recordedFetcher, type Recorded, type Routes } from "../helpers";
 
 function lookups(routes: Routes, applePages?: ApplePages) {
   const fake = recordedFetcher(routes);
@@ -111,5 +112,24 @@ describe("the requests a lookup counts", () => {
     });
     expect(asked).toEqual(["song de 1559523359"]);
     expect(fake.calls).toHaveLength(1);
+  });
+});
+
+describe("lookups: finder throttling", () => {
+  it.each<[string, Recorded, number]>([
+    ["HTTP 429", { status: 429, headers: { "Retry-After": "30" } }, 30],
+    ["HTTP 200 quota error", { body: deezerQuotaJson }, 60],
+  ])("logs Deezer %s as finder_throttled without failing the look", async (_, response, retryAfterSeconds) => {
+    const { lookups: l, logged } = lookups({ "https://api.deezer.com/": response });
+    const result = await l.findLinks("deezer", {
+      title: "Never Gonna Give You Up",
+      artist: "Rick Astley",
+      album: null,
+      durationMs: 213_000,
+      artworkUrl: null,
+      isrc: "GBARL0600786",
+    });
+    expect(result).toEqual({ links: [], details: {}, failed: false, calls: 1 });
+    expect(logged).toEqual([{ event: "finder_throttled", finder: "deezer", retryAfterSeconds }]);
   });
 });

@@ -52,7 +52,8 @@ public enum SharedText {
         let link: URL? =
             switch item {
             case let url as URL: url
-            case let data as Data: URL(dataRepresentation: data, relativeTo: nil)
+            case let data as Data:
+                data.count <= PasteBoxRules.longestPaste * 4 ? URL(dataRepresentation: data, relativeTo: nil) : nil
             case let string as String: URL(string: string)
             default: nil
             }
@@ -62,8 +63,9 @@ public enum SharedText {
     private static func text(in item: (any NSSecureCoding)?) -> String? {
         switch item {
         case let string as String: string
-        case let data as Data: String(data: data, encoding: .utf8)
-        case let url as URL: url.absoluteString
+        case let data as Data:
+            data.count <= PasteBoxRules.longestPaste * 4 ? String(data: data, encoding: .utf8) : nil
+        case let url as URL: url.isFileURL ? nil : url.absoluteString
         default: nil
         }
     }

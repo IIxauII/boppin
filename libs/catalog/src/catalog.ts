@@ -111,13 +111,26 @@ export function musicAppName(id: MusicAppId): string {
 }
 
 function matchesHost(host: Host, hostname: string): boolean {
-  return host.startsWith("*.") ? hostname.endsWith(host.slice(1)) : hostname === host;
+  if (!host.startsWith("*.")) return hostname === host;
+  const suffix = host.slice(1);
+  return (
+    hostname.length > suffix.length &&
+    hostname.endsWith(suffix) &&
+    !hostname.startsWith(".") &&
+    !hostname.includes("..")
+  );
 }
 
 export function httpsOn(url: string, hosts: readonly Host[]): boolean {
   try {
     const parsed = new URL(url);
-    return parsed.protocol === "https:" && hosts.some((host) => matchesHost(host, parsed.hostname));
+    return (
+      parsed.protocol === "https:" &&
+      parsed.username === "" &&
+      parsed.password === "" &&
+      parsed.port === "" &&
+      hosts.some((host) => matchesHost(host, parsed.hostname))
+    );
   } catch {
     return false;
   }

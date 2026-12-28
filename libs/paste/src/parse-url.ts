@@ -1,8 +1,9 @@
 import { SHARE_ID_PATTERN } from "@boppin/bop";
 import { RULES } from "@boppin/look/rules";
 import { musicAppName } from "@boppin/catalog";
+import { anyCase } from "./any-case";
 import { asIsrc } from "./isrc";
-import { linkTextIn, linkUrl, type LinkUrl } from "./link-url";
+import { linkTextIn, linkUrl, trimTrailingPunctuation, type LinkUrl } from "./link-url";
 import { Refusal, refused } from "./refusals";
 import {
   SOURCE_MUSIC_APP_IDS,
@@ -46,6 +47,7 @@ function unknownSite(): Refusal {
 }
 
 const BARE_DOMAIN = /^[A-Za-z0-9.-]+\.[A-Za-z]{2,}(\/\S*)?$/u;
+const SPOTIFY_SCHEME = anyCase(/^spotify:/u);
 
 export const LONGEST_PASTE = RULES.longestPaste.value;
 
@@ -77,11 +79,12 @@ export function parseLink(input: string, ownHost?: string): ParsedLink | Words {
     if (link === null) throw unknownSite();
     return link;
   }
-  if (text.startsWith("spotify:")) throw notALink();
+  if (SPOTIFY_SCHEME.test(text)) throw notALink();
 
   // A bare domain is a link only on a host boppin knows: `will.i.am` is an artist, not a site.
-  if (BARE_DOMAIN.test(text) && URL.canParse(`https://${text}`)) {
-    const link = readUrl(new URL(`https://${text}`), ownHost);
+  const bare = trimTrailingPunctuation(text);
+  if (BARE_DOMAIN.test(bare) && URL.canParse(`https://${bare}`)) {
+    const link = readUrl(new URL(`https://${bare}`), ownHost);
     if (link !== null) return link;
   }
   return { kind: "words", text };

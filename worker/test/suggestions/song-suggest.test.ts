@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { songRows } from "../../src/suggestions/song-search";
+import type { SongHit } from "../../src/music-apps/deezer";
 import { looksEnded, resetBops } from "../bops";
 import blindingLig from "../fixtures/deezer-suggest-blinding-lig.json";
 import blindingLigJson from "../fixtures/deezer-suggest-blinding-lig.json?raw";
@@ -36,6 +38,15 @@ describe("typed text a paste would be refused for", () => {
 
 const HALLELUJAH_JEFF_BUCKLEY = "https://api.deezer.com/search?q=hallelujah%20jeff%20buckley&limit=5";
 
+const hit = (id: number, cover: string | null): SongHit => ({
+  link: `https://www.deezer.com/track/${id}`,
+  isrc: `USAAA000000${id}`,
+  title: `Song ${id}`,
+  artist: "Artist",
+  album: "Album",
+  cover,
+});
+
 describe("the songs of suggestions", () => {
   it("leaves out a hit without an ISRC and a second hit with the same ISRC", async () => {
     const body: { data: Array<{ isrc?: string }> } = structuredClone(blindingLig);
@@ -59,6 +70,20 @@ describe("the songs of suggestions", () => {
       ["Hallelujah", "Jeff Buckley", "Grace"],
       ["Hallelujah", "Jeff Buckley", "You and I (Expanded Edition)"],
     ]);
+  });
+
+  it("drops off-host, relative, and data: covers in songRows defensively", () => {
+    const valid = "https://cdn-images.dzcdn.net/images/cover/abc/250x250-000000-80-0-0.jpg";
+
+    const rows = songRows([
+      hit(1, valid),
+      hit(2, "https://evil.example/cover.jpg"),
+      hit(3, "/images/cover.jpg"),
+      hit(4, "data:image/png;base64,abc"),
+      hit(5, null),
+    ]);
+
+    expect(rows.map((row) => row.cover)).toEqual([valid, null, null, null, null]);
   });
 });
 

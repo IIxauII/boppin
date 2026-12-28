@@ -72,6 +72,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     const panel = await colours(".suggest");
     const box = await colours("#url");
     await lowerKeyboard(page);
+    await page.fill("#url", "");
     await paste(page, SPOTIFY_LINK);
     await expect(page.locator("#error")).toBeVisible();
     const note = await colours(".error");

@@ -21,7 +21,8 @@ const INK = "@color/ink";
 
 function argb(colour: string): string {
   const hex = colour.slice(1).toUpperCase();
-  if (!/^([0-9A-F]{3}|[0-9A-F]{6})$/u.test(hex)) throw new Error(`Not a colour a vector drawable takes: ${colour}`);
+  if (!colour.startsWith("#") || !/^([0-9A-F]{3}|[0-9A-F]{6})$/u.test(hex))
+    throw new Error(`Not a colour a vector drawable takes: ${colour}`);
   return `#FF${hex.length === 3 ? Array.from(hex, (digit) => digit + digit).join("") : hex}`;
 }
 
@@ -61,11 +62,14 @@ interface Shape {
   readonly d: string;
 }
 
+const ATTRIBUTE = /([\w-]+)="([^"]*)"/gu;
 const ELEMENT = /<(path|circle)\s([^>]*?)\s*\/>/gu;
 const DRAWN: Record<string, readonly string[]> = { path: ["fill", "d"], circle: ["fill", "cx", "cy", "r"] };
 
 function attributes(element: string, text: string): Map<string, string> {
-  const attrs = new Map([...text.matchAll(/([\w-]+)="([^"]*)"/gu)].map((match) => [match[1] ?? "", match[2] ?? ""]));
+  const left = text.replaceAll(ATTRIBUTE, "").trim();
+  if (left !== "") throw new Error(`A mark's <${element}> has unreadable attributes: ${left}`);
+  const attrs = new Map([...text.matchAll(ATTRIBUTE)].map((match) => [match[1] ?? "", match[2] ?? ""]));
   const unknown = [...attrs.keys()].filter((name) => DRAWN[element]?.includes(name) !== true);
   if (unknown.length > 0)
     throw new Error(`A mark's <${element}> has what a vector drawable can't draw: ${unknown.join(", ")}`);
@@ -86,7 +90,7 @@ function shapes(body: string): Shape[] {
   });
 }
 
-function vector(mark: Mark, currentColorAs: string): string {
+export function vector(mark: Mark, currentColorAs: string): string {
   const paths = shapes(mark.body).map(({ fill, d }) => {
     const colour = (fill ?? mark.fill) === "currentColor" ? currentColorAs : argb(fill ?? mark.fill);
     return `    <path

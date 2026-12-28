@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { generate } from "../generate.ts";
 import { both, files } from "./runs.ts";
@@ -28,5 +29,12 @@ describe("a text for iOS", () => {
     await expect(generate(await both("shareBoppinLinkTitle", ["iosShareLink"], "Share {song}"))).rejects.toThrow(
       "shareBoppinLinkTitle: a value in en.json, which Share boppin link's Info.plist would show as it is",
     );
+  });
+
+  it("escapes carriage returns and tabs in InfoPlist.strings literals", async () => {
+    const run = await both("shareBoppinLinkTitle", ["iosShareLink"], "Share\r\tlink");
+    await generate(run);
+    const strings = await readFile(join(run.iosShareLink, "en.lproj/InfoPlist.strings"), "utf8");
+    expect(strings).toContain('"CFBundleDisplayName" = "Share\\r\\tlink";');
   });
 });

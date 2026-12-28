@@ -39,7 +39,11 @@ describe("an answer that doesn't fit its schema", () => {
     const errors = loggedErrors();
 
     const response = await router.fetch(
-      new Request(`${ORIGIN}/api/v1/suggestions`, { method: "POST", body: '{"text":"never gonna"}' }),
+      new Request(`${ORIGIN}/api/v1/suggestions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: '{"text":"never gonna"}',
+      }),
       env,
       createExecutionContext(),
     );

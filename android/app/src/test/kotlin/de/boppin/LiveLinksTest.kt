@@ -344,6 +344,21 @@ class LiveLinksTest {
     }
 
     @Test
+    fun liveLinksEscapesTheBopIdAsOnePathSegment() {
+        for ((id, expectedPath) in listOf(
+            "abcd?x=1" to "/api/v1/bops/abcd%3Fx=1/live",
+            "a/b" to "/api/v1/bops/a%2Fb/live"
+        )) {
+            val request =
+                Answers.serving(Answers.response("$LIVE/no-such-bop.json")) { api, server ->
+                    runCatching { withTimeoutOrNull(2.seconds) { api.liveLinks(id).firstOrNull() } }
+                    server.takeRequest()
+                }
+            assertEquals(id, expectedPath, request.url.encodedPath)
+        }
+    }
+
+    @Test
     fun aSocketToABopThatDoesntExistFailsAndChangesNothing() {
         val file = Answers.file("$LIVE/no-such-bop.json")
         assertEquals(

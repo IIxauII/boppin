@@ -72,6 +72,8 @@ describe("an address that is a song's, or may be", () => {
     "https://japanesebreakfast.bandcamp.com/track/search",
     "https://music.youtube.com/watch?v=dQw4w9WgXcQ",
     "https://www.deezer.com/something/new",
+    "not a url",
+    "",
   ])("is told apart from those: %s", (address) => {
     expect(plainlyNoSong(address)).toBe(false);
   });

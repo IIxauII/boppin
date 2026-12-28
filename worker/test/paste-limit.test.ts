@@ -47,4 +47,17 @@ describe("the Visitor limit on pastes", () => {
       response,
     });
   });
+
+  it("shares a rate-limit bucket across IPv6 addresses in the same /64, while keeping other /64 prefixes separate", async () => {
+    const { paste } = setup();
+    const [a = 0, b = 0] = [...crypto.getRandomValues(new Uint16Array(2))];
+    const subnet = `2001:db8:${a.toString(16)}:${b.toString(16)}`;
+    const otherSubnet = `2001:db8:${a.toString(16)}:${((b + 1) % 0x10000).toString(16)}`;
+    for (let i = 0; i < 30; i++) expect((await paste(SPOTIFY_LINK, `${subnet}::${i + 1}`)).status).toBe(200);
+    await linesDrained();
+
+    expect((await paste(SPOTIFY_LINK, `${subnet}::ffff`)).status).toBe(429);
+    expect((await paste(SPOTIFY_LINK, `${otherSubnet}::1`)).status).toBe(200);
+    await linesDrained();
+  });
 });

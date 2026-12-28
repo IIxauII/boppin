@@ -12,7 +12,9 @@ export function isQqMusicMid(value: string): boolean {
 function midIn({ host, segments, url }: LinkUrl): string | null {
   if (host === "i.y.qq.com") return segments.join("/") === "v8/playsong.html" ? url.searchParams.get("songmid") : null;
   const [prefix, site, type, mid] = segments;
-  return prefix === "n" && (site === "ryqq_v2" || site === "ryqq") && type === "songDetail" ? (mid ?? null) : null;
+  return segments.length === 4 && prefix === "n" && (site === "ryqq_v2" || site === "ryqq") && type === "songDetail"
+    ? (mid ?? null)
+    : null;
 }
 
 export const qqMusicLinks: SourceMusicAppLinks = {

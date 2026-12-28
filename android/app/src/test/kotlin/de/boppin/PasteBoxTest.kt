@@ -1,8 +1,10 @@
 package de.boppin
 
 import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
@@ -312,5 +314,65 @@ class PasteBoxTest {
         assertEquals("", box.text)
         assertEquals(PasteBox.State.Ready, box.state.value)
         assertEquals(PasteBox.Panel.None, box.panel.value)
+    }
+
+    @Test
+    fun boxEditsSubmitAndPicksAreIgnoredWhileOnTheBopPage() = runTest {
+        val box = pasteBox(NEW_SONG)
+        box.changed(LINK)
+        advanceUntilIdle()
+        val initial = box.state.value
+        assertEquals(made(NEW_SONG), initial)
+
+        box.changed("https://www.deezer.com/track/14408104")
+        box.changed("something else")
+        box.submit()
+        box.pick("https://www.deezer.com/track/14408104")
+        box.clear()
+        advanceUntilIdle()
+
+        assertEquals(initial, box.state.value)
+        assertEquals(LINK, box.text)
+        assertEquals(listOf(LINK), pasted)
+    }
+
+    @Test
+    fun startingANewWaitCancelsPreviousListeningAndIgnoresMismatchedBopEmissions() = runTest {
+        val firstBop = Answers.bop(NEW_SONG)
+        val secondBop = firstBop.copy(id = "Zz9yX8wV", title = "Second Song")
+        val firstLive = MutableSharedFlow<Bop>()
+        var firstClosed = false
+        val readAnswer = CompletableDeferred<PasteOutcome>()
+        val box =
+            PasteBox(
+                this,
+                makeBop = { PasteOutcome.Made(firstBop, looking = true) },
+                liveBop = { bop, _ ->
+                    if (bop.id == firstBop.id) {
+                        flow {
+                            try {
+                                firstLive.collect { emit(it) }
+                            } finally {
+                                firstClosed = true
+                            }
+                        }
+                    } else {
+                        emptyFlow()
+                    }
+                },
+                readBop = { readAnswer.await() }
+            )
+        box.changed(LINK)
+        runCurrent()
+        assertEquals(PasteBox.State.Made(firstBop, looking = true), box.state.value)
+        assertFalse(firstClosed)
+
+        box.open(ClaimedLink(secondBop.id, neverAutoOpens = false), savedMusicApp = null)
+        runCurrent()
+        assertTrue(firstClosed)
+
+        readAnswer.complete(PasteOutcome.Made(secondBop, looking = false))
+        runCurrent()
+        assertEquals(PasteBox.State.Made(secondBop, looking = false, maker = false), box.state.value)
     }
 }

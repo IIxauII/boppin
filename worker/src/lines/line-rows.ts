@@ -1,6 +1,7 @@
 import type { QueuedFinder } from "../music-apps/finder-types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+export const MAX_WAITING = 500;
 
 export interface Waiting {
   readonly bopId: string;
@@ -13,17 +14,26 @@ export class LineRows {
     // The object learns its own name only from the calls it gets, so each row names its finder.
     ctx.storage.sql.exec(`
       CREATE TABLE IF NOT EXISTS waiting (bop_id TEXT PRIMARY KEY, finder TEXT NOT NULL, tries INTEGER NOT NULL, seq INTEGER NOT NULL) WITHOUT ROWID;
+      CREATE INDEX IF NOT EXISTS waiting_by_seq ON waiting (seq);
       CREATE TABLE IF NOT EXISTS answered (bop_id TEXT PRIMARY KEY, at INTEGER NOT NULL) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS spent (day INTEGER PRIMARY KEY, calls INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS clock (one INTEGER PRIMARY KEY CHECK (one = 1), next_call_at INTEGER NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS clock (one INTEGER PRIMARY KEY CHECK (one = 1), next_call_at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS cooldown (one INTEGER PRIMARY KEY CHECK (one = 1), until INTEGER NOT NULL);`);
   }
 
-  add(finder: string, bopId: string): void {
-    this.ctx.storage.sql.exec(
-      "INSERT INTO waiting (bop_id, finder, tries, seq) VALUES (?, ?, 0, (SELECT COALESCE(MAX(seq), 0) + 1 FROM waiting)) ON CONFLICT DO NOTHING",
-      bopId,
-      finder,
-    );
+  add(finder: string, bopId: string, maxWaiting = MAX_WAITING): boolean {
+    const sql = this.ctx.storage.sql;
+    return this.ctx.storage.transactionSync(() => {
+      if (sql.exec("SELECT 1 FROM waiting WHERE bop_id = ?", bopId).toArray().length > 0) return true;
+      const count = sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM waiting").toArray()[0]?.n ?? 0;
+      if (count >= maxWaiting) return false;
+      sql.exec(
+        "INSERT INTO waiting (bop_id, finder, tries, seq) VALUES (?, ?, 0, (SELECT COALESCE(MAX(seq), 0) + 1 FROM waiting))",
+        bopId,
+        finder,
+      );
+      return true;
+    });
   }
 
   first(): Waiting | null {
@@ -103,6 +113,17 @@ export class LineRows {
   setNextCallAt(at: number): void {
     this.ctx.storage.sql.exec(
       "INSERT INTO clock (one, next_call_at) VALUES (1, ?) ON CONFLICT DO UPDATE SET next_call_at = excluded.next_call_at",
+      at,
+    );
+  }
+
+  budgetCooldownUntil(): number {
+    return this.ctx.storage.sql.exec<{ until: number }>("SELECT until FROM cooldown").toArray()[0]?.until ?? 0;
+  }
+
+  setBudgetCooldownUntil(at: number): void {
+    this.ctx.storage.sql.exec(
+      "INSERT INTO cooldown (one, until) VALUES (1, ?) ON CONFLICT DO UPDATE SET until = excluded.until",
       at,
     );
   }

@@ -1,5 +1,6 @@
-import { refused, type TrackOf, deezerLinks } from "@boppin/paste";
-import { noSongAt } from "../http/errors";
+import { onArtworkHost } from "@boppin/catalog";
+import { asIsrc, refused, type TrackOf, deezerLinks } from "@boppin/paste";
+import { musicAppNotAnswering, noSongAt, ThrottledError } from "../http/errors";
 import { ask, bodyOf, retryAfterSeconds } from "../http/http";
 import { field, list, text } from "../lib/json";
 import type { Log } from "../lib/log";
@@ -13,13 +14,18 @@ import { asLink } from "./music-app-links";
 export function deezerLook(fetcher: Fetcher): DeezerLook {
   return {
     async source(track) {
-      const song = await getTrack(fetcher, track.id);
+      const song = await getTrack(fetcher, track.id).catch(refuseThrottled);
       return { meta: song, link: sourceLink(song, track.id) };
     },
     isrc: (isrc) => pastedIsrc(fetcher, isrc),
     byIsrc: async (isrc) => (await getByIsrc(fetcher, isrc))?.song ?? null,
     findRealLink: (details) => findRealLink(fetcher, details),
   };
+}
+
+function refuseThrottled(error: unknown): never {
+  if (error instanceof ThrottledError) throw musicAppNotAnswering();
+  throw error;
 }
 
 export interface DeezerLook {
@@ -34,7 +40,7 @@ export interface DeezerLook {
 }
 
 async function pastedIsrc(fetcher: Fetcher, isrc: string): ReturnType<DeezerLook["isrc"]> {
-  const song = (await getByIsrc(fetcher, isrc))?.song ?? null;
+  const song = (await getByIsrc(fetcher, isrc).catch(refuseThrottled))?.song ?? null;
   if (song === null) throw refused("isrcNotFound", { isrc });
   // The ID becomes part of a link and a database key, so a malformed answer is Deezer's failure, not a miss.
   if (!/^\d+$/u.test(song.trackId))
@@ -123,19 +129,31 @@ export function watchDeezer(
 
 /** Deezer's API errors page lists QUOTA as code 4, and it comes with a 200, not a 429. */
 const QUOTA = 4;
+const QUOTA_RETRY_AFTER_SECONDS = 60;
 const QUOTA_ERROR_MAX_BYTES = 512;
+const OPEN_BRACE = 0x7b;
 
-/** A quota error is a few dozen bytes, so the first chunk is enough, and a copy leaves the answer for the caller. */
+/** A copy leaves the answer for the caller, and stopping early keeps normal answers off the JSON parser. */
 async function isQuotaError(response: Response): Promise<boolean> {
   const copy = bodyOf(response.clone());
   if (copy === null) return false;
   const reader = copy.getReader();
+  const decoder = new TextDecoder();
+  let body = "";
+  let bytes = 0;
   try {
-    const { value } = await reader.read();
-    if (value === undefined || value.byteLength > QUOTA_ERROR_MAX_BYTES) return false;
-    const head = new TextDecoder().decode(value);
-    if (!head.startsWith('{"error"')) return false;
-    return field(JSON.parse(head), "error", "code") === QUOTA;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value.byteLength === 0) continue;
+      if (bytes === 0 && value[0] !== OPEN_BRACE) return false;
+      bytes += value.byteLength;
+      if (bytes > QUOTA_ERROR_MAX_BYTES) return false;
+      body += decoder.decode(value, { stream: true });
+    }
+    body += decoder.decode();
+    if (!body.startsWith('{"error"')) return false;
+    return field(JSON.parse(body), "error", "code") === QUOTA;
   } catch {
     return false;
   } finally {
@@ -158,6 +176,7 @@ function toCandidate(track: unknown): Candidate | null {
   if (typeof id !== "number" && typeof id !== "string") return null;
   const duration = field(track, "duration");
   const readable = field(track, "readable");
+  const rawIsrc = text(field(track, "isrc"));
   return {
     trackId: String(id),
     url: `https://www.deezer.com/track/${id}`,
@@ -166,17 +185,19 @@ function toCandidate(track: unknown): Candidate | null {
     album: text(field(track, "album", "title")),
     durationMs: typeof duration === "number" && duration > 0 ? duration * 1000 : null,
     artworkUrl: text(field(track, "album", "cover_xl")) ?? text(field(track, "album", "cover_big")),
-    isrc: text(field(track, "isrc"))?.toUpperCase() ?? null,
+    isrc: rawIsrc === null ? null : asIsrc(rawIsrc),
     readable: typeof readable === "boolean" ? readable : undefined,
   };
 }
 
 /** Deezer answers errors with HTTP 200 and an `error` object, so both are checked. */
 async function call(fetcher: Fetcher, path: string): Promise<unknown> {
-  const answer = await ask(fetcher, `${API}${path}`, { label: "Deezer", read: "json" });
+  const answer = await ask(fetcher, `${API}${path}`, { label: "Deezer", read: "json", refuses: [429] });
+  if (answer.kind === "refused") throw new ThrottledError("Deezer", answer.status, answer.retryAfterSeconds);
   if (answer.kind !== "answered") throw answer.error;
   const { body } = answer;
   const code = field(body, "error", "code");
+  if (code === QUOTA) throw new ThrottledError("Deezer", 200, QUOTA_RETRY_AFTER_SECONDS);
   if (isError(body) && code !== NO_DATA) {
     const message = text(field(body, "error", "message")) ?? "unknown";
     throw new Error(`Deezer error ${typeof code === "number" ? code : "?"}: ${message}`);
@@ -226,13 +247,17 @@ export interface SongHit {
   readonly cover: string | null;
 }
 
+function safeCover(url: string | null): string | null {
+  return url !== null && onArtworkHost(url) ? new URL(url).toString() : null;
+}
+
 export async function searchSongs(fetcher: Fetcher, words: string, limit: number): Promise<SongHit[]> {
   // The ID becomes the link a pick posts back, so only a plain number makes a hit.
   return (await searchTracks(fetcher, words, limit)).flatMap((track) => {
     const song = toCandidate(track);
     if (song === null || !/^\d+$/u.test(song.trackId)) return [];
     const { trackId, isrc, title, artist, album } = song;
-    const cover = text(field(track, "album", "cover_medium"));
+    const cover = safeCover(text(field(track, "album", "cover_medium")));
     return [{ link: deezerLinks.canonical(trackId), isrc, title, artist, album, cover }];
   });
 }

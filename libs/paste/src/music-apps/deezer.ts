@@ -13,7 +13,8 @@ export const deezerLinks: SourceMusicAppLinks = {
     if (!HOSTS.has(host)) return null;
     const rest = segments[0] !== undefined && /^[A-Za-z]{2}$/u.test(segments[0]) ? segments.slice(1) : segments;
     const [type, id] = rest;
-    if (type === "track" && id !== undefined && /^\d+$/u.test(id)) return { kind: "track", id };
+    if (rest.length === 2 && type === "track" && id !== undefined && /^\d{1,20}$/u.test(id))
+      return { kind: "track", id };
     return type !== undefined && OTHER_PAGES.has(type) ? { kind: "other-page" } : { kind: "no-song" };
   },
   canonical: (id) => `https://www.deezer.com/track/${id}`,
@@ -21,7 +22,7 @@ export const deezerLinks: SourceMusicAppLinks = {
     hops: /^(deezer\.page\.link|dzr\.page\.link|link\.deezer\.com|(www\.)?deezer\.com)$/u,
     page: {
       hosts: /^(deezer\.page\.link|dzr\.page\.link|link\.deezer\.com)$/u,
-      trackUrl: /https:\/\/(?:www\.)?deezer\.com\/(?:[a-z]{2}\/)?track\/\d+/u,
+      trackUrl: /https:\/\/(?:www\.)?deezer\.com\/(?:[A-Za-z]{2}\/)?track\/\d{1,20}(?!\d)/u,
     },
   },
 };

@@ -1,3 +1,5 @@
+import { SHARE_ID_PATTERN } from "./share-ids.ts";
+
 export const BOPPIN_HOST = "boppin.de";
 
 export const BOP_PAGE_FOLDER = "s";
@@ -16,5 +18,6 @@ export const WAITED = "waited";
 export const NEVER_AUTO_OPENS = [...BROWSER_MEANING, WAITED] as const;
 
 export function bopPagePath(shareId: string): string {
+  if (!SHARE_ID_PATTERN.test(shareId)) throw new RangeError(`invalid share ID: ${shareId}`);
   return `/${BOP_PAGE_FOLDER}/${shareId}`;
 }

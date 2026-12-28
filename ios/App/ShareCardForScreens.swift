@@ -1,3 +1,4 @@
+#if DEBUG
 import BoppinKit
 import SwiftUI
 
@@ -57,3 +58,4 @@ private struct Backdrop: View {
         .accessibilityHidden(true)
     }
 }
+#endif

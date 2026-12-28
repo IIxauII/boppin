@@ -40,3 +40,13 @@ describe("sitemap.xml", () => {
     );
   });
 });
+
+describe("static file headers", () => {
+  it("sets X-Content-Type-Options: nosniff on every static asset", async () => {
+    for (const path of ["/.well-known/apple-app-site-association", "/.well-known/assetlinks.json"]) {
+      const response = await fetchStaticFile(path);
+      expect(response.status, path).toBe(200);
+      expect(response.headers.get("X-Content-Type-Options"), path).toBe("nosniff");
+    }
+  });
+});

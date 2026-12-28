@@ -68,12 +68,16 @@ export function checkPng(png: Buffer, size: Size): void {
     throw new Error(`bit depth ${depth} and colour type ${colour}, not 8-bit RGB with no alpha`);
 }
 
+const REFERENCES_SHA = /^[0-9a-f]{40}$/u;
+
 export function screensPaths(
   store: Store,
   references: string,
   language: Language,
 ): { bopPage: string; songSearch: string } {
   const app = STORE_APPS[store];
+  if (!REFERENCES_SHA.test(references))
+    throw new Error(`${app}/references.txt must hold a 40-character commit SHA, not ${JSON.stringify(references)}`);
   const at = (screen: string) => `references/${app}/${references}/${app}-listing-${screen}-${language}-light.png`;
   return { bopPage: at("bop-page"), songSearch: at("song-search") };
 }

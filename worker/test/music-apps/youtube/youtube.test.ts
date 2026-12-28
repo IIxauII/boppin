@@ -42,12 +42,19 @@ function youtube(search: Recorded, videos = VIDEOS_RICK) {
   return recordedFetcher({ [SEARCH]: search, [VIDEOS]: videos });
 }
 
-function notingKeys(fetcher: Fetcher): { fetch: Fetcher; keys: (string | null)[] } {
+function notingKeys(fetcher: Fetcher): {
+  fetch: Fetcher;
+  keys: (string | null)[];
+  redirects: RequestInit["redirect"][];
+} {
   const keys: (string | null)[] = [];
+  const redirects: RequestInit["redirect"][] = [];
   return {
     keys,
+    redirects,
     fetch: (url, init) => {
       keys.push(new Headers(init?.headers).get("X-goog-api-key"));
+      redirects.push(init?.redirect);
       return fetcher(url, init);
     },
   };
@@ -119,10 +126,11 @@ describe("YouTube Music search finder: what it asks YouTube", () => {
     });
   });
 
-  it("sends the key in a header, not in the URL", async () => {
-    const { fetch, keys } = notingKeys(youtube({ body: searchRickJson }).fetch);
+  it("sends the key in a header, not in the URL, with manual redirects", async () => {
+    const { fetch, keys, redirects } = notingKeys(youtube({ body: searchRickJson }).fetch);
     await findYouTubeLink(fetch, RICK, SECRETS, noLog);
     expect(keys).toEqual(["test-key", "test-key"]);
+    expect(redirects).toEqual(["manual", "manual"]);
   });
 
   it("finds nothing, with one call, when the search has no hits", async () => {
@@ -207,11 +215,12 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
     });
   });
 
-  it("sends the key to the video's details in a header, and none to oEmbed", async () => {
+  it("sends the key to the video's details in a header with manual redirects, and none to oEmbed", async () => {
     const fake = recordedFetcher({ [OEMBED]: { body: oembedRickTopicJson }, [VIDEOS]: VIDEOS_RICK_TOPIC });
-    const { fetch, keys } = notingKeys(fake.fetch);
+    const { fetch, keys, redirects } = notingKeys(fake.fetch);
     await youTubeLook(fetch, SECRETS, noLog).source(pasted(TOPIC_LINK));
     expect(keys).toEqual([null, "test-key"]);
+    expect(redirects).toEqual([undefined, "manual"]);
   });
 });
 

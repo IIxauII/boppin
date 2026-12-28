@@ -1,12 +1,14 @@
+import { hasSubdomain } from "../link-url";
 import type { SourceMusicAppLinks } from "../source-music-app-links";
 
-const ARTIST_HOST = /^([a-z0-9-]+)\.bandcamp\.com$/u;
+const ARTIST_HOST = /^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?)\.bandcamp\.com$/u;
 const SLUG = /^[A-Za-z0-9_-]+$/u;
 
 export const bandcampLinks: SourceMusicAppLinks = {
   read({ host, segments }) {
-    if (host !== "bandcamp.com" && !host.endsWith(".bandcamp.com")) return null;
-    const artist = ARTIST_HOST.exec(host)?.[1];
+    if (host !== "bandcamp.com" && !hasSubdomain(host, ".bandcamp.com")) return null;
+    const matched = ARTIST_HOST.exec(host)?.[1];
+    const artist = matched !== undefined && matched !== "www" ? matched : undefined;
     const [type, slug, ...rest] = segments;
     if (artist !== undefined && type === "track" && slug !== undefined && SLUG.test(slug) && rest.length === 0) {
       // Bandcamp makes its slugs in lower case, so a slug typed in another case is the same song.

@@ -30,7 +30,7 @@ reads=(
 [ "$app" != android ] || reads+=("^tools/(android-debug-build\.sh|gradle-again-seconds\.txt|(android-ui-tests|second-try|ui-test-failures)\.ts)$")
 
 # Rename detection lists a moved file under its new path alone, so one moved out of the app's folder would go unseen.
-every="$(git diff --no-renames --name-only "$base" "$head")"
+every="$(git -c core.quotePath=false diff --no-renames --name-only "$base" "$head")"
 # Markdown starts nothing, except in a folder of the app, where it ships.
 changed="$(grep -v -E '\.md$' <<< "$every" || true)
 $(grep -E "^$app/[^/]+/.*\.md$" <<< "$every" || true)"

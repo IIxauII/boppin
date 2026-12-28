@@ -44,7 +44,8 @@ describe("a HEAD of a bop's two reads, as a link checker sends", () => {
 
 describe("a method an address doesn't take", () => {
   it.each([
-    ["GET, HEAD", ["POST", "PUT", "DELETE", "OPTIONS"], ["/", "/settings", "/privacy", "/support", "/change"]],
+    ["GET, HEAD", ["POST", "PUT", "DELETE", "OPTIONS"], ["/", "/settings", "/privacy", "/support"]],
+    ["GET", ["HEAD", "POST", "PUT", "DELETE", "OPTIONS"], ["/change"]],
     ["GET, HEAD", ["POST", "DELETE"], ["/s/AAAAAAAA"]],
     ["GET, HEAD", ["POST", "DELETE"], ["/nothing-here"]],
     ["GET, HEAD", ["POST", "DELETE", "OPTIONS"], ["/api/v1/music-apps"]],
@@ -56,6 +57,7 @@ describe("a method an address doesn't take", () => {
       for (const method of methods) {
         const response = await request(path, { method });
         expect([response.status, response.headers.get("Allow")], `${method} ${path}`).toEqual([405, allow]);
+        expect(response.headers.get("X-Content-Type-Options"), `${method} ${path}`).toBe("nosniff");
       }
   });
 });
@@ -92,8 +94,8 @@ describe("a slash at the end of an address", () => {
 
 describe("a body over its cap", () => {
   it.each([
-    ["/api/v1/bops", 8],
-    ["/api/v1/suggestions", 8],
+    ["/api/v1/bops", 16],
+    ["/api/v1/suggestions", 16],
   ] as const)("is read by %s until it passes the cap of %i kB, and no further", async (path, cap) => {
     const { request } = setup();
     const body = trackedBody(Array.from({ length: 64 }, () => "a".repeat(1024)));
@@ -103,6 +105,35 @@ describe("a body over its cap", () => {
     expect(body.cancelled()).toBe(true);
     expect(body.pulls()).toBe(cap + 1);
   });
+});
+
+describe("a POST without a JSON Content-Type", () => {
+  it.each(["/api/v1/bops", "/api/v1/suggestions"] as const)(
+    "refuses non-JSON media types at %s with 415 and accepts application/json with parameters",
+    async (path) => {
+      const { request } = setup();
+      const badHeaders: readonly Readonly<Record<string, string>>[] = [
+        { "Content-Type": "text/plain" },
+        { "Content-Type": "application/x-www-form-urlencoded" },
+        {},
+      ];
+      for (const headers of badHeaders) {
+        const response = await request(path, { method: "POST", headers, body: '{"text":""}' });
+        expect(response.status, JSON.stringify(headers)).toBe(415);
+        expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+        expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+      }
+
+      for (const contentType of ["application/json; charset=utf-8", "APPLICATION/JSON; charset=UTF-8"]) {
+        const response = await request(path, {
+          method: "POST",
+          headers: { "Content-Type": contentType },
+          body: '{"text":""}',
+        });
+        expect(response.status, contentType).toBe(400);
+      }
+    },
+  );
 });
 
 describe("an address that is read as it is written", () => {
