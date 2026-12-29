@@ -32,10 +32,7 @@
   },
   "catchingOpenSettings": { "builds": ["ios", "android"], "text": "Einstellungen öffnen" },
   "catchingAllowSites": { "builds": ["ios"], "text": "Erlaub es in Safari" },
-  "catchingAllowSitesHow": {
-    "builds": ["ios"],
-    "text": "Tippe auf Safaris Seitenmenü, dann auf boppin, Immer erlauben… und Auf jeder Website immer erlauben."
-  },
+  "catchingAllowSitesHow": { "builds": ["ios"], "text": "Safari-Seitenmenü > boppin > Immer erlauben" },
   "catchingOpenASong": { "builds": ["ios"], "text": "Beispielsong in Safari öffnen" },
   "catchingAllowInSettings": { "builds": ["android"], "text": "Erlaub es in den Android-Einstellungen" },
   "catchingAddAll": {

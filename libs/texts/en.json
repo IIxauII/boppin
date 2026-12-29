@@ -29,10 +29,7 @@
   "catchingTurnOnPath": { "builds": ["ios"], "text": "Apps > Safari > Extensions > boppin > Allow Extension" },
   "catchingOpenSettings": { "builds": ["ios", "android"], "text": "Open Settings" },
   "catchingAllowSites": { "builds": ["ios"], "text": "Allow it in Safari" },
-  "catchingAllowSitesHow": {
-    "builds": ["ios"],
-    "text": "Tap Safari's page menu, then boppin, Always Allow…, and Always Allow on Every Website."
-  },
+  "catchingAllowSitesHow": { "builds": ["ios"], "text": "Safari page menu > boppin > Always Allow" },
   "catchingOpenASong": { "builds": ["ios"], "text": "Open sample song in Safari" },
   "catchingAllowInSettings": { "builds": ["android"], "text": "Allow it in Android's settings" },
   "catchingAddAll": { "builds": ["android"], "text": "Tap Add link, tick every address, then tap Add." },

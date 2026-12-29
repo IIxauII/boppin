@@ -114,14 +114,14 @@ func howToShareIsInTheDevicesLanguage(
         "en_US", "Links from other music apps", ["Off", "On"],
         "Tap a song link from a music app you don't have, and the song opens in Deezer.",
         "Pick a music app under “Open links in” first.",
-        "Tap Safari's page menu, then boppin, Always Allow…, and Always Allow on Every Website.",
+        "Safari page menu > boppin > Always Allow",
         "Open sample song in Safari"
     ),
     (
         "de_DE", "Links aus anderen Musik-Apps", ["Aus", "An"],
         "Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in Deezer.",
         "Wähl zuerst unter „Links öffnen in“ eine Musik-App.",
-        "Tippe auf Safaris Seitenmenü, dann auf boppin, Immer erlauben… und Auf jeder Website immer erlauben.",
+        "Safari-Seitenmenü > boppin > Immer erlauben",
         "Beispielsong in Safari öffnen"
     ),
 ])
