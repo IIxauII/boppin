@@ -214,11 +214,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          if [ "$IMAGE_CACHED" = true ]; then
-            "$sdkmanager" --install emulator platform-tools > "$RUNNER_TEMP/sdkmanager.log"
-          else
-            "$sdkmanager" --install emulator platform-tools "$IMAGE" > "$RUNNER_TEMP/sdkmanager.log"
-          fi
+          packages=(emulator platform-tools)
+          [ "$IMAGE_CACHED" = true ] || packages+=("$IMAGE")
+          "$sdkmanager" --install "${packages[@]}" > "$RUNNER_TEMP/sdkmanager.log"
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name screens --package "$IMAGE" --device "$DEVICE"
           grep -qx screens <<< "$("$ANDROID_HOME/emulator/emulator" -list-avds)" || { echo "::error::avdmanager made no device the emulator finds"; cat "$RUNNER_TEMP/sdkmanager.log"; exit 1; }

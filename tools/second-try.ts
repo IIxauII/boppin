@@ -4,7 +4,7 @@ import { junitTests, secondTry, type SecondTry, type Tried, triedLine } from "./
 
 export type Gradle = (args: readonly string[]) => number;
 
-// AndroidJUnitRunner counts tests per run, so keeping a shard index on a narrower retry skips failed tests.
+// Stripping shard flags ensures retried tests aren't filtered out by a shard index.
 const SHARD_ARGUMENT = /^-Pandroid\.testInstrumentationRunnerArguments\.(numShards|shardIndex)(?:=|$)/u;
 
 // Maven Central's 429 has come back 9 s after one.
