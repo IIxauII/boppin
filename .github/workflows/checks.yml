@@ -89,10 +89,30 @@ jobs:
 
       - run: mise run install
 
-      - name: Page checks in Chromium
+      - name: Read Playwright version
+        id: playwright
         run: |
-          mise run browsers
-          mise run page-checks
+          version="$(pnpm --dir website exec playwright --version | awk '{print $2}')"
+          [ -n "$version" ] || { echo "::error::Could not read the Playwright version"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-shell-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+
+      # Page checks run headless, so the headless shell is all CI needs to download and cache.
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm --dir website exec playwright install --only-shell chromium
+
+      - name: Install Playwright system dependencies
+        run: pnpm --dir website exec playwright install-deps chromium
+
+      - name: Page checks in Chromium
+        run: mise run page-checks
 
       - name: Save the failed checks' traces to the run
         if: failure()
