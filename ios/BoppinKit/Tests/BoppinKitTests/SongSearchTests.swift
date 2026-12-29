@@ -241,8 +241,9 @@ private struct SuggestionsCase: Decodable {
     }
 }
 
-@MainActor private final class Typing {
-    var inFlight = 0
+@MainActor private final class StepState {
+    var started = false
+    var done = false
 }
 
 @MainActor private func shown(_ box: PasteBox) -> String {
@@ -286,16 +287,63 @@ private func searchAnswer(_ comes: String, finding song: Suggestion) -> Suggesti
         var refusals = 0
         let moments = Moments()
         var now = Duration.zero
-        var typed: (words: String, at: Duration) = ("", .zero)
-        let typing = Typing()
+        var pendingPauseTask: Task<Void, Never>?
+        var activeAsk: (number: Int, words: String)?
+        var searchTasks: [Int: [Task<Void, Never>]] = [:]
+        var bopTasks: [Int: Task<Void, Never>] = [:]
         let box = PasteBox(
             makeBop: bops.call,
             suggest: asks.call,
             sleep: moments.sleep
         )
         defer {
+            box.leftForMusicApps()
             asks.answerAll(with: .songs([]))
             bops.answerAll(with: .refused(.noConnection))
+        }
+
+        func run(_ label: String, joining text: String, _ action: @escaping @MainActor () async -> Void) async {
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let joiningActiveAsk = activeAsk?.words == trimmed && box.state != .bopping
+            let prevSleeps = moments.sleepCount
+            let prevAsks = asks.texts.count
+            let prevBops = bops.texts.count
+            let state = StepState()
+            let task = Task {
+                state.started = true
+                await action()
+                state.done = true
+            }
+            if joiningActiveAsk {
+                #expect(await eventually { state.started }, "\(rule.says): \(label) didn't start")
+                if !state.done, let active = activeAsk {
+                    searchTasks[active.number, default: []].append(task)
+                }
+                return
+            }
+            #expect(
+                await eventually {
+                    state.done || (box.state == .bopping && bops.isPending(prevBops + 1))
+                        || asks.isPending(prevAsks + 1)
+                        || (box.state != .bopping && moments.sleepCount > prevSleeps)
+                }, "\(rule.says): \(label) didn't settle")
+            if !state.done, box.state == .bopping, bops.isPending(prevBops + 1) {
+                bopTasks[prevBops + 1] = task
+                pendingPauseTask = nil
+                activeAsk = nil
+            } else if !state.done, asks.isPending(prevAsks + 1) {
+                searchTasks[prevAsks + 1, default: []].append(task)
+                pendingPauseTask = nil
+                if let words = asks.texts.last {
+                    activeAsk = (prevAsks + 1, words)
+                }
+            } else if !state.done, moments.sleepCount > prevSleeps {
+                pendingPauseTask = task
+                activeAsk = nil
+            } else if state.done, box.state != .bopping {
+                pendingPauseTask = nil
+                activeAsk = nil
+            }
         }
 
         for step in rule.then {
@@ -304,54 +352,69 @@ private func searchAnswer(_ comes: String, finding song: Suggestion) -> Suggesti
                 let text = step.text ?? ""
                 let old = step.comes == "typed" ? String(text.dropLast()) : box.text
                 box.text = text
-                typed = (text.trimmingCharacters(in: .whitespaces), now)
-                typing.inFlight += 1
-                Task {
-                    await box.changed(from: old, to: text)
-                    typing.inFlight -= 1
-                }
+                await run(step.says, joining: text) { await box.changed(from: old, to: text) }
             case "the pause", "most of the pause":
-                // On a busy runner a pause passed before the box had started it never ended (iOS Build runs 49708953976
-                // and 49711898701), so this waits until the box has started it, or needs none.
-                _ = await eventually {
-                    typing.inFlight == 0 || box.state == .bopping || moments.waiting.contains(typed.at + pause)
-                        || (asks.pending > 0 && asks.texts.last == typed.words)
-                }
                 now += step.comes == "the pause" ? pause : pause * 2 / 3
-                moments.pass(to: now)
+                let prevAsks = asks.texts.count
+                let woken = moments.pass(to: now)
+                if woken > 0 {
+                    #expect(
+                        await eventually { asks.isPending(prevAsks + woken) },
+                        "\(rule.says): pause started no search")
+                    if let task = pendingPauseTask {
+                        searchTasks[prevAsks + woken, default: []].append(task)
+                        pendingPauseTask = nil
+                    }
+                    if let words = asks.texts.last {
+                        activeAsk = (prevAsks + woken, words)
+                    }
+                }
             case "a pick":
                 switch box.panel {
-                case .songs(let songs): Task { await box.pick(songs[0].link, cover: songs[0].cover) }
-                case .linkRow(let link, _): Task { await box.pick(link) }
-                case .none, .note: Issue.record("\(rule.says): nothing to pick")
+                case .songs(let songs):
+                    await run("a pick", joining: "") { await box.pick(songs[0].link, cover: songs[0].cover) }
+                case .linkRow(let link, _):
+                    await run("a pick", joining: "") { await box.pick(link) }
+                case .none, .note:
+                    Issue.record("\(rule.says): nothing to pick")
                 }
             case "a refusal":
                 #expect(await eventually { box.state == .bopping }, "\(rule.says): nothing to refuse")
                 refusals += 1
                 bops.answer(refusals, with: .refused(Refusal(code: "notASong", canRetry: false)))
-                #expect(await eventually { box.state.refusal != nil }, "\(rule.says): no refusal")
+                if let task = bopTasks.removeValue(forKey: refusals) {
+                    await task.value
+                }
+                #expect(box.state.refusal != nil, "\(rule.says): no refusal")
             case "Enter":
-                Task { await box.submit() }
+                await run("Enter", joining: box.text) { await box.submit() }
             case "the clear button":
                 #expect(box.showsClearButton, "\(rule.says): no clear button")
                 box.clear()
+                pendingPauseTask = nil
+                activeAsk = nil
             default:
                 guard let answer = searchAnswer(step.comes, finding: song) else {
                     Issue.record("\(rule.says): no way to make \(step.comes) come in the iOS boppin app")
                     break
                 }
-                #expect(await eventually { asks.pending > 0 }, "\(rule.says): nothing asked to answer")
-                asks.answer(step.to ?? asks.texts.count, with: answer)
+                let number = step.to ?? asks.texts.count
+                #expect(await eventually { asks.isPending(number) }, "\(rule.says): nothing asked to answer")
+                asks.answer(number, with: answer)
+                for task in searchTasks.removeValue(forKey: number) ?? [] {
+                    await task.value
+                }
+                if activeAsk?.number == number {
+                    activeAsk = nil
+                }
             }
-            try await settled()
         }
 
-        // After a fixed sleep instead, an ask came later than the check on a busy runner (iOS Build run 49708953976).
-        #expect(await eventually { shown(box) == rule.shows }, "\(rule.says)")
-        #expect(await eventually { (box.state.refusal != nil ? "the reason" : nil) == rule.note }, "\(rule.says)")
-        #expect(await eventually { box.text == rule.box }, "\(rule.says)")
-        #expect(await eventually { asks.texts == rule.asked }, "\(rule.says): asked \(asks.texts)")
-        let bopped = { bops.texts.map { $0 == song.link ? "the first song" : $0 } }
-        #expect(await eventually { bopped() == rule.bops }, "\(rule.says): bopped \(bopped())")
+        #expect(shown(box) == rule.shows, "\(rule.says)")
+        #expect((box.state.refusal != nil ? "the reason" : nil) == rule.note, "\(rule.says)")
+        #expect(box.text == rule.box, "\(rule.says)")
+        #expect(asks.texts == rule.asked, "\(rule.says): asked \(asks.texts)")
+        let bopped = bops.texts.map { $0 == song.link ? "the first song" : $0 }
+        #expect(bopped == rule.bops, "\(rule.says): bopped \(bopped)")
     }
 }
