@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+
+private const val STAND_IN_CAUGHT_HOST = "stand-in.test"
 
 /** The rule in ../libs/bop/cases/sending-a-song-link-on.json, from the moment boppin got the link. */
 class SendingOn(
@@ -72,12 +75,21 @@ class SendingOn(
     }
 
     private fun start(): State {
+        if (way == Way.Caught && !isCaughtLink(handedIn)) return State.EndsWithNothing
         if (!PasteBoxRules.holdsALink(handedIn)) return State.EndsWithNothing
         if (PasteBoxRules.tooLong(handedIn)) return unlessCaught(State.EndsWithNothing)
         val musicApp = savedMusicApp ?: return unlessCaught(State.PicksAMusicApp)
         val link = PasteBoxRules.linkIn(handedIn)
         if (link != null && isOnLinkHost(link, musicApp.id)) return unlessCaught(State.OpensTheLinkAsItIs(link))
         return State.Waiting(musicApp, takingAWhile = false)
+    }
+
+    private fun isCaughtLink(link: String): Boolean {
+        if (!LinkOut.isWebUrl(link)) return false
+        if (MusicAppLinkHosts.BY_MUSIC_APP.keys.any { isOnLinkHost(link, it) }) return true
+        return BuildConfig.DEBUG && link.toHttpUrlOrNull()?.let {
+            it.username.isEmpty() && it.password.isEmpty() && it.host == STAND_IN_CAUGHT_HOST
+        } == true
     }
 
     private fun unlessCaught(shared: State): State = when (way) {

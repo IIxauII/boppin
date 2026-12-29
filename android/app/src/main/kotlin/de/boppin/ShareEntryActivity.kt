@@ -1,5 +1,6 @@
 package de.boppin
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,7 +17,7 @@ import kotlinx.coroutines.launch
 class ShareEntryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val text = intent.sharedText
+        val text = if (intent.action == Intent.ACTION_SEND) intent.sharedText else null
         if (text == null || !ShareEntry.takes(text)) {
             finish()
             return

@@ -2,13 +2,20 @@ package de.boppin
 
 import android.content.Intent
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,6 +86,89 @@ class OpenInBoppinTest {
                 val box = ViewModelProvider(activity)[PasteBoxModel::class.java].box
                 assertEquals(what, "", box.text)
                 assertEquals(what, PasteBox.State.Ready, box.state.value)
+            }
+        }
+    }
+
+    @Test
+    fun forgedShowTheBopPageIntentsAreIgnored() {
+        val forged = listOf(
+            Intent(MainActivity.SHOW_THE_BOP_PAGE).putExtra(MainActivity.BOP_ID, "Ab3dE9xZ"),
+            Intent(MainActivity.SHOW_THE_BOP_PAGE)
+                .putExtra(MainActivity.BOP_ID, "Ab3dE9xZ")
+                .putExtra(MainActivity.EXTRA_INTERNAL_TOKEN, "wrong-token")
+        )
+        for (intent in forged) {
+            Robolectric.buildActivity(MainActivity::class.java, intent).use { started ->
+                val activity = started.create().get()
+                val box = ViewModelProvider(activity)[PasteBoxModel::class.java].box
+                assertEquals(PasteBox.State.Ready, box.state.value)
+            }
+        }
+    }
+
+    @Test
+    fun showTheBopPageRejectsInvalidBopIds() {
+        for (badId in listOf("", "short", "Ab3dE9xZ9", "../secrt", "Ab3dE9x!")) {
+            Robolectric.buildActivity(MainActivity::class.java, MainActivity.showingTheBopPage(app, badId)).use {
+                val activity = it.create().get()
+                val box = ViewModelProvider(activity)[PasteBoxModel::class.java].box
+                assertEquals(badId, PasteBox.State.Ready, box.state.value)
+            }
+        }
+    }
+
+    @Test
+    fun showingTheBopPageWithAValidTokenAndIdOpensTheBop() {
+        Robolectric.buildActivity(MainActivity::class.java, MainActivity.showingTheBopPage(app, "Ab3dE9xZ")).use {
+            val activity = it.create().get()
+            val box = ViewModelProvider(activity)[PasteBoxModel::class.java].box
+            val waiting = box.state.value as PasteBox.State.Waiting
+            assertEquals(
+                PasteBox.Claimed(ClaimedLink("Ab3dE9xZ", neverAutoOpens = true), opensIn = null),
+                waiting.claimed
+            )
+            box.back()
+        }
+    }
+
+    @Test
+    fun forgedPickAMusicAppIntentsAreIgnoredAndAuthenticatedOnesWork() {
+        val factory = { activity: MainActivity ->
+            ViewModelProvider(
+                activity,
+                viewModelFactory { initializer { SettingsModel(activity.application) } }
+            )[SettingsModel::class.java]
+        }
+        val forged = listOf(
+            Intent(MainActivity.PICK_A_MUSIC_APP),
+            Intent(MainActivity.PICK_A_MUSIC_APP).putExtra(MainActivity.EXTRA_INTERNAL_TOKEN, "wrong-token")
+        )
+        for (intent in forged) {
+            Robolectric.buildActivity(MainActivity::class.java, intent).use { started ->
+                val settings = factory(started.create().get())
+                assertNull(runBlocking { withTimeoutOrNull(50) { settings.picks.first() } })
+            }
+        }
+        Robolectric.buildActivity(MainActivity::class.java, MainActivity.pickingAMusicApp(app)).use { started ->
+            val settings = factory(started.create().get())
+            assertNotNull(runBlocking { withTimeoutOrNull(100) { settings.picks.first() } })
+        }
+    }
+
+    @Test
+    fun poisonedExtrasNeverCrashMainActivity() {
+        val poisoned = listOf(
+            poisonedIntent(Intent.ACTION_SEND, Intent.EXTRA_TEXT),
+            poisonedIntent(MainActivity.SHOW_THE_BOP_PAGE, MainActivity.EXTRA_INTERNAL_TOKEN),
+            poisonedIntent(MainActivity.PICK_A_MUSIC_APP, MainActivity.EXTRA_INTERNAL_TOKEN)
+        )
+        for (intent in poisoned) {
+            Robolectric.buildActivity(MainActivity::class.java, intent).use { started ->
+                val activity = started.create().get()
+                assertFalse(activity.isFinishing)
+                val box = ViewModelProvider(activity)[PasteBoxModel::class.java].box
+                assertEquals(PasteBox.State.Ready, box.state.value)
             }
         }
     }

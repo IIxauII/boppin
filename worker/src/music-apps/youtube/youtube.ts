@@ -119,6 +119,7 @@ function dataApi(
       headers,
       refuses: REFUSED,
       readRefusal: { maxBytes: REFUSAL_LIMIT_BYTES },
+      redirect: "manual",
     });
     if (answer.kind === "answered") return answer.body;
     if (answer.kind === "refused") {

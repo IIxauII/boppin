@@ -33,6 +33,12 @@ describe("prefersMarkdown", () => {
     expect(prefersMarkdown("text/html;q=0.1, text/markdown;q=0.5, */*")).toBe(true);
   });
 
+  it("takes the highest quality among duplicate HTML ranges of equal specificity", () => {
+    expect(prefersMarkdown("text/html;level=1;q=0.5, text/html;q=0.9, text/markdown;q=0.8")).toBe(false);
+    expect(prefersMarkdown("text/html;q=0.9, text/html;q=0.5, text/markdown;q=0.8")).toBe(false);
+    expect(prefersMarkdown("constructor, text/markdown;q=0.5")).toBe(true);
+  });
+
   it("skips an entry whose quality isn't a qvalue", () => {
     expect(prefersMarkdown("text/markdown;q=2")).toBe(false);
     expect(prefersMarkdown("text/markdown;q=abc")).toBe(false);

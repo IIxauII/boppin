@@ -33,17 +33,24 @@ def catalog_mismatch(buttons):
     }
     return "; ".join(f"{what} {apps}" for what, apps in problems.items() if apps)
 
-def curl(url, *extra, pinned=True):
-    cmd = ["curl", "-s", "--max-time", "45", "-D", "-", "-A", UA] + (pin if pinned else []) + list(extra) + [url]
+def curl(url, *extra, pinned=True, ua=UA, max_time="45"):
+    cmd = ["curl", "-s", "--max-time", max_time, "-D", "-", "-A", ua] + (pin if pinned else []) + list(extra) + ["--", url]
     raw = subprocess.run(cmd, capture_output=True, text=True).stdout
     head, _, body = raw.partition("\n\n")
     lines = head.split("\n")
-    status = int(lines[0].split()[1]) if lines and len(lines[0].split()) > 1 else 0
+    parts = lines[0].split() if lines else []
+    status = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
     headers = {}
     for l in lines[1:]:
+        if ":" not in l:
+            continue
         k, _, v = l.partition(":")
-        headers.setdefault(k.strip().lower(), v.strip())
+        headers.setdefault(k.strip().lower(), []).append(v.strip())
     return status, headers, body
+
+def header(headers, name):
+    values = headers.get(name, [])
+    return values[0] if values else None
 
 def ok(n, name, passed, detail):
     results.setdefault(n, []).append(passed)
@@ -125,7 +132,7 @@ for svc, link in links.items():
     short = f"{base}/s/{sid}"
     shown = bool(Elements(page).all("button", "filled", data_copy=short))
     shares[svc] = sid
-    ok(1, svc, st == 200 and st2 == 200 and shown, f"POST /api/v1/bops -> {st} bop {sid} (cache {h.get('x-boppin-cache')}, upstream calls {h.get('x-boppin-upstream-calls')}); bop page {st2} with Copy filled for {short}: {shown}")
+    ok(1, svc, st == 200 and st2 == 200 and shown, f"POST /api/v1/bops -> {st} bop {sid} (cache {header(h, 'x-boppin-cache')}, upstream calls {header(h, 'x-boppin-upstream-calls')}); bop page {st2} with Copy filled for {short}: {shown}")
 
 pages = {svc: after_look(sid) for svc, sid in shares.items()}
 
@@ -134,7 +141,7 @@ for svc, sid in shares.items():
     names = [b["music_app"] + ("(search)" if b["search"] else "") for b in d["buttons"]]
     cs = None
     if d["cover"]:
-        cs = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code} %{content_type}", "--max-time", "20", d["cover"]], capture_output=True, text=True).stdout
+        cs = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code} %{content_type}", "--max-time", "20", "--", d["cover"]], capture_output=True, text=True).stdout
     mismatch = catalog_mismatch(d["buttons"])
     passed = d["status"] == 200 and bool(d["title"]) and bool(d["artist"]) and bool(cs and cs.startswith("200 image/")) and not mismatch
     ok(2, svc, passed, f"GET /s/{sid} -> {d['status']}; title={d['title']!r} artist={d['artist']!r} cover={cs} buttons={names}" + (f"; against the Catalog's {len(MUSIC_APPS)} music apps: {mismatch}" if mismatch else ", one per Catalog music app"))
@@ -146,44 +153,66 @@ for svc, sid in shares.items():
     norm = lambda text: re.sub(r"[^a-z0-9]+", " ", re.sub(r"\s-\s[^-]*\b(remaster(ed)?|edit|version|mix|mono|stereo)\b.*$", "", re.sub(r"[(\[].*?[)\]]", "", (text or "").lower()))).strip()
     first_artist = norm(d["artist"]).split(" ")[0]
     dz = by.get("deezer", {"search": True, "url": None})
-    if dz["search"]:
+    if dz["search"] or not dz["url"]:
         ok(3, f"{svc}/deezer", False, f"only a search link: {dz['url']}")
     else:
-        tid = dz["url"].rsplit("/", 1)[1]
-        t = json.loads(subprocess.run(["curl", "-s", "--max-time", "20", f"https://api.deezer.com/track/{tid}"], capture_output=True, text=True).stdout)
-        same = norm(t.get("title")) == norm(d["title"]) and first_artist in norm(t.get("artist", {}).get("name"))
-        ok(3, f"{svc}/deezer", same, f"{dz['url']} -> Deezer says {t.get('title')!r} by {t.get('artist',{}).get('name')!r}, ISRC {t.get('isrc')} (page: {d['title']!r} by {d['artist']!r})")
+        tid = urllib.parse.urlparse(dz["url"]).path.rstrip("/").rsplit("/", 1)[-1]
+        raw_dz = subprocess.run(["curl", "-s", "--max-time", "20", "--", f"https://api.deezer.com/track/{tid}"], capture_output=True, text=True).stdout
+        try:
+            t = json.loads(raw_dz)
+        except (json.JSONDecodeError, TypeError):
+            t = None
+        if not isinstance(t, dict):
+            ok(3, f"{svc}/deezer", False, f"{dz['url']} -> Deezer returned invalid JSON")
+        else:
+            artist_obj = t.get("artist") if isinstance(t.get("artist"), dict) else {}
+            same = bool(first_artist) and norm(t.get("title")) == norm(d["title"]) and first_artist in norm(artist_obj.get("name"))
+            ok(3, f"{svc}/deezer", same, f"{dz['url']} -> Deezer says {t.get('title')!r} by {artist_obj.get('name')!r}, ISRC {t.get('isrc')} (page: {d['title']!r} by {d['artist']!r})")
     ap = by.get("apple", {"search": True, "url": None})
-    if ap["search"]:
+    if ap["search"] or not ap["url"]:
         ok(3, f"{svc}/apple", False, f"only a search link: {ap['url']}")
     else:
-        tid = urllib.parse.parse_qs(urllib.parse.urlparse(ap["url"]).query).get("i", [ap["url"].rsplit("/", 1)[1]])[0]
-        song = subprocess.run(["curl", "-sL", "--max-time", "30", "-A", "boppin-check/1.0", f"https://music.apple.com/de/song/{tid}"], capture_output=True, text=True).stdout
+        ap_parsed = urllib.parse.urlparse(ap["url"])
+        tid = urllib.parse.parse_qs(ap_parsed.query).get("i", [ap_parsed.path.rstrip("/").rsplit("/", 1)[-1]])[0]
+        song = subprocess.run(["curl", "-sL", "--max-time", "30", "-A", "boppin-check/1.0", "--", f"https://music.apple.com/de/song/{tid}"], capture_output=True, text=True).stdout
         ld = re.search(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', song, re.S)
         name = artist = dur = None
         if ld:
-            j = json.loads(ld.group(1)); name = j.get("name"); artist = ", ".join(a.get("name", "") for a in j.get("audio", {}).get("byArtist", [])); dur = j.get("audio", {}).get("duration")
-        same = bool(name) and norm(name) == norm(d["title"]) and first_artist in norm(artist)
+            try:
+                parsed = json.loads(ld.group(1))
+            except (json.JSONDecodeError, TypeError):
+                parsed = None
+            if isinstance(parsed, list):
+                j = next((item for item in parsed if isinstance(item, dict) and ("audio" in item or "name" in item)), None)
+            elif isinstance(parsed, dict):
+                j = parsed
+            else:
+                j = None
+            if j is not None:
+                name = j.get("name")
+                audio = j.get("audio") if isinstance(j.get("audio"), dict) else {}
+                by_artist = audio.get("byArtist") if isinstance(audio.get("byArtist"), list) else []
+                artist = ", ".join(a.get("name", "") for a in by_artist if isinstance(a, dict))
+                dur = audio.get("duration")
+        same = bool(name) and bool(first_artist) and norm(name) == norm(d["title"]) and first_artist in norm(artist)
         ok(3, f"{svc}/apple", same, f"{ap['url']} -> Apple's page for track {tid} says {name!r} by {artist!r}, {dur} (page: {d['title']!r} by {d['artist']!r})")
 
 for svc, sid in shares.items():
-    jar = tempfile.mktemp()
     real = [b for b in pages[svc]["buttons"] if not b["search"] and b["music_app"] != svc]
     if not real:
         ok(4, svc, False, "no other service has a real track link for this share"); continue
     target, want = real[0]["music_app"], real[0]["url"]
-    st, h, _ = curl(f"{base}/s/{sid}?music-app={target}", "-c", jar)
-    st2, h2, _ = curl(f"{base}/s/{sid}", "-b", jar)
-    passed = st == 302 and "saved-music-app=" + target in h.get("set-cookie", "") and st2 == 302 and h2.get("location") == want
-    ok(4, svc, passed, f"GET /s/{sid}?music-app={target} -> {st}, Set-Cookie: {h.get('set-cookie')}; second GET /s/{sid} with cookie -> {st2} Location: {h2.get('location')}")
-    os.path.exists(jar) and os.remove(jar)
+    with tempfile.TemporaryDirectory() as tmp:
+        jar = os.path.join(tmp, "cookies")
+        st, h, _ = curl(f"{base}/s/{sid}?music-app={target}", "-c", jar)
+        st2, h2, _ = curl(f"{base}/s/{sid}", "-b", jar)
+    cookies = h.get("set-cookie", [])
+    passed = st == 302 and any(f"saved-music-app={target}" in c for c in cookies) and st2 == 302 and header(h2, "location") == want
+    ok(4, svc, passed, f"GET /s/{sid}?music-app={target} -> {st}, Set-Cookie: {cookies}; second GET /s/{sid} with cookie -> {st2} Location: {header(h2, 'location')}")
 
 for name, ua in [("iMessage", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0"), ("WhatsApp", "WhatsApp/2.23.20.0 A")]:
     for svc, sid in shares.items():
-        cmd = ["curl", "-s", "--max-time", "30", "-D", "-", "-A", ua, "-H", "Cookie: saved-music-app=deezer"] + pin + [f"{base}/s/{sid}"]
-        raw = subprocess.run(cmd, capture_output=True, text=True).stdout
-        head, _, page = raw.partition("\n\n")
-        st = int(head.split()[1])
+        st, _, page = curl(f"{base}/s/{sid}", "-H", "Cookie: saved-music-app=deezer", ua=ua, max_time="30")
         elements = Elements(page)
         og = {k: attr_of(elements.all("meta", property=f"og:{k}"), "content") for k in ("title", "image", "url")}
         passed = st == 200 and all(og.values()) and og["url"] == f"{base}/s/{sid}"
@@ -191,8 +220,8 @@ for name, ua in [("iMessage", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) A
 
 for svc, sid in shares.items():
     st, h, again = post(links[svc] + ("&" if "?" in links[svc] else "?") + "utm_source=again")
-    passed = st == 200 and again == sid and h.get("x-boppin-cache") == "HIT" and h.get("x-boppin-upstream-calls") == "0"
-    ok(6, svc, passed, f"POST again -> {st} bop {again} X-Boppin-Cache: {h.get('x-boppin-cache')} X-Boppin-Upstream-Calls: {h.get('x-boppin-upstream-calls')}")
+    passed = st == 200 and again == sid and header(h, "x-boppin-cache") == "HIT" and header(h, "x-boppin-upstream-calls") == "0"
+    ok(6, svc, passed, f"POST again -> {st} bop {again} X-Boppin-Cache: {header(h, 'x-boppin-cache')} X-Boppin-Upstream-Calls: {header(h, 'x-boppin-upstream-calls')}")
 
 print("SUMMARY " + " ".join(f"{n}:{'PASS' if all(v) else 'FAIL'}" for n, v in sorted(results.items())) + " ids=" + json.dumps(shares))
 sys.exit(0 if len(results) == 6 and all(all(v) for v in results.values()) else 1)

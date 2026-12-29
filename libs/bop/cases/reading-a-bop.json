@@ -1,5 +1,5 @@
 {
-  "rule": "A bop's answer is read whole or not at all: one link, cover or other field that can't be read makes the whole answer unreadable, and it counts as no bop's answer (musicAppNotAnswering). Every field of libs/bop/src/answers.ts has to be there and of its type, text as text, a number as a whole number and true or false without quotes. Two stay open: unknown fields are passed by, and a music app's id may be one the build doesn't know. A missing or null album or cover reads as none. Text that is no address, with a scheme and a host, is unreadable too where the build holds an address: the iOS boppin app holds a link, a cover and the short link as one. `has` says what is special about the case's `answer`. `then` is \"the bop\" or the refusal's code; `reads` lists the ids of the music apps read, in order, and `album` and `cover` are those read, all null where no bop is read. `builds` names the builds that follow a case.",
+  "rule": "A bop's answer is read whole or not at all: one link, cover or other field that can't be read makes the whole answer unreadable, and it counts as no bop's answer (musicAppNotAnswering). Every field of libs/bop/src/answers.ts has to be there and of its type, text as text, a number as a whole number and true or false without quotes. Two stay open: unknown fields are passed by, and a music app's id may be one the build doesn't know. A missing or null album or cover reads as none. Text that is no https address, with a host, is unreadable too in the boppin apps, which check a link, a cover and the short link as one. `has` says what is special about the case's `answer`. `then` is \"the bop\" or the refusal's code; `reads` lists the ids of the music apps read, in order, and `album` and `cover` are those read, all null where no bop is read. `builds` names the builds that follow a case.",
   "cases": [
     {
       "builds": ["website", "ios", "android"],
@@ -1243,7 +1243,7 @@
       "cover": null
     },
     {
-      "builds": ["ios"],
+      "builds": ["ios", "android"],
       "has": "a link whose url is empty",
       "answer": {
         "bop": {
@@ -1277,7 +1277,7 @@
       "cover": null
     },
     {
-      "builds": ["ios"],
+      "builds": ["ios", "android"],
       "has": "a link whose url is words",
       "answer": {
         "bop": {
@@ -1311,7 +1311,7 @@
       "cover": null
     },
     {
-      "builds": ["ios"],
+      "builds": ["ios", "android"],
       "has": "a link whose url has no host",
       "answer": {
         "bop": {
@@ -1345,7 +1345,7 @@
       "cover": null
     },
     {
-      "builds": ["ios"],
+      "builds": ["ios", "android"],
       "has": "a cover that is empty",
       "answer": {
         "bop": {
@@ -1379,7 +1379,7 @@
       "cover": null
     },
     {
-      "builds": ["ios"],
+      "builds": ["ios", "android"],
       "has": "a short link that is empty",
       "answer": {
         "bop": {

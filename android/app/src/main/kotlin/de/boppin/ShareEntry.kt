@@ -85,7 +85,18 @@ fun shareSheetEntries(context: Context): List<ComponentName> = listOf(
     ComponentName(context, OpenInMyMusicAppActivity::class.java)
 )
 
-val Intent.sharedText: String? get() = getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+internal fun Intent.safeStringExtra(name: String): String? = try {
+    getStringExtra(name)
+} catch (_: RuntimeException) {
+    null
+}
+
+val Intent.sharedText: String?
+    get() = try {
+        getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+    } catch (_: RuntimeException) {
+        null
+    }
 
 class ShareEntryModel(app: Application) : AndroidViewModel(app) {
     val entry = ShareEntry(

@@ -4,9 +4,19 @@ import type { SharedCache } from "../../src/lib/types";
 import notFoundJson from "../fixtures/deezer-notfound.json?raw";
 import quotaJson from "../fixtures/deezer-quota.json?raw";
 import trackJson from "../fixtures/deezer-track.json?raw";
-import { BROKEN_CACHE, inTurn, recordedFetcher, sharedCache, type Recorded, type Routes } from "../helpers";
+import {
+  BROKEN_CACHE,
+  inTurn,
+  recordedFetcher,
+  sharedCache,
+  trackedBody,
+  type Recorded,
+  type Routes,
+} from "../helpers";
 
 const TRACK = "https://api.deezer.com/track/14408104";
+
+const FIXED_NOW = () => 1000 * 1000;
 
 const REFUSED: Recorded = { status: 429, body: '{"error":"too many requests"}' };
 
@@ -109,6 +119,43 @@ describe("the Deezer throttle gate: the answers it watches", () => {
     const { gate, now, fetch } = isolate({ "https://itunes.apple.com/": REFUSED });
     await fetch("https://itunes.apple.com/search?term=x");
     expect(await throttled(gate, now)).toBe(false);
+  });
+});
+
+describe("the Deezer throttle gate: streamed quota answers", () => {
+  it("catches a quota error split across multiple chunks and hands the caller the whole answer", async () => {
+    const gate = deezerGate(() => null);
+    const logged: Array<Record<string, unknown>> = [];
+    const chunks = ["", quotaJson.slice(0, 5), quotaJson.slice(5, 30), quotaJson.slice(30)];
+    const fetch = watchDeezer(() => Promise.resolve(new Response(trackedBody(chunks).stream, { status: 200 })), gate, {
+      now: FIXED_NOW,
+      log: (entry) => void logged.push(entry),
+    });
+
+    const answered = await fetch(TRACK);
+
+    expect(await answered.text()).toBe(quotaJson);
+    expect(logged).toEqual([{ event: "deezer_throttled", refusal: "quota", retryAfterSeconds: 60 }]);
+    expect(await throttled(gate, FIXED_NOW)).toBe(true);
+  });
+
+  it("stays open on a multi-chunk non-JSON body or a body past the quota size limit", async () => {
+    for (const chunks of [
+      ["<html>", "not json</html>"],
+      ['{"data":"', "a".repeat(520), '"}'],
+    ]) {
+      const gate = deezerGate(() => null);
+      const fetch = watchDeezer(
+        () => Promise.resolve(new Response(trackedBody(chunks).stream, { status: 200 })),
+        gate,
+        { now: FIXED_NOW, log: () => {} },
+      );
+
+      const answered = await fetch(TRACK);
+
+      expect(await answered.text()).toBe(chunks.join(""));
+      expect(await throttled(gate, FIXED_NOW)).toBe(false);
+    }
   });
 });
 

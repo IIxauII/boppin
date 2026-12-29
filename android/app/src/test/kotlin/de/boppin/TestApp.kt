@@ -10,6 +10,8 @@ import android.content.pm.verify.domain.DomainVerificationUserState.DOMAIN_STATE
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.LocaleList
+import android.os.Parcel
+import android.os.Parcelable
 import java.util.Locale
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -63,4 +65,37 @@ internal fun openByDefault(
 ): OpenByDefault {
     val states = everyLinkHost.associateWith { if (it in added) DOMAIN_STATE_SELECTED else DOMAIN_STATE_NONE }
     return OpenByDefault(LinkStates(states, linkHandlingAllowed)) { otherApps.toList() }
+}
+
+private class UnloadableParcelable : Parcelable {
+    override fun describeContents(): Int = 0
+
+    override fun writeToParcel(dest: Parcel, flags: Int) = Unit
+
+    companion object {
+        @JvmField
+        val CREATOR: Parcelable.Creator<UnloadableParcelable> =
+            object : Parcelable.Creator<UnloadableParcelable> {
+                override fun createFromParcel(source: Parcel): UnloadableParcelable = UnloadableParcelable()
+
+                override fun newArray(size: Int): Array<UnloadableParcelable?> = arrayOfNulls(size)
+            }
+    }
+}
+
+private val emptyClassLoader =
+    object : ClassLoader(null) {
+        override fun loadClass(name: String, resolve: Boolean): Class<*> = throw ClassNotFoundException(name)
+    }
+
+internal fun poisonedIntent(action: String, key: String): Intent {
+    val original = Intent(action).putExtra(key, UnloadableParcelable())
+    val parcel = Parcel.obtain()
+    return try {
+        original.writeToParcel(parcel, 0)
+        parcel.setDataPosition(0)
+        Intent.CREATOR.createFromParcel(parcel).apply { setExtrasClassLoader(emptyClassLoader) }
+    } finally {
+        parcel.recycle()
+    }
 }

@@ -46,7 +46,12 @@ class OpenByDefault(boppin: LinkStates, otherApps: () -> List<LinkStates>) {
         }
 
         /** As `DomainVerificationService` decides it: `*.deezer.com` owns `deezer.com` as well. */
-        private fun String.owns(host: String): Boolean = if (startsWith("*.")) host.endsWith(drop(2)) else host == this
+        private fun String.owns(host: String): Boolean = if (startsWith("*.")) {
+            val root = drop(2)
+            host == root || host.endsWith(".$root")
+        } else {
+            host == this
+        }
 
         /** An app switched off in Android's settings stays verified, but its addresses can be ticked. */
         private val ApplicationInfo.opensLinks: Boolean
@@ -62,12 +67,20 @@ class OpenByDefault(boppin: LinkStates, otherApps: () -> List<LinkStates>) {
 
         fun openAndroidsPage(context: Context) {
             val boppin = "package:${context.packageName}".toUri()
-            try {
-                context.startActivity(Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, boppin))
-            } catch (_: ActivityNotFoundException) {
+            val opened = startSettings(context, Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, boppin))
+            if (!opened) {
                 // Android's docs say a phone may lack that page; App info has a row that leads to the same place.
-                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, boppin))
+                startSettings(context, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, boppin))
             }
+        }
+
+        private fun startSettings(context: Context, intent: Intent): Boolean = try {
+            context.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
         }
     }
 }

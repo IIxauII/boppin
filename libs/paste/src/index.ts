@@ -38,7 +38,7 @@ export {
 } from "./source-music-app-links";
 export { appleLinks } from "./music-apps/apple";
 export { audiomackLinks } from "./music-apps/audiomack";
-export { bandcampLinks } from "./music-apps/bandcamp";
+export { bandcampArtistHost, bandcampLinks } from "./music-apps/bandcamp";
 export { deezerLinks } from "./music-apps/deezer";
 export { isQqMusicMid, qqMusicLinks } from "./music-apps/qqmusic";
 export { spotifyLinks } from "./music-apps/spotify";

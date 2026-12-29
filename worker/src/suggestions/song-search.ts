@@ -1,3 +1,4 @@
+import { safeArtwork } from "@boppin/catalog";
 import { describe, type Log } from "../lib/log";
 import { searchSongs, type SongHit } from "../music-apps/deezer";
 import type { Fetcher } from "../lib/types";
@@ -42,7 +43,7 @@ function withoutWords(error: unknown, words: string): string {
 const titleAndArtist = (hit: SongHit) => `${hit.title.toLowerCase()}\u0000${hit.artist.toLowerCase()}`;
 
 /** Hits that share an ISRC would all make the same bop, and a hit without one could make none. */
-function songRows(hits: readonly SongHit[]): SongRow[] {
+export function songRows(hits: readonly SongHit[]): SongRow[] {
   const seen = new Set<string>();
   const kept: SongHit[] = [];
   for (const hit of hits) {
@@ -57,6 +58,6 @@ function songRows(hits: readonly SongHit[]): SongRow[] {
     title: hit.title,
     artist: hit.artist,
     album: (counts.get(titleAndArtist(hit)) ?? 0) > 1 ? hit.album : null,
-    cover: hit.cover,
+    cover: safeArtwork(hit.cover),
   }));
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "../src";
-import { ANDROID_RES, androidMarkFiles, androidMarksOnDisk } from "../scripts/android-marks.ts";
+import { ANDROID_RES, androidMarkFiles, androidMarksOnDisk, vector } from "../scripts/android-marks.ts";
 
 it("the Android boppin app holds the marks as the Catalog has them (mise run //libs/catalog:marks writes them)", () => {
   const written = new Map(
@@ -61,5 +61,22 @@ describe("the paths of the Android marks", () => {
   it("separate an arc's flags, which Simple Icons writes run together", () => {
     expect(files.get("drawable/music_app_apple.xml")).toContain('android:pathData="M24 6.1a9.2 9.2 0 0 0 -.2 -2.2c');
     expect(files.get("drawable/music_app_soundcloud.xml")).toContain("a.7 .7 0 0 1 -.7 -.7v-8.8a.7 .7 0 0 1 .5 -.7");
+  });
+});
+
+describe("rejected Android marks", () => {
+  it.each(["1ed760", "x1ed760", "xfff"])("rejects colour %s without a leading #", (fill) => {
+    expect(() => vector({ fill, body: '<path d="M0 0z"/>' }, "@color/ink")).toThrow(
+      `Not a colour a vector drawable takes: ${fill}`,
+    );
+  });
+
+  it.each([
+    "<path d='M0 0z'/>",
+    "<path d=\"M0 0z\" opacity='0.5'/>",
+    '<path d="M0 0z" fill=red/>',
+    '<path d="M0 0z" stray/>',
+  ])("rejects unreadable attributes in %s", (body) => {
+    expect(() => vector({ fill: "#000", body }, "@color/ink")).toThrow("unreadable attributes");
   });
 });

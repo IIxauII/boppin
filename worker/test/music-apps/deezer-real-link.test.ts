@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ThrottledError } from "../../src/http/errors";
 import isrcJson from "../fixtures/deezer-isrc.json?raw";
 import unreadableJson from "../fixtures/deezer-isrc-unreadable.json?raw";
 import type { TrackMeta } from "../../src/lib/types";
@@ -175,8 +176,17 @@ describe("Deezer look: the real link without an ISRC hit (recorded responses)", 
     expect(fake.calls).toHaveLength(2);
   });
 
-  it("fails loudly on a quota error instead of treating it as no result", async () => {
+  it("throws ThrottledError on a quota error instead of treating it as no result", async () => {
     const { look } = deezer({ "https://api.deezer.com/": { body: quotaJson } });
-    await expect(look.findRealLink(FROM_SPOTIFY)).rejects.toThrow(/^Deezer error 4:/u);
+    const failure = look.findRealLink(FROM_SPOTIFY);
+    await expect(failure).rejects.toBeInstanceOf(ThrottledError);
+    await expect(failure).rejects.toMatchObject({ retryAfterSeconds: 60 });
+  });
+
+  it("throws ThrottledError with Retry-After on HTTP 429", async () => {
+    const { look } = deezer({ "https://api.deezer.com/": { status: 429, headers: { "Retry-After": "30" } } });
+    const failure = look.findRealLink(FROM_SPOTIFY);
+    await expect(failure).rejects.toBeInstanceOf(ThrottledError);
+    await expect(failure).rejects.toMatchObject({ retryAfterSeconds: 30 });
   });
 });

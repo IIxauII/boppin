@@ -12,14 +12,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.DEFAULT_ARGS_KEY
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import java.util.UUID
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    override val defaultViewModelCreationExtras: CreationExtras
+        get() = MutableCreationExtras(super.defaultViewModelCreationExtras).apply {
+            // Intent extras come from other apps and can hold unreadable Parcelables; ViewModels don't read them.
+            this[DEFAULT_ARGS_KEY] = Bundle.EMPTY
+        }
+
     // Android's own factory keeps the first `Application` it sees in a static: in the unit tests, an earlier test's.
     private val settings: SettingsModel by viewModels {
         viewModelFactory { initializer { SettingsModel(application) } }
@@ -68,11 +78,16 @@ class MainActivity : ComponentActivity() {
             }
 
             SHOW_THE_BOP_PAGE -> {
-                val id = intent.getStringExtra(BOP_ID) ?: return
+                if (!intent.hasInternalToken()) return
+                val id = intent.safeStringExtra(BOP_ID) ?: return
+                if (!isShareId(id)) return
                 pasteBox.box.open(ClaimedLink(id, true), savedMusicApp = null)
             }
 
-            PICK_A_MUSIC_APP -> settings.pickAMusicApp()
+            PICK_A_MUSIC_APP -> {
+                if (!intent.hasInternalToken()) return
+                settings.pickAMusicApp()
+            }
         }
     }
 
@@ -95,15 +110,23 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        private const val SHOW_THE_BOP_PAGE = "de.boppin.SHOW_THE_BOP_PAGE"
-        private const val BOP_ID = "de.boppin.BOP_ID"
-        private const val PICK_A_MUSIC_APP = "de.boppin.PICK_A_MUSIC_APP"
+        internal const val SHOW_THE_BOP_PAGE = "de.boppin.SHOW_THE_BOP_PAGE"
+        internal const val BOP_ID = "de.boppin.BOP_ID"
+        internal const val PICK_A_MUSIC_APP = "de.boppin.PICK_A_MUSIC_APP"
+        internal const val EXTRA_INTERNAL_TOKEN = "de.boppin.INTERNAL_TOKEN"
+
+        private val internalToken: String = UUID.randomUUID().toString()
+
+        private fun Intent.hasInternalToken(): Boolean = safeStringExtra(EXTRA_INTERNAL_TOKEN) == internalToken
 
         /** A Receiver's, never Auto-opened. */
-        fun showingTheBopPage(context: Context, id: String): Intent =
-            Intent(SHOW_THE_BOP_PAGE).setClass(context, MainActivity::class.java).putExtra(BOP_ID, id)
+        fun showingTheBopPage(context: Context, id: String): Intent = Intent(SHOW_THE_BOP_PAGE)
+            .setClass(context, MainActivity::class.java)
+            .putExtra(BOP_ID, id)
+            .putExtra(EXTRA_INTERNAL_TOKEN, internalToken)
 
-        fun pickingAMusicApp(context: Context): Intent =
-            Intent(PICK_A_MUSIC_APP).setClass(context, MainActivity::class.java)
+        fun pickingAMusicApp(context: Context): Intent = Intent(PICK_A_MUSIC_APP)
+            .setClass(context, MainActivity::class.java)
+            .putExtra(EXTRA_INTERNAL_TOKEN, internalToken)
     }
 }

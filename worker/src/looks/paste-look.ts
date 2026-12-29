@@ -8,8 +8,13 @@ import type { LookOutcome, LooksOptions, Pasted } from "./looks";
 import { findRealLinks, pasteFinders, type RealLinks } from "../finders/real-links";
 import type { TrackMeta } from "../lib/types";
 
+export interface NextLook {
+  readonly outcome: LookOutcome;
+  readonly lockUntil: number;
+}
+
 /** `nextLook`'s lock is already taken. */
-type PastedBop = Pick<Pasted, "bop" | "cached"> & { readonly nextLook: LookOutcome | null };
+type PastedBop = Pick<Pasted, "bop" | "cached"> & { readonly nextLook: NextLook | null };
 
 export async function pasteWith(input: string, ownHost: string | undefined, options: LooksOptions): Promise<PastedBop> {
   const parsed = convertible(input, ownHost, options);
@@ -83,8 +88,8 @@ async function readLink(
 }
 
 async function reuse(bop: Bop, options: LooksOptions): Promise<PastedBop> {
-  const due = options.store.isDue(bop) && (await options.store.startLook(bop.recording.id));
-  return { bop, cached: true, nextLook: due ? "rechecked" : null };
+  const lockUntil = options.store.isDue(bop) ? await options.store.startLook(bop.recording.id) : null;
+  return { bop, cached: true, nextLook: lockUntil === null ? null : { outcome: "rechecked", lockUntil } };
 }
 
 async function record(pasted: NewTrack, options: LooksOptions): Promise<PastedBop> {
@@ -114,7 +119,10 @@ async function record(pasted: NewTrack, options: LooksOptions): Promise<PastedBo
   return {
     bop: recorded.bop,
     cached: false,
-    nextLook: recorded.startedLook ? (recorded.joined ? "rechecked" : "looked") : null,
+    nextLook:
+      recorded.lockUntil === null
+        ? null
+        : { outcome: recorded.joined ? "rechecked" : "looked", lockUntil: recorded.lockUntil },
   };
 }
 

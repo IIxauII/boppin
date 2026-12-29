@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { Refusal } from "@boppin/paste";
 import { resetBops, matches } from "../bops";
 import deezerNotFoundJson from "../fixtures/deezer-notfound.json?raw";
+import deezerQuotaJson from "../fixtures/deezer-quota.json?raw";
 import itunesSearch from "../fixtures/itunes-search.json";
-import { failureOf, HEALTHY } from "../helpers";
+import { failureOf, HEALTHY, type Recorded } from "../helpers";
 import { SPOTIFY_LINK, DEEZER_LINK } from "../song-links";
 import { NO_DEEZER_MATCH, setup, afterLook, outcomes } from "./looks-setup";
 
@@ -94,6 +95,18 @@ describe("a source music app that is down", () => {
     expect(error).not.toBeInstanceOf(Refusal);
     expect(error).toMatchObject({ message: "network down" });
     expect(logged).toContainEqual({ event: "lookup_failed", error: "network down" });
+  });
+
+  it.each<[string, Recorded]>([
+    ["HTTP 429", { status: 429, headers: { "Retry-After": "30" } }],
+    ["HTTP 200 quota error", { body: deezerQuotaJson }],
+  ])("reports Deezer %s as musicAppNotAnswering on direct track and ISRC pastes", async (_, response) => {
+    const { paste } = setup({ "https://api.deezer.com/": response });
+    for (const input of [DEEZER_LINK, "GBARL0600786"]) {
+      const error = await failureOf(paste(input));
+      expect(error).toBeInstanceOf(Refusal);
+      expect(error).toMatchObject({ code: "musicAppNotAnswering", status: 502, values: {} });
+    }
   });
 });
 

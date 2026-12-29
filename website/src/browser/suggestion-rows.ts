@@ -1,3 +1,4 @@
+import { safeArtwork } from "@boppin/catalog";
 import type { SongRow } from "@boppin/paste";
 import { pageSays } from "./page-says";
 import { fromTemplate } from "./page-template";
@@ -53,8 +54,9 @@ function songRow({ link, title, artist, album, cover }: SongRow, index: number):
   if (album === null) row.querySelector(".song-album")?.remove();
   else row.querySelector(".song-album")?.append(album);
   const picture = row.querySelector("img");
-  if (cover === null) picture?.replaceWith(...drawnCover());
-  else picture?.setAttribute("src", cover);
+  const safe = safeArtwork(cover);
+  if (safe === null) picture?.replaceWith(...drawnCover());
+  else picture?.setAttribute("src", safe);
   return [row];
 }
 

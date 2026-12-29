@@ -62,6 +62,33 @@ it("a kind to paste instead the page doesn't know gets no hint", () => {
   );
 });
 
+it.each(["toString", "constructor"] as const)(
+  "a prototype property name %s as refusal code falls back without throwing",
+  (code) => {
+    const texts = refusalTexts("en");
+    expect(refusalSentence(texts, { code, values: {}, pasteInstead: null })).toBe(texts["noSuchEndpoint"]);
+  },
+);
+
+it.each(["toString", "constructor"] as const)(
+  "a prototype property name %s as pasteInstead kind gets no hint",
+  (kind) => {
+    const pasteInstead = { kind, musicApps: [{ id: "spotify", name: "Spotify" }] };
+    expect(refusalSentence(refusalTexts("en"), { code: "notALink", values: {}, pasteInstead })).toBe(
+      "That doesn't look like a link.",
+    );
+  },
+);
+
+it("a placeholder matching a prototype property name on values falls back without throwing", () => {
+  expect(
+    refusalSentence(
+      { custom: "Hi {toString}", noSuchEndpoint: "Fallback" },
+      { code: "custom", values: {}, pasteInstead: null },
+    ),
+  ).toBe("Fallback");
+});
+
 it("the give-up shows Try again as its refusal's case says", () => {
   const started = WAIT_RULES.start(WAIT_RULES.atRest(""), 0, "a paste", "a paste", null);
   const { note } = WAIT_RULES.clock(started, RULES.giveUp);

@@ -138,7 +138,7 @@ class PasteBox(
 
     fun changed(new: String) {
         val old = text
-        if (current.value is State.Waiting || old == new) return
+        if (current.value.holdsBox || old == new) return
         text = new
         takeRefusalAway()
         if (PasteBoxRules.tooLong(new)) return show(Panel.None)
@@ -175,7 +175,7 @@ class PasteBox(
     }
 
     fun submit() {
-        if (current.value is State.Waiting || PasteBoxRules.tooLong(text)) return
+        if (current.value.holdsBox || PasteBoxRules.tooLong(text)) return
         val trimmed = text.trim()
         if (PasteBoxRules.isLink(trimmed)) return bop(text)
         val row = shown.value as? Panel.LinkRow
@@ -291,7 +291,7 @@ class PasteBox(
     }
 
     private fun bop(paste: String, cover: String? = null) {
-        if (current.value is State.Waiting) return
+        if (current.value.holdsBox) return
         wait(State.Waiting(takingAWhile = false, cover), Asked.Paste(paste, cover)) { makeBop(paste) }
     }
 
@@ -300,6 +300,11 @@ class PasteBox(
     }
 
     private fun wait(start: State.Waiting, asked: Asked, ask: suspend () -> PasteOutcome) {
+        waiting?.cancel()
+        waiting = null
+        listening?.cancel()
+        listening = null
+        autoOpen = null
         show(Panel.None)
         current.value = start
         val askedAt = timeSource.markNow()
@@ -327,8 +332,10 @@ class PasteBox(
         listening =
             scope.launch {
                 liveBop(bop, askedAt).collect { found ->
-                    (current.value as? State.Made)?.let { current.value = it.copy(bop = found) }
-                    autoOpen?.found(found, stored = false)
+                    (current.value as? State.Made)?.takeIf { it.bop.id == bop.id }?.let {
+                        current.value = it.copy(bop = found)
+                        autoOpen?.found(found, stored = false)
+                    }
                 }
             }
     }
@@ -359,7 +366,7 @@ object PasteBoxRules {
     enum class OnArrival { Bop, LinkRow, IsrcRow, NoRow }
 
     // Copies of `LINK_PATTERN` in ../libs/paste/src/link-url.ts and `ISRC_PATTERN` in ../libs/paste/src/isrc.ts.
-    private val link = Regex("""https?://[^\s<>"']+""", RegexOption.IGNORE_CASE)
+    private val link = Regex("""(?:^|[\s(\[<{"'])(https?://[^\s<>"']+)""", RegexOption.IGNORE_CASE)
     private val isrc =
         Regex("""(?:isrc[\s:]*)?[a-z]{2}[-\s]?[a-z0-9]{3}[-\s]?\d{2}[-\s]?\d{5}""", RegexOption.IGNORE_CASE)
 
@@ -377,7 +384,8 @@ object PasteBoxRules {
     fun holdsALink(text: String): Boolean = onArrival(text, pasted = false) == OnArrival.LinkRow
 
     /** As `linkTextIn` in ../libs/paste/src/link-url.ts reads it: a message can put punctuation right after a link. */
-    fun linkIn(text: String): String? = link.find(text)?.value?.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}')
+    fun linkIn(text: String): String? =
+        link.find(text)?.groupValues?.get(1)?.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}')
 
     fun songsAskedFor(text: String): String? {
         val words = text.trim()
@@ -412,7 +420,8 @@ object PasteBoxRules {
     }
 
     // A bare host and path is not a link here: it goes as words, as on boppin.de.
-    fun isLink(text: String): Boolean = link.containsMatchIn(text) || text.startsWith("spotify:") || isIsrc(text)
+    fun isLink(text: String): Boolean =
+        link.containsMatchIn(text) || text.startsWith("spotify:", ignoreCase = true) || isIsrc(text)
 
     private fun isIsrc(text: String): Boolean = isrc.matches(text)
 }

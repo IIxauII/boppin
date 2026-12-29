@@ -30,6 +30,8 @@ interface QueuedWait {
 
 const QUEUED_WAIT = "queuedWait";
 
+export const MAX_SOCKETS = 200;
+
 export function lookRunning(lookUntil: number | null, now: number): boolean {
   return lookUntil !== null && lookUntil > now;
 }
@@ -72,20 +74,28 @@ export class BopsObject extends DurableObject<Env> {
   async finishLook(
     details: LookedDetails,
     links: readonly MusicAppLink[],
+    lockUntil: number,
     queue: { readonly until: number; readonly finders: readonly QueuedPlan[] } | null = null,
   ): Promise<Settled | null> {
     if (this.rows.read() === null) return null;
     this.send({ type: "link", links: this.rows.finish(details, links) });
-    const queued = queue === null ? [] : this.rows.wanted(queue.finders);
-    if (queue === null || queued.length === 0) {
-      // The lock is still this look's: a look gets its request's 30 s after the answer, and the lock lasts 35 s.
-      await this.ctx.storage.deleteAlarm();
-      this.sendDone();
-    } else {
-      const wait: QueuedWait = { until: queue.until, finders: queued };
-      await this.ctx.storage.setAlarm(wait.until);
-      await this.ctx.storage.put(QUEUED_WAIT, wait);
-    }
+    let queued: string[] = [];
+    await this.ctx.blockConcurrencyWhile(async () => {
+      // A look that outlived its lock must not clear a newer look's lock or enqueue duplicate finders.
+      const own = (await this.ctx.storage.getAlarm()) === lockUntil;
+      if (!own) return;
+      const wanted = queue === null ? [] : this.rows.wanted(queue.finders);
+      if (queue === null || wanted.length === 0) {
+        await this.ctx.storage.delete(QUEUED_WAIT);
+        await this.ctx.storage.deleteAlarm();
+        this.sendDone();
+      } else {
+        queued = wanted;
+        const wait: QueuedWait = { until: queue.until, finders: wanted };
+        await this.ctx.storage.put(QUEUED_WAIT, wait);
+        await this.ctx.storage.setAlarm(wait.until);
+      }
+    });
     return { bop: this.rows.kept(), queued };
   }
 
@@ -123,7 +133,8 @@ export class BopsObject extends DurableObject<Env> {
     const bop = this.rows.read();
     if (bop === null) return new Response("No such bop", { status: 404 });
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
-      return new Response("Expected a WebSocket", { status: 426 });
+      return new Response("Expected a WebSocket", { status: 426, headers: { Upgrade: "websocket" } });
+    if (this.ctx.getWebSockets().length >= MAX_SOCKETS) return new Response("Too many connections", { status: 503 });
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
     server.send(liveMessageText({ type: "snapshot", links: liveLinks(bop.links) }));
@@ -136,20 +147,22 @@ export class BopsObject extends DurableObject<Env> {
     this.sendDone();
   }
 
-  override webSocketMessage(): void {}
-
-  override webSocketClose(socket: WebSocket, code: number): void {
-    closeQuietly(socket, code === 1005 ? 1000 : code);
+  override webSocketMessage(socket: WebSocket): void {
+    closeQuietly(socket, 1008, "unexpected message");
   }
 
-  /**
-   * The input gate lets no other call in between one read and a write right after it, so two looks can't both get the
-   * lock: another await between these two would let them.
-   */
-  private async lock(look: LookLock): Promise<boolean> {
-    if (lookRunning(await this.ctx.storage.getAlarm(), look.now)) return false;
-    await this.ctx.storage.setAlarm(look.until);
-    return true;
+  override webSocketClose(socket: WebSocket, code: number): void {
+    closeQuietly(socket, code === 1005 || code === 1006 || code === 1015 ? 1000 : code);
+  }
+
+  private lock(look: LookLock): Promise<boolean> {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const alarm = await this.ctx.storage.getAlarm();
+      if (lookRunning(alarm, look.now)) return false;
+      if (alarm !== null) await this.ctx.storage.delete(QUEUED_WAIT);
+      await this.ctx.storage.setAlarm(look.until);
+      return true;
+    });
   }
 
   private send(message: LiveMessage): void {

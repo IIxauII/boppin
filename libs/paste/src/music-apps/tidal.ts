@@ -1,3 +1,4 @@
+import { hasSubdomain } from "@boppin/catalog";
 import type { SourceMusicAppLinks } from "../source-music-app-links";
 
 const HOSTS = new Set(["tidal.com", "www.tidal.com", "listen.tidal.com"]);
@@ -8,14 +9,14 @@ function trackId(segments: readonly string[]): string | null {
   if (rest[0] === "album" && rest[2] === "track") rest = rest.slice(2);
   if (rest.at(-1) === "u") rest = rest.slice(0, -1);
   const [type, id, ...more] = rest;
-  return type === "track" && id !== undefined && /^\d+$/u.test(id) && more.length === 0 ? id : null;
+  return type === "track" && id !== undefined && /^\d{1,20}$/u.test(id) && more.length === 0 ? id : null;
 }
 
 /** No short links until a real one of Tidal's has been seen. */
 export const tidalLinks: SourceMusicAppLinks = {
   read({ host, segments }) {
     const known = HOSTS.has(host);
-    if (!known && !host.endsWith(".tidal.com")) return null;
+    if (!known && !hasSubdomain(host, ".tidal.com")) return null;
     const rest = segments[0] === "browse" ? segments.slice(1) : segments;
     const id = known ? trackId(rest) : null;
     if (id !== null) return { kind: "track", id };

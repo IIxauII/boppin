@@ -12,5 +12,10 @@ for (const channels of [2, 3, 4] as const) {
     const changed = pngImage(oneByteOff, 3, 2, channels);
     expect([image, turned, changed].map((other) => holdsImage(file, other))).toEqual([true, false, false]);
     expect(holdsImage(new TextEncoder().encode("no picture"), image)).toBe(false);
+    expect(holdsImage(file.subarray(0, file.length - 1), image)).toBe(false);
+    expect(holdsImage(file.subarray(0, 12), image)).toBe(false);
+    const inflated = Uint8Array.from(file);
+    new DataView(inflated.buffer).setUint32(8, 0xffffffff);
+    expect(holdsImage(inflated, image)).toBe(false);
   });
 }

@@ -100,6 +100,17 @@ describe("Apple's public pages: what is read from them (recorded responses)", ()
   });
 });
 
+describe("Apple's public pages: song duration fallback", () => {
+  it("parses numeric seconds from music:song:duration when JSON-LD has no ISO duration", () => {
+    const numeric =
+      '<head><meta property="music:song:duration" content="213"><script type="application/ld+json">{"name":"Song","audio":{"byArtist":[{"name":"Artist"}]}}</script></head>';
+    expect(parseSongPage(numeric, "42", "us")?.durationMs).toBe(213_000);
+    const nonPositive =
+      '<head><meta property="music:song:duration" content="0"><script type="application/ld+json">{"name":"Song","audio":{"byArtist":[{"name":"Artist"}]}}</script></head>';
+    expect(parseSongPage(nonPositive, "42", "us")?.durationMs).toBeNull();
+  });
+});
+
 describe("Apple access: a pasted track from the public pages, when the iTunes API throttles (recorded responses)", () => {
   it("falls back to the song page for a pasted link when the API answers 429, and logs the throttle", async () => {
     const { fake, logged, look } = apple({

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import boppinLinkAddresses from "../cases/boppin-link-addresses.json";
 import { addressFiles, ANDROID_MANIFEST } from "../scripts/boppin-link-addresses.ts";
+import { bopPagePath } from "../src";
 
 interface Case {
   readonly address: string;
@@ -73,5 +74,15 @@ describe("the Android manifest's claim from Android 15", () => {
 
   it.each(followed.map((one) => [`${one.address} → ${one.is}`, one] as const))("%s", (_, { address, is }) => {
     expect(android15Claims(address)).toBe(is.startsWith("claimed"));
+  });
+});
+
+describe("bopPagePath", () => {
+  it("builds the path for a valid 8-character share ID", () => {
+    expect(bopPagePath("Ab3dE9xZ")).toBe("/s/Ab3dE9xZ");
+  });
+
+  it.each(["", "short", "../admin", "Ab3dE9x!", "Ab3dE9xZ1"])("rejects the invalid share ID %j", (id) => {
+    expect(() => bopPagePath(id)).toThrow(RangeError);
   });
 });

@@ -1,4 +1,4 @@
-import { CATALOG, onArtworkHost, type MusicAppId } from "@boppin/catalog";
+import { CATALOG, safeArtwork, type MusicAppId } from "@boppin/catalog";
 import { isRealMatch, type Bop, type MusicAppLink, type Recording } from "@boppin/bop";
 import { searchLink } from "../music-apps/music-app-links";
 import type { FoundDetails } from "../music-apps/finder-types";
@@ -69,8 +69,4 @@ export function bopDetails(source: TrackMeta, found: FoundDetails): BopDetails {
     durationMs: kept.durationMs ?? found.durationMs ?? null,
     artworkUrl: safeArtwork(kept.artworkUrl) ?? safeArtwork(found.artworkUrl ?? null),
   };
-}
-
-function safeArtwork(url: string | null): string | null {
-  return url !== null && onArtworkHost(url) ? new URL(url).toString() : null;
 }

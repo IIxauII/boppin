@@ -62,7 +62,7 @@ class OpenInMyMusicAppTest {
         val activity = shared("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
         val opened = checkNotNull(shadowOf(activity).nextStartedActivity)
         assertTrue(opened.filterEquals(MainActivity.pickingAMusicApp(app)))
-        assertNull("the shared song was handed on", opened.extras)
+        assertEquals("the shared song was handed on", setOf(MainActivity.EXTRA_INTERNAL_TOKEN), opened.extras?.keySet())
         assertTrue(activity.isFinishing)
     }
 
@@ -96,6 +96,31 @@ class OpenInMyMusicAppTest {
         installed("de.music", "www.deezer.com")
         val opened = checkNotNull(shadowOf(shared("https://www.deezer.com/album/119606442")).nextStartedActivity)
         assertEquals(Uri.parse("https://www.deezer.com/album/119606442"), opened.data)
+    }
+
+    @Test
+    fun aCaughtNonHttpsOrUncaughtUriEndsAtOnceWithoutOpeningAnything() {
+        installed("de.browser", host = null)
+        val rejected = listOf(
+            "file:///etc/passwd?https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+            "javascript:alert('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC')",
+            "tel:+4912345?https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+            "http://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+            "https://evil.example/track/1"
+        )
+        for (uri in rejected) {
+            val activity = caught(uri)
+            assertTrue(uri, activity.isFinishing)
+            assertNull(uri, shadowOf(activity).nextStartedActivity)
+        }
+    }
+
+    @Test
+    fun aPoisonedSharedExtraEndsAtOnceWithoutCrashing() {
+        SavedMusicApp(app).save(MusicApp("deezer", "Deezer"))
+        val activity = started(poisonedIntent(Intent.ACTION_SEND, Intent.EXTRA_TEXT))
+        assertTrue(activity.isFinishing)
+        assertNull(shadowOf(activity).nextStartedActivity)
     }
 
     private fun assertOpensInTheBrowser(link: String) {

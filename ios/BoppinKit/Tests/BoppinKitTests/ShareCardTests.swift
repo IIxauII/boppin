@@ -1,6 +1,8 @@
-import BoppinKit
 import Foundation
 import Testing
+import UniformTypeIdentifiers
+
+@testable import BoppinKit
 
 private let english = Locale(identifier: "en_US")
 private let german = Locale(identifier: "de_DE")
@@ -130,6 +132,33 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
         })
     let noCover = ShareCard.HandOver(link: made.link, title: made.title, artist: made.artist)
     #expect(await card.cover(of: noCover) == nil)
+}
+
+@MainActor
+@Test(arguments: [
+    "file://localhost/etc/passwd",
+    "http://i.scdn.co/image/cover.jpg",
+    "javascript://host/%0aalert(1)",
+    "https:///track/1",
+])
+func aNonHttpsCoverDownloadsNothing(address: String) async throws {
+    let card = ShareCard(
+        api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"),
+        fetchCover: { url in
+            Issue.record("downloaded \(url)")
+            return coverBytes
+        })
+    let badCover = ShareCard.HandOver(
+        link: made.link, title: made.title, artist: made.artist, cover: try #require(URL(string: address)))
+    #expect(await card.cover(of: badCover) == nil)
+}
+
+@Test @MainActor func anOversizedCoverIsDropped() async throws {
+    let oversized = Data(repeating: 0, count: CoverImage.maxBytes + 1)
+    let card = ShareCard(
+        api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"),
+        fetchCover: { _ in oversized })
+    #expect(await card.cover(of: made) == nil)
 }
 
 @Test func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist() throws {
@@ -406,4 +435,29 @@ private func read(_ items: [NSExtensionItem]) async -> String {
 
 @Test func nothingSharedIsReadAsNoText() async {
     #expect(await read([]) == "")
+}
+
+@Test func aFileURLSharedAsPlainTextOrURLIsIgnored() async {
+    let fileURL = URL(fileURLWithPath: "/etc/passwd") as NSURL
+    for type in [UTType.plainText.identifier, UTType.url.identifier] {
+        let item = NSExtensionItem()
+        item.attachments = [NSItemProvider(item: fileURL, typeIdentifier: type)]
+        #expect(await read([item]) == "")
+    }
+}
+
+@Test func sharedDataWithinTheLimitIsDecodedAndOversizedDataIsIgnored() async {
+    let small = NSExtensionItem()
+    let link = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
+    small.attachments = [
+        NSItemProvider(item: Data(link.utf8) as NSData, typeIdentifier: UTType.plainText.identifier)
+    ]
+    #expect(await read([small]) == link)
+
+    let oversized = NSExtensionItem()
+    let huge = Data(repeating: 0x41, count: PasteBoxRules.longestPaste * 4 + 1)
+    oversized.attachments = [
+        NSItemProvider(item: huge as NSData, typeIdentifier: UTType.plainText.identifier)
+    ]
+    #expect(await read([oversized]) == "")
 }

@@ -57,14 +57,14 @@ const addFollower = () =>
   addQueuedFinder("search", { musicApps: ["youtube"], queued: { follows: "musicbrainz" }, answer: () => [SEARCHED] });
 
 async function looked(store = testBopStore(() => T0)): Promise<Bop> {
-  const { bop } = await store.recordPaste({
+  const { bop, lockUntil } = await store.recordPaste({
     source: { meta: RICK, link: SPOTIFY },
     links: [],
     details: {},
     failed: false,
     pastedLinks: [],
   });
-  await store.recordLook({ bop, source: null, links: [], details: {}, failed: false });
+  await store.recordLook({ bop, source: null, links: [], details: {}, failed: false, lockUntil: lockUntil! });
   return bop;
 }
 
@@ -108,8 +108,9 @@ describe("a queued finder on a look MusicBrainz isn't asked on, or with details 
     const store = testBopStore(() => T0);
     const bop = await looked(store);
     await linesDrained();
-    expect(await store.startLook(bop.recording.id)).toBe(true);
-    await store.recordLook({ bop, source: null, links: [], details: {}, failed: false });
+    const lockUntil = await store.startLook(bop.recording.id);
+    expect(lockUntil).not.toBeNull();
+    await store.recordLook({ bop, source: null, links: [], details: {}, failed: false, lockUntil: lockUntil! });
     await linesDrained();
 
     expect(musicBrainzCalls).toHaveLength(1);

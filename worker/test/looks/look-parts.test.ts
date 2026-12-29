@@ -124,14 +124,14 @@ describe("a store and the line it queues into", () => {
 
   async function looked() {
     const store = testBopStore(() => T0);
-    const { bop } = await store.recordPaste({
+    const { bop, lockUntil } = await store.recordPaste({
       source: { meta: RICK, link: SPOTIFY },
       links: [],
       details: {},
       failed: false,
       pastedLinks: [],
     });
-    await store.recordLook({ bop, source: null, links: [], details: {}, failed: false });
+    await store.recordLook({ bop, source: null, links: [], details: {}, failed: false, lockUntil: lockUntil! });
     await linesDrained();
     return { store, id: bop.recording.id };
   }

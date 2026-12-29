@@ -56,14 +56,26 @@ describe("the listing images' set", () => {
   });
 
   it("takes the boppin app's screens from the store's app's Screens references, as the Screens run names them", () => {
-    expect(screensPaths("app-store", "4b05dbed", "de")).toEqual({
-      bopPage: "references/ios/4b05dbed/ios-listing-bop-page-de-light.png",
-      songSearch: "references/ios/4b05dbed/ios-listing-song-search-de-light.png",
+    const iosSha = "4b05dbed00000000000000000000000000000000";
+    const androidSha = "8127625900000000000000000000000000000000";
+    expect(screensPaths("app-store", iosSha, "de")).toEqual({
+      bopPage: `references/ios/${iosSha}/ios-listing-bop-page-de-light.png`,
+      songSearch: `references/ios/${iosSha}/ios-listing-song-search-de-light.png`,
     });
-    expect(screensPaths("google-play", "81276259", "en")).toEqual({
-      bopPage: "references/android/81276259/android-listing-bop-page-en-light.png",
-      songSearch: "references/android/81276259/android-listing-song-search-en-light.png",
+    expect(screensPaths("google-play", androidSha, "en")).toEqual({
+      bopPage: `references/android/${androidSha}/android-listing-bop-page-en-light.png`,
+      songSearch: `references/android/${androidSha}/android-listing-song-search-en-light.png`,
     });
+  });
+
+  it.each([
+    "",
+    "4b05dbed",
+    "4B05DBED00000000000000000000000000000000",
+    "../main",
+    "4b05dbed0000000000000000000000000000000g",
+  ])("refuses a references value that is not a 40-character commit SHA: %j", (bad) => {
+    expect(() => screensPaths("app-store", bad, "en")).toThrow(/40-character commit SHA/u);
   });
 });
 

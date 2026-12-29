@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { normalizeTitle, titleForSearch, titlesMatch } from "../../src/matching/normalize";
+import {
+  normalizeArtist,
+  normalizeTitle,
+  splitArtists,
+  titleForSearch,
+  titlesMatch,
+} from "../../src/matching/normalize";
 
 describe("normalizeTitle", () => {
   it.each([
@@ -42,6 +48,22 @@ describe("normalizeTitle", () => {
   it("treats punctuation and ampersands alike", () => {
     expect(normalizeTitle("Rock & Roll")).toBe(normalizeTitle("Rock and Roll"));
     expect(normalizeTitle("Don't Stop Me Now")).toBe(normalizeTitle("Don’t Stop Me Now"));
+  });
+});
+
+describe("normalizeTitle and normalizeArtist: non-Latin scripts", () => {
+  it("preserves Japanese voiced kana and non-Latin combining vowel marks", () => {
+    expect(normalizeTitle("ありがとう")).toBe("ありがとう");
+    expect(normalizeTitle("が")).toBe("が");
+    expect(normalizeTitle("が")).not.toBe(normalizeTitle("か"));
+    expect(normalizeTitle("ば")).not.toBe(normalizeTitle("は"));
+    expect(normalizeTitle("ぱ")).not.toBe(normalizeTitle("は"));
+    expect(normalizeTitle("ぱ")).not.toBe(normalizeTitle("ば"));
+    expect(normalizeArtist("が")).toBe("が");
+    expect(normalizeTitle("दिल")).toBe("दिल");
+    expect(normalizeTitle("दूल")).toBe("दूल");
+    expect(normalizeTitle("दिल")).not.toBe(normalizeTitle("दूल"));
+    expect(normalizeArtist("दिल")).not.toBe(normalizeArtist("दूल"));
   });
 });
 
@@ -89,5 +111,22 @@ describe("titleForSearch", () => {
     expect(titleForSearch("(Remastered)")).toBe("(Remastered)");
     // A long s is no s here, though a pattern's `i` beside its `u` would read it as one.
     expect(titleForSearch("Reise (Remaſter)")).toBe("Reise (Remaſter)");
+  });
+});
+
+describe("splitArtists", () => {
+  it("does not split artist names that start with feat, ft or vs", () => {
+    expect(splitArtists("Feathers")).toEqual(["feathers"]);
+    expect(splitArtists("FTIsland")).toEqual(["ftisland"]);
+    expect(splitArtists("VSO")).toEqual(["vso"]);
+  });
+
+  it("splits collaborations separated by feat, ft and vs", () => {
+    expect(splitArtists("A feat. B")).toEqual(["a", "b"]);
+    expect(splitArtists("A feat B")).toEqual(["a", "b"]);
+    expect(splitArtists("A ft. B")).toEqual(["a", "b"]);
+    expect(splitArtists("A ft B")).toEqual(["a", "b"]);
+    expect(splitArtists("A vs. B")).toEqual(["a", "b"]);
+    expect(splitArtists("A vs B")).toEqual(["a", "b"]);
   });
 });

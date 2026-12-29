@@ -202,6 +202,53 @@ class BopsTest {
             assertEquals(RuleCases.has(case), PasteOutcome.Refused(refusal), pasteOutcome(RuleCases.answer(case)))
         }
     }
+
+    @Test
+    fun aBopWithAnInvalidCoverLinkShortLinkOrShareIdIsRefusedWhole() {
+        val badAnswers = listOf(
+            bopAnswerJson(cover = "\"file:///etc/passwd\""),
+            bopAnswerJson(cover = "\"http://i.scdn.co/cover.jpg\""),
+            bopAnswerJson(cover = "\"https://i.scdn.co:8443/cover.jpg\""),
+            bopAnswerJson(extraLinkUrl = "tel:12345"),
+            bopAnswerJson(extraLinkUrl = "http://tidal.com/track/1"),
+            bopAnswerJson(extraLinkUrl = "javascript:alert(1)"),
+            bopAnswerJson(extraLinkUrl = "content://de.boppin.covers/a.jpg"),
+            bopAnswerJson(extraLinkUrl = "intent:#Intent;scheme=https;end"),
+            bopAnswerJson(extraLinkUrl = "https://"),
+            bopAnswerJson(extraLinkUrl = "https://evil@tidal.com/track/1"),
+            bopAnswerJson(shortLink = "javascript:alert(1)"),
+            bopAnswerJson(id = "bad/id"),
+            bopAnswerJson(id = "short")
+        )
+        for (body in badAnswers) {
+            assertEquals(body, PasteOutcome.Refused(Refusal.notBoppinsAnswer), pasteOutcome(body))
+        }
+    }
+
+    private fun bopAnswerJson(
+        id: String = "Ab3dE9xZ",
+        shortLink: String = "https://boppin.de/s/Ab3dE9xZ",
+        cover: String = "null",
+        extraLinkUrl: String? = null
+    ): String {
+        val extra = extraLinkUrl?.let { """,{"id":"tidal","name":"Tidal","url":"$it","real":true}""" }.orEmpty()
+        return """
+            {
+              "bop": {
+                "id": "$id",
+                "shortLink": "$shortLink",
+                "title": "Never Gonna Give You Up",
+                "artist": "Rick Astley",
+                "cover": $cover,
+                "shown": 5,
+                "musicApps": [
+                  {"id": "spotify", "name": "Spotify", "url": "$RICK_ASTLEY", "real": true}$extra
+                ]
+              },
+              "looking": false
+            }
+        """.trimIndent()
+    }
 }
 
 private fun refusal(reads: JsonObject): Refusal = Refusal(

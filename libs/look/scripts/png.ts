@@ -55,8 +55,10 @@ export function holdsImage(file: Uint8Array, { header, rows }: PngImage): boolea
   if (!sameBytes(file.subarray(0, SIGNATURE.length), SIGNATURE)) return false;
   const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
   const chunks = new Map<string, Uint8Array[]>();
-  for (let at = SIGNATURE.length; at + 8 <= file.length;) {
+  for (let at = SIGNATURE.length; at < file.length;) {
+    if (at + 12 > file.length) return false;
     const length = view.getUint32(at);
+    if (at + 12 + length > file.length) return false;
     const type = new TextDecoder().decode(file.subarray(at + 4, at + 8));
     chunks.set(type, [...(chunks.get(type) ?? []), file.subarray(at + 8, at + 8 + length)]);
     at += length + 12;

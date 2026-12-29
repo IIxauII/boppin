@@ -1,46 +1,11 @@
 import { runDurableObjectAlarm } from "cloudflare:test";
-import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { LiveMessage, MusicAppLink, Recording } from "@boppin/bop";
+import type { LiveMessage } from "@boppin/bop";
 import type { QueuedPlan } from "../../src/bops/bop-rows";
-import { listenTo, resetBops } from "../bops";
+import { resetBops } from "../bops";
+import { APPLE, connect, DETAILS, lock, LOOK, object, RECORDING, settle, SPOTIFY, T0 } from "./bop-object-setup";
 
 beforeEach(resetBops);
-
-const T0 = Date.now();
-const LOOK = 35_000;
-const RECORDING: Recording = {
-  id: "Ab3dE9xZ",
-  isrc: "GBARL0600786",
-  title: "Never Gonna Give You Up",
-  artist: "Rick Astley",
-  album: null,
-  durationMs: 213_573,
-  artworkUrl: null,
-  createdAt: T0,
-  checkedAt: T0,
-};
-const SPOTIFY: MusicAppLink = {
-  musicApp: "spotify",
-  trackId: "4uLU6hMCjMI75M1A2tKUQC",
-  url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-  match: "source",
-};
-const APPLE: MusicAppLink = {
-  musicApp: "apple",
-  trackId: "1559885421",
-  url: "https://music.apple.com/de/album/x/1559885420?i=1559885421",
-  match: "fuzzy",
-};
-
-const object = () => env.BOPS.getByName(RECORDING.id);
-
-const lock = (now: number, dueIfCheckedBy = now) => ({
-  now,
-  until: now + LOOK,
-  forMusicApps: ["apple" as const],
-  dueIfCheckedBy,
-});
 
 describe("a look's lock", () => {
   it("lets one look start, and no second one while it runs", async () => {
@@ -66,8 +31,6 @@ describe("a look's lock", () => {
   });
 });
 
-const { id: _id, createdAt: _createdAt, ...DETAILS } = RECORDING;
-
 describe("a look's lock freeing itself", () => {
   it("frees itself once its time is up, if the look never ended", async () => {
     await object().record(RECORDING, [SPOTIFY], null);
@@ -77,17 +40,19 @@ describe("a look's lock freeing itself", () => {
 
   it("frees itself when the look ends", async () => {
     await object().record(RECORDING, [SPOTIFY], lock(T0));
-    await object().finishLook(DETAILS, []);
+    await object().finishLook(DETAILS, [], T0 + LOOK);
     expect((await object().read())?.lookUntil).toBeNull();
     expect(await object().startLook(T0 + 1000, T0 + 1000 + LOOK)).toBe(true);
   });
 
   it("frees itself once every queued finder has answered, when their answers come at the same moment", async () => {
     const finders = Array.from({ length: 8 }, (_, i): QueuedPlan => ({ finder: `finder${i}`, musicApps: ["youtube"] }));
-    await object().record(RECORDING, [SPOTIFY], lock(T0));
+    await object().record(RECORDING, [SPOTIFY], null);
     // An answer undone by another shows only in some rounds.
     for (let round = 0; round < 20; round++) {
-      await object().finishLook(DETAILS, [], { until: T0 + 30_000 + round, finders });
+      const lockUntil = T0 + LOOK + round;
+      expect(await object().startLook(T0, lockUntil)).toBe(true);
+      await object().finishLook(DETAILS, [], lockUntil, { until: T0 + 30_000 + round, finders });
       await Promise.all(finders.map(({ finder }) => object().queuedAnswered(finder, [], null, [])));
       expect((await object().read())?.lookUntil).toBeNull();
     }
@@ -122,16 +87,6 @@ describe("a look's lock and when the bop was last checked", () => {
   });
 });
 
-async function connect(): Promise<{ readonly messages: readonly unknown[]; readonly closed: Promise<void> }> {
-  const response = await object().fetch(
-    new Request(`https://boppin.test/api/v1/bops/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }),
-  );
-  expect(response.status).toBe(101);
-  return listenTo(response.webSocket!);
-}
-
-const settle = () => scheduler.wait(20);
-
 describe("an open bop page's socket", () => {
   it("gets the bop's real links, then each real link as it is found, then done", async () => {
     await object().record(RECORDING, [SPOTIFY], lock(T0));
@@ -143,7 +98,7 @@ describe("an open bop page's socket", () => {
     await settle();
     expect(page.messages.at(-1)).toEqual<LiveMessage>({ type: "link", links: [{ id: "apple", url: APPLE.url }] });
 
-    await object().finishLook(DETAILS, [APPLE]);
+    await object().finishLook(DETAILS, [APPLE], T0 + LOOK);
     await page.closed;
     expect(page.messages.at(-1)).toEqual<LiveMessage>({ type: "done" });
     expect(page.messages).toHaveLength(3);
@@ -152,7 +107,7 @@ describe("an open bop page's socket", () => {
   it("reaches every page connected to the bop", async () => {
     await object().record(RECORDING, [SPOTIFY], lock(T0));
     const pages = await Promise.all([connect(), connect(), connect()]);
-    await object().finishLook(DETAILS, [APPLE]);
+    await object().finishLook(DETAILS, [APPLE], T0 + LOOK);
     await Promise.all(pages.map((page) => page.closed));
     for (const page of pages) {
       expect(page.messages.slice(1)).toEqual<LiveMessage[]>([
@@ -169,7 +124,7 @@ describe("an open bop page's socket", () => {
       APPLE,
       { ...SPOTIFY, trackId: "other", url: "https://open.spotify.com/track/other", match: "isrc" },
     ]);
-    await object().finishLook(DETAILS, [APPLE]);
+    await object().finishLook(DETAILS, [APPLE], T0 + LOOK);
     await page.closed;
     expect(page.messages.slice(1)).toEqual<LiveMessage[]>([
       { type: "link", links: [{ id: "apple", url: APPLE.url }] },
@@ -204,8 +159,8 @@ describe("a socket no look sends links to", () => {
     );
     expect(none.status).toBe(404);
     await object().record(RECORDING, [SPOTIFY], null);
-    expect((await object().fetch(new Request(`https://boppin.test/api/v1/bops/${RECORDING.id}/live`))).status).toBe(
-      426,
-    );
+    const plain = await object().fetch(new Request(`https://boppin.test/api/v1/bops/${RECORDING.id}/live`));
+    expect(plain.status).toBe(426);
+    expect(plain.headers.get("Upgrade")).toBe("websocket");
   });
 });

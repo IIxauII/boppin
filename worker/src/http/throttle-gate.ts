@@ -30,7 +30,7 @@ export class ThrottleGate {
     try {
       await this.sharedCache()?.put(
         this.key,
-        new Response(String(this.until), { headers: { "Cache-Control": `max-age=${seconds}` } }),
+        new Response(String(this.until), { headers: { "Cache-Control": `max-age=${Math.ceil(seconds)}` } }),
       );
     } catch {
       // See isOpen.

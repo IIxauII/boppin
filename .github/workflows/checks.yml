@@ -41,10 +41,9 @@ jobs:
       # A boppin app starts the checks too, because the Node folders' checks read files in ios/ and android/.
       - name: Ask mise what the PR affects
         id: affected
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          bash .github/affected.sh "$BASE" HEAD > "$RUNNER_TEMP/affected.json"
+          # From the merge's first parent, not pull_request.base.sha, which lags when main moves on.
+          bash .github/affected.sh HEAD^1 HEAD > "$RUNNER_TEMP/affected.json"
           # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the checks.
           check="$(jq '.projects | length > 0' "$RUNNER_TEMP/affected.json")"
           # The page checks also run the Safari extension's scripts, which are in ios/.

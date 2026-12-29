@@ -2,7 +2,7 @@ import { ask } from "../http/http";
 import { DURATION_TOLERANCE_MS, isFuzzyMatch, titleForSearch } from "../matching/normalize";
 import type { QueuedFinder } from "./finder-types";
 import { type MusicAppId, onMusicAppHost } from "@boppin/catalog";
-import { anyCase, linkUrl, readTrackLink, SOURCE_MUSIC_APP_IDS, type TrackRef } from "@boppin/paste";
+import { anyCase, asIsrc, linkUrl, readTrackLink, SOURCE_MUSIC_APP_IDS, type TrackRef } from "@boppin/paste";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../lib/types";
 
@@ -36,7 +36,9 @@ const SEARCH_MAX_BYTES = 4 * 1024 * 1024;
 export async function searchMusicBrainz(details: TrackMeta, fetcher: Fetcher): Promise<readonly string[]> {
   const { durationMs } = details;
   if (durationMs === null) return [];
-  const query = `recording:"${phrase(titleForSearch(details.title))}" AND artist:"${phrase(firstArtist(details.artist))}" AND dur:[${durationMs - DURATION_TOLERANCE_MS} TO ${durationMs + DURATION_TOLERANCE_MS}]`;
+  const minDur = Math.max(0, durationMs - DURATION_TOLERANCE_MS);
+  const maxDur = durationMs + DURATION_TOLERANCE_MS;
+  const query = `recording:"${phrase(titleForSearch(details.title))}" AND artist:"${phrase(firstArtist(details.artist))}" AND dur:[${minDur} TO ${maxDur}]`;
   const url = `https://musicbrainz.org/ws/2/recording?query=${encodeURIComponent(query)}&fmt=json&limit=25`;
   const answer = await ask(fetcher, url, { label: "MusicBrainz", read: { maxBytes: SEARCH_MAX_BYTES } });
   if (answer.kind !== "answered") throw answer.error;
@@ -81,8 +83,8 @@ function readSearch(body: unknown): FoundRecording[] | null {
       ? [
           ...new Set(
             recording.isrcs
-              .filter((isrc): isrc is string => typeof isrc === "string")
-              .map((isrc) => isrc.toUpperCase()),
+              .map((isrc) => (typeof isrc === "string" ? asIsrc(isrc) : null))
+              .filter((isrc) => isrc !== null),
           ),
         ]
       : [],

@@ -2,6 +2,7 @@ package de.boppin
 
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
+import mockwebserver3.MockResponse
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -61,5 +62,22 @@ class ReadBopTest {
         val offline = OkHttpClient.Builder().addInterceptor { throw IOException("offline") }.build()
         val outcome = runBlocking { BoppinApi("https://boppin.de", offline).readBop("NoAnswer") }
         assertEquals(PasteOutcome.Refused(Refusal.noConnection), outcome)
+    }
+
+    @Test
+    fun anOversizedAnswerIsRefusedAsNoConnection() {
+        val oversized = "x".repeat(BoppinApi.MAX_ANSWER_BYTES.toInt() + 1)
+        val responses = listOf(
+            Answers.response(200, oversized),
+            MockResponse.Builder()
+                .code(200)
+                .addHeader("Content-Type", "application/json")
+                .chunkedBody(oversized, 65_536)
+                .build()
+        )
+        for (response in responses) {
+            val outcome = Answers.serving(response) { api, _ -> api.readBop("Ab3dE9xZ") }
+            assertEquals(PasteOutcome.Refused(Refusal.noConnection), outcome)
+        }
     }
 }

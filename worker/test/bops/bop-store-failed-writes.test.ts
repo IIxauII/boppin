@@ -9,7 +9,7 @@ describe("a re-check that can't be written", () => {
   it("changes nothing when the link write fails: the details and checked_at stay as they were", async () => {
     let clock = testStart();
     const store = testBopStore(() => clock);
-    const { bop } = await store.recordPaste(look({ links: [DEEZER] }));
+    const { bop, lockUntil } = await store.recordPaste(look({ links: [DEEZER] }));
     clock = testStart() + DAY;
 
     const restore = await failWrites({ bop: bop.recording.id, table: "link" }, "INSERT");
@@ -20,6 +20,7 @@ describe("a re-check that can't be written", () => {
         links: [APPLE],
         details: {},
         failed: false,
+        lockUntil: lockUntil!,
       });
       await expect(recheck).rejects.toThrow("the store is down");
     } finally {
@@ -31,11 +32,16 @@ describe("a re-check that can't be written", () => {
   it("fails on any other D1 error while filling the ISRC, so the next re-check can still fill it", async () => {
     let clock = testStart();
     const store = testBopStore(() => clock);
-    const { bop } = await store.recordPaste(
+    const { bop, lockUntil } = await store.recordPaste(
       look({ source: { meta: { ...RICK, isrc: null }, link: SPOTIFY }, ...NOTHING }),
     );
     clock = testStart() + DAY;
-    const found = { links: [DEEZER], details: deezerDetails({ isrc: "USXXX2600001" }), failed: false };
+    const found = {
+      links: [DEEZER],
+      details: deezerDetails({ isrc: "USXXX2600001" }),
+      failed: false,
+      lockUntil: lockUntil!,
+    };
 
     const restore = await failWrites({ index: "bop_by_isrc" }, "INSERT");
     try {
@@ -54,7 +60,7 @@ describe("an ISRC claimed but not stored", () => {
   it("is filled in by the next paste that joins the bop with it, after a re-check claimed it and failed to store it", async () => {
     let clock = testStart();
     const store = testBopStore(() => clock);
-    const { bop } = await store.recordPaste(
+    const { bop, lockUntil } = await store.recordPaste(
       look({ source: { meta: { ...RICK, isrc: null }, link: SPOTIFY }, ...NOTHING }),
     );
     clock = testStart() + DAY;
@@ -62,7 +68,14 @@ describe("an ISRC claimed but not stored", () => {
     const restore = await failWrites({ bop: bop.recording.id, table: "bop" }, "UPDATE");
     try {
       await expect(
-        store.recordLook({ bop, source: null, links: [DEEZER], details: deezerDetails(), failed: false }),
+        store.recordLook({
+          bop,
+          source: null,
+          links: [DEEZER],
+          details: deezerDetails(),
+          failed: false,
+          lockUntil: lockUntil!,
+        }),
       ).rejects.toThrow("the store is down");
     } finally {
       await restore();
@@ -128,12 +141,19 @@ describe("a re-check's track row that can't be written", () => {
   it("still stores and gives a re-check's new links, and logs the failed write", async () => {
     let clock = testStart();
     const { store, logged } = loggedStore(() => clock);
-    const { bop } = await store.recordPaste(look({ links: [] }));
+    const { bop, lockUntil } = await store.recordPaste(look({ links: [] }));
     clock = testStart() + DAY;
     const restore = await failWrites({ index: "bop_by_track" }, "INSERT");
     let after;
     try {
-      after = await store.recordLook({ bop, source: null, links: [DEEZER], details: deezerDetails(), failed: false });
+      after = await store.recordLook({
+        bop,
+        source: null,
+        links: [DEEZER],
+        details: deezerDetails(),
+        failed: false,
+        lockUntil: lockUntil!,
+      });
     } finally {
       await restore();
     }

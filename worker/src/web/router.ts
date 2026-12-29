@@ -1,7 +1,7 @@
 import { Hono, type MiddlewareHandler } from "hono";
 import { api } from "./api/api";
 import { pages } from "./pages/pages";
-import { readerOf } from "./request";
+import { logUnhandled, readerOf } from "./request";
 import type { RouterOptions, Web } from "./types";
 
 /** One instance serves every request of the isolate, so it keeps no request state. */
@@ -9,6 +9,17 @@ export function createRouter(options: RouterOptions): {
   readonly fetch: (request: Request, env: Env, ctx: ExecutionContext) => Promise<Response>;
 } {
   const app = new Hono<Web>({ getPath: pathAsWritten });
+  app.onError((error: Readonly<Error>, c) => {
+    logUnhandled(new URL(c.req.url), error);
+    return new Response("Internal server error", {
+      status: 500,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  });
   app.use(readOnce);
   app.route("/api", api(options));
   app.route("/", pages(options));

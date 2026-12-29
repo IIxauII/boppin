@@ -34,6 +34,9 @@ export function bops({ pasteAllowed }: Pick<RouterOptions, "pasteAllowed">): Hon
   });
 
   app.all(LIVE_ADDRESS, only("GET"), async (c) => {
+    const origin = c.req.header("Origin");
+    if (origin !== undefined && origin !== c.get("url").origin)
+      return refusalAnswer(endpointName(c), refused("noSuchEndpoint"), [], { status: 403 });
     const id = c.req.param("id");
     if (!SHARE_ID_PATTERN.test(id)) throw refused("noSuchBop");
     if (c.req.header("Upgrade")?.toLowerCase() !== "websocket")
@@ -43,6 +46,7 @@ export function bops({ pasteAllowed }: Pick<RouterOptions, "pasteAllowed">): Hon
       });
     const response = await c.get("parts").store.connect(id, c.req.raw);
     if (response.status === 404) throw refused("noSuchBop");
+    if (response.status === 503) return refusalAnswer(endpointName(c), refused("lookFailed"), [], { status: 503 });
     return response;
   });
   return app;

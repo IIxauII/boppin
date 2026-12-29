@@ -34,6 +34,19 @@ describe("saving a music app on a bop page", () => {
     expect(says(back, ".notice")).toBe("Links won't open in Deezer automatically any more.");
     expect(says(back, "h1")).toBe("Never Gonna Give You Up");
   });
+
+  it("never sets the cookie on HEAD or on a cross-site request", async () => {
+    const { id, request } = await seeded();
+    const head = await request(`/s/${id}?music-app=deezer`, { method: "HEAD" });
+    expect(head.status).toBe(200);
+    expect(head.headers.get("Set-Cookie")).toBeNull();
+
+    const crossSite = await request(`/s/${id}?music-app=deezer`, {
+      headers: { "Sec-Fetch-Site": "cross-site" },
+    });
+    expect(crossSite.status).toBe(200);
+    expect(crossSite.headers.get("Set-Cookie")).toBeNull();
+  });
 });
 
 describe("Auto-open on a bop page", () => {
@@ -113,5 +126,38 @@ describe("GET /change", () => {
     expect(response.headers.get("Location")).toBe(`/s/${id}?stopped=deezer`);
     const back = await pageOf(await request(response.headers.get("Location")!));
     expect(says(back, ".notice")).toBe("Links won't open in Deezer automatically any more.");
+  });
+});
+
+describe("GET /change guards", () => {
+  it("refuses HEAD with 405 and Allow: GET, setting no cookie", async () => {
+    const { request } = setup();
+    for (const path of ["/change", "/change?id=Ab3dE9xZ", "/change?music-app=deezer", "/change?asked=1"]) {
+      const response = await request(path, { method: "HEAD", headers: { Cookie: "saved-music-app=deezer" } });
+      expect(response.status, path).toBe(405);
+      expect(response.headers.get("Allow"), path).toBe("GET");
+      expect(response.headers.get("X-Content-Type-Options"), path).toBe("nosniff");
+      expect(response.headers.get("Cache-Control"), path).toBe("no-store");
+      expect(response.headers.get("Set-Cookie"), path).toBeNull();
+    }
+  });
+
+  it("never mutates the cookie on a cross-site GET", async () => {
+    const { request } = setup();
+    const headers = { "Sec-Fetch-Site": "cross-site", Cookie: "saved-music-app=deezer" };
+
+    const backToBop = await request("/change?id=Ab3dE9xZ", { headers });
+    expect(backToBop.status).toBe(302);
+    expect(backToBop.headers.get("Location")).toBe("/s/Ab3dE9xZ");
+    expect(backToBop.headers.get("Set-Cookie")).toBeNull();
+
+    const saveAttempt = await request("/change?music-app=tidal", { headers });
+    expect(saveAttempt.status).toBe(302);
+    expect(saveAttempt.headers.get("Location")).toBe("/settings");
+    expect(saveAttempt.headers.get("Set-Cookie")).toBeNull();
+
+    const askedAttempt = await request("/change?asked=1", { headers: { "Sec-Fetch-Site": "cross-site" } });
+    expect(askedAttempt.status).toBe(204);
+    expect(askedAttempt.headers.get("Set-Cookie")).toBeNull();
   });
 });

@@ -132,3 +132,18 @@ describe("QQ Music song reader, for a pasted song or a search hit", () => {
     });
   });
 });
+
+describe("QQ Music song reader: malformed album mid", () => {
+  it.each(["../foo", "?x=1", "0036Ue1l4K8s3c/../x"])(
+    "drops the cover URL when the album mid %j is malformed",
+    async (albumMid) => {
+      const fake = recordedFetcher({
+        [DETAIL]: { body: withTrack({ album: { mid: albumMid, name: "Blinding Lights" } }) },
+      });
+      expect(await readQqMusicSong(fake.fetch, MID)).toMatchObject({
+        kind: "found",
+        song: { trackId: MID, artworkUrl: null },
+      });
+    },
+  );
+});

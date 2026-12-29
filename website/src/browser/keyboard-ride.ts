@@ -28,8 +28,8 @@ function measureTurn(focused: boolean): void {
 }
 
 function measureRest(view: VisualViewport, inset: HTMLElement): void {
-  if (heightKnown && (height - view.height >= KEYBOARD_AT_LEAST || height - innerHeight >= KEYBOARD_AT_LEAST)) return;
-  if (!heightKnown || innerHeight > height) height = innerHeight;
+  if (Math.abs(innerHeight - view.height) >= KEYBOARD_AT_LEAST) return;
+  height = innerHeight;
   heightKnown = true;
   restScroll = scrollY;
   const { style } = document.body;

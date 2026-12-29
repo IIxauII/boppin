@@ -15,7 +15,12 @@ const TRACK_URL = "https://openapi.tidal.com/v2/tracks/";
 interface TrackDocument {
   readonly data: {
     readonly id: string;
-    readonly attributes: { readonly title: string; readonly version?: string; readonly duration: string };
+    readonly attributes: {
+      readonly title: string;
+      readonly version?: string;
+      readonly duration: string;
+      readonly isrc?: string;
+    };
     readonly relationships: {
       readonly artists: { readonly data: ReadonlyArray<{ readonly id: string; readonly type: string }> };
     };
@@ -71,6 +76,27 @@ describe("a pasted TIDAL track", () => {
     expect(await read()).toMatchObject({
       ok: true,
       meta: { title: "Never Gonna Give You Up (Remastered)", artist: "Kimbra, Rick Astley", durationMs: 3_723_000 },
+    });
+  });
+});
+
+describe("a pasted TIDAL track: ISRC validation", () => {
+  it("normalizes a hyphenated ISRC and ignores a bogus one", async () => {
+    const hyphenated = withTrack(({ data, ...rest }) => ({
+      ...rest,
+      data: { ...data, attributes: { ...data.attributes, isrc: "gb-arl-06-00786" } },
+    }));
+    const bogus = withTrack(({ data, ...rest }) => ({
+      ...rest,
+      data: { ...data, attributes: { ...data.attributes, isrc: "NONE" } },
+    }));
+    expect(await tidalLookups({ [TOKEN_URL]: { body: tokenJson }, [TRACK_URL]: hyphenated }).read()).toMatchObject({
+      ok: true,
+      meta: { isrc: "GBARL0600786" },
+    });
+    expect(await tidalLookups({ [TOKEN_URL]: { body: tokenJson }, [TRACK_URL]: bogus }).read()).toMatchObject({
+      ok: true,
+      meta: { isrc: null },
     });
   });
 });

@@ -1,6 +1,8 @@
 package de.boppin
 
 import android.content.ClipboardManager
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import kotlinx.serialization.json.jsonPrimitive
@@ -27,6 +29,16 @@ class PassOnTest {
         val clip = checkNotNull(app.getSystemService(ClipboardManager::class.java).primaryClip)
         assertEquals(1, clip.itemCount)
         assertEquals("https://boppin.de/s/Ab3dE9xZ", clip.getItemAt(0).text.toString())
+    }
+
+    @Test
+    fun copyDoesNothingWhenClipboardManagerIsUnavailable() {
+        val withoutClipboard =
+            object : ContextWrapper(app) {
+                override fun getSystemService(name: String): Any? =
+                    if (name == Context.CLIPBOARD_SERVICE) null else super.getSystemService(name)
+            }
+        passOn.copy(withoutClipboard)
     }
 
     @Test

@@ -160,7 +160,8 @@ jobs:
               -Pandroid.testInstrumentationRunnerArguments.window="$WINDOW" || failed=1
             cp -R app/build/reports/androidTests/connected "$OUT/report-animations-$pass" || true
           done
-          for file in $(adb shell 'ls /sdcard/recordings/*.mp4' | tr -d '\r'); do adb pull "$file" "$OUT/recordings/" || true; done
+          files="$(adb shell 'ls /sdcard/recordings/*.mp4 2>/dev/null || true' | tr -d '\r' || true)"
+          while IFS= read -r file; do [ -z "$file" ] || adb pull "$file" "$OUT/recordings/" || true; done <<< "$files"
           adb logcat -d > "$OUT/logcat.txt" || true
           ls -l "$OUT/recordings"
           exit "$failed"

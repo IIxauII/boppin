@@ -79,5 +79,5 @@ import Observation
 }
 
 extension UserDefaults {
-    public static var appGroup: UserDefaults { UserDefaults(suiteName: SavedMusicApp.appGroup)! }
+    public static var appGroup: UserDefaults { UserDefaults(suiteName: SavedMusicApp.appGroup) ?? .standard }
 }

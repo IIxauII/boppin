@@ -53,14 +53,14 @@ const FOUND = {
 };
 
 async function paste(store: BopStore): Promise<Bop> {
-  const { bop } = await store.recordPaste({
+  const { bop, lockUntil } = await store.recordPaste({
     source: { meta: RICK, link: SPOTIFY },
     links: [],
     details: {},
     failed: false,
     pastedLinks: [],
   });
-  await store.recordLook({ bop, source: null, links: [], details: {}, failed: false });
+  await store.recordLook({ bop, source: null, links: [], details: {}, failed: false, lockUntil: lockUntil! });
   await linesDrained();
   return bop;
 }
@@ -116,8 +116,9 @@ describe("the YouTube Music search finder", () => {
 const DAY = 24 * 60 * 60 * 1000;
 
 async function recheck(store: BopStore, bop: Bop): Promise<void> {
-  expect(await store.startLook(bop.recording.id)).toBe(true);
-  await store.recordLook({ bop, source: null, links: [], details: {}, failed: false });
+  const lockUntil = await store.startLook(bop.recording.id);
+  expect(lockUntil).not.toBeNull();
+  await store.recordLook({ bop, source: null, links: [], details: {}, failed: false, lockUntil: lockUntil! });
   await linesDrained();
 }
 
@@ -229,6 +230,7 @@ describe("YouTube saying its quota is spent", () => {
     expect(await spentToday()).toBe(40);
     await endedWell(storeAt, bop);
 
+    await runInDurableObject(youTubeLine(), (_, state) => state.storage.sql.exec("DELETE FROM cooldown"));
     youTubeAnswers(FOUND);
     await recheck(storeAt(T0 + DAY), bop);
     expect(await storedMatches(bop.recording.id)).toMatchObject({ youtube: "fuzzy" });

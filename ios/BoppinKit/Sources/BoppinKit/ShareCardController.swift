@@ -57,8 +57,12 @@ open class ShareCardController: ShareCardHost {
         }
         Task {
             if wasUp { try? await Task.sleep(for: ShareCardStage.leaving) }
-            let picture = await cover.value.flatMap { UIImage(data: $0) }
+            let picture = await cover.value.flatMap { CoverImage.decode($0) }
             guard !self.leaving else { return }
+            guard self.view.window != nil, self.presentedViewController == nil else {
+                self.end()
+                return
+            }
             self.present(self.secondShareSheet(for: handOver, cover: picture), animated: true)
         }
     }
@@ -71,7 +75,7 @@ open class ShareCardController: ShareCardHost {
         sheet.popoverPresentationController?.sourceRect = CGRect(
             x: view.bounds.midX, y: view.bounds.maxY - view.safeAreaInsets.bottom, width: 0, height: 0)
         sheet.completionWithItemsHandler = { [weak self] _, _, _, _ in
-            MainActor.assumeIsolated { self?.end() }
+            Task { @MainActor [weak self] in self?.end() }
         }
         return sheet
     }

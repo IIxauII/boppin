@@ -4,13 +4,22 @@ import UIKit
 
 @MainActor @Observable
 final class Covers {
-    private let loads = CoverLoads<UIImage>(fetch: { try await Covers.fetch($0) })
+    private let loads: CoverLoads<UIImage>
+    @ObservationIgnored private let memoryWarning: ObserverToken
     /// A Screens run loads no covers, and a pick's label still has to show in its pictures.
     private static let drawn: Image? = {
         let renderer = ImageRenderer(content: Sleeve(art: nil).frame(width: 250, height: 250))
         renderer.scale = 2
         return renderer.uiImage.map(Image.init(uiImage:))
     }()
+
+    init() {
+        let loads = CoverLoads<UIImage>(fetch: { try await Covers.fetch($0) })
+        self.loads = loads
+        memoryWarning = ObserverToken(forName: UIApplication.didReceiveMemoryWarningNotification) { [weak loads] in
+            loads?.clear()
+        }
+    }
 
     func image(_ url: URL?) -> Image? {
         guard let url else { return nil }
@@ -32,8 +41,8 @@ final class Covers {
     }
 
     nonisolated private static func fetch(_ url: URL) async throws -> UIImage {
-        let data = try await URLSession.shared.data(from: url).0
-        guard let picture = UIImage(data: data) else { throw URLError(.cannotDecodeContentData) }
+        let data = try await CoverImage.download(from: url)
+        guard let picture = CoverImage.decode(data) else { throw URLError(.cannotDecodeContentData) }
         return picture
     }
 }

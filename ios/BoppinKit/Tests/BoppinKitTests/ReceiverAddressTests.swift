@@ -60,6 +60,14 @@ func anythingElseIsNoAddressForAReceiver(address: String) throws {
     #expect(ReceiverAddress(try #require(PasteAddress(text: "https://boppin.de/s/Ab3dE9xZ")).url) == nil)
 }
 
+@Test(arguments: ["bad id", "a/b?c=1#d", "../admin", ""])
+func aBopPageAddressEncodesSpecialCharactersWithoutCrashing(id: String) {
+    let url = ReceiverAddress.bopPage(id: id).url
+    #expect(url.scheme == "boppin")
+    #expect(url.host() == "bop")
+    #expect(ReceiverAddress(url) == nil)
+}
+
 @MainActor @Test func aBopPageOpenedByItsShareIDIsNeverAutoOpened() async throws {
     let link = ClaimedLink(neverAutoOpening: "Ab3dE9xZ")
     #expect(link.id == "Ab3dE9xZ")

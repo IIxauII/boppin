@@ -51,13 +51,14 @@ describe("what a re-check asks for", () => {
 describe("recording a re-check", () => {
   it("stores only the real links it found", async () => {
     const store = testBopStore();
-    const { bop } = await store.recordPaste(look({ links: [DEEZER] }));
+    const { bop, lockUntil } = await store.recordPaste(look({ links: [DEEZER] }));
     const after = await store.recordLook({
       bop,
       source: { ...RICK, album: "Read again" },
       links: [APPLE],
       details: {},
       failed: false,
+      lockUntil: lockUntil!,
     });
     expect(await storedMatches(bop.recording.id)).toEqual({ spotify: "source", deezer: "isrc", apple: "fuzzy" });
     expect(matches(after!)).toEqual({
@@ -77,7 +78,7 @@ describe("recording a re-check", () => {
 
   it("never replaces a real link", async () => {
     const store = testBopStore();
-    const { bop } = await store.recordPaste(look());
+    const { bop, lockUntil } = await store.recordPaste(look());
     const otherDeezer: MusicAppLink = {
       musicApp: "deezer",
       trackId: "999",
@@ -91,6 +92,7 @@ describe("recording a re-check", () => {
       links: [otherDeezer, otherApple],
       details: deezerDetails(),
       failed: false,
+      lockUntil: lockUntil!,
     });
     expect(after?.links).toEqual(bop.links);
   });
@@ -99,22 +101,29 @@ describe("recording a re-check", () => {
 describe("a search link a re-check finds again", () => {
   it("replaces a search link with a real link found now", async () => {
     const store = testBopStore();
-    const { bop } = await store.recordPaste(look({ links: [DEEZER] }));
-    const after = await store.recordLook({ bop, source: null, links: [APPLE], details: {}, failed: false });
+    const { bop, lockUntil } = await store.recordPaste(look({ links: [DEEZER] }));
+    const after = await store.recordLook({
+      bop,
+      source: null,
+      links: [APPLE],
+      details: {},
+      failed: false,
+      lockUntil: lockUntil!,
+    });
     expect(after?.links.find((link) => link.musicApp === "apple")).toEqual(APPLE);
   });
 
   it("replaces a search link with a newer one once the artist is known", async () => {
     const store = testBopStore();
     const titleOnly: TrackMeta = { ...RICK, artist: "", isrc: null };
-    const { bop } = await store.recordPaste(
+    const { bop, lockUntil } = await store.recordPaste(
       look({ source: { meta: titleOnly, link: SPOTIFY }, ...NOTHING, failed: true }),
     );
     expect(bop.links.find((link) => link.musicApp === "tidal")?.url).toBe(
       "https://tidal.com/search?q=Never%20Gonna%20Give%20You%20Up",
     );
 
-    const after = await store.recordLook({ bop, source: RICK, ...NOTHING, failed: false });
+    const after = await store.recordLook({ bop, source: RICK, ...NOTHING, failed: false, lockUntil: lockUntil! });
     expect(after?.recording.artist).toBe("Rick Astley");
     expect(after?.links.find((link) => link.musicApp === "tidal")?.url).toBe(
       "https://tidal.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up",
@@ -140,21 +149,34 @@ describe("the ISRC a re-check finds", () => {
     let clock = testStart();
     const store = testBopStore(() => clock);
     await store.recordPaste(look({ pastedLinks: [] }));
-    const { bop: taken } = await store.recordPaste(noIsrc("a"));
-    const { bop: free } = await store.recordPaste(noIsrc("b"));
+    const { bop: taken, lockUntil: takenLock } = await store.recordPaste(noIsrc("a"));
+    const { bop: free, lockUntil: freeLock } = await store.recordPaste(noIsrc("b"));
     clock = testStart() + DAY;
 
-    const afterTaken = await store.recordLook({ bop: taken, source: null, ...onDeezer("GBARL0600786"), failed: false });
+    const afterTaken = await store.recordLook({
+      bop: taken,
+      source: null,
+      ...onDeezer("GBARL0600786"),
+      failed: false,
+      lockUntil: takenLock!,
+    });
     expect(afterTaken?.recording).toMatchObject({ isrc: null, checkedAt: testStart() + DAY });
     expect(afterTaken?.links.find((link) => link.musicApp === "deezer")).toEqual(DEEZER);
 
-    const afterFree = await store.recordLook({ bop: free, source: null, ...onDeezer("USXXX2600001"), failed: false });
+    const afterFree = await store.recordLook({
+      bop: free,
+      source: null,
+      ...onDeezer("USXXX2600001"),
+      failed: false,
+      lockUntil: freeLock!,
+    });
     expect(afterFree?.recording.isrc).toBe("USXXX2600001");
     const again = await store.recordLook({
       bop: afterFree!,
       source: { ...RICK, isrc: "USXXX2600002" },
       ...onDeezer("USXXX2600003"),
       failed: false,
+      lockUntil: freeLock!,
     });
     expect(again?.recording.isrc).toBe("USXXX2600001");
   });
@@ -174,13 +196,13 @@ describe("re-check timing", () => {
   it("is due ten minutes after a failed look, from a paste or a re-check", async () => {
     let clock = testStart();
     const store = testBopStore(() => clock);
-    const { bop } = await store.recordPaste(look({ ...NOTHING, failed: true }));
+    const { bop, lockUntil } = await store.recordPaste(look({ ...NOTHING, failed: true }));
     clock = testStart() + 10 * MINUTE - 1;
     expect(store.isDue(bop)).toBe(false);
     clock = testStart() + 10 * MINUTE;
     expect(store.isDue(bop)).toBe(true);
 
-    const after = await store.recordLook({ bop, source: null, ...NOTHING, failed: true });
+    const after = await store.recordLook({ bop, source: null, ...NOTHING, failed: true, lockUntil: lockUntil! });
     expect(store.isDue(after!)).toBe(false);
     clock += 10 * MINUTE;
     expect(store.isDue(after!)).toBe(true);

@@ -28,4 +28,16 @@ class LinkHostsTest {
         assertTrue(isOnLinkHost("https://$STAND_IN_LINK_HOST/track/1", "deezer"))
         assertFalse(isOnLinkHost("https://stand-in.test/track/1", "deezer"))
     }
+
+    @Test
+    fun rejectsCustomPortsAndMalformedHostnames() {
+        assertFalse(isOnLinkHost("https://open.spotify.com:8443/track/1", "spotify"))
+        assertFalse(isOnLinkHost("https://open.spotify.com:443/track/1", "spotify"))
+        assertFalse(isOnLinkHost("https://.bandcamp.com/track/a", "bandcamp"))
+        assertFalse(isOnLinkHost("https://.a.bandcamp.com/track/a", "bandcamp"))
+        assertFalse(isOnLinkHost("https://a..bandcamp.com/track/a", "bandcamp"))
+        assertFalse(isOnLinkHost("https://.open.spotify.com/track/1", "spotify"))
+        assertFalse(isOnLinkHost("https://open..spotify.com/track/1", "spotify"))
+        assertTrue(isOnLinkHost("https://artist.bandcamp.com/track/a", "bandcamp"))
+    }
 }

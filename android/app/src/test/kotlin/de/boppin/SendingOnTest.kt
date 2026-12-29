@@ -206,6 +206,32 @@ class SendingOnTest {
     }
 
     @Test
+    fun aCaughtNonHttpsOrUncaughtAddressEndsWithNothingInsteadOfSteppingAside() = runTest {
+        val rejected = listOf(
+            "file:///etc/passwd?$LINK",
+            "javascript:alert('$LINK')",
+            "tel:+4912345?$LINK",
+            "content://de.boppin.covers/Ab3dE9xZ.jpg?$LINK",
+            "intent:#Intent;scheme=https;S.url=$LINK;end",
+            "http://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+            "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+            "https://evil.example/track/1",
+            "https://someone@open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+            "not a link"
+        )
+        for (saved in listOf(DEEZER, null)) {
+            for (handedIn in rejected) {
+                assertEquals(
+                    "$saved / $handedIn",
+                    SendingOn.State.EndsWithNothing,
+                    sendingOn(handedIn, saved = saved, way = SendingOn.Way.Caught).state.value
+                )
+            }
+        }
+        assertEquals(emptyList<String>(), asked)
+    }
+
+    @Test
     fun tryAgainAsksAgainAndStartsANew10Seconds() = runTest {
         val sendingOn = sendingOn()
         after(Wait.GIVE_UP)

@@ -1,14 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { Refusal } from "@boppin/paste";
-import { deezerLook } from "../../src/music-apps/deezer";
+import { deezerLook, searchSongs } from "../../src/music-apps/deezer";
 import isrcJson from "../fixtures/deezer-isrc.json?raw";
 import unreadableJson from "../fixtures/deezer-isrc-unreadable.json?raw";
 import notFoundJson from "../fixtures/deezer-notfound.json?raw";
+import quotaJson from "../fixtures/deezer-quota.json?raw";
 import trackJson from "../fixtures/deezer-track.json?raw";
-import { pastedSong, trackedBody } from "../helpers";
-import { deezer } from "./deezer";
+import { pastedSong, recordedFetcher, trackedBody, type Recorded } from "../helpers";
+import { deezer, edited } from "./deezer";
 
 const pasted = (url: string) => pastedSong("deezer", url);
+
+const searchRow = (id: number, cover: string) => ({
+  id,
+  title: `Song ${id}`,
+  artist: { name: "Artist" },
+  album: { title: "Album", cover_medium: cover },
+  isrc: `USAAA000000${id}`,
+  duration: 200,
+});
 
 describe("Deezer look: the pasted track (recorded responses)", () => {
   it("reads the pasted track with its ISRC, and links to it", async () => {
@@ -59,6 +69,24 @@ describe("Deezer look: the pasted track (recorded responses)", () => {
   });
 });
 
+describe("Deezer look: pasted track ISRC validation", () => {
+  it("canonicalizes a hyphenated ISRC and drops a bogus ISRC", async () => {
+    const hyphenated = deezer({
+      "https://api.deezer.com/track/14408104": { body: edited(trackJson, { isrc: "US-S1Z-99-00001" }) },
+    });
+    expect((await hyphenated.look.source(pasted("https://www.deezer.com/track/14408104"))).meta.isrc).toBe(
+      "USS1Z9900001",
+    );
+
+    for (const bogus of ["NONE", "000000000000"]) {
+      const invalid = deezer({
+        "https://api.deezer.com/track/14408104": { body: edited(trackJson, { isrc: bogus }) },
+      });
+      expect((await invalid.look.source(pasted("https://www.deezer.com/track/14408104"))).meta.isrc, bogus).toBeNull();
+    }
+  });
+});
+
 describe("Deezer look: an answer that isn't OK", () => {
   it("cancels the body of an answer that isn't OK, and still fails with Deezer's status", async () => {
     const body = trackedBody(["<html>Internal Server Error</html>"]);
@@ -68,6 +96,21 @@ describe("Deezer look: an answer that isn't OK", () => {
     await expect(failure).rejects.not.toBeInstanceOf(Refusal);
     expect(body.cancelled()).toBe(true);
     expect(body.pulls()).toBe(0);
+  });
+
+  it.each<[string, Recorded]>([
+    ["HTTP 429", { status: 429, headers: { "Retry-After": "30" } }],
+    ["HTTP 200 quota error", { body: quotaJson }],
+  ])("turns %s into musicAppNotAnswering on direct track and ISRC pastes", async (_, response) => {
+    const { look } = deezer({ "https://api.deezer.com/": response });
+    for (const call of [
+      () => look.source(pasted("https://www.deezer.com/track/14408104")),
+      () => look.isrc("GBARL0600786"),
+    ]) {
+      const pending = call();
+      await expect(pending).rejects.toBeInstanceOf(Refusal);
+      await expect(pending).rejects.toMatchObject({ code: "musicAppNotAnswering", values: {} });
+    }
   });
 });
 
@@ -123,5 +166,28 @@ describe("Deezer look: a pasted ISRC without a song Deezer can name", () => {
     const answer = look.isrc("GBARL0600786");
     await expect(answer).rejects.toThrow('Deezer answered ISRC GBARL0600786 with track ID "14408104/../1"');
     await expect(answer).rejects.not.toBeInstanceOf(Refusal);
+  });
+});
+
+describe("Deezer song search: cover validation", () => {
+  it("drops off-host, relative, data:, and http covers while keeping artwork-host HTTPS covers", async () => {
+    const valid = "https://cdn-images.dzcdn.net/images/cover/abc/250x250-000000-80-0-0.jpg";
+    const fake = recordedFetcher({
+      "https://api.deezer.com/search": {
+        body: JSON.stringify({
+          data: [
+            searchRow(1, valid),
+            searchRow(2, "https://evil.example/cover.jpg"),
+            searchRow(3, "/images/cover.jpg"),
+            searchRow(4, "data:image/png;base64,abc"),
+            searchRow(5, "http://cdn-images.dzcdn.net/images/cover/abc/250x250.jpg"),
+          ],
+        }),
+      },
+    });
+
+    const hits = await searchSongs(fake.fetch, "test song", 5);
+
+    expect(hits.map((hit) => hit.cover)).toEqual([valid, null, null, null, null]);
   });
 });

@@ -85,6 +85,16 @@ describe("the smoke check of the music apps", () => {
     });
   });
 
+  it("fails duplicate music-app IDs and names them", async () => {
+    const checks = await checked({
+      "/api/v1/music-apps": { body: musicApps("spotify", "apple", "deezer", "spotify") },
+    });
+    expect(checks["music apps"]).toMatchObject({
+      passed: false,
+      detail: "GET /api/v1/music-apps -> 200, against this checkout's Catalog: twice spotify",
+    });
+  });
+
   it.each([
     ["not JSON", "<html>", "not JSON"],
     ["JSON without the list", "{}", "with no musicApps list"],

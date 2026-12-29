@@ -67,7 +67,15 @@ describe("a search row an older boppin stored", () => {
     await storeRows(stored(), [SPOTIFY, legacy]);
     const store = testBopStore(() => testStart() + DAY);
     const bop = await store.find({ id: stored().id });
-    const after = await store.recordLook({ bop: bop!, source: null, links: [APPLE], details: {}, failed: false });
+    const lockUntil = (await store.startLook(stored().id))!;
+    const after = await store.recordLook({
+      bop: bop!,
+      source: null,
+      links: [APPLE],
+      details: {},
+      failed: false,
+      lockUntil,
+    });
     expect(after?.links.find((link) => link.musicApp === "apple")).toEqual(APPLE);
     expect(await storedMatches(stored().id)).toEqual({ spotify: "source", apple: "fuzzy" });
   });
@@ -95,7 +103,7 @@ describe("finding a bop", () => {
   it("opens nothing for an ID with no bop", async () => {
     const store = testBopStore();
     expect(await store.open("AAAAAAAA")).toBeNull();
-    expect(await store.startLook("AAAAAAAA")).toBe(false);
+    expect(await store.startLook("AAAAAAAA")).toBeNull();
   });
 
   it("remembers the given pasted links for the bop it finds, and none when it finds nothing", async () => {

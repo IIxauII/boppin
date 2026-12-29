@@ -6,10 +6,29 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.core.net.toUri
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object LinkOut {
-    fun intent(url: String): Intent =
-        Intent(Intent.ACTION_VIEW, inSmallLetters(url)).addCategory(Intent.CATEGORY_BROWSABLE)
+    // Copies `plainHttpsUrl` in ../libs/catalog/src/catalog.ts.
+    private val PLAIN_HTTPS_AUTHORITY = Regex("""^https://([^/?#\s]+)(?:[/?#]|$)""", RegexOption.IGNORE_CASE)
+
+    fun isWebUrl(url: String): Boolean {
+        if (url != url.trim()) return false
+        val authority = PLAIN_HTTPS_AUTHORITY.find(url)?.groupValues?.get(1) ?: return false
+        if (authority.any { it == '@' || it == ':' || it == '\\' }) return false
+        val parsed = url.toHttpUrlOrNull() ?: return false
+        return parsed.scheme == "https" &&
+            parsed.host.isNotBlank() &&
+            parsed.username.isEmpty() &&
+            parsed.password.isEmpty() &&
+            parsed.port == 443
+    }
+
+    fun intent(url: String): Intent = intent(inSmallLetters(url))
+
+    private fun intent(uri: Uri): Intent = Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
+
+    private fun isAllowed(uri: Uri): Boolean = uri.scheme == "https" && !uri.host.isNullOrBlank()
 
     /** Android finds an app for a scheme and a host only in small letters, and a shared link can come in capitals. */
     private fun inSmallLetters(url: String): Uri {
@@ -26,15 +45,22 @@ object LinkOut {
     fun openInTheBrowser(context: Context, url: String): Boolean =
         start(context, url, ownTask = true) { context.packageManager.defaultBrowser() }
 
-    private fun start(context: Context, url: String, ownTask: Boolean, opensIn: (Intent) -> String?): Boolean = try {
-        val call = intent(url).apply { if (ownTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-        context.startActivity(call.setPackage(opensIn(call)))
-        true
-    } catch (_: ActivityNotFoundException) {
-        false
-    } catch (_: SecurityException) {
-        // The address comes from the Worker, so it may be claimed by an app that others aren't allowed to open.
-        false
+    private fun start(context: Context, url: String, ownTask: Boolean, opensIn: (Intent) -> String?): Boolean {
+        if (!isWebUrl(url)) return false
+        return try {
+            val uri = inSmallLetters(url)
+            if (!isAllowed(uri)) return false
+            val call = intent(uri).apply { if (ownTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+            context.startActivity(call.setPackage(opensIn(call)))
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            // The address comes from the Worker, so it may be claimed by an app that others aren't allowed to open.
+            false
+        } catch (_: IllegalArgumentException) {
+            false
+        }
     }
 
     /** A plain open call for such a link would come back to boppin (#389). */

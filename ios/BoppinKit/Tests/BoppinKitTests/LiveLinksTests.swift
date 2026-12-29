@@ -1,7 +1,8 @@
-import BoppinKit
 import Foundation
 import Synchronization
 import Testing
+
+@testable import BoppinKit
 
 private struct LiveLinksCase: Decodable {
     let looking: Bool
@@ -181,6 +182,25 @@ private enum Comes: Int {
 
 @Test func aMessageThatIsntJSONIsPassedBy() {
     #expect(LiveMessage(json: Data("not JSON".utf8)) == nil)
+}
+
+@Test func aLiveLinkReplacesASearchLinkOnlyWithAnHttpsURL() async throws {
+    let bop = try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")
+    for bad in [
+        "http://www.deezer.com/track/908604612",
+        "javascript://host/%0aalert(1)",
+        "file://localhost/etc/passwd",
+        "https:///track/1",
+    ] {
+        var links = LiveLinks(bop)
+        let url = try #require(URL(string: bad))
+        #expect(links.receive(.links([LiveLink(id: "youtube", url: url)]), at: 1).isEmpty)
+        #expect(links.bop == bop)
+    }
+    var links = LiveLinks(bop)
+    let upper = try #require(URL(string: "HTTPS://music.youtube.com/watch?v=Om61naQC8is"))
+    let replaced = links.receive(.links([LiveLink(id: "youtube", url: upper)]), at: 1)
+    #expect(replaced.map(\.url) == [upper])
 }
 
 private final class FakeSocket: Sendable {
@@ -384,8 +404,11 @@ private final class Reads: Sendable {
     var ids: [String] = []
 }
 
-private func readCounting(_ reads: Reads) throws -> BoppinAPI {
-    let (_, body) = try Answers.answer("bop/answers/saved/v1/bops/read/known-bop.json")
+private func readCounting(_ reads: Reads, looking: Bool = true) throws -> BoppinAPI {
+    let answer = try Answers.object(at: "bop/answers/saved/v1/bops/read/known-bop.json")
+    var bodyObject = try #require(answer["body"] as? [String: Any])
+    bodyObject["looking"] = looking
+    let body = try JSONSerialization.data(withJSONObject: bodyObject)
     return BoppinAPI(base: BuildSettings.boppinDe) { request in
         reads.add()
         #expect(request.url == URL(string: "https://boppin.de/api/v1/bops/Ab3dE9xZ"))
@@ -442,4 +465,48 @@ func eachComingBackToAPageStillListeningAsksOnceAndOpensTheSocketAgain(closed: B
     page.wentAway()
     await page.cameBack()
     #expect(reads.made == 0)
+}
+
+@MainActor @Test(.timeLimit(.minutes(1)))
+func comingBackToALookThatFinishedTakesItsLinksAndStopsListeningWithoutReconnecting() async throws {
+    let reads = Reads()
+    let before = try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")
+    let found = FoundLinks()
+    let socket = FakeSocket(holdsOpen: true)
+    let page = LiveBop(
+        before, looking: true, api: try readCounting(reads, looking: false), socket: socket.open,
+        clock: fakeClock(at: 10)
+    ) { link, _ in
+        found.ids.append(link.id)
+    }
+    let listening = Task { await page.listen() }
+    defer { listening.cancel() }
+    #expect(await eventually { socket.requests.count == 1 })
+
+    page.wentAway()
+    await page.cameBack()
+    #expect(reads.made == 1)
+    #expect(page.bop.musicApps.first { $0.id == "apple" }?.real == true)
+    #expect(found.ids == ["apple"])
+    #expect(await eventually { !page.listening })
+    #expect(socket.requests.count == 1)
+
+    page.wentAway()
+    await page.cameBack()
+    #expect(reads.made == 1)
+}
+
+@Test func liveLinksRequestEncodesPathSeparatorsInID() {
+    let request = BoppinAPI(base: BuildSettings.boppinDe).liveLinksRequest(for: "../other")
+    #expect(request.url?.absoluteString == "wss://boppin.de/api/v1/bops/..%2Fother/live")
+}
+
+@MainActor @Test func aCancelledListenOpensNoSocket() async throws {
+    let socket = FakeSocket(holdsOpen: true)
+    let (page, _) = try await newSongPage(on: socket)
+    let listening = Task { await page.listen() }
+    listening.cancel()
+    await listening.value
+    #expect(!page.listening)
+    #expect(socket.requests.isEmpty)
 }

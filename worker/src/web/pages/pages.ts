@@ -1,6 +1,6 @@
 import { messagePage } from "@boppin/website";
 import { Hono } from "hono";
-import { logUnhandled } from "../request";
+import { logUnhandled, methodNotAllowed } from "../request";
 import type { RouterOptions, Web } from "../types";
 import { bopPage } from "./bop-page";
 import { documents } from "./documents";
@@ -22,10 +22,7 @@ export function pages(options: RouterOptions): Hono<Web> {
   app.all("*", (c) =>
     c.req.method === "GET" || c.req.method === "HEAD"
       ? c.render(messagePage(c.get("reader").language, "pageMissing"))
-      : new Response("Method not allowed", {
-          status: 405,
-          headers: { Allow: "GET, HEAD", "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
-        }),
+      : methodNotAllowed("GET, HEAD"),
   );
   return app;
 }

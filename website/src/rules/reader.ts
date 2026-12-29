@@ -13,6 +13,7 @@ export interface Reader extends SavedMusicApp {
   readonly country: Country | null;
   readonly previewBot: boolean;
   readonly phone: Phone | null;
+  readonly crossSite?: boolean;
 }
 
 export function readerFrom(header: (name: string) => string | null, country: unknown): Reader {
@@ -23,6 +24,7 @@ export function readerFrom(header: (name: string) => string | null, country: unk
     country: readerCountry(country),
     previewBot: isPreviewBot(userAgent),
     phone: readerPhone(userAgent),
+    crossSite: header("Sec-Fetch-Site")?.trim().toLowerCase() === "cross-site",
   };
 }
 

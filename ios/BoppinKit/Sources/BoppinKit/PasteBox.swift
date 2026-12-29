@@ -446,16 +446,30 @@ public enum PasteBoxRules {
     }
 
     // Copies `LINK_PATTERN` in ../libs/paste/src/link-url.ts: a bare host and path is no link here, as on boppin.de.
-    private static var linkPattern: Regex<Substring> { /(?i)https?:\/\/[^\s<>"']+/ }
+    private static var linkPattern: Regex<(Substring, Substring)> {
+        /(?i)(?:^|[\s(\[<{"'])(https?:\/\/[^\s<>"']+)/
+    }
+
+    private static let trailingPunctuation: Set<Character> = [".", ",", ";", ":", "!", "?", ")", "]", "}"]
+
+    private static func trimTrailingPunctuation(_ raw: Substring) -> Substring {
+        var end = raw.endIndex
+        while end > raw.startIndex {
+            let before = raw.index(before: end)
+            guard trailingPunctuation.contains(raw[before]) else { break }
+            end = before
+        }
+        return raw[..<end]
+    }
 
     static func isLink(_ text: String) -> Bool {
-        text.contains(linkPattern) || text.hasPrefix("spotify:") || isIsrc(text)
+        text.contains(linkPattern) || text.prefix(8).lowercased() == "spotify:" || isIsrc(text)
     }
 
     // Copies `linkTextIn` in ../libs/paste/src/link-url.ts.
     static func link(in text: String) -> URL? {
         text.firstMatch(of: linkPattern).flatMap {
-            URL(string: String($0.output).replacing(/[.,;:!?)\]}]+$/, with: ""))
+            URL(string: String(trimTrailingPunctuation($0.output.1)))
         }
     }
 

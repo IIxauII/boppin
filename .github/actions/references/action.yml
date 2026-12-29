@@ -27,6 +27,8 @@ runs:
           echo "$APP/references.txt names no references yet." | tee -a "$GITHUB_STEP_SUMMARY"
           exit 0
         fi
+        [[ "$sha" =~ ^[0-9a-f]{40}$ ]] \
+          || { echo "::error::$APP/references.txt must hold a 40-character commit SHA, not '$sha'"; exit 1; }
         git fetch --no-tags --depth 1 origin screenshots
         mkdir -p "$RUNNER_TEMP/references"
         git archive FETCH_HEAD "references/$APP/$sha" | tar -x -C "$RUNNER_TEMP/references"

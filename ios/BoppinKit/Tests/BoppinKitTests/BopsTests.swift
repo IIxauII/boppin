@@ -113,6 +113,21 @@ func anAnswerThatIsntBoppinsJSONIsAMusicAppNotAnsweringWithTryAgain(status: Int,
     #expect(paste == .refused(Refusal(code: "musicAppNotAnswering", canRetry: true)))
 }
 
+@Test(arguments: ["", "abc", "../admin", "Ab3d/9xZ", "Ab3dE9xZZ", "Ab3d-9_Z"])
+func aBopWithAnInvalidShareIDIsRefused(id: String) async throws {
+    let bop: [String: Any] = [
+        "id": id,
+        "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+        "title": "Never Gonna Give You Up",
+        "artist": "Rick Astley",
+        "shown": 5,
+        "musicApps": [[String: Any]](),
+    ]
+    let body = try JSONSerialization.data(withJSONObject: ["bop": bop, "looking": false] as [String: Any])
+    let paste = await Answers.api(status: 200, body: body).makeBop(from: rickAstley.absoluteString)
+    #expect(paste == .refused(.notBoppinsAnswer))
+}
+
 @Test func noAnswerAtAllIsNoConnectionWithTryAgain() async {
     let api = BoppinAPI(base: BuildSettings.boppinDe) { _ in throw URLError(.notConnectedToInternet) }
     #expect(

@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 # actionlint turns its shell checks off without a word when it finds no shellcheck.
 command -v shellcheck > /dev/null || { echo "shellcheck is not on PATH: run 'mise run lint-workflows'" >&2; exit 1; }
 
-files() { git ls-files --cached --others --exclude-standard "$@"; }
+files() { git ls-files -z --cached --others --exclude-standard "$@"; }
 
 failed=0
 actionlint || failed=1
@@ -27,10 +27,16 @@ as_workflow() {
   ' "$1"
 }
 # What is wrong only in an action passes: a script with no `shell`, or `secrets`, which an action can't read.
-while IFS= read -r action; do
+while IFS= read -r -d '' action; do
   as_workflow "$action" | actionlint -stdin-filename "$action" - || failed=1
-done <<< "$(files '*/action.yml' '*/action.yaml')"
+done < <(files '*/action.yml' '*/action.yaml')
 
-files '*.sh' | xargs shellcheck || failed=1
+shell_scripts=()
+while IFS= read -r -d '' script; do
+  shell_scripts+=("$script")
+done < <(files '*.sh')
+if [ "${#shell_scripts[@]}" -gt 0 ]; then
+  shellcheck "${shell_scripts[@]}" || failed=1
+fi
 
 exit "$failed"

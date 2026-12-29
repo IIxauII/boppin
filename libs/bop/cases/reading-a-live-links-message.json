@@ -1,5 +1,5 @@
 {
-  "rule": "A Live links message is read whole or not at all: one link or other field that can't be read makes the bop page skip the whole message, and listening goes on. A `snapshot` or `link` message has to have its links, each with an id and a url that are text; a `done` message has none, so a links field there is unknown. Unknown fields are passed by, a message of an unknown type is skipped, and a link for a music app the bop has no link for changes nothing. Text that is no address, with a scheme and a host, is unreadable too where the build holds an address, as the iOS boppin app does. `has` says what is special about the case's `messages`, which reach one open socket in order, on a bop page that shows search links for Deezer and TIDAL alone. `reads` lists the ids of the music apps that show a real link after them, in the bop's order, and `listening` is whether the page still listens. How long a page listens is live-links.json's. `builds` names the builds that follow a case.",
+  "rule": "A Live links message is read whole or not at all: one link or other field that can't be read makes the bop page skip the whole message, and listening goes on. A `snapshot` or `link` message has to have its links, each with an id and a url that are text; a `done` message has none, so a links field there is unknown. Unknown fields are passed by, a message of an unknown type is skipped, and a link for a music app the bop has no link for changes nothing. Text that is no https address, with a host, is unreadable too in the boppin apps. `has` says what is special about the case's `messages`, which reach one open socket in order, on a bop page that shows search links for Deezer and TIDAL alone. `reads` lists the ids of the music apps that show a real link after them, in the bop's order, and `listening` is whether the page still listens. How long a page listens is live-links.json's. `builds` names the builds that follow a case.",
   "cases": [
     {
       "builds": ["website", "ios", "android"],
@@ -461,7 +461,7 @@
       "listening": true
     },
     {
-      "builds": ["ios"],
+      "builds": ["ios", "android"],
       "has": "a link whose url is empty",
       "messages": [
         {
@@ -491,7 +491,7 @@
       "listening": true
     },
     {
-      "builds": ["ios"],
+      "builds": ["ios", "android"],
       "has": "a link whose url is words",
       "messages": [
         {
@@ -521,7 +521,7 @@
       "listening": true
     },
     {
-      "builds": ["ios"],
+      "builds": ["ios", "android"],
       "has": "a link whose url has no host",
       "messages": [
         {

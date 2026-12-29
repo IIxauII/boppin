@@ -1,7 +1,9 @@
 package de.boppin
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.verify.domain.DomainVerificationUserState.DOMAIN_STATE_NONE
@@ -56,6 +58,14 @@ class OpenByDefaultTest {
     }
 
     @Test
+    fun aWildcardDoesNotMatchADifferentDomainSharingItsSuffix() {
+        val fakeTidal = otherApp("*.idal.com", DOMAIN_STATE_VERIFIED)
+        val fakeDeezer = otherApp("*.eezer.com", DOMAIN_STATE_VERIFIED)
+        assertTrue(someMissing(everyLinkHost - "tidal.com", fakeTidal))
+        assertTrue(someMissing(everyLinkHost - setOf("deezer.com", "www.deezer.com"), fakeDeezer))
+    }
+
+    @Test
     fun anAddressAnotherAppCouldGiveUpIsMissing() {
         val withoutTidal = everyLinkHost - "tidal.com"
         for (tidal in listOf(
@@ -97,6 +107,32 @@ class OpenByDefaultTest {
         val activity = Robolectric.buildActivity(Activity::class.java).create().get()
         OpenByDefault.openAndroidsPage(activity)
         assertOpened(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, by = activity)
+    }
+
+    @Test
+    fun securityExceptionFallsBackToAppInfoAndUnavailableFallbackDoesNotCrash() {
+        val app = RuntimeEnvironment.getApplication()
+        val started = mutableListOf<Intent>()
+        val securityOnFirst =
+            object : ContextWrapper(app) {
+                override fun startActivity(intent: Intent) {
+                    if (intent.action == Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS) throw SecurityException("denied")
+                    started += intent
+                }
+            }
+        OpenByDefault.openAndroidsPage(securityOnFirst)
+        assertEquals(listOf(Settings.ACTION_APPLICATION_DETAILS_SETTINGS), started.map { it.action })
+
+        val alwaysFails =
+            object : ContextWrapper(app) {
+                override fun startActivity(intent: Intent) {
+                    if (intent.action == Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS) {
+                        throw ActivityNotFoundException("missing")
+                    }
+                    throw SecurityException("denied")
+                }
+            }
+        OpenByDefault.openAndroidsPage(alwaysFails)
     }
 
     private fun assertOpened(page: String, by: Activity) {

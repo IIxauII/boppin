@@ -74,11 +74,13 @@ function plays(musicApp: MusicAppId, country: Country | null): boolean {
 }
 
 export function countryOrder(country: Country | null): MusicAppId[] {
-  const head = (country === null ? undefined : HEAD_BY_COUNTRY.get(country)) ?? DEFAULT_HEAD;
+  const trimmed = country?.trim() ?? "";
+  const code = trimmed === "" ? null : trimmed.toUpperCase();
+  const head = (code === null ? undefined : HEAD_BY_COUNTRY.get(code)) ?? DEFAULT_HEAD;
   const byListeners = [...new Set([...head, ...DEFAULT_HEAD, ...CATALOG.map((musicApp) => musicApp.id)])];
   return [
-    ...byListeners.filter((musicApp) => plays(musicApp, country)),
-    ...byListeners.filter((musicApp) => !plays(musicApp, country)),
+    ...byListeners.filter((musicApp) => plays(musicApp, code)),
+    ...byListeners.filter((musicApp) => !plays(musicApp, code)),
   ];
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findTrackUrl, LONGEST_PASTE, linkUrl, parseLink, readTrackLink } from "../src";
+import { findTrackUrl, LINK_PATTERN, linkTextIn, LONGEST_PASTE, linkUrl, parseLink, readTrackLink } from "../src";
 import { errorOf, SPOTIFY_ID } from "./pastes.ts";
 
 describe("parseLink: ISRC", () => {
@@ -47,6 +47,8 @@ describe("parseLink: boppin", () => {
 describe("parseLink: everything else", () => {
   it.each([
     ["https://music.amazon.de/albums/B0123?trackAsin=B0456", "Amazon Music"],
+    ["https://music.amazon.co.uk/albums/B0123?trackAsin=B0456", "Amazon Music"],
+    ["https://music.amazon.co.jp/albums/B0123?trackAsin=B0456", "Amazon Music"],
     ["https://soundcloud.com/artist/track", "SoundCloud"],
     ["https://open.qobuz.com/track/200804904", "Qobuz"],
     ["https://play.qobuz.com/track/200804904", "Qobuz"],
@@ -55,8 +57,12 @@ describe("parseLink: everything else", () => {
     expect(errorOf(input)).toMatchObject({ code: "notASourceMusicApp", values: { musicApp }, status: 422 });
   });
 
-  it("says it doesn't know the site of any other link", () => {
-    expect(errorOf("https://example.com/some/page")).toMatchObject({ code: "unknownSite", values: {}, status: 422 });
+  it.each([
+    "https://example.com/some/page",
+    "https://amazon.evil.example/tracks/B0123",
+    "https://music.amazon.com.evil.example/tracks/B0123",
+  ])("says it doesn't know the site of %s", (input) => {
+    expect(errorOf(input)).toMatchObject({ code: "unknownSite", values: {}, status: 422 });
   });
 
   it.each([
@@ -88,7 +94,11 @@ describe("parseLink: words for a song search", () => {
     "example.com/song",
     "spotify.com",
     "javascript:alert(1)",
+    `javascript:https://open.spotify.com/track/${SPOTIFY_ID}`,
+    `ftp://example.com/?next=https://open.spotify.com/track/${SPOTIFY_ID}`,
+    "myhttp://example.com",
     "ftp://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+    "will.i.am.",
   ])("reads %j as words", (input) => {
     expect(parseLink(input)).toEqual({ kind: "words", text: input });
   });
@@ -97,8 +107,8 @@ describe("parseLink: words for a song search", () => {
     expect(parseLink("  Bohemian Rhapsody Queen\n")).toEqual({ kind: "words", text: "Bohemian Rhapsody Queen" });
   });
 
-  it("refuses a spotify: text that is no URI as not a link, not as words", () => {
-    expect(errorOf("spotify:foo")).toMatchObject({ code: "notALink", values: {} });
+  it.each(["spotify:foo", "SPOTIFY:foo"])("refuses %j as not a link, not as words", (input) => {
+    expect(errorOf(input)).toMatchObject({ code: "notALink", values: {} });
   });
 
   it("still refuses text over 2048 characters as too long", () => {
@@ -106,12 +116,31 @@ describe("parseLink: words for a song search", () => {
   });
 });
 
+describe("linkTextIn and LINK_PATTERN", () => {
+  it.each([
+    `javascript:https://open.spotify.com/track/${SPOTIFY_ID}`,
+    `ftp://example.com/?next=https://open.spotify.com/track/${SPOTIFY_ID}`,
+    "myhttp://example.com",
+  ])("does not match an embedded scheme in %j", (input) => {
+    expect(LINK_PATTERN.test(input)).toBe(false);
+    expect(linkTextIn(input)).toBeNull();
+  });
+
+  it("trims long runs of trailing punctuation without backtracking", () => {
+    const link = `https://open.spotify.com/track/${SPOTIFY_ID}`;
+    expect(linkTextIn(`${link}${".".repeat(5000)}`)).toBe(link);
+    expect(linkTextIn(`[${link}].`)).toBe(link);
+  });
+});
+
 describe("parseLink: links without https://, and what stays a link", () => {
   it.each([
     ["deezer.com/track/3135556", { kind: "track", musicApp: "deezer", id: "3135556" }],
+    ["deezer.com/track/3135556!", { kind: "track", musicApp: "deezer", id: "3135556" }],
     ["spotify.link/abc", { kind: "short", musicApp: "spotify" }],
     ["youtube.com/watch?v=-aIiQj79b6Q", { kind: "track", musicApp: "youtube" }],
     ["boppin.de/s/Ab3dE9xZ", { kind: "bop", id: "Ab3dE9xZ" }],
+    ["boppin.de/s/Ab3dE9xZ.", { kind: "bop", id: "Ab3dE9xZ" }],
   ] as const)("still reads the bare domain %j as a link", (input, link) => {
     expect(parseLink(input)).toMatchObject(link);
   });
@@ -143,9 +172,17 @@ describe("findTrackUrl", () => {
     expect(findTrackUrl(`<a href="https://open.spotify.com/track/${SPOTIFY_ID}?si=1">open</a>`, "spotify")).toBe(
       `https://open.spotify.com/track/${SPOTIFY_ID}`,
     );
+    expect(
+      findTrackUrl(`<a href="https://open.spotify.com/intl-DE/track/${SPOTIFY_ID}?si=1">open</a>`, "spotify"),
+    ).toBe(`https://open.spotify.com/intl-DE/track/${SPOTIFY_ID}`);
+    expect(findTrackUrl(`<a href="https://open.spotify.com/track/${SPOTIFY_ID}X">open</a>`, "spotify")).toBeNull();
     expect(findTrackUrl('window.location = "https://www.deezer.com/de/track/14408104?x=1"', "deezer")).toBe(
       "https://www.deezer.com/de/track/14408104",
     );
+    expect(findTrackUrl('window.location = "https://www.deezer.com/DE/track/14408104?x=1"', "deezer")).toBe(
+      "https://www.deezer.com/DE/track/14408104",
+    );
+    expect(findTrackUrl('window.location = "https://www.deezer.com/track/123456789012345678901"', "deezer")).toBeNull();
     expect(findTrackUrl('window.location = "https://www.deezer.com/de/track/14408104?x=1"', "spotify")).toBeNull();
     expect(findTrackUrl("<html>nothing</html>", "spotify")).toBeNull();
   });

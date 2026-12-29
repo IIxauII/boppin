@@ -48,5 +48,17 @@ describe("parseLink: Apple Music", () => {
   it("rejects playlists and artists", () => {
     expect(errorOf("https://music.apple.com/de/playlist/x/pl.504a9420747e43ec93e4faa999a8bef9").code).toBe("notASong");
     expect(errorOf("https://music.apple.com/de/artist/rick-astley/669771").code).toBe("notASong");
+    expect(errorOf("https://music.apple.com/de/album/1559523357?i=123456789012345678901").code).toBe("notASong");
+  });
+});
+
+describe("parseLink: Apple Music invalid paths", () => {
+  it.each([
+    "https://music.apple.com/de/album?i=1559523359",
+    "https://music.apple.com/de/album/a/b/1559523357?i=1559523359",
+    "https://music.apple.com/de/song/a/b/1559523359",
+    "https://music.apple.com/de/song/123456789012345678901",
+  ])("says %s doesn't point to a song", (input) => {
+    expect(errorOf(input)).toMatchObject({ code: "notASongLink", values: { musicApp: "Apple Music" } });
   });
 });

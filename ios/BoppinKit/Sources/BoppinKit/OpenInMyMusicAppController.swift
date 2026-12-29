@@ -8,6 +8,7 @@ open class OpenInMyMusicAppController: OpeningController {
         api: BoppinAPI(base: BuildSettings.main.apiBase),
         ended: { [weak self] end in self?.finish(opening: end.address()) }
     )
+    private var backgroundObserver: ObserverToken?
 
     override func shareCard() -> ShareCardView {
         ShareCardView(
@@ -21,10 +22,8 @@ open class OpenInMyMusicAppController: OpeningController {
     open override func viewDidLoad() {
         super.viewDidLoad()
         // Home during the wait: nothing may open once the person is elsewhere.
-        NotificationCenter.default.addObserver(
-            forName: .NSExtensionHostDidEnterBackground, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.leave() }
+        backgroundObserver = ObserverToken(forName: .NSExtensionHostDidEnterBackground) { [weak self] in
+            self?.leave()
         }
     }
 
@@ -39,6 +38,13 @@ open class OpenInMyMusicAppController: OpeningController {
     override func leave() {
         sending.stop()
         super.leave()
+    }
+
+    override func end() {
+        sending.stop()
+        backgroundObserver?.remove()
+        backgroundObserver = nil
+        super.end()
     }
 }
 #endif

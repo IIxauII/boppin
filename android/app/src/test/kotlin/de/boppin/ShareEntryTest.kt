@@ -174,6 +174,20 @@ class ShareEntryTest {
     }
 
     @Test
+    fun aNonSendIntentEndsTheShareEntryAtOnce() {
+        val view = Intent(Intent.ACTION_VIEW).putExtra(Intent.EXTRA_TEXT, shared)
+        val activity = Robolectric.buildActivity(ShareEntryActivity::class.java, view).setup().get()
+        assertTrue(activity.isFinishing)
+    }
+
+    @Test
+    fun aPoisonedExtraEndsTheShareEntryWithoutCrashing() {
+        val poisoned = poisonedIntent(Intent.ACTION_SEND, Intent.EXTRA_TEXT)
+        val activity = Robolectric.buildActivity(ShareEntryActivity::class.java, poisoned).setup().get()
+        assertTrue(activity.isFinishing)
+    }
+
+    @Test
     fun aShareFollowsTheLongestPasteRuleCases() = runTest {
         val cases =
             RuleCases.android("paste/cases/longest-paste.json").filter {

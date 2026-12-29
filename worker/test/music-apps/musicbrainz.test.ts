@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { askMusicBrainz, musicBrainzFinder } from "../../src/music-apps/musicbrainz";
+import { askMusicBrainz, musicBrainzFinder, searchMusicBrainz } from "../../src/music-apps/musicbrainz";
+import type { TrackMeta } from "../../src/lib/types";
 import isrcJson from "../fixtures/musicbrainz-isrc.json?raw";
 import { recordedFetcher } from "../helpers";
 import { ISRC, askAnswering } from "./musicbrainz";
@@ -55,5 +56,46 @@ describe("the MusicBrainz finder", () => {
       "tidal",
       "youtube",
     ]);
+  });
+});
+
+describe("searching MusicBrainz by name", () => {
+  it("normalizes hyphenated ISRCs and drops bogus ones", async () => {
+    const body = JSON.stringify({
+      recordings: [
+        {
+          title: "Song",
+          length: 200_000,
+          "artist-credit": [{ name: "Artist" }],
+          isrcs: ["gb-um7-11-11004", "NONE", "GBUM71111004"],
+          releases: [{}],
+        },
+      ],
+    });
+    const fake = recordedFetcher({ "https://musicbrainz.org/": { body } });
+    const song: TrackMeta = {
+      title: "Song",
+      artist: "Artist",
+      album: null,
+      durationMs: 200_000,
+      artworkUrl: null,
+      isrc: null,
+    };
+    expect(await searchMusicBrainz(song, fake.fetch)).toEqual(["GBUM71111004"]);
+  });
+
+  it("clamps the lower duration bound to zero for tracks shorter than the tolerance", async () => {
+    const fake = recordedFetcher({ "https://musicbrainz.org/": { body: '{"recordings":[]}' } });
+    const brief: TrackMeta = {
+      title: "Intro",
+      artist: "Artist",
+      album: null,
+      durationMs: 1500,
+      artworkUrl: null,
+      isrc: null,
+    };
+    expect(await searchMusicBrainz(brief, fake.fetch)).toEqual([]);
+    const query = new URL(fake.calls[0]!).searchParams.get("query");
+    expect(query).toContain("dur:[0 TO 4500]");
   });
 });

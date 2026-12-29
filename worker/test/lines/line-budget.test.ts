@@ -1,6 +1,8 @@
+import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { NotAnswered } from "../../src/http/errors";
+import { BudgetSpent, NotAnswered } from "../../src/http/errors";
+import { BUDGET_COOLDOWN_MS, lineOf } from "../../src/lines/line";
 import { resetBops, storedMatches } from "../bops";
 import { inTurn } from "../helpers";
 import { addQueuedFinder, linesDrained } from "../lines";
@@ -78,5 +80,68 @@ describe("a line with a day's budget", () => {
     await enqueue(id, "budgeted");
     await linesDrained();
     expect(calls).toBe(2);
+  });
+});
+
+function cooldownState(name: string): Promise<{ readonly spent: number; readonly until: number }> {
+  return runInDurableObject(lineOf(env.LINES, name), (_, doState) => ({
+    spent: doState.storage.sql.exec<{ readonly calls: number }>("SELECT calls FROM spent").toArray()[0]?.calls ?? 0,
+    until: doState.storage.sql.exec<{ readonly until: number }>("SELECT until FROM cooldown").toArray()[0]?.until ?? 0,
+  }));
+}
+
+describe("a line whose finder throws BudgetSpent with a fallback", () => {
+  it("skips ask and invokes whenBudgetSpent directly during cooldown, then resumes ask once cooldown expires", async () => {
+    const fake = addQueuedFinder("cooled", {
+      queued: { perDay: 5 },
+      answer: inTurn(
+        () => {
+          throw new BudgetSpent("quotaExceeded");
+        },
+        () => [youtube("searched")],
+      ),
+      fallback: () => [youtube("fellBack")],
+    });
+    const [first, second, third] = [await seed(RICK), await seed(OTHER), await seed(THIRD)];
+    const before = Date.now();
+    await enqueue(first.id, "cooled");
+    await enqueue(second.id, "cooled");
+    await linesDrained();
+
+    expect(fake.asked.map((details) => details.isrc)).toEqual([RICK.isrc]);
+    expect(fake.askedOverBudget.map((details) => details.isrc)).toEqual([RICK.isrc, OTHER.isrc]);
+    const state = await cooldownState("cooled");
+    expect(state.spent).toBe(0);
+    expect(state.until).toBeGreaterThanOrEqual(before + BUDGET_COOLDOWN_MS);
+
+    await runInDurableObject(lineOf(env.LINES, "cooled"), (_, doState) =>
+      doState.storage.sql.exec("UPDATE cooldown SET until = ?", Date.now() - 1),
+    );
+    await enqueue(third.id, "cooled");
+    await linesDrained();
+
+    expect(fake.asked.map((details) => details.isrc)).toEqual([RICK.isrc, THIRD.isrc]);
+    expect(fake.askedOverBudget.map((details) => details.isrc)).toEqual([RICK.isrc, OTHER.isrc]);
+    const thirdLink = (await env.BOPS.getByName(third.id).read())!.links.find((link) => link.musicApp === "youtube");
+    expect(thirdLink?.trackId).toBe("searched");
+  });
+});
+
+describe("a line whose finder throws BudgetSpent without a fallback", () => {
+  it("skips ask without spending budget during cooldown when the finder has no fallback", async () => {
+    const fake = addQueuedFinder("cooled-no-fallback", {
+      queued: { perDay: 5 },
+      answer: () => {
+        throw new BudgetSpent("quotaExceeded");
+      },
+    });
+    const [first, second] = [await seed(RICK), await seed(OTHER)];
+    await enqueue(first.id, "cooled-no-fallback");
+    await enqueue(second.id, "cooled-no-fallback");
+    await linesDrained();
+
+    expect(fake.asked.map((details) => details.isrc)).toEqual([RICK.isrc]);
+    expect(await storedMatches(first.id)).toEqual({ spotify: "source" });
+    expect(await storedMatches(second.id)).toEqual({ spotify: "source" });
   });
 });

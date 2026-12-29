@@ -27,12 +27,10 @@ export function turnReal({ id, url }: LiveLink): void {
   const button = buttonOf(id);
   if (!button) return;
   button.href = url;
-  button
-    .querySelector(".name")
-    ?.replaceChildren(
-      ...srOnly(pageSays("open-in-before")),
-      button.dataset.name ?? "",
-      ...srOnly(pageSays("open-in-after")),
-    );
+  const name = button.querySelector(".name");
+  if (name) {
+    name.textContent = "";
+    name.append(...srOnly(pageSays("open-in-before")), button.dataset.name ?? "", ...srOnly(pageSays("open-in-after")));
+  }
   button.classList.remove("is-search");
 }

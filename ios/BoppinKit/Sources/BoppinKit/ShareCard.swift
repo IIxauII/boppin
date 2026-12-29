@@ -60,7 +60,9 @@ public final class ShareCard: OnTheShareCard {
     public init(
         api: BoppinAPI,
         sleep: @escaping Sleep = { try await Task.sleep(for: $0) },
-        fetchCover: @escaping FetchCover = { try await URLSession.shared.data(from: $0).0 }
+        fetchCover: @escaping FetchCover = { url in
+            try await CoverImage.download(from: url)
+        }
     ) {
         makeBop = { text in await api.makeBop(from: text) }
         self.sleep = sleep
@@ -100,13 +102,19 @@ public final class ShareCard: OnTheShareCard {
     }
 
     public func cover(of handOver: HandOver) async -> Data? {
-        guard let url = handOver.cover else { return nil }
+        guard let url = handOver.cover, url.isHTTPS else { return nil }
         let fetchCover = fetchCover
         let sleep = sleep
         let wait = Self.coverWait
         // Outside the group, which would wait for a cancelled download that takes its time to stop.
         let answer = Answer<Data?>()
-        let download = Task { answer.give(try? await fetchCover(url)) }
+        let download = Task {
+            guard let data = try? await fetchCover(url), data.count <= CoverImage.maxBytes else {
+                answer.give(nil)
+                return
+            }
+            answer.give(data)
+        }
         defer { download.cancel() }
         return await withTaskGroup(of: Data?.self) { group in
             group.addTask { await answer.wait() ?? nil }

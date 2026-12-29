@@ -170,15 +170,16 @@ export async function readSmall(body: ReadableStream<Uint8Array> | null, maxByte
   const decoder = new TextDecoder();
   let text = "";
   let bytes = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return text + decoder.decode();
-    bytes += value.byteLength;
-    if (bytes > maxBytes) {
-      await reader.cancel().catch(() => {});
-      return null;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return text + decoder.decode();
+      bytes += value.byteLength;
+      if (bytes > maxBytes) return null;
+      text += decoder.decode(value, { stream: true });
     }
-    text += decoder.decode(value, { stream: true });
+  } finally {
+    await reader.cancel().catch(() => {});
   }
 }
 
@@ -201,7 +202,14 @@ export function retryAfterSeconds(response: Response, fallback = 60): number {
   return Number.isFinite(value) && value > 0 ? Math.min(value, 600) : fallback;
 }
 
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+const ENTITIES: ReadonlyMap<string, string> = new Map([
+  ["amp", "&"],
+  ["lt", "<"],
+  ["gt", ">"],
+  ["quot", '"'],
+  ["apos", "'"],
+  ["nbsp", " "],
+]);
 
 export function decodeEntities(text: string): string {
   return text.replaceAll(/&(#[Xx][0-9A-Fa-f]+|#\d+|[A-Za-z]+);/gu, (whole, body: string) => {
@@ -209,22 +217,58 @@ export function decodeEntities(text: string): string {
       const code = body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : Number(body.slice(1));
       return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
     }
-    return ENTITIES[body.toLowerCase()] ?? whole;
+    return ENTITIES.get(body.toLowerCase()) ?? whole;
   });
 }
 
+const META_OPEN = anyCase(/<meta\s/gu);
+const META_KEY = anyCase(/\s(?:property|name)=(?:"([^"]*)"|'([^']*)')/gu);
+const CONTENT = anyCase(/\scontent=(?:"([^"]*)"|'([^']*)')/u);
+
+function metaTagEnd(html: string, start: number): number {
+  let quote = "";
+  for (let i = start; i < html.length; i++) {
+    const ch = html[i];
+    if (quote === "") {
+      if (ch === '"' || ch === "'") quote = ch;
+      else if (ch === ">") return i;
+    } else if (ch === quote) {
+      quote = "";
+    }
+  }
+  return -1;
+}
+
+function hasMetaKey(tag: string, wanted: string): boolean {
+  for (const match of tag.matchAll(META_KEY)) {
+    if ((match[1] ?? match[2] ?? "").toLowerCase() === wanted) return true;
+  }
+  return false;
+}
+
 export function metaContent(html: string, key: string): string | null {
-  const escaped = key.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-  const tag = anyCase(new RegExp(`<meta\\s[^>]*(?:property|name)=["']${escaped}["'][^>]*>`, "u")).exec(html)?.[0];
-  if (tag === undefined) return null;
-  const content = anyCase(/\scontent=(?:"([^"]*)"|'([^']*)')/u).exec(tag);
-  if (content === null) return null;
-  return decodeEntities(content[1] ?? content[2] ?? "");
+  const wanted = key.toLowerCase();
+  let pos = 0;
+  for (;;) {
+    META_OPEN.lastIndex = pos;
+    const open = META_OPEN.exec(html);
+    if (open === null) return null;
+    const start = open.index + 5;
+    const end = metaTagEnd(html, start);
+    if (end === -1) return null;
+    const tag = html.slice(start, end);
+    if (hasMetaKey(tag, wanted)) {
+      const content = CONTENT.exec(tag);
+      if (content !== null) return decodeEntities(content[1] ?? content[2] ?? "");
+    }
+    pos = end + 1;
+  }
 }
 
 export function isoDurationMs(value?: unknown): number | null {
   if (typeof value !== "string") return null;
   const match = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/u.exec(value);
   if (match === null || (match[1] === undefined && match[2] === undefined && match[3] === undefined)) return null;
-  return Math.round((Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0)) * 1000);
+  const ms = Math.round((Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0)) * 1000);
+  return Number.isFinite(ms) && ms > 0 ? ms : null;
 }
