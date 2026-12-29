@@ -4,7 +4,7 @@ description: >-
   (.github/app-affected.sh, which lists the paths and says why not by mise's graph), from the merge's first parent,
   the base as GitHub merged it. The event's own base.sha can be older (#320's was), and main's commits since then
   would count as the PR's. On main, after a merge, that is the commit before it: PRs are squashed, so a merge is one
-  commit. Needs the checkout GitHub makes by default, with the history to reach the base (fetch-depth 0).
+  commit. Needs the checkout GitHub makes by default, with the merge parents to reach the base (fetch-depth 2).
 inputs:
   app:
     description: "ios or android"

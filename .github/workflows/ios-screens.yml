@@ -30,16 +30,23 @@ env:
   SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
-  affected:
+  # If this job fails, the screens are still taken: the jobs after it ask for `!= 'false'` and `!= 'reuse'`.
+  plan:
     if: github.event.label.name == 'screens' || github.event.label.name == 'screens-nightly'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       ios: ${{ steps.affected.outputs.affected }}
+      path: ${{ steps.plan.outputs.path }}
+      run: ${{ steps.plan.outputs.run }}
+      commit: ${{ steps.plan.outputs.commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 2
           persist-credentials: false
 
       - name: Whether the PR affects the iOS boppin app
@@ -50,36 +57,19 @@ jobs:
           doing: Taking the screens
           not-doing: No screens taken
 
-  plan:
-    needs: affected
-    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.ios != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    continue-on-error: true
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      path: ${{ steps.plan.outputs.path }}
-      run: ${{ steps.plan.outputs.run }}
-      commit: ${{ steps.plan.outputs.commit }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ env.SHA }}
-          persist-credentials: false
-
       - name: Reuse a run's pictures, or take them
         id: plan
+        if: github.event.label.name == 'screens' && steps.affected.outputs.affected != 'false'
+        continue-on-error: true
         uses: ./.github/actions/screens-plan
         with:
           app: ios
 
   pass:
-    needs: [affected, plan]
-    # Asked with `!=`, so the screens are still taken when `affected` or `plan` failed and has no outputs.
+    needs: plan
+    # Asked with `!=`, so the screens are still taken when `plan` failed and has no outputs.
     if: >-
-      ${{ !cancelled() && needs.plan.outputs.path != 'reuse' && needs.affected.outputs.ios != 'false'
+      ${{ !cancelled() && needs.plan.outputs.path != 'reuse' && needs.plan.outputs.ios != 'false'
       && (github.event_name == 'schedule' || github.event.label.name == 'screens' || github.event.label.name == 'screens-nightly') }}
     name: ${{ matrix.name }}
     strategy:
@@ -292,10 +282,10 @@ jobs:
           name: ios-screens-${{ matrix.name }}
 
   compare:
-    needs: [affected, plan, pass]
+    needs: [plan, pass]
     # A nightly run compares nothing: the references are a PR run's pictures, so a screen a PR changed would fail
     # every night until someone recorded it again.
-    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.ios != 'false' }}
+    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.plan.outputs.ios != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

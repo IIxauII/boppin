@@ -1,8 +1,8 @@
 name: Reuse a run's pictures, or take them
 description: >-
   The plan job of a boppin app's Screens workflow (tools/plan-screens.ts): its outputs say whether the run takes its
-  own pictures. Reads the job's SHA, the PR branch's commit, checked out. The script fetches the references' commit
-  itself: the repo is public, so without the token.
+  own pictures. Reads the job's SHA, the PR branch's commit (the merge checkout's second parent at fetch-depth 2). The
+  script fetches the references' commit itself: the repo is public, so without the token.
 inputs:
   app:
     description: "ios or android"

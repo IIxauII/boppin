@@ -24,7 +24,7 @@ export type App = "ios" | "android";
 
 export type Plan = { path: "reuse"; run: number; commit: string; why: string } | { path: "full"; why: string };
 
-// Any other job of the Screens workflows counts as a pass, which must have pictures.
+// Any other job of the Screens workflows counts as a pass, which must have pictures; `affected` stays for older runs.
 const NOT_A_PASS = ["affected", "plan", "compare"];
 // The step's name in both Screens workflows.
 const COMPARISON_STEP = "Compare with the references";
