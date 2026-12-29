@@ -2,7 +2,10 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, r
 import { join } from "node:path";
 import { junitTests, secondTry, type SecondTry, type Tried, triedLine } from "./ui-test-failures.ts";
 
-export type Gradle = (only: readonly string[]) => number;
+export type Gradle = (args: readonly string[]) => number;
+
+// AndroidJUnitRunner counts tests per run, so keeping a shard index on a narrower retry skips failed tests.
+const SHARD_ARGUMENT = /^-Pandroid\.testInstrumentationRunnerArguments\.(numShards|shardIndex)(?:=|$)/u;
 
 // Maven Central's 429 has come back 9 s after one.
 export const BEFORE_GRADLE_AGAIN_SECONDS = Number(
@@ -58,26 +61,27 @@ function putBack(folders: Folders): void {
 export function testsWithSecondTry(
   android: string,
   title: string,
+  asked: readonly string[],
   gradle: Gradle,
   say: (line: string) => void,
   wait: (seconds: number) => void,
 ): number {
   const folders = foldersIn(android);
-  const run = (attempt: number, only: readonly string[]): Attempt => {
-    const status = gradle(only);
+  const run = (attempt: number, args: readonly string[]): Attempt => {
+    const status = gradle(args);
     const tried = resultsIn(folders.results);
     for (const test of tried) say(triedLine(test, attempt));
     return { status, tried };
   };
 
-  let first = run(1, []);
+  let first = run(1, asked);
   if (testedNothing(first)) {
     // Maven Central has refused the test runner's own libraries with a 429 (Android Screens run 49772490865).
     say(
       `::warning title=${title}::Gradle ended in ${first.status} before any test ran; running it once more in ${BEFORE_GRADLE_AGAIN_SECONDS} seconds`,
     );
     wait(BEFORE_GRADLE_AGAIN_SECONDS);
-    first = run(1, []);
+    first = run(1, asked);
     if (testedNothing(first)) {
       say(`::error title=${title}::Gradle ended in ${first.status} twice before any test ran`);
       return first.status;
@@ -94,6 +98,7 @@ export function testsWithSecondTry(
 
   setAside(folders);
   const second = run(2, [
+    ...asked.filter((arg) => !SHARD_ARGUMENT.test(arg)),
     `-Pandroid.testInstrumentationRunnerArguments.class=${failed.map((test) => test.test).join(",")}`,
   ]);
   putBack(folders);

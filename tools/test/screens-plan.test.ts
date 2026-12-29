@@ -4,6 +4,7 @@ import { type App, type Job, type Lookups, planScreens, type Run } from "../scre
 const HEAD = "b".repeat(40);
 const REFERENCES = "a".repeat(40);
 const PASSES = ["light", "dark"];
+const SHARDED_ANDROID_PASSES = ["light-1", "light-2", "dark-1", "dark-2", "wide", "largest-text-1", "largest-text-2"];
 
 function run(
   id: number,
@@ -11,22 +12,26 @@ function run(
     readonly jobs?: Readonly<Record<string, string | null>>;
     readonly expired?: readonly string[];
     readonly unsaved?: readonly string[];
+    readonly passes?: readonly string[];
   } = {},
   app: App = "ios",
 ): Run {
+  const passes = change.passes ?? PASSES;
   const job = (name: string, usual: string, failedSteps: readonly string[] = []): Job => {
     const changed = change.jobs?.[name];
     return { name, conclusion: changed === undefined ? usual : changed, failedSteps };
   };
   const jobs = [
     job("affected", "success"),
-    ...PASSES.map((name) => job(name, "success")),
+    ...passes.map((name) => job(name, "success")),
     job("compare", "failure", ["Compare with the references"]),
   ];
-  const artifacts = PASSES.filter((name) => change.unsaved?.includes(name) !== true).flatMap((name) => [
-    { name: `${app}-screens-pictures-${name}`, expired: change.expired?.includes(name) ?? false },
-    { name: `${app}-screens-${name}`, expired: false },
-  ]);
+  const artifacts = passes
+    .filter((name) => change.unsaved?.includes(name) !== true)
+    .flatMap((name) => [
+      { name: `${app}-screens-pictures-${name}`, expired: change.expired?.includes(name) ?? false },
+      { name: `${app}-screens-${name}`, expired: false },
+    ]);
   return { id, jobs, artifacts: [...artifacts, { name: `${app}-screens`, expired: false }] };
 }
 
@@ -101,6 +106,35 @@ describe("a Screens run's plan, between the two boppin apps", () => {
     );
     expect(plan).toMatchObject({ path: "full" });
     expect(plan.why).toContain("android-screens-pictures-light");
+  });
+});
+
+const androidRun = (change: Parameters<typeof run>[1] = {}) =>
+  run(7, { ...change, passes: SHARDED_ANDROID_PASSES }, "android");
+const androidLook = (onReferences: readonly Run[]) => look({ changed: ["android/references.txt"], onReferences });
+
+describe("a Screens run's plan with sharded passes", () => {
+  it("reuses a run when every sharded pass succeeded and saved its pictures", () => {
+    const plan = planScreens("android", HEAD, REFERENCES, androidLook([androidRun()]));
+    expect(plan).toMatchObject({ path: "reuse", run: 7, commit: REFERENCES });
+  });
+
+  it("takes the screens in full when any shard's pictures artifact was never saved", () => {
+    const plan = planScreens("android", HEAD, REFERENCES, androidLook([androidRun({ unsaved: ["light-2"] })]));
+    expect(plan.path).toBe("full");
+    expect(plan.why).toContain("android-screens-pictures-light-2");
+  });
+
+  it("takes the screens in full when any shard's pictures artifact has expired", () => {
+    const plan = planScreens("android", HEAD, REFERENCES, androidLook([androidRun({ expired: ["largest-text-2"] })]));
+    expect(plan.path).toBe("full");
+    expect(plan.why).toContain("android-screens-pictures-largest-text-2");
+  });
+
+  it("takes the screens in full when any shard job failed", () => {
+    const plan = planScreens("android", HEAD, REFERENCES, androidLook([androidRun({ jobs: { "dark-2": "failure" } })]));
+    expect(plan.path).toBe("full");
+    expect(plan.why).toContain("run 7's dark-2 ended in failure");
   });
 });
 

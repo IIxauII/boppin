@@ -79,19 +79,61 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: light
+          - name: light-1
             theme: light
-          - name: dark
+            shards: 5
+            shard: 0
+          - name: light-2
+            theme: light
+            shards: 5
+            shard: 1
+          - name: light-3
+            theme: light
+            shards: 5
+            shard: 2
+          - name: light-4
+            theme: light
+            shards: 5
+            shard: 3
+          - name: light-5
+            theme: light
+            shards: 5
+            shard: 4
+          - name: dark-1
             theme: dark
             pictures: only
+            shards: 3
+            shard: 0
+          - name: dark-2
+            theme: dark
+            pictures: only
+            shards: 3
+            shard: 1
+          - name: dark-3
+            theme: dark
+            pictures: only
+            shards: 3
+            shard: 2
           - name: wide
             theme: light
             device: pixel_tablet
             status-bar: 48
             window: wide
-          - name: largest-text
+          - name: largest-text-1
             theme: light
             text: largest
+            shards: 3
+            shard: 0
+          - name: largest-text-2
+            theme: light
+            text: largest
+            shards: 3
+            shard: 1
+          - name: largest-text-3
+            theme: light
+            text: largest
+            shards: 3
+            shard: 2
     # The references are recorded on this runner and on IMAGE: changing either needs a new set first.
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -100,6 +142,8 @@ jobs:
       PICTURES_ONLY: ${{ matrix.pictures == 'only' && 'YES' || 'NO' }}
       WINDOW: ${{ matrix.window || 'phone' }}
       TEXT: ${{ matrix.text || 'default' }}
+      SHARDS: ${{ matrix.shards || 1 }}
+      SHARD: ${{ matrix.shard }}
       # Android Screens, Devices, Live Test and Recordings name the same image and phone: change them together.
       IMAGE: system-images;android-37.0;google_apis;x86_64
       DEVICE: ${{ matrix.device || 'pixel_9' }}
@@ -147,15 +191,34 @@ jobs:
       - name: Start the stand-in server
         uses: ./.github/actions/stand-in
 
+      - name: Locate the emulator system image
+        id: sdk-image
+        run: |
+          echo "path=$ANDROID_HOME/${IMAGE//;//}" >> "$GITHUB_OUTPUT"
+          echo "key=${IMAGE//;/-}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the emulator system image
+        id: cache-image
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.sdk-image.outputs.path }}
+          key: android-system-image-v1-${{ runner.os }}-${{ steps.sdk-image.outputs.key }}
+
       # swiftshader renders in software, so a screen draws the same pixels on every runner, and no DNS server answers at
       # 127.0.0.1, so the emulator resolves no name on the internet.
       - name: Start the emulator
+        env:
+          IMAGE_CACHED: ${{ steps.cache-image.outputs.cache-hit }}
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          "$sdkmanager" --install emulator platform-tools "$IMAGE" > "$RUNNER_TEMP/sdkmanager.log"
+          if [ "$IMAGE_CACHED" = true ]; then
+            "$sdkmanager" --install emulator platform-tools > "$RUNNER_TEMP/sdkmanager.log"
+          else
+            "$sdkmanager" --install emulator platform-tools "$IMAGE" > "$RUNNER_TEMP/sdkmanager.log"
+          fi
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name screens --package "$IMAGE" --device "$DEVICE"
           grep -qx screens <<< "$("$ANDROID_HOME/emulator/emulator" -list-avds)" || { echo "::error::avdmanager made no device the emulator finds"; cat "$RUNNER_TEMP/sdkmanager.log"; exit 1; }
@@ -296,8 +359,14 @@ jobs:
         timeout-minutes: 20
         run: |
           only=()
-          [ "$WINDOW" != wide ] || only=(-Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.WideWindow)
-          [ "$TEXT" != largest ] || only=(-Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.LargestText)
+          [ "$WINDOW" != wide ] || only+=(-Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.WideWindow)
+          [ "$TEXT" != largest ] || only+=(-Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.LargestText)
+          if [ "$SHARDS" -gt 1 ]; then
+            only+=(
+              -Pandroid.testInstrumentationRunnerArguments.numShards="$SHARDS"
+              -Pandroid.testInstrumentationRunnerArguments.shardIndex="$SHARD"
+            )
+          fi
           node tools/android-ui-tests.ts Screens \
             -Pboppin.apiBase="$STAND_IN" \
             -Pboppin.screensRun=true \
