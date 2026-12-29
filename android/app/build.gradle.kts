@@ -1,4 +1,5 @@
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import org.gradle.process.CommandLineArgumentProvider
 
 plugins {
     alias(libs.plugins.android.application)
@@ -49,6 +50,25 @@ android {
     }
 }
 
+class LibsPathArgumentProvider(@get:Internal val libsDir: Directory) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dboppin.libs=${libsDir.asFile.absolutePath}")
+}
+
+abstract class DownloadTestRunnerTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val runnerFiles: ConfigurableFileCollection
+
+    @TaskAction
+    fun download() {
+        val fetched = runnerFiles.files
+        check(fetched.isNotEmpty()) {
+            "No configuration of the test runner's libraries: the Android plugin renamed them"
+        }
+        logger.lifecycle("The test runner's libraries: ${fetched.size} files")
+    }
+}
+
 tasks.withType<Test>().configureEach {
     testLogging {
         exceptionFormat = TestExceptionFormat.FULL
@@ -57,20 +77,13 @@ tasks.withType<Test>().configureEach {
     inputs.files(fileTree(repoLibs) { include("*/answers/**", "*/cases/**") }).withPathSensitivity(
         PathSensitivity.RELATIVE
     )
-    systemProperty("boppin.libs", repoLibs.asFile.absolutePath)
+    jvmArgumentProviders.add(LibsPathArgumentProvider(repoLibs))
 }
 
 // Android's test runner fetches these only when the UI tests start, after the build step and its tries, where Maven
 // Central answered 429 Too Many Requests (Android Screens runs 49772490865 and 49839763048).
-val testRunner = files(configurations.matching { it.name.contains("unified-test-platform") && it.isCanBeResolved })
-val downloadTestRunner = tasks.register("downloadTestRunner") {
-    doLast {
-        val fetched = testRunner.files
-        check(fetched.isNotEmpty()) {
-            "No configuration of the test runner's libraries: the Android plugin renamed them"
-        }
-        logger.lifecycle("The test runner's libraries: ${fetched.size} files")
-    }
+val downloadTestRunner = tasks.register<DownloadTestRunnerTask>("downloadTestRunner") {
+    runnerFiles.from(configurations.matching { it.name.contains("unified-test-platform") && it.isCanBeResolved })
 }
 tasks.matching { it.name == "assembleDebugAndroidTest" }.configureEach { dependsOn(downloadTestRunner) }
 

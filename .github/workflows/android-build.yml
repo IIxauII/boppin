@@ -61,25 +61,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      # Saves on main alone so PRs and the other Android workflows read one warm cache without bloating the repo's 10 GB.
+      - name: Set up Java and Gradle
+        uses: ./.github/actions/setup-gradle
         with:
-          distribution: temurin
-          java-version: "21"
-          cache: gradle
-          cache-dependency-path: |
-            android/*.gradle.kts
-            android/app/*.gradle.kts
-            android/gradle.properties
-            android/gradle/libs.versions.toml
-            android/gradle/wrapper/gradle-wrapper.properties
-
-      # Every build runs this jar, and no review can read a binary.
-      - name: The Gradle wrapper's jar is the one Gradle published
-        run: |
-          version="$(sed -n 's|^distributionUrl=.*/gradle-\(.*\)-bin\.zip$|\1|p' gradle/wrapper/gradle-wrapper.properties)"
-          [ -n "$version" ] || { echo "::error::gradle-wrapper.properties names no Gradle version"; exit 1; }
-          published="$(curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$version-wrapper.jar.sha256")"
-          echo "$published  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Unit tests
         run: ./gradlew testDebugUnitTest

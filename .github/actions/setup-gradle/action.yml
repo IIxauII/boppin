@@ -1,0 +1,31 @@
+name: Set up Java and Gradle
+description: >-
+  Installs Java 21, verifies the wrapper jar's SHA-256 against Gradle's published checksum for the version in
+  android/gradle/wrapper/gradle-wrapper.properties, and configures Gradle with its official setup action.
+inputs:
+  cache-read-only:
+    description: >-
+      Whether to skip saving Gradle build state. Defaults to true so only Android Build on main writes the shared cache.
+    required: false
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: "21"
+
+    # Every build runs this jar, and no review can read a binary.
+    - name: The Gradle wrapper's jar is the one Gradle published
+      shell: bash
+      working-directory: android
+      run: |
+        version="$(sed -n 's|^distributionUrl=.*/gradle-\(.*\)-bin\.zip$|\1|p' gradle/wrapper/gradle-wrapper.properties)"
+        [ -n "$version" ] || { echo "::error::gradle-wrapper.properties names no Gradle version"; exit 1; }
+        published="$(curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$version-wrapper.jar.sha256")"
+        echo "$published  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+
+    - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      with:
+        cache-read-only: ${{ inputs.cache-read-only }}
