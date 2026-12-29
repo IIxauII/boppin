@@ -12,6 +12,7 @@ final class Moments: Sendable {
     private struct Timeline {
         var time = Duration.zero
         var lastID = 0
+        var started = 0
         var waiting: [Waiting] = []
         var cancelled: Set<Int> = []
     }
@@ -29,6 +30,7 @@ final class Moments: Sendable {
                     if now.cancelled.contains(id) {
                         wake.resume(throwing: CancellationError())
                     } else {
+                        now.started += 1
                         now.waiting.append(Waiting(id: id, until: now.time + duration, wake: wake))
                     }
                 }
@@ -58,7 +60,7 @@ final class Moments: Sendable {
     }
 
     var sleepCount: Int {
-        timeline.withLock { $0.lastID }
+        timeline.withLock { $0.started }
     }
 
     var waiting: [Duration] {
