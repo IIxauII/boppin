@@ -19,7 +19,7 @@ struct ShareSheetPicture: View {
         }
         .background(Self.musicApp)
         .clipShape(RoundedRectangle(cornerRadius: 28))
-        .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(Self.edge))
+        .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(PictureChrome.edge))
         .asAPicture()
         // Hidden, as with `.ignore` alone the accessibility audit still checked the words inside.
         .accessibilityHidden(true)
@@ -34,13 +34,13 @@ struct ShareSheetPicture: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 8).fill(Self.shape).frame(width: 40, height: 40)
+            RoundedRectangle(cornerRadius: 8).fill(PictureChrome.shape).frame(width: 40, height: 40)
             VStack(alignment: .leading, spacing: 6) {
-                Capsule().fill(Self.shape).frame(width: 130, height: 10)
-                Capsule().fill(Self.faintShape).frame(width: 84, height: 8)
+                Capsule().fill(PictureChrome.shape).frame(width: 130, height: 10)
+                Capsule().fill(PictureChrome.faintShape).frame(width: 84, height: 8)
             }
             Spacer(minLength: 0)
-            Circle().fill(Self.faintShape).frame(width: 28, height: 28)
+            Circle().fill(PictureChrome.faintShape).frame(width: 28, height: 28)
         }
     }
 
@@ -49,19 +49,14 @@ struct ShareSheetPicture: View {
             appTile
             Spacer(minLength: 4)
             VStack(spacing: 4) {
-                // The share sheet keeps an app icon's colours in dark mode.
-                StillRecord()
-                    .padding(4)
-                    .frame(width: 56, height: 56)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.black.opacity(0.15)))
+                BoppinIconTile(size: 56, padding: 4, cornerRadius: 14)
                 Text(verbatim: "boppin")
                     .scaledFont(size: 11, relativeTo: .caption2)
                     .lineLimit(1)
                     .fixedSize()
             }
             .padding(6)
-            .marked(cornerRadius: 18)
+            .pictureHighlight(cornerRadius: 18)
             Spacer(minLength: 4)
             appTile
             Spacer(minLength: 4)
@@ -70,15 +65,15 @@ struct ShareSheetPicture: View {
     }
 
     private var appTile: some View {
-        RoundedRectangle(cornerRadius: 14).fill(Self.shape).frame(width: 56, height: 56).padding(6)
+        RoundedRectangle(cornerRadius: 14).fill(PictureChrome.shape).frame(width: 56, height: 56).padding(6)
     }
 
     private var actions: some View {
         ShareSheetActions {
             HStack {
-                Capsule().fill(Self.shape).frame(width: 112, height: 9)
+                Capsule().fill(PictureChrome.shape).frame(width: 112, height: 9)
                 Spacer(minLength: 8)
-                RoundedRectangle(cornerRadius: 5).fill(Self.shape).frame(width: 18, height: 18)
+                RoundedRectangle(cornerRadius: 5).fill(PictureChrome.shape).frame(width: 18, height: 18)
             }
             .padding(.horizontal, 12)
             .frame(height: 40)
@@ -92,9 +87,6 @@ struct ShareSheetPicture: View {
         uiColor: UIColor {
             $0.userInterfaceStyle == .dark ? UIColor(white: 0.25, alpha: 1) : UIColor(white: 0.56, alpha: 1)
         })
-    fileprivate static let shape = Color.primary.opacity(0.10)
-    fileprivate static let faintShape = Color.primary.opacity(0.06)
-    private static let edge = Color.primary.opacity(0.12)
 }
 
 struct ShareSheetActions<Actions: View>: View {
@@ -128,7 +120,28 @@ struct ShareSheetAction: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .frame(minHeight: 40)
-        .marked(cornerRadius: 10)
+        .pictureHighlight(cornerRadius: 10)
+    }
+}
+
+enum PictureChrome {
+    static let shape = Color.primary.opacity(0.10)
+    static let faintShape = Color.primary.opacity(0.06)
+    static let edge = Color.primary.opacity(0.12)
+}
+
+struct BoppinIconTile: View {
+    let size: CGFloat
+    let padding: CGFloat
+    let cornerRadius: CGFloat
+
+    var body: some View {
+        // System menus keep an app icon's colours in dark mode.
+        StillRecord()
+            .padding(padding)
+            .frame(width: size, height: size)
+            .background(Color.white, in: RoundedRectangle(cornerRadius: cornerRadius))
+            .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(Color.black.opacity(0.15)))
     }
 }
 
@@ -138,8 +151,8 @@ extension View {
         dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
-    fileprivate func marked(cornerRadius: CGFloat) -> some View {
-        background(ShareSheetPicture.faintShape, in: RoundedRectangle(cornerRadius: cornerRadius))
-            .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(ShareSheetPicture.shape))
+    func pictureHighlight(cornerRadius: CGFloat) -> some View {
+        background(PictureChrome.faintShape, in: RoundedRectangle(cornerRadius: cornerRadius))
+            .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(PictureChrome.shape))
     }
 }

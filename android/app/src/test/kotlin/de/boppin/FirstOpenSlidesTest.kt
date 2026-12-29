@@ -70,7 +70,7 @@ class FirstOpenSlidesTest {
         slides { offline }
         compose.onNodeWithText("Next").performClick()
         assertTrue(done)
-        compose.onNodeWithText("Where should boppin links open?").assertDoesNotExist()
+        compose.onNodeWithText("Default music app?").assertDoesNotExist()
         assertNull(saved.musicApp.value)
     }
 
@@ -78,7 +78,7 @@ class FirstOpenSlidesTest {
     fun slide2ListsTheMusicAppsAndAChoiceSavesIt() {
         slides { listed() }
         compose.onNodeWithText("Next").performClick()
-        compose.onNodeWithText("Where should boppin links open?").assertIsDisplayed()
+        compose.onNodeWithText("Default music app?").assertIsDisplayed()
         assertFalse(done)
         compose.onNodeWithText("Deezer").performScrollTo().performClick()
         assertEquals(MusicApp("deezer", "Deezer"), saved.musicApp.value)
@@ -117,7 +117,7 @@ class FirstOpenSlidesTest {
         val answer = CompletableDeferred<MusicAppsOutcome>()
         slides { answer.await() }
         compose.onNodeWithText("Next").performClick()
-        compose.onNodeWithText("Where should boppin links open?").assertIsDisplayed()
+        compose.onNodeWithText("Default music app?").assertIsDisplayed()
         assertFalse(done)
         answer.complete(offline)
         compose.waitForIdle()
@@ -169,7 +169,7 @@ class FirstOpenSlidesTest {
             val shows =
                 when {
                     shows(hasText("How to share")) -> "slide 1"
-                    shows(hasText("Where should boppin links open?")) -> "slide 2"
+                    shows(hasText("Default music app?")) -> "slide 2"
                     shows(hasText("Sent a song from another music app?")) -> "slide 3"
                     shows(hasTestTag("paste-box")) -> "the first screen"
                     else -> "nothing"

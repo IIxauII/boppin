@@ -32,11 +32,8 @@
   },
   "catchingOpenSettings": { "builds": ["ios", "android"], "text": "Einstellungen öffnen" },
   "catchingAllowSites": { "builds": ["ios"], "text": "Erlaub es in Safari" },
-  "catchingAllowSitesHow": {
-    "builds": ["ios"],
-    "text": "Tippe in Safaris Seitenmenü auf boppin und wähl Auf jeder Website immer erlauben."
-  },
-  "catchingOpenASong": { "builds": ["ios"], "text": "Song öffnen" },
+  "catchingAllowSitesHow": { "builds": ["ios"], "text": "Safari-Seitenmenü > boppin > Immer erlauben" },
+  "catchingOpenASong": { "builds": ["ios"], "text": "Beispielsong in Safari öffnen" },
   "catchingAllowInSettings": { "builds": ["android"], "text": "Erlaub es in den Android-Einstellungen" },
   "catchingAddAll": {
     "builds": ["android"],
@@ -219,10 +216,13 @@
     "builds": ["android"],
     "text": "Willst du den Song erst in boppin sehen, tippe auf {open}."
   },
-  "howToShareLine": { "builds": ["ios"], "text": "Teile einen Song und tippe auf boppin." },
+  "howToShareLine": {
+    "builds": ["ios"],
+    "text": "Tippe bei einem Song auf Teilen. Du kannst einen boppin-Link teilen, ihn in boppin öffnen oder jeden Songlink direkt in deiner Musik-App öffnen."
+  },
   "howToShareMore": { "builds": ["ios"], "text": "Kein boppin zu sehen? Tippe auf Mehr." },
   "howToShareSentASong": {
-    "builds": ["ios", "android"],
+    "builds": ["android"],
     "text": "Wurde er dir geschickt? Tippe auf {openInMyMusicApp}. Oder richte es einmal ein: {linksFromOtherMusicApps}."
   },
   "howToSharePicture": {
@@ -231,7 +231,7 @@
   },
   "next": { "builds": ["ios", "android"], "text": "Weiter" },
   "done": { "builds": ["ios", "android"], "text": "Fertig" },
-  "whereLinksOpen": { "builds": ["ios", "android"], "text": "Wo sollen sich boppin-Links öffnen?" },
+  "whereLinksOpen": { "builds": ["ios", "android"], "text": "Standard-Musik-App?" },
   "sentASongTitle": { "builds": ["ios", "android"], "text": "Einen Song aus einer anderen Musik-App bekommen?" },
   "sentASongShareIt": {
     "builds": ["ios", "android"],

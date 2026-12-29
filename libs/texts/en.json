@@ -29,11 +29,8 @@
   "catchingTurnOnPath": { "builds": ["ios"], "text": "Apps > Safari > Extensions > boppin > Allow Extension" },
   "catchingOpenSettings": { "builds": ["ios", "android"], "text": "Open Settings" },
   "catchingAllowSites": { "builds": ["ios"], "text": "Allow it in Safari" },
-  "catchingAllowSitesHow": {
-    "builds": ["ios"],
-    "text": "In Safari's page menu tap boppin, then Always Allow on Every Website."
-  },
-  "catchingOpenASong": { "builds": ["ios"], "text": "Open a song" },
+  "catchingAllowSitesHow": { "builds": ["ios"], "text": "Safari page menu > boppin > Always Allow" },
+  "catchingOpenASong": { "builds": ["ios"], "text": "Open sample song in Safari" },
   "catchingAllowInSettings": { "builds": ["android"], "text": "Allow it in Android's settings" },
   "catchingAddAll": { "builds": ["android"], "text": "Tap Add link, tick every address, then tap Add." },
   "catchingAllowThenAddAll": {
@@ -193,10 +190,13 @@
   "howToShareTapMore": { "builds": ["android"], "text": "If it opens its own share screen, tap More there." },
   "howToShareTapBoppin": { "builds": ["android"], "text": "Tap boppin, and send the link it gives you." },
   "howToShareOpenInBoppin": { "builds": ["android"], "text": "To see the song in boppin first, tap {open}." },
-  "howToShareLine": { "builds": ["ios"], "text": "Share a song, then tap boppin." },
+  "howToShareLine": {
+    "builds": ["ios"],
+    "text": "Tap Share on any song. You can share a boppin link, open it in boppin, or open any song link straight in your music app."
+  },
   "howToShareMore": { "builds": ["ios"], "text": "Don't see boppin? Tap More." },
   "howToShareSentASong": {
-    "builds": ["ios", "android"],
+    "builds": ["android"],
     "text": "Were you sent it? Tap {openInMyMusicApp}. Or set it up once: {linksFromOtherMusicApps}."
   },
   "howToSharePicture": {
@@ -205,7 +205,7 @@
   },
   "next": { "builds": ["ios", "android"], "text": "Next" },
   "done": { "builds": ["ios", "android"], "text": "Done" },
-  "whereLinksOpen": { "builds": ["ios", "android"], "text": "Where should boppin links open?" },
+  "whereLinksOpen": { "builds": ["ios", "android"], "text": "Default music app?" },
   "sentASongTitle": { "builds": ["ios", "android"], "text": "Sent a song from another music app?" },
   "sentASongShareIt": {
     "builds": ["ios", "android"],

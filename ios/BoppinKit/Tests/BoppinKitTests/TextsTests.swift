@@ -82,11 +82,14 @@ func boppinTakingAWhileIsInTheDevicesLanguage(locale: String, expected: String) 
 
 @Test(arguments: [
     (
-        "en_US", "Share boppin link", "Open in boppin", "Share a song, then tap boppin.", "Don't see boppin? Tap More.",
+        "en_US", "Share boppin link", "Open in boppin",
+        "Tap Share on any song. You can share a boppin link, open it in boppin, or open any song link straight in your music app.",
+        "Don't see boppin? Tap More.",
         "The share sheet, with boppin in the row of apps, and Share boppin link, Open in boppin and Open in my music app in the list of actions."
     ),
     (
-        "de_DE", "boppin-Link teilen", "In boppin öffnen", "Teile einen Song und tippe auf boppin.",
+        "de_DE", "boppin-Link teilen", "In boppin öffnen",
+        "Tippe bei einem Song auf Teilen. Du kannst einen boppin-Link teilen, ihn in boppin öffnen oder jeden Songlink direkt in deiner Musik-App öffnen.",
         "Kein boppin zu sehen? Tippe auf Mehr.",
         "Das Teilen-Menü, mit boppin in der Reihe der Apps und boppin-Link teilen, In boppin öffnen und In meiner Musik-App öffnen in der Liste der Aktionen."
     ),
@@ -110,51 +113,34 @@ func howToShareIsInTheDevicesLanguage(
     (
         "en_US", "Links from other music apps", ["Off", "On"],
         "Tap a song link from a music app you don't have, and the song opens in Deezer.",
-        "Pick a music app under “Open links in” first."
+        "Pick a music app under “Open links in” first.",
+        "Safari page menu > boppin > Always Allow",
+        "Open sample song in Safari"
     ),
     (
         "de_DE", "Links aus anderen Musik-Apps", ["Aus", "An"],
         "Tippe auf einen Songlink aus einer Musik-App, die du nicht hast, und der Song öffnet sich in Deezer.",
-        "Wähl zuerst unter „Links öffnen in“ eine Musik-App."
+        "Wähl zuerst unter „Links öffnen in“ eine Musik-App.",
+        "Safari-Seitenmenü > boppin > Immer erlauben",
+        "Beispielsong in Safari öffnen"
     ),
 ])
 func linksFromOtherMusicAppsAreInTheDevicesLanguage(
-    locale: String, title: String, states: [String], what: String, whatWithNoneSaved: String
+    locale: String, title: String, states: [String], what: String, whatWithNoneSaved: String,
+    allowSitesHow: String, openASong: String
 ) {
     let locale = Locale(identifier: locale)
-    let said = [Texts.catchingTitle, Texts.catching(isOn: false), Texts.catching(isOn: true)].map { text in
+    let said = [
+        Texts.catchingTitle, Texts.catching(isOn: false), Texts.catching(isOn: true),
+        Texts.catchingAllowSitesHow, Texts.catchingOpenASong,
+    ].map { text in
         var text = text
         text.locale = locale
         return String(localized: text)
     }
-    #expect(said == [title] + states)
+    #expect(said == [title] + states + [allowSitesHow, openASong])
     #expect(Texts.catchingWhat(openingIn: MusicApp(id: "deezer", name: "Deezer"), locale: locale) == what)
     #expect(Texts.catchingWhat(openingIn: nil, locale: locale) == whatWithNoneSaved)
-}
-
-@Test(arguments: [
-    (
-        "en_US", "Were you sent it? Tap Open in my music app. Or set it up once: Links from other music apps.",
-        "Links from other music apps"
-    ),
-    (
-        "de_DE",
-        "Wurde er dir geschickt? Tippe auf In meiner Musik-App öffnen. Oder richte es einmal ein: Links aus anderen Musik-Apps.",
-        "Links aus anderen Musik-Apps"
-    ),
-])
-func howToShareLeadsAPersonWhoWasSentASongToTheSetupPage(locale: String, said: String, link: String) {
-    let locale = Locale(identifier: locale)
-    let setupPage = URL(string: "boppin:setup")!
-    let leading = Texts.howToShareSentASong(leadingTo: setupPage, locale: locale)
-    #expect(String(leading.characters) == said)
-    let linked = leading.runs.filter { $0.link != nil }
-    #expect(linked.map(\.link) == [setupPage])
-    #expect(linked.map { String(leading[$0.range].characters) } == [link])
-
-    let plain = Texts.howToShareSentASong(leadingTo: nil, locale: locale)
-    #expect(String(plain.characters) == said)
-    #expect(plain.runs.allSatisfy { $0.link == nil })
 }
 
 @Test(arguments: [
@@ -201,7 +187,8 @@ func slide3NamesBothWaysToOpenASongInTheMusicAppPickedOnSlide2(locale: String, s
     let file = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: catalog)) as? [String: Any])
     let strings = try #require(file["strings"] as? [String: Any])
     for gone in [
-        "favoritesHeading", "favoritesSteps", "howToShareTapShare", "howToShareTapMore", "howToShareTapBoppin",
+        "favoritesHeading", "favoritesSteps", "howToShareSentASong", "howToShareTapShare", "howToShareTapMore",
+        "howToShareTapBoppin",
     ] {
         #expect(strings[gone] == nil, "\(gone) is still in the boppin app's texts")
     }

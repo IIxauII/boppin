@@ -55,6 +55,13 @@ object AccessibilityChecks {
                     "check compares the paper with itself: 1.01:1 (run 51168328187). The list scrolls, and the rows " +
                     "above it, drawn the same, pass.",
                 onlyAtLargestText = true
+            ),
+            FalseAlarm(
+                TextContrastCheck::class,
+                "QQ Music",
+                "On slide 2 the list's edge cuts this row to 2 px above its letters, so the check compares the " +
+                    "paper with itself: 1.03:1 (run 52410286764). The list scrolls, and the rows above it, drawn " +
+                    "the same, pass."
             )
         )
 }
