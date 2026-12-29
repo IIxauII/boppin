@@ -55,6 +55,7 @@ export function testLooksFor(
   fetcher: Fetcher,
   options: TestLooksOptions,
 ): { looks: Looks; store: BopStore; sourceMusicApps: readonly SourceMusicApp[] } {
+  markLooksUsed();
   const { now, log: logTo } = options;
   const lines = linesBase(env);
   const parts = lookParts(env, {
@@ -84,9 +85,8 @@ export function testRouter(
 ): ReturnType<typeof createRouter> {
   const { now = () => Date.now(), log: logTo = log, secrets, sourceMusicApps, endedVersions } = options;
   const parts = isolateParts({ fetcher, now, log: logTo, sharedCache: () => null });
-  const looksFor = (env: Env) => {
-    markLooksUsed();
-    return testLooksFor(env, parts.watched, {
+  const looksFor = (env: Env) =>
+    testLooksFor(env, parts.watched, {
       now,
       log: logTo,
       itunesGate: parts.itunesGate,
@@ -94,7 +94,6 @@ export function testRouter(
       secrets,
       sourceMusicApps,
     });
-  };
   return withAnswersChecked(createRouter({ ...parts.routerOptions(looksFor), endedVersions }));
 }
 

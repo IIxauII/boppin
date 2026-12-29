@@ -11,7 +11,7 @@ import { linesBase, linesWaiting, resetLines } from "./lines";
 
 let began = Date.now();
 let migrated = false;
-let drainMode: "none" | "bops" | "looks" = "none";
+let cleanupScope: "none" | "bops" | "looks" = "none";
 const activeIndexTriggers = new Set<string>();
 
 export async function ensureMigrated(): Promise<void> {
@@ -21,23 +21,23 @@ export async function ensureMigrated(): Promise<void> {
 }
 
 export function markLooksUsed(): void {
-  drainMode = "looks";
+  cleanupScope = "looks";
 }
 
 function markBopsUsed(): void {
-  if (drainMode === "none") drainMode = "bops";
+  if (cleanupScope === "none") cleanupScope = "bops";
 }
 
 export async function resetAfterFile(): Promise<void> {
-  const mode = drainMode;
-  if (mode === "none") return;
+  const scope = cleanupScope;
+  if (scope === "none") return;
   try {
-    if (mode === "looks") await looksEnded();
+    if (scope === "looks") await looksEnded();
   } finally {
     try {
       await resetBops();
     } finally {
-      drainMode = "none";
+      cleanupScope = "none";
     }
   }
 }

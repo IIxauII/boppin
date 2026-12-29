@@ -3,7 +3,20 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { LiveMessage } from "@boppin/bop";
 import type { QueuedPlan } from "../../src/bops/bop-rows";
 import { resetBops } from "../bops";
-import { APPLE, connect, details, lock, LOOK, object, recording, settle, SPOTIFY, t0 } from "./bop-object-setup";
+import {
+  APPLE,
+  connect,
+  details,
+  ID,
+  liveRequest,
+  lock,
+  LOOK,
+  object,
+  recording,
+  settle,
+  SPOTIFY,
+  t0,
+} from "./bop-object-setup";
 
 beforeEach(resetBops);
 
@@ -157,12 +170,10 @@ describe("a socket no look sends links to", () => {
   });
 
   it("is refused for an ID with no bop, and for a request that isn't a socket", async () => {
-    const none = await object().fetch(
-      new Request(`https://boppin.test/api/v1/bops/${recording().id}/live`, { headers: { Upgrade: "websocket" } }),
-    );
+    const none = await object().fetch(liveRequest());
     expect(none.status).toBe(404);
     await object().record(recording(), [SPOTIFY], null);
-    const plain = await object().fetch(new Request(`https://boppin.test/api/v1/bops/${recording().id}/live`));
+    const plain = await object().fetch(new Request(`https://boppin.test/api/v1/bops/${ID}/live`));
     expect(plain.status).toBe(426);
     expect(plain.headers.get("Upgrade")).toBe("websocket");
   });

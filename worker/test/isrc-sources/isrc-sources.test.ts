@@ -147,7 +147,7 @@ describe("the ISRC sources when two bops hold the ISRCs they give", () => {
   it("lead a paste whose ISRCs two bops hold to the first in source order", async () => {
     const { fakeSource } = fakeSources();
     const { store, paste } = setup([fakeSource("finds", { answer: found("QZPRB2600002", "QZPRB2600001") })]);
-    const seed = (isrc: string, id: string) => {
+    const seed = async (isrc: string, id: string) => {
       const meta: TrackMeta = {
         title: "Never Gonna Give You Up",
         artist: "Rick Astley",
@@ -156,7 +156,7 @@ describe("the ISRC sources when two bops hold the ISRCs they give", () => {
         artworkUrl: null,
         isrc,
       };
-      return store.recordPaste({
+      const recorded = await store.recordPaste({
         source: {
           meta,
           link: { musicApp: "deezer", trackId: id, url: `https://www.deezer.com/track/${id}`, match: "source" },
@@ -166,6 +166,15 @@ describe("the ISRC sources when two bops hold the ISRCs they give", () => {
         failed: false,
         pastedLinks: [],
       });
+      await store.recordLook({
+        bop: recorded.bop,
+        source: null,
+        links: [],
+        details: {},
+        failed: false,
+        lockUntil: recorded.lockUntil!,
+      });
+      return recorded;
     };
     const first = await seed("QZPRB2600001", "1");
     const second = await seed("QZPRB2600002", "2");

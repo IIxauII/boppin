@@ -3,9 +3,9 @@ import { expect } from "vitest";
 import type { MusicAppLink, Recording } from "@boppin/bop";
 import { listenTo, testStart } from "../bops";
 
-const ID = "Ab3dE9xZ";
+export const ID = "Ab3dE9xZ";
 export const LOOK = 35_000;
-export const t0 = () => testStart();
+export { testStart as t0 } from "../bops";
 export const recording = (): Recording => ({
   id: ID,
   isrc: "GBARL0600786",
@@ -14,8 +14,8 @@ export const recording = (): Recording => ({
   album: null,
   durationMs: 213_573,
   artworkUrl: null,
-  createdAt: t0(),
-  checkedAt: t0(),
+  createdAt: testStart(),
+  checkedAt: testStart(),
 });
 export const SPOTIFY: MusicAppLink = {
   musicApp: "spotify",
