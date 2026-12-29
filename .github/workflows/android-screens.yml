@@ -116,7 +116,6 @@ jobs:
           ref: ${{ env.SHA }}
           persist-credentials: false
 
-      # Reads the cache Android Build saves on main without writing a partial one over it.
       - name: Set up Java and Gradle
         uses: ./.github/actions/setup-gradle
 
