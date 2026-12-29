@@ -17,6 +17,7 @@ const activeIndexTriggers = new Set<string>();
 const activeBops = new Map<string, DurableObjectId>();
 
 function trackBop(id: DurableObjectId): void {
+  markBopsUsed();
   activeBops.set(id.toString(), id);
 }
 
@@ -165,15 +166,15 @@ export async function resetBops(): Promise<void> {
     ["bop_by_isrc", "bop_by_track", "bop_by_pasted_link"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
   );
   const ids = [...activeBops.values()];
-  activeBops.clear();
   await Promise.all(
-    ids.map((id) =>
-      runInDurableObject(env.BOPS.get(id), async (_, state) => {
+    ids.map(async (id) => {
+      await runInDurableObject(env.BOPS.get(id), async (_, state) => {
         for (const socket of state.getWebSockets()) socket.close(1000, "test reset");
         await state.storage.deleteAlarm();
         await state.storage.deleteAll();
-      }),
-    ),
+      });
+      activeBops.delete(id.toString());
+    }),
   );
   began = Date.now();
 }
