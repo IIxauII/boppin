@@ -23,6 +23,7 @@ import itunesLookupJson from "./fixtures/itunes-lookup.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import spotifyHtml from "./fixtures/spotify-track.html?raw";
 import { withAnswersChecked } from "./answer-schemas";
+import { markLooksUsed } from "./bops";
 import { linesBase } from "./lines";
 import { recordedResponse, type Recorded, type Routes } from "./recorded";
 
@@ -83,8 +84,9 @@ export function testRouter(
 ): ReturnType<typeof createRouter> {
   const { now = () => Date.now(), log: logTo = log, secrets, sourceMusicApps, endedVersions } = options;
   const parts = isolateParts({ fetcher, now, log: logTo, sharedCache: () => null });
-  const looksFor = (env: Env) =>
-    testLooksFor(env, parts.watched, {
+  const looksFor = (env: Env) => {
+    markLooksUsed();
+    return testLooksFor(env, parts.watched, {
       now,
       log: logTo,
       itunesGate: parts.itunesGate,
@@ -92,6 +94,7 @@ export function testRouter(
       secrets,
       sourceMusicApps,
     });
+  };
   return withAnswersChecked(createRouter({ ...parts.routerOptions(looksFor), endedVersions }));
 }
 

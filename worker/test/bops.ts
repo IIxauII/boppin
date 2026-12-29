@@ -12,6 +12,7 @@ import { linesBase, linesWaiting, resetLines } from "./lines";
 let began = Date.now();
 let migrated = false;
 let drainMode: "none" | "bops" | "looks" = "none";
+const activeIndexTriggers = new Set<string>();
 
 export async function ensureMigrated(): Promise<void> {
   if (migrated) return;
@@ -19,7 +20,7 @@ export async function ensureMigrated(): Promise<void> {
   migrated = true;
 }
 
-export function watchLooks(): void {
+export function markLooksUsed(): void {
   drainMode = "looks";
 }
 
@@ -27,14 +28,17 @@ function markBopsUsed(): void {
   if (drainMode === "none") drainMode = "bops";
 }
 
-export async function drainAfterFile(): Promise<void> {
+export async function resetAfterFile(): Promise<void> {
   const mode = drainMode;
   if (mode === "none") return;
   try {
     if (mode === "looks") await looksEnded();
-    await resetBops();
   } finally {
-    drainMode = "none";
+    try {
+      await resetBops();
+    } finally {
+      drainMode = "none";
+    }
   }
 }
 
@@ -134,6 +138,10 @@ export function listenTo(socket: WebSocket): { messages: unknown[]; closed: Prom
 export async function resetBops(): Promise<void> {
   markBopsUsed();
   await resetLines();
+  if (activeIndexTriggers.size > 0) {
+    await env.DB.batch([...activeIndexTriggers].map((name) => env.DB.prepare(`DROP TRIGGER IF EXISTS ${name}`)));
+    activeIndexTriggers.clear();
+  }
   await env.DB.batch(
     ["bop_by_isrc", "bop_by_track", "bop_by_pasted_link"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
   );
@@ -141,6 +149,7 @@ export async function resetBops(): Promise<void> {
   await Promise.all(
     ids.map((id) =>
       runInDurableObject(env.BOPS.get(id), async (_, state) => {
+        for (const socket of state.getWebSockets()) socket.close(1000, "test reset");
         await state.storage.deleteAlarm();
         await state.storage.deleteAll();
       }),
@@ -165,8 +174,10 @@ export async function failWrites(
   const drop = `DROP TRIGGER IF EXISTS ${name}`;
   if ("index" in where) {
     await env.DB.prepare(create).run();
+    activeIndexTriggers.add(name);
     return async () => {
       await env.DB.prepare(drop).run();
+      activeIndexTriggers.delete(name);
     };
   }
   const stub = env.BOPS.getByName(where.bop);

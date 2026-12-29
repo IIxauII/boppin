@@ -7,7 +7,7 @@ import type { Opened, Pasted } from "../../src/looks/looks";
 import type { Steps } from "../../src/look-steps/look-steps";
 import type { Bop } from "@boppin/bop";
 import type { Fetcher } from "../../src/lib/types";
-import { watchLooks } from "../bops";
+import { markLooksUsed } from "../bops";
 import { HEALTHY, recordedFetcher, testLooksFor, type Routes, type TestLooksOptions } from "../helpers";
 import { linesDrained } from "../lines";
 
@@ -27,7 +27,7 @@ export function setup(
     readonly fetcher?: Fetcher;
   } & Pick<TestLooksOptions, "finders" | "sourceMusicApps" | "secrets"> = {},
 ) {
-  watchLooks();
+  markLooksUsed();
   const fake = recordedFetcher(routes);
   const logged: LogEntry[] = [];
   const { looks, store } = testLooksFor(env, options.fetcher ?? fake.fetch, {

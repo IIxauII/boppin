@@ -1,5 +1,5 @@
 import { afterAll } from "vitest";
-import { drainAfterFile, ensureMigrated } from "./bops";
+import { ensureMigrated, resetAfterFile } from "./bops";
 
 await ensureMigrated();
-afterAll(drainAfterFile);
+afterAll(resetAfterFile);
