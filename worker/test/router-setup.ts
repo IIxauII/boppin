@@ -1,12 +1,10 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { afterAll, expect } from "vitest";
+import { expect } from "vitest";
 import type { Fetcher } from "../src/lib/types";
-import { listenTo, looksEnded } from "./bops";
+import { listenTo, watchLooks } from "./bops";
 import { HEALTHY, madeId, recordedFetcher, testRouter, textPost } from "./helpers";
 import { SPOTIFY_LINK } from "./song-links";
-
-afterAll(() => looksEnded());
 
 export const ORIGIN = "https://boppin.test";
 
@@ -22,6 +20,7 @@ export function setup(
   fetcher: Fetcher = recordedFetcher(HEALTHY).fetch,
   options: Parameters<typeof testRouter>[1] = {},
 ): { request: Requester; settled: () => Promise<void> } {
+  watchLooks();
   const router = testRouter(fetcher, options);
   const contexts: ExecutionContext[] = [];
   return {

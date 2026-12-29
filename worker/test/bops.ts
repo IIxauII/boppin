@@ -1,4 +1,4 @@
-import { listDurableObjectIds, runInDurableObject } from "cloudflare:test";
+import { applyD1Migrations, listDurableObjectIds, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { bopStore, type BopStore } from "../src/bops/bop-store";
 import type { Log } from "../src/lib/log";
@@ -10,6 +10,33 @@ import type { TrackMeta } from "../src/lib/types";
 import { linesBase, linesWaiting, resetLines } from "./lines";
 
 let began = Date.now();
+let migrated = false;
+let drainMode: "none" | "bops" | "looks" = "none";
+
+export async function ensureMigrated(): Promise<void> {
+  if (migrated) return;
+  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+  migrated = true;
+}
+
+export function watchLooks(): void {
+  drainMode = "looks";
+}
+
+function markBopsUsed(): void {
+  if (drainMode === "none") drainMode = "bops";
+}
+
+export async function drainAfterFile(): Promise<void> {
+  const mode = drainMode;
+  if (mode === "none") return;
+  try {
+    if (mode === "looks") await looksEnded();
+    await resetBops();
+  } finally {
+    drainMode = "none";
+  }
+}
 
 /**
  * A test's clock starts here, not at a fixed time: alarms and lines go by the runtime's time, so a look lock taken on a
@@ -24,6 +51,7 @@ export function testBopStore(
   log: Log = () => {},
   finders?: readonly AnyFinder[],
 ): BopStore {
+  markBopsUsed();
   if (finders !== undefined) return bopStore({ db: env.DB, bops: env.BOPS, lines: env.LINES, finders, now, log });
   const { allFinders, secrets } = linesBase(env);
   return lookParts(env, { allFinders, secrets, now, log }).store();
@@ -46,6 +74,7 @@ export async function seedBop(meta: TrackMeta, link: MusicAppLink): Promise<Bop>
 
 /** Writes past the store's rules, as an older boppin did, and not into the index, so the bop is found by ID only. */
 export async function storeRows(recording: Recording, links: readonly MusicAppLink[]): Promise<void> {
+  markBopsUsed();
   await env.BOPS.getByName(recording.id).record(recording, links, null);
 }
 
@@ -103,6 +132,7 @@ export function listenTo(socket: WebSocket): { messages: unknown[]; closed: Prom
 }
 
 export async function resetBops(): Promise<void> {
+  markBopsUsed();
   await resetLines();
   await env.DB.batch(
     ["bop_by_isrc", "bop_by_track", "bop_by_pasted_link"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
@@ -128,6 +158,7 @@ export async function failWrites(
   event: "INSERT" | "UPDATE",
   when = "1",
 ): Promise<() => Promise<void>> {
+  markBopsUsed();
   const table = "index" in where ? where.index : where.table;
   const name = `fail_${table}_${event.toLowerCase()}`;
   const create = `CREATE TRIGGER ${name} BEFORE ${event} ON ${table} WHEN ${when} BEGIN SELECT RAISE(ABORT, 'the store is down'); END`;

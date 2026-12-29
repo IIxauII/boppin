@@ -1,5 +1,4 @@
 import { env } from "cloudflare:workers";
-import { afterAll } from "vitest";
 import type { BopStore } from "../../src/bops/bop-store";
 import { lineOf } from "../../src/lines/line";
 import { musicBrainzFinder } from "../../src/music-apps/musicbrainz";
@@ -7,9 +6,7 @@ import type { MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../../src/lib/types";
 import { testBopStore } from "../bops";
 import type { Recorded } from "../helpers";
-import { lineGapMs, linesDrained } from "../lines";
-
-afterAll(() => linesDrained());
+import { lineGapMs } from "../lines";
 
 export const BUSY: Recorded = {
   status: 503,

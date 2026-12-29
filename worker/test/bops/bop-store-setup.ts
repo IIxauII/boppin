@@ -1,4 +1,3 @@
-import { afterAll } from "vitest";
 import type { PasteLook } from "../../src/bops/bop-store";
 import type { MusicAppId } from "@boppin/catalog";
 import { searchLink } from "../../src/music-apps/music-app-links";
@@ -7,9 +6,6 @@ import type { FoundDetails } from "../../src/music-apps/finder-types";
 import type { Bop, MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../../src/lib/types";
 import { testStart } from "../bops";
-import { linesDrained } from "../lines";
-
-afterAll(() => linesDrained());
 
 export const COVERED_MUSIC_APPS = coveredMusicApps(FINDERS);
 

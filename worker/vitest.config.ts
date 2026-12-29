@@ -17,6 +17,8 @@ export default defineConfig(async () => {
       }),
     ],
     test: {
+      // Pool workers stay warm so D1 migrations and the Worker entrypoint run once per worker; resetBops isolates state.
+      isolate: false,
       globalSetup: ["../website/build/browser-scripts.ts"],
       setupFiles: ["./test/setup.ts"],
       // Istanbul, since the Workers runtime can't report V8's own coverage.

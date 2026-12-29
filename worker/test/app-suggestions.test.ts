@@ -1,6 +1,6 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import blindingLigJson from "./fixtures/deezer-suggest-blinding-lig.json?raw";
 import vangelisBladeJson from "./fixtures/deezer-suggest-vangelis-blade.json?raw";
 import { inTurn, recordedFetcher, testRouter, type Routes } from "./helpers";
@@ -12,6 +12,10 @@ const BLINDING_LIG = "https://api.deezer.com/search?q=blinding%20lig&limit=5";
 const VANGELIS_BLADE = "https://api.deezer.com/search?q=vangelis%20blade&limit=5";
 const SAVED = "../libs/paste/answers/saved/v1/suggestions";
 const REQUEST = "POST /api/v1/suggestions";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 function setup(routes: Routes = {}, options: { readonly now?: () => number } = {}) {
   const fake = recordedFetcher(routes);
@@ -243,6 +247,5 @@ describe("the typed words in the logs", () => {
       },
     ]);
     expect(JSON.stringify(consoleLines)).not.toMatch(/blinding/iu);
-    vi.restoreAllMocks();
   });
 });

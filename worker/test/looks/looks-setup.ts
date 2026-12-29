@@ -1,5 +1,4 @@
 import { env } from "cloudflare:workers";
-import { afterAll } from "vitest";
 import type { BopStore } from "../../src/bops/bop-store";
 import type { LogEntry } from "../../src/lib/log";
 import { SOURCE_MUSIC_APPS, type SourceMusicApp } from "../../src/music-apps/source-music-apps";
@@ -8,11 +7,9 @@ import type { Opened, Pasted } from "../../src/looks/looks";
 import type { Steps } from "../../src/look-steps/look-steps";
 import type { Bop } from "@boppin/bop";
 import type { Fetcher } from "../../src/lib/types";
-import { looksEnded } from "../bops";
+import { watchLooks } from "../bops";
 import { HEALTHY, recordedFetcher, testLooksFor, type Routes, type TestLooksOptions } from "../helpers";
 import { linesDrained } from "../lines";
-
-afterAll(() => looksEnded());
 
 export const OWN_HOST = "boppin.test";
 
@@ -30,6 +27,7 @@ export function setup(
     readonly fetcher?: Fetcher;
   } & Pick<TestLooksOptions, "finders" | "sourceMusicApps" | "secrets"> = {},
 ) {
+  watchLooks();
   const fake = recordedFetcher(routes);
   const logged: LogEntry[] = [];
   const { looks, store } = testLooksFor(env, options.fetcher ?? fake.fetch, {

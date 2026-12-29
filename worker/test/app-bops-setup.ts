@@ -1,13 +1,10 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { afterAll } from "vitest";
 import type { Fetcher } from "../src/lib/types";
 import type { BopAnswer } from "@boppin/bop";
-import { looksEnded } from "./bops";
+import { watchLooks } from "./bops";
 import { HEALTHY, recordedFetcher, testRouter } from "./helpers";
 import { expectSavedAnswer } from "./saved-answers";
-
-afterAll(() => looksEnded());
 
 export const ORIGIN = "https://boppin.de";
 
@@ -39,6 +36,7 @@ export function setup(
   read: (id: string, headers?: Readonly<Record<string, string>>) => Promise<Response>;
   settled: () => Promise<void>;
 } {
+  watchLooks();
   const router = testRouter(fetcher, options);
   const contexts: ExecutionContext[] = [];
   const send = (request: Request) => {
