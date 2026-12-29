@@ -39,7 +39,7 @@ jobs:
       contents: read
       actions: read
     outputs:
-      ios: ${{ steps.affected.outputs.affected }}
+      affected: ${{ steps.affected.outputs.affected }}
       path: ${{ steps.plan.outputs.path }}
       run: ${{ steps.plan.outputs.run }}
       commit: ${{ steps.plan.outputs.commit }}
@@ -67,9 +67,8 @@ jobs:
 
   pass:
     needs: plan
-    # Asked with `!=`, so the screens are still taken when `plan` failed and has no outputs.
     if: >-
-      ${{ !cancelled() && needs.plan.outputs.path != 'reuse' && needs.plan.outputs.ios != 'false'
+      ${{ !cancelled() && needs.plan.outputs.path != 'reuse' && needs.plan.outputs.affected != 'false'
       && (github.event_name == 'schedule' || github.event.label.name == 'screens' || github.event.label.name == 'screens-nightly') }}
     name: ${{ matrix.name }}
     strategy:
@@ -285,7 +284,7 @@ jobs:
     needs: [plan, pass]
     # A nightly run compares nothing: the references are a PR run's pictures, so a screen a PR changed would fail
     # every night until someone recorded it again.
-    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.plan.outputs.ios != 'false' }}
+    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.plan.outputs.affected != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

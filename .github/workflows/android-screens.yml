@@ -34,7 +34,7 @@ jobs:
       contents: read
       actions: read
     outputs:
-      android: ${{ steps.affected.outputs.affected }}
+      affected: ${{ steps.affected.outputs.affected }}
       path: ${{ steps.plan.outputs.path }}
       run: ${{ steps.plan.outputs.run }}
       commit: ${{ steps.plan.outputs.commit }}
@@ -62,7 +62,7 @@ jobs:
 
   pass:
     needs: plan
-    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.plan.outputs.android != 'false' && needs.plan.outputs.path != 'reuse' }}
+    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.plan.outputs.affected != 'false' && needs.plan.outputs.path != 'reuse' }}
     name: ${{ matrix.name }}
     strategy:
       fail-fast: false
@@ -414,7 +414,7 @@ jobs:
   compare:
     needs: [plan, pass]
     # After a failed pass too, to compare the screens it took, and after skipped ones, with another run's pictures.
-    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.plan.outputs.android != 'false' }}
+    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.plan.outputs.affected != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -1,6 +1,6 @@
 name: Whether the change affects a boppin app
 description: >-
-  For the affected job of a boppin app's Build, Screens, Devices and Recordings workflows: by path
+  For the affected check of a boppin app's Build, Screens, Devices and Recordings workflows: by path
   (.github/app-affected.sh, which lists the paths and says why not by mise's graph), from the merge's first parent,
   the base as GitHub merged it. The event's own base.sha can be older (#320's was), and main's commits since then
   would count as the PR's. On main, after a merge, that is the commit before it: PRs are squashed, so a merge is one
