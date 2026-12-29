@@ -1,16 +1,16 @@
 #if DEBUG
-import Foundation
-import Synchronization
 import Testing
 
 @testable import BoppinKit
 
-@MainActor private final class FrameDraws {
+@MainActor private final class GrainHarness {
     private(set) var waits = 0
     private(set) var cancellations = 0
+    private(set) var posted: [String] = []
     private var pending: [@MainActor () -> Void] = []
+    lazy var grain = GrainForTheAudit(afterDraw: wait, post: { [weak self] in self?.posted.append($0) })
 
-    func wait(_ done: @escaping @MainActor () -> Void) -> @MainActor () -> Void {
+    private func wait(_ done: @escaping @MainActor () -> Void) -> @MainActor () -> Void {
         waits += 1
         pending.append(done)
         return { [weak self] in
@@ -25,106 +25,93 @@ import Testing
 }
 
 @MainActor @Test func steppingAsideAndComingBackWaitForTheFrameBeforeReplying() {
-    let draws = FrameDraws()
-    let posted = Mutex<[String]>([])
-    let grain = GrainForTheAudit(
-        afterDraw: draws.wait,
-        post: { name in posted.withLock { $0.append(name) } }
-    )
+    let harness = GrainHarness()
 
-    #expect(!grain.stepsAside)
-    grain.handle(GrainForTheAudit.stepAside)
-    #expect(grain.stepsAside)
-    #expect(draws.waits == 1)
-    #expect(posted.withLock { $0 } == [])
+    #expect(!harness.grain.stepsAside)
+    harness.grain.handle(GrainForTheAudit.stepAside)
+    #expect(harness.grain.stepsAside)
+    #expect(harness.waits == 1)
+    #expect(harness.posted == [])
 
-    draws.finishNext()
-    #expect(posted.withLock { $0 } == [GrainForTheAudit.steppedAside])
+    harness.finishNext()
+    #expect(harness.posted == [GrainForTheAudit.steppedAside])
 
-    grain.handle(GrainForTheAudit.comeBack)
-    #expect(!grain.stepsAside)
-    #expect(draws.waits == 2)
-    #expect(posted.withLock { $0 } == [GrainForTheAudit.steppedAside])
+    harness.grain.handle(GrainForTheAudit.comeBack)
+    #expect(!harness.grain.stepsAside)
+    #expect(harness.waits == 2)
+    #expect(harness.posted == [GrainForTheAudit.steppedAside])
 
-    draws.finishNext()
-    #expect(posted.withLock { $0 } == [GrainForTheAudit.steppedAside, GrainForTheAudit.cameBack])
+    harness.finishNext()
+    #expect(harness.posted == [GrainForTheAudit.steppedAside, GrainForTheAudit.cameBack])
 }
 
-@MainActor @Test func aRepeatedSignalRepliesAtOnceWithoutWaitingForAnotherFrame() {
-    let draws = FrameDraws()
-    let posted = Mutex<[String]>([])
-    let grain = GrainForTheAudit(
-        afterDraw: draws.wait,
-        post: { name in posted.withLock { $0.append(name) } }
-    )
+@MainActor @Test func aRepeatedSignalRepliesAtOnceOnlyWhenNoFrameWaitIsInFlight() {
+    let harness = GrainHarness()
 
-    grain.handle(GrainForTheAudit.comeBack)
-    #expect(!grain.stepsAside)
-    #expect(draws.waits == 0)
-    #expect(posted.withLock { $0 } == [GrainForTheAudit.cameBack])
+    harness.grain.handle(GrainForTheAudit.comeBack)
+    #expect(!harness.grain.stepsAside)
+    #expect(harness.waits == 0)
+    #expect(harness.posted == [GrainForTheAudit.cameBack])
 
-    grain.handle(GrainForTheAudit.stepAside)
-    draws.finishNext()
-    grain.handle(GrainForTheAudit.stepAside)
-    #expect(draws.waits == 1)
+    harness.grain.handle(GrainForTheAudit.stepAside)
+    harness.grain.handle(GrainForTheAudit.stepAside)
+    #expect(harness.waits == 1)
+    #expect(harness.cancellations == 0)
+    #expect(harness.posted == [GrainForTheAudit.cameBack], "repeated signal mid-wait must not reply before the draw")
+
+    harness.finishNext()
+    #expect(harness.posted == [GrainForTheAudit.cameBack, GrainForTheAudit.steppedAside])
+
+    harness.grain.handle(GrainForTheAudit.stepAside)
+    #expect(harness.waits == 1)
     #expect(
-        posted.withLock { $0 } == [
+        harness.posted == [
             GrainForTheAudit.cameBack, GrainForTheAudit.steppedAside, GrainForTheAudit.steppedAside,
         ])
 }
 
 @MainActor @Test func aNewerSignalCancelsAnUnfinishedFrameWaitSoNoStaleReplyIsSent() {
-    let draws = FrameDraws()
-    let posted = Mutex<[String]>([])
-    let grain = GrainForTheAudit(
-        afterDraw: draws.wait,
-        post: { name in posted.withLock { $0.append(name) } }
-    )
+    let harness = GrainHarness()
 
-    grain.handle(GrainForTheAudit.stepAside)
-    #expect(draws.waits == 1)
-    grain.handle(GrainForTheAudit.comeBack)
-    #expect(draws.cancellations == 1)
-    #expect(draws.waits == 2)
-    #expect(!grain.stepsAside)
+    harness.grain.handle(GrainForTheAudit.stepAside)
+    #expect(harness.waits == 1)
+    harness.grain.handle(GrainForTheAudit.comeBack)
+    #expect(harness.cancellations == 1)
+    #expect(harness.waits == 2)
+    #expect(!harness.grain.stepsAside)
 
-    draws.finishNext()
-    #expect(posted.withLock { $0 } == [], "superseded wait must not post a stale reply")
+    harness.finishNext()
+    #expect(harness.posted == [], "superseded wait must not post a stale reply")
 
-    draws.finishNext()
-    #expect(posted.withLock { $0 } == [GrainForTheAudit.cameBack])
+    harness.finishNext()
+    #expect(harness.posted == [GrainForTheAudit.cameBack])
 }
 
 @MainActor @Test func anUnknownSignalChangesNothingAndSendsNoReply() {
-    let draws = FrameDraws()
-    let posted = Mutex<[String]>([])
-    let grain = GrainForTheAudit(
-        afterDraw: draws.wait,
-        post: { name in posted.withLock { $0.append(name) } }
-    )
+    let harness = GrainHarness()
 
-    grain.handle("de.boppin.screens.grain.unknown")
-    #expect(!grain.stepsAside)
-    #expect(draws.waits == 0)
-    #expect(posted.withLock { $0 } == [])
+    harness.grain.handle("de.boppin.screens.grain.unknown")
+    #expect(!harness.grain.stepsAside)
+    #expect(harness.waits == 0)
+    #expect(harness.posted == [])
 }
 
 @MainActor @Test func aSynchronousFrameWaitRepliesAtOnceWithoutCancellingAfterwards() {
     var cancellations = 0
-    let posted = Mutex<[String]>([])
+    var posted: [String] = []
     let grain = GrainForTheAudit(
         afterDraw: { done in
             done()
             return { cancellations += 1 }
         },
-        post: { name in posted.withLock { $0.append(name) } }
+        post: { posted.append($0) }
     )
 
     grain.handle(GrainForTheAudit.stepAside)
-    #expect(posted.withLock { $0 } == [GrainForTheAudit.steppedAside])
+    #expect(posted == [GrainForTheAudit.steppedAside])
 
     grain.handle(GrainForTheAudit.comeBack)
     #expect(cancellations == 0)
-    #expect(posted.withLock { $0 } == [GrainForTheAudit.steppedAside, GrainForTheAudit.cameBack])
+    #expect(posted == [GrainForTheAudit.steppedAside, GrainForTheAudit.cameBack])
 }
 #endif

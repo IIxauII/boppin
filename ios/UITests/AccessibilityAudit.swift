@@ -1,4 +1,3 @@
-import Synchronization
 import XCTest
 
 @MainActor enum AccessibilityAudit {
@@ -185,38 +184,30 @@ extension XCTestCase {
 
     /// `GrainForTheAudit` in BoppinKit listens for and answers these names, repeated here as UI tests don't link it.
     @MainActor private func grain(stepsAside: Bool, screen: String) {
-        let request = stepsAside ? "de.boppin.screens.grain.step-aside" : "de.boppin.screens.grain.come-back"
-        let reply = stepsAside ? "de.boppin.screens.grain.stepped-aside" : "de.boppin.screens.grain.came-back"
-        let waiter = GrainReply(
-            description: "\(screen): paper grain \(stepsAside ? "stepped aside" : "came back")")
-        let center = CFNotificationCenterGetDarwinNotifyCenter()
-        let observer = Unmanaged.passUnretained(waiter).toOpaque()
-        CFNotificationCenterAddObserver(center, observer, grainReplied, reply as CFString, nil, .deliverImmediately)
-        defer {
-            CFNotificationCenterRemoveObserver(center, observer, CFNotificationName(reply as CFString), nil)
+        let (request, reply, past, failed) =
+            stepsAside
+            ? (
+                "de.boppin.screens.grain.step-aside", "de.boppin.screens.grain.stepped-aside", "stepped aside",
+                "step aside"
+            )
+            : (
+                "de.boppin.screens.grain.come-back", "de.boppin.screens.grain.came-back", "came back",
+                "come back"
+            )
+        let replied = XCTestExpectation(description: "\(screen): paper grain \(past)")
+        replied.assertForOverFulfill = false
+        let result = withExtendedLifetime(replied) {
+            let center = CFNotificationCenterGetDarwinNotifyCenter()
+            let observer = Unmanaged.passUnretained(replied).toOpaque()
+            CFNotificationCenterAddObserver(
+                center, observer, grainReplied, reply as CFString, nil, .deliverImmediately)
+            defer {
+                CFNotificationCenterRemoveObserver(center, observer, CFNotificationName(reply as CFString), nil)
+            }
+            CFNotificationCenterPostNotification(center, CFNotificationName(request as CFString), nil, nil, true)
+            return XCTWaiter().wait(for: [replied], timeout: 5)
         }
-        CFNotificationCenterPostNotification(center, CFNotificationName(request as CFString), nil, nil, true)
-        let result = XCTWaiter().wait(for: [waiter.expectation], timeout: 5)
-        XCTAssertEqual(
-            result, .completed, "\(screen): the paper grain didn't \(stepsAside ? "step aside" : "come back") in time")
-    }
-}
-
-private final class GrainReply {
-    let expectation: XCTestExpectation
-    private let fulfilled = Mutex(false)
-
-    init(description: String) {
-        expectation = XCTestExpectation(description: description)
-    }
-
-    func arrive() {
-        let first = fulfilled.withLock { done in
-            guard !done else { return false }
-            done = true
-            return true
-        }
-        if first { expectation.fulfill() }
+        XCTAssertEqual(result, .completed, "\(screen): the paper grain didn't \(failed) in time")
     }
 }
 
@@ -225,5 +216,5 @@ private func grainReplied(
     _: CFDictionary?
 ) {
     guard let observer else { return }
-    Unmanaged<GrainReply>.fromOpaque(observer).takeUnretainedValue().arrive()
+    Unmanaged<XCTestExpectation>.fromOpaque(observer).takeUnretainedValue().fulfill()
 }

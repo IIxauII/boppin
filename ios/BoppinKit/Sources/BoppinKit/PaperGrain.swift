@@ -1,18 +1,16 @@
 import Foundation
 
+#if DEBUG
+import Observation
 #if canImport(Darwin)
 import CoreFoundation
 #endif
-#if DEBUG
-import Observation
-import Synchronization
-#endif
 #if canImport(UIKit)
 import QuartzCore
-import SwiftUI
 #endif
-
+#endif
 #if canImport(UIKit)
+import SwiftUI
 
 public struct PaperGrain: View {
     public init() {}
@@ -95,7 +93,8 @@ private struct GrainTiles: View {
     static let shared: GrainForTheAudit = {
         let grain = GrainForTheAudit()
         #if canImport(Darwin)
-        if BuildSettings.main.screensRun {
+        // Host app alone: an extension also sets BoppinScreensRun and must not race the boppin app's audit reply.
+        if BuildSettings.main.screensRun, Bundle.main.bundleURL.pathExtension != "appex" {
             grain.listenToDarwin()
         }
         #endif
@@ -110,17 +109,14 @@ private struct GrainTiles: View {
 
     private(set) var stepsAside = false
     @ObservationIgnored private let afterDraw: @MainActor (@escaping @MainActor () -> Void) -> @MainActor () -> Void
-    @ObservationIgnored private let post: @Sendable (String) -> Void
+    @ObservationIgnored private let post: @MainActor (String) -> Void
     @ObservationIgnored private var pendingAck: (@MainActor () -> Void)?
     @ObservationIgnored private var generation = 0
-    #if canImport(Darwin)
-    @ObservationIgnored private var stopListening: (@Sendable () -> Void)?
-    #endif
 
     init(
         afterDraw: @escaping @MainActor (@escaping @MainActor () -> Void) -> @MainActor () -> Void =
             GrainForTheAudit.afterFrames,
-        post: @escaping @Sendable (String) -> Void = GrainForTheAudit.postDarwin
+        post: @escaping @MainActor (String) -> Void = GrainForTheAudit.postDarwin
     ) {
         self.afterDraw = afterDraw
         self.post = post
@@ -138,14 +134,14 @@ private struct GrainTiles: View {
     }
 
     private func apply(stepsAside: Bool) {
+        let reply = stepsAside ? Self.steppedAside : Self.cameBack
+        if self.stepsAside == stepsAside {
+            if pendingAck == nil { post(reply) }
+            return
+        }
         pendingAck?()
         pendingAck = nil
         generation += 1
-        let reply = stepsAside ? Self.steppedAside : Self.cameBack
-        guard self.stepsAside != stepsAside else {
-            post(reply)
-            return
-        }
         self.stepsAside = stepsAside
         let token = generation
         let post = self.post
@@ -171,7 +167,7 @@ private struct GrainTiles: View {
         #endif
     }
 
-    private nonisolated static func postDarwin(_ name: String) {
+    private static func postDarwin(_ name: String) {
         #if canImport(Darwin)
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true)
@@ -180,54 +176,25 @@ private struct GrainTiles: View {
 
     #if canImport(Darwin)
     private func listenToDarwin() {
-        // Darwin notifications, not a launch argument, as the test signals the app while a screen stays up.
-        stopListening = observeDarwin(names: [Self.stepAside, Self.comeBack]) { [weak self] name in
-            Task { @MainActor [weak self] in self?.handle(name) }
+        // Darwin notifications, not a launch argument, as the test signals the boppin app while a screen stays up.
+        let observer = Unmanaged.passUnretained(self).toOpaque()
+        for each in [Self.stepAside, Self.comeBack] {
+            CFNotificationCenterAddObserver(
+                CFNotificationCenterGetDarwinNotifyCenter(), observer, grainNotified, each as CFString, nil,
+                .deliverImmediately
+            )
         }
     }
     #endif
 }
 
 #if canImport(Darwin)
-private final class GrainObserver: Sendable {
-    let handle: @Sendable (String) -> Void
-
-    init(handle: @escaping @Sendable (String) -> Void) {
-        self.handle = handle
-    }
-}
-
-private func observeDarwin(names: [String], handle: @escaping @Sendable (String) -> Void) -> @Sendable () -> Void {
-    let box = GrainObserver(handle: handle)
-    let center = CFNotificationCenterGetDarwinNotifyCenter()
-    let observer = Unmanaged.passRetained(box).toOpaque()
-    for each in names {
-        CFNotificationCenterAddObserver(center, observer, grainNotified, each as CFString, nil, .deliverImmediately)
-    }
-    let stopped = Mutex(false)
-    let address = UInt(bitPattern: observer)
-    return {
-        let first = stopped.withLock { done in
-            guard !done else { return false }
-            done = true
-            return true
-        }
-        guard first, let pointer = UnsafeMutableRawPointer(bitPattern: address) else { return }
-        let center = CFNotificationCenterGetDarwinNotifyCenter()
-        for each in names {
-            CFNotificationCenterRemoveObserver(center, pointer, CFNotificationName(each as CFString), nil)
-        }
-        Unmanaged<GrainObserver>.fromOpaque(pointer).release()
-    }
-}
-
 private func grainNotified(
-    _: CFNotificationCenter?, observer: UnsafeMutableRawPointer?, name: CFNotificationName?, _: UnsafeRawPointer?,
+    _: CFNotificationCenter?, _: UnsafeMutableRawPointer?, name: CFNotificationName?, _: UnsafeRawPointer?,
     _: CFDictionary?
 ) {
-    guard let observer, let name else { return }
-    let box = Unmanaged<GrainObserver>.fromOpaque(observer).takeUnretainedValue()
-    box.handle(name.rawValue as String)
+    guard let name = name.map({ $0.rawValue as String }) else { return }
+    Task { @MainActor in GrainForTheAudit.shared.handle(name) }
 }
 #endif
 #endif
