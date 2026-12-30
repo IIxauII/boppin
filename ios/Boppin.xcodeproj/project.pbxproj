@@ -1,0 +1,1055 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B0BB1E060000000000000001 /* BoppinKit in Frameworks */ = {isa = PBXBuildFile; productRef = B0BB1E050000000000000001 /* BoppinKit */; };
+		B0BB1E060000000000000002 /* BoppinKit in Frameworks */ = {isa = PBXBuildFile; productRef = B0BB1E050000000000000002 /* BoppinKit */; };
+		B0BB1E060000000000000004 /* BoppinKit in Frameworks */ = {isa = PBXBuildFile; productRef = B0BB1E050000000000000004 /* BoppinKit */; };
+		B0BB1E060000000000000005 /* BoppinKit in Frameworks */ = {isa = PBXBuildFile; productRef = B0BB1E050000000000000005 /* BoppinKit */; };
+		B0BB1E060000000000000006 /* BoppinKit in Frameworks */ = {isa = PBXBuildFile; productRef = B0BB1E050000000000000006 /* BoppinKit */; };
+		B0BB1E060000000000000007 /* BoppinKit in Frameworks */ = {isa = PBXBuildFile; productRef = B0BB1E050000000000000007 /* BoppinKit */; };
+		B0BB1E060000000000000012 /* Share.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B0BB1E020000000000000012 /* Share.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
+		B0BB1E060000000000000014 /* ShareLink.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B0BB1E020000000000000014 /* ShareLink.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
+		B0BB1E060000000000000015 /* Open.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B0BB1E020000000000000015 /* Open.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
+		B0BB1E060000000000000016 /* OpenMusicApp.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B0BB1E020000000000000016 /* OpenMusicApp.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
+		B0BB1E060000000000000017 /* SafariExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B0BB1E020000000000000017 /* SafariExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B0BB1E0B0000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B0BB1E000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0BB1E000000000000000001;
+			remoteInfo = Boppin;
+		};
+		B0BB1E0B0000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B0BB1E000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0BB1E000000000000000002;
+			remoteInfo = Share;
+		};
+		B0BB1E0B0000000000000004 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B0BB1E000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0BB1E000000000000000004;
+			remoteInfo = ShareLink;
+		};
+		B0BB1E0B0000000000000005 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B0BB1E000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0BB1E000000000000000005;
+			remoteInfo = Open;
+		};
+		B0BB1E0B0000000000000006 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B0BB1E000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0BB1E000000000000000006;
+			remoteInfo = OpenMusicApp;
+		};
+		B0BB1E0B0000000000000007 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B0BB1E000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0BB1E000000000000000007;
+			remoteInfo = SafariExtension;
+		};
+		B0BB1E0B0000000000000008 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B0BB1E000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0BB1E000000000000000008;
+			remoteInfo = StandInChat;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B0BB1E0A0000000000000001 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B0BB1E060000000000000012 /* Share.appex in Embed Foundation Extensions */,
+				B0BB1E060000000000000014 /* ShareLink.appex in Embed Foundation Extensions */,
+				B0BB1E060000000000000015 /* Open.appex in Embed Foundation Extensions */,
+				B0BB1E060000000000000016 /* OpenMusicApp.appex in Embed Foundation Extensions */,
+				B0BB1E060000000000000017 /* SafariExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		B0BB1E020000000000000001 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		B0BB1E020000000000000002 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		B0BB1E020000000000000003 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
+		B0BB1E020000000000000011 /* Boppin.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Boppin.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B0BB1E020000000000000012 /* Share.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Share.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B0BB1E020000000000000013 /* UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B0BB1E020000000000000014 /* ShareLink.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareLink.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B0BB1E020000000000000015 /* Open.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Open.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B0BB1E020000000000000016 /* OpenMusicApp.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = OpenMusicApp.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B0BB1E020000000000000017 /* SafariExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SafariExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B0BB1E020000000000000018 /* StandInChat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StandInChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		B0BB1E040000000000000001 /* Exceptions for "App" folder in "Boppin" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Boppin.entitlements,
+				Info.plist,
+			);
+			target = B0BB1E000000000000000001 /* Boppin */;
+		};
+		B0BB1E040000000000000002 /* Exceptions for "Share" folder in "Share" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B0BB1E000000000000000002 /* Share */;
+		};
+		B0BB1E040000000000000004 /* Exceptions for "ShareLink" folder in "ShareLink" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B0BB1E000000000000000004 /* ShareLink */;
+		};
+		B0BB1E040000000000000005 /* Exceptions for "Open" folder in "Open" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B0BB1E000000000000000005 /* Open */;
+		};
+		B0BB1E040000000000000006 /* Exceptions for "OpenMusicApp" folder in "OpenMusicApp" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				OpenMusicApp.entitlements,
+			);
+			target = B0BB1E000000000000000006 /* OpenMusicApp */;
+		};
+		B0BB1E040000000000000007 /* Exceptions for "SafariExtension" folder in "SafariExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				SafariExtension.entitlements,
+			);
+			target = B0BB1E000000000000000007 /* SafariExtension */;
+		};
+		B0BB1E040000000000000008 /* Exceptions for "StandInChat" folder in "StandInChat" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B0BB1E000000000000000008 /* StandInChat */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		B0BB1E030000000000000001 /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B0BB1E040000000000000001 /* Exceptions for "App" folder in "Boppin" target */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		B0BB1E030000000000000002 /* Share */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B0BB1E040000000000000002 /* Exceptions for "Share" folder in "Share" target */,
+			);
+			path = Share;
+			sourceTree = "<group>";
+		};
+		B0BB1E030000000000000003 /* UITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		B0BB1E030000000000000004 /* ShareLink */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B0BB1E040000000000000004 /* Exceptions for "ShareLink" folder in "ShareLink" target */,
+			);
+			path = ShareLink;
+			sourceTree = "<group>";
+		};
+		B0BB1E030000000000000005 /* Open */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B0BB1E040000000000000005 /* Exceptions for "Open" folder in "Open" target */,
+			);
+			path = Open;
+			sourceTree = "<group>";
+		};
+		B0BB1E030000000000000006 /* OpenMusicApp */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B0BB1E040000000000000006 /* Exceptions for "OpenMusicApp" folder in "OpenMusicApp" target */,
+			);
+			path = OpenMusicApp;
+			sourceTree = "<group>";
+		};
+		B0BB1E030000000000000007 /* SafariExtension */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B0BB1E040000000000000007 /* Exceptions for "SafariExtension" folder in "SafariExtension" target */,
+			);
+			explicitFolders = (
+				_locales,
+				images,
+			);
+			path = SafariExtension;
+			sourceTree = "<group>";
+		};
+		B0BB1E030000000000000008 /* StandInChat */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B0BB1E040000000000000008 /* Exceptions for "StandInChat" folder in "StandInChat" target */,
+			);
+			path = StandInChat;
+			sourceTree = "<group>";
+		};
+		B0BB1E030000000000000009 /* OpenCall */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = OpenCall;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B0BB1E080000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B0BB1E060000000000000001 /* BoppinKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E080000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B0BB1E060000000000000002 /* BoppinKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E080000000000000003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E080000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B0BB1E060000000000000004 /* BoppinKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E080000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B0BB1E060000000000000005 /* BoppinKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E080000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B0BB1E060000000000000006 /* BoppinKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E080000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B0BB1E060000000000000007 /* BoppinKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E080000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B0BB1E010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				B0BB1E010000000000000002 /* Config */,
+				B0BB1E030000000000000001 /* App */,
+				B0BB1E030000000000000002 /* Share */,
+				B0BB1E030000000000000004 /* ShareLink */,
+				B0BB1E030000000000000005 /* Open */,
+				B0BB1E030000000000000006 /* OpenMusicApp */,
+				B0BB1E030000000000000009 /* OpenCall */,
+				B0BB1E030000000000000007 /* SafariExtension */,
+				B0BB1E030000000000000008 /* StandInChat */,
+				B0BB1E030000000000000003 /* UITests */,
+				B0BB1E010000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B0BB1E010000000000000002 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				B0BB1E020000000000000001 /* Base.xcconfig */,
+				B0BB1E020000000000000002 /* Debug.xcconfig */,
+				B0BB1E020000000000000003 /* Release.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		B0BB1E010000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B0BB1E020000000000000011 /* Boppin.app */,
+				B0BB1E020000000000000012 /* Share.appex */,
+				B0BB1E020000000000000014 /* ShareLink.appex */,
+				B0BB1E020000000000000015 /* Open.appex */,
+				B0BB1E020000000000000016 /* OpenMusicApp.appex */,
+				B0BB1E020000000000000017 /* SafariExtension.appex */,
+				B0BB1E020000000000000018 /* StandInChat.app */,
+				B0BB1E020000000000000013 /* UITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B0BB1E000000000000000001 /* Boppin */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0BB1E0F0000000000000001 /* Build configuration list for PBXNativeTarget "Boppin" */;
+			buildPhases = (
+				B0BB1E070000000000000001 /* Sources */,
+				B0BB1E080000000000000001 /* Frameworks */,
+				B0BB1E090000000000000001 /* Resources */,
+				B0BB1E0A0000000000000001 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B0BB1E0C0000000000000002 /* PBXTargetDependency */,
+				B0BB1E0C0000000000000004 /* PBXTargetDependency */,
+				B0BB1E0C0000000000000005 /* PBXTargetDependency */,
+				B0BB1E0C0000000000000006 /* PBXTargetDependency */,
+				B0BB1E0C0000000000000007 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B0BB1E030000000000000001 /* App */,
+			);
+			name = Boppin;
+			packageProductDependencies = (
+				B0BB1E050000000000000001 /* BoppinKit */,
+			);
+			productName = Boppin;
+			productReference = B0BB1E020000000000000011 /* Boppin.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B0BB1E000000000000000002 /* Share */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0BB1E0F0000000000000002 /* Build configuration list for PBXNativeTarget "Share" */;
+			buildPhases = (
+				B0BB1E070000000000000002 /* Sources */,
+				B0BB1E080000000000000002 /* Frameworks */,
+				B0BB1E090000000000000002 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B0BB1E030000000000000002 /* Share */,
+			);
+			name = Share;
+			packageProductDependencies = (
+				B0BB1E050000000000000002 /* BoppinKit */,
+			);
+			productName = Share;
+			productReference = B0BB1E020000000000000012 /* Share.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		B0BB1E000000000000000003 /* UITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0BB1E0F0000000000000003 /* Build configuration list for PBXNativeTarget "UITests" */;
+			buildPhases = (
+				B0BB1E070000000000000003 /* Sources */,
+				B0BB1E080000000000000003 /* Frameworks */,
+				B0BB1E090000000000000003 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B0BB1E0C0000000000000001 /* PBXTargetDependency */,
+				B0BB1E0C0000000000000008 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B0BB1E030000000000000003 /* UITests */,
+			);
+			name = UITests;
+			packageProductDependencies = (
+			);
+			productName = UITests;
+			productReference = B0BB1E020000000000000013 /* UITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		B0BB1E000000000000000004 /* ShareLink */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0BB1E0F0000000000000004 /* Build configuration list for PBXNativeTarget "ShareLink" */;
+			buildPhases = (
+				B0BB1E070000000000000004 /* Sources */,
+				B0BB1E080000000000000004 /* Frameworks */,
+				B0BB1E090000000000000004 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B0BB1E030000000000000004 /* ShareLink */,
+			);
+			name = ShareLink;
+			packageProductDependencies = (
+				B0BB1E050000000000000004 /* BoppinKit */,
+			);
+			productName = ShareLink;
+			productReference = B0BB1E020000000000000014 /* ShareLink.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		B0BB1E000000000000000005 /* Open */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0BB1E0F0000000000000005 /* Build configuration list for PBXNativeTarget "Open" */;
+			buildPhases = (
+				B0BB1E070000000000000005 /* Sources */,
+				B0BB1E080000000000000005 /* Frameworks */,
+				B0BB1E090000000000000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B0BB1E030000000000000005 /* Open */,
+				B0BB1E030000000000000009 /* OpenCall */,
+			);
+			name = Open;
+			packageProductDependencies = (
+				B0BB1E050000000000000005 /* BoppinKit */,
+			);
+			productName = Open;
+			productReference = B0BB1E020000000000000015 /* Open.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		B0BB1E000000000000000006 /* OpenMusicApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0BB1E0F0000000000000006 /* Build configuration list for PBXNativeTarget "OpenMusicApp" */;
+			buildPhases = (
+				B0BB1E070000000000000006 /* Sources */,
+				B0BB1E080000000000000006 /* Frameworks */,
+				B0BB1E090000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B0BB1E030000000000000006 /* OpenMusicApp */,
+				B0BB1E030000000000000009 /* OpenCall */,
+			);
+			name = OpenMusicApp;
+			packageProductDependencies = (
+				B0BB1E050000000000000006 /* BoppinKit */,
+			);
+			productName = OpenMusicApp;
+			productReference = B0BB1E020000000000000016 /* OpenMusicApp.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		B0BB1E000000000000000007 /* SafariExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0BB1E0F0000000000000007 /* Build configuration list for PBXNativeTarget "SafariExtension" */;
+			buildPhases = (
+				B0BB1E070000000000000007 /* Sources */,
+				B0BB1E080000000000000007 /* Frameworks */,
+				B0BB1E090000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B0BB1E030000000000000007 /* SafariExtension */,
+			);
+			name = SafariExtension;
+			packageProductDependencies = (
+				B0BB1E050000000000000007 /* BoppinKit */,
+			);
+			productName = SafariExtension;
+			productReference = B0BB1E020000000000000017 /* SafariExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		B0BB1E000000000000000008 /* StandInChat */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0BB1E0F0000000000000008 /* Build configuration list for PBXNativeTarget "StandInChat" */;
+			buildPhases = (
+				B0BB1E070000000000000008 /* Sources */,
+				B0BB1E080000000000000008 /* Frameworks */,
+				B0BB1E090000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B0BB1E030000000000000008 /* StandInChat */,
+			);
+			name = StandInChat;
+			packageProductDependencies = (
+			);
+			productName = StandInChat;
+			productReference = B0BB1E020000000000000018 /* StandInChat.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B0BB1E000000000000000000 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					B0BB1E000000000000000003 = {
+						TestTargetID = B0BB1E000000000000000001;
+					};
+				};
+			};
+			buildConfigurationList = B0BB1E0F0000000000000000 /* Build configuration list for PBXProject "Boppin" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				de,
+			);
+			mainGroup = B0BB1E010000000000000001;
+			packageReferences = (
+				B0BB1E050000000000000000 /* XCLocalSwiftPackageReference "BoppinKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B0BB1E010000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B0BB1E000000000000000001 /* Boppin */,
+				B0BB1E000000000000000002 /* Share */,
+				B0BB1E000000000000000004 /* ShareLink */,
+				B0BB1E000000000000000005 /* Open */,
+				B0BB1E000000000000000006 /* OpenMusicApp */,
+				B0BB1E000000000000000007 /* SafariExtension */,
+				B0BB1E000000000000000008 /* StandInChat */,
+				B0BB1E000000000000000003 /* UITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B0BB1E090000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E090000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E090000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E090000000000000004 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E090000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E090000000000000006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E090000000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E090000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B0BB1E070000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E070000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E070000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E070000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E070000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E070000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E070000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E070000000000000008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B0BB1E0C0000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0BB1E000000000000000001 /* Boppin */;
+			targetProxy = B0BB1E0B0000000000000001 /* PBXContainerItemProxy */;
+		};
+		B0BB1E0C0000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0BB1E000000000000000002 /* Share */;
+			targetProxy = B0BB1E0B0000000000000002 /* PBXContainerItemProxy */;
+		};
+		B0BB1E0C0000000000000004 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0BB1E000000000000000004 /* ShareLink */;
+			targetProxy = B0BB1E0B0000000000000004 /* PBXContainerItemProxy */;
+		};
+		B0BB1E0C0000000000000005 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0BB1E000000000000000005 /* Open */;
+			targetProxy = B0BB1E0B0000000000000005 /* PBXContainerItemProxy */;
+		};
+		B0BB1E0C0000000000000006 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0BB1E000000000000000006 /* OpenMusicApp */;
+			targetProxy = B0BB1E0B0000000000000006 /* PBXContainerItemProxy */;
+		};
+		B0BB1E0C0000000000000007 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0BB1E000000000000000007 /* SafariExtension */;
+			targetProxy = B0BB1E0B0000000000000007 /* PBXContainerItemProxy */;
+		};
+		B0BB1E0C0000000000000008 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0BB1E000000000000000008 /* StandInChat */;
+			targetProxy = B0BB1E0B0000000000000008 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		B0BB1E0D0000000000000000 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B0BB1E020000000000000002 /* Debug.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		B0BB1E0E0000000000000000 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B0BB1E020000000000000003 /* Release.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		B0BB1E0D0000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = App/Boppin.entitlements;
+				INFOPLIST_FILE = App/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID)";
+				PRODUCT_NAME = Boppin;
+			};
+			name = Debug;
+		};
+		B0BB1E0E0000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = App/Boppin.entitlements;
+				INFOPLIST_FILE = App/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID)";
+				PRODUCT_NAME = Boppin;
+			};
+			name = Release;
+		};
+		B0BB1E0D0000000000000002 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = Share/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID).share";
+				PRODUCT_NAME = Share;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		B0BB1E0E0000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = Share/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID).share";
+				PRODUCT_NAME = Share;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		B0BB1E0D0000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID).uitests";
+				PRODUCT_NAME = UITests;
+				TEST_TARGET_NAME = Boppin;
+			};
+			name = Debug;
+		};
+		B0BB1E0E0000000000000003 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID).uitests";
+				PRODUCT_NAME = UITests;
+				TEST_TARGET_NAME = Boppin;
+			};
+			name = Release;
+		};
+		B0BB1E0D0000000000000004 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = ShareLink/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID).share-link";
+				PRODUCT_NAME = ShareLink;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		B0BB1E0E0000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = ShareLink/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID).share-link";
+				PRODUCT_NAME = ShareLink;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		B0BB1E0D0000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = Open/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID).open";
+				PRODUCT_NAME = Open;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		B0BB1E0E0000000000000005 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = Open/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID).open";
+				PRODUCT_NAME = Open;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		B0BB1E0D0000000000000006 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = OpenMusicApp/OpenMusicApp.entitlements;
+				INFOPLIST_FILE = OpenMusicApp/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID).open-music-app";
+				PRODUCT_NAME = OpenMusicApp;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		B0BB1E0E0000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = OpenMusicApp/OpenMusicApp.entitlements;
+				INFOPLIST_FILE = OpenMusicApp/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID).open-music-app";
+				PRODUCT_NAME = OpenMusicApp;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		B0BB1E0D0000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = SafariExtension/SafariExtension.entitlements;
+				INFOPLIST_FILE = SafariExtension/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID).safari";
+				PRODUCT_NAME = SafariExtension;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		B0BB1E0E0000000000000007 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = SafariExtension/SafariExtension.entitlements;
+				INFOPLIST_FILE = SafariExtension/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID).safari";
+				PRODUCT_NAME = SafariExtension;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		B0BB1E0D0000000000000008 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				INFOPLIST_FILE = StandInChat/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID)-stand-in-chat";
+				PRODUCT_NAME = StandInChat;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		B0BB1E0E0000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				INFOPLIST_FILE = StandInChat/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID)-stand-in-chat";
+				PRODUCT_NAME = StandInChat;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B0BB1E0F0000000000000000 /* Build configuration list for PBXProject "Boppin" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0BB1E0D0000000000000000 /* Debug */,
+				B0BB1E0E0000000000000000 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B0BB1E0F0000000000000001 /* Build configuration list for PBXNativeTarget "Boppin" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0BB1E0D0000000000000001 /* Debug */,
+				B0BB1E0E0000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B0BB1E0F0000000000000002 /* Build configuration list for PBXNativeTarget "Share" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0BB1E0D0000000000000002 /* Debug */,
+				B0BB1E0E0000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B0BB1E0F0000000000000003 /* Build configuration list for PBXNativeTarget "UITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0BB1E0D0000000000000003 /* Debug */,
+				B0BB1E0E0000000000000003 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B0BB1E0F0000000000000004 /* Build configuration list for PBXNativeTarget "ShareLink" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0BB1E0D0000000000000004 /* Debug */,
+				B0BB1E0E0000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B0BB1E0F0000000000000005 /* Build configuration list for PBXNativeTarget "Open" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0BB1E0D0000000000000005 /* Debug */,
+				B0BB1E0E0000000000000005 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B0BB1E0F0000000000000006 /* Build configuration list for PBXNativeTarget "OpenMusicApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0BB1E0D0000000000000006 /* Debug */,
+				B0BB1E0E0000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B0BB1E0F0000000000000007 /* Build configuration list for PBXNativeTarget "SafariExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0BB1E0D0000000000000007 /* Debug */,
+				B0BB1E0E0000000000000007 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B0BB1E0F0000000000000008 /* Build configuration list for PBXNativeTarget "StandInChat" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0BB1E0D0000000000000008 /* Debug */,
+				B0BB1E0E0000000000000008 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		B0BB1E050000000000000000 /* XCLocalSwiftPackageReference "BoppinKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = BoppinKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B0BB1E050000000000000001 /* BoppinKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B0BB1E050000000000000000 /* XCLocalSwiftPackageReference "BoppinKit" */;
+			productName = BoppinKit;
+		};
+		B0BB1E050000000000000002 /* BoppinKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B0BB1E050000000000000000 /* XCLocalSwiftPackageReference "BoppinKit" */;
+			productName = BoppinKit;
+		};
+		B0BB1E050000000000000004 /* BoppinKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B0BB1E050000000000000000 /* XCLocalSwiftPackageReference "BoppinKit" */;
+			productName = BoppinKit;
+		};
+		B0BB1E050000000000000005 /* BoppinKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B0BB1E050000000000000000 /* XCLocalSwiftPackageReference "BoppinKit" */;
+			productName = BoppinKit;
+		};
+		B0BB1E050000000000000006 /* BoppinKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B0BB1E050000000000000000 /* XCLocalSwiftPackageReference "BoppinKit" */;
+			productName = BoppinKit;
+		};
+		B0BB1E050000000000000007 /* BoppinKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B0BB1E050000000000000000 /* XCLocalSwiftPackageReference "BoppinKit" */;
+			productName = BoppinKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = B0BB1E000000000000000000 /* Project object */;
+}

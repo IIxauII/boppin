@@ -1,5 +1,5 @@
 # The jobs that run these gems, on macOS and on Linux, hold the App Store Connect key, so rewrite the lock with
-# `bundle lock --add-checksums --add-platform arm64-darwin x86_64-linux`.
+# `bundle lock --add-checksums --add-platform arm64-darwin x86_64-darwin x86_64-linux`.
 source "https://rubygems.org"
 
 gem "fastlane", "2.242.0"

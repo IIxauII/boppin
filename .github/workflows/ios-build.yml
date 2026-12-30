@@ -41,24 +41,38 @@ jobs:
           doing: Building
           not-doing: Not built
 
-  build:
+  # Split from `build` so unit tests (~4m) and app build (~4m) overlap on macos-26-intel.
+  unit-tests:
     needs: affected
     if: needs.affected.outputs.ios == 'true'
-    runs-on: xcode-27
+    runs-on: macos-26-intel
     timeout-minutes: 30
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: The Swift is formatted and has no lint finding
-        run: swift format lint --strict --recursive ios
+      - name: Select the newest Xcode 26
+        uses: ./.github/actions/select-xcode
 
       - name: Unit tests
-        working-directory: ios/BoppinKit
-        run: swift test
+        uses: ./.github/actions/ios-unit-tests
+
+  build:
+    needs: affected
+    if: needs.affected.outputs.ios == 'true'
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select the newest Xcode 26
+        uses: ./.github/actions/select-xcode
+
+      - name: The Swift is formatted and has no lint finding
+        run: swift format lint --strict --recursive ios
 
       - name: Build the boppin app and its UI tests
         run: >-
@@ -181,7 +195,7 @@ jobs:
   result:
     # The "Protect main" ruleset requires this check by its name: rename both together.
     name: iOS Build
-    needs: [affected, build, texts]
+    needs: [affected, build, unit-tests, texts]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -1,5 +1,4 @@
-# fastlane 2.242.0's build_app crashes on Xcode 27.2's JSON project (#21), so xcodebuild builds and signs, and fastlane
-# only uploads and submits.
+# Keep signing out of fastlane's gems and avoid its xcodeproj parser on objectVersion 77 (#21).
 default_platform(:ios)
 
 import("../../.github/fastlane/shared.rb")

@@ -166,10 +166,9 @@ jobs:
   build:
     needs: [version, app-review, build-number]
     if: needs.version.outputs.release == 'true'
-    runs-on: xcode-27
+    runs-on: macos-26-intel
     timeout-minutes: 30
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       SHA: ${{ needs.version.outputs.sha }}
       VERSION: ${{ needs.version.outputs.version }}
       BUILD: ${{ needs.build-number.outputs.build }}
@@ -179,9 +178,11 @@ jobs:
           ref: ${{ env.SHA }}
           persist-credentials: false
 
+      - name: Select the newest Xcode 26
+        uses: ./.github/actions/select-xcode
+
       - name: Unit tests
-        working-directory: ios/BoppinKit
-        run: swift test
+        uses: ./.github/actions/ios-unit-tests
 
       # Signed ad hoc because an unsigned archive loses the entitlements, Associated Domains among them (#21).
       - name: Archive the boppin app
@@ -241,13 +242,12 @@ jobs:
   upload:
     needs: [version, app-review, build-number, build]
     if: needs.version.outputs.release == 'true'
-    runs-on: xcode-27
+    runs-on: macos-26-intel
     # The upload waits for Apple's processing, whose length Apple doesn't promise, and a submission for the version it
     # replaces to leave review.
     timeout-minutes: 120
     environment: app-store
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       SHA: ${{ needs.version.outputs.sha }}
       VERSION: ${{ needs.version.outputs.version }}
       BUILD: ${{ needs.build-number.outputs.build }}
@@ -257,6 +257,9 @@ jobs:
         with:
           ref: ${{ env.SHA }}
           persist-credentials: false
+
+      - name: Select the newest Xcode 26
+        uses: ./.github/actions/select-xcode
 
       # First, so a listing that can't be had stops the run before any secret is read or anything is sent.
       - name: Fetch the listing images

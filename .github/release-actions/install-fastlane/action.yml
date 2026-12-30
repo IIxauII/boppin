@@ -9,7 +9,7 @@ inputs:
     description: "The boppin app's folder, with its Gemfile and Fastfile, such as ios"
     required: true
   ruby-version:
-    description: "The Ruby to set up; empty for the runner's own, as on the xcode-27 runner"
+    description: "The Ruby to set up; empty for the runner's own, as on the macOS runner"
     required: false
     default: "3.4"
 runs:

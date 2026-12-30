@@ -1,0 +1,30 @@
+name: Select Xcode 26
+description: >-
+  Picks the newest stable Xcode 26.x installed on the macOS runner and exports DEVELOPER_DIR for later steps, so
+  workflows stay on the runner's newest minor update without breaking when an older point release is retired from the
+  image.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        shopt -s nullglob
+        candidates=()
+        for app in /Applications/Xcode_26.app /Applications/Xcode_26.*.app; do
+          [ -d "$app/Contents/Developer" ] && [ ! -L "$app" ] || continue
+          base="$(basename "$app" .app)"
+          [[ "$base" =~ ^Xcode_26(\.[0-9]+)*$ ]] || continue
+          candidates+=("$app")
+        done
+        if [ "${#candidates[@]}" -eq 0 ]; then
+          echo "::error::No stable Xcode 26.x installed under /Applications"
+          ls -la /Applications
+          exit 1
+        fi
+        xcode="$(printf '%s\n' "${candidates[@]}" | jq -R . | jq -rs \
+          'sort_by(capture("Xcode_(?<v>[0-9.]+)\\.app$").v | split(".") | map(tonumber)) | last')"
+        developer_dir="$xcode/Contents/Developer"
+        echo "DEVELOPER_DIR=$developer_dir" >> "$GITHUB_ENV"
+        echo "Selected $developer_dir"
+        DEVELOPER_DIR="$developer_dir" xcodebuild -version
+        DEVELOPER_DIR="$developer_dir" xcrun --sdk iphonesimulator --show-sdk-version

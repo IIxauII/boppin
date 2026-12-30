@@ -1,0 +1,16 @@
+name: Run BoppinKit unit tests
+description: >-
+  Runs BoppinKit's Swift Testing suite on macOS via xcodebuild so Xcode 26 compiles Localizable.xcstrings (which swift
+  test copies raw) and disables parallel test execution so @MainActor tests don't starve past real-clock timers on Intel
+  runners.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: ios/BoppinKit
+      run: >-
+        xcodebuild test
+        -scheme BoppinKit
+        -destination 'platform=macOS'
+        -parallel-testing-enabled NO
+        -derivedDataPath "$RUNNER_TEMP/BoppinKitDerivedData"
