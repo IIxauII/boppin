@@ -6,10 +6,14 @@ import UIKit
 struct SettingsScreen: View {
     @Environment(SavedMusicApp.self) private var saved
     @Environment(Catching.self) private var catching
-    @State private var list = MusicAppsList(api: BoppinAPI(base: BuildSettings.main.apiBase))
+    @State private var list: MusicAppsList
     @State private var openLinksIn = false
     @State private var linksFromOtherMusicApps = false
     @State private var howToShare = false
+
+    init(list: MusicAppsList = MusicAppsList(api: BoppinAPI(base: BuildSettings.main.apiBase))) {
+        _list = State(initialValue: list)
+    }
 
     var body: some View {
         List {
@@ -190,6 +194,7 @@ struct MusicAppPicker: View {
     let list: MusicAppsList
     @Environment(SavedMusicApp.self) private var saved
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
     @ScaledMetric(relativeTo: .body) private var mark: CGFloat = Look.Measures.musicAppMark
 
     var body: some View {
@@ -212,7 +217,7 @@ struct MusicAppPicker: View {
                 case .failure?:
                     VStack(alignment: .leading, spacing: Look.Measures.tryAgainGap) {
                         if let reason = list.reason {
-                            Text(Texts.says(reason, withHint: false))
+                            Text(Texts.says(reason, locale: locale, withHint: false))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if list.canTryAgain {

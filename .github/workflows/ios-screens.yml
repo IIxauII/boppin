@@ -65,6 +65,75 @@ jobs:
         with:
           app: ios
 
+  # Static screen matrices render in one hosted unit-test launch without cold-launching the app per screen.
+  snapshots:
+    needs: plan
+    if: >-
+      ${{ !cancelled() && needs.plan.outputs.path != 'reuse' && needs.plan.outputs.affected != 'false'
+      && github.event.label.name == 'screens' }}
+    # The references are recorded on this runner: a new image, or another runner, needs a new set first.
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      DEVICE: iPhone 17
+      RUNTIME: iOS 27.2
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      - name: Name the commit the pictures are of
+        uses: ./.github/actions/name-commit
+        with:
+          folders: screens looked-at
+          summary: "Screens of ${{ env.SHA }}, the PR branch's commit: name its screenshots and references for it."
+
+      - name: Build the boppin app and its snapshot tests
+        run: >-
+          xcodebuild build-for-testing
+          -project ios/Boppin.xcodeproj
+          -scheme Snapshots
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath "$RUNNER_TEMP/DerivedData"
+          BOPPIN_SCREENS_RUN=YES
+
+      - name: Boot the simulator
+        uses: ./.github/actions/boot-ios-simulator
+        with:
+          device: ${{ env.DEVICE }}
+          runtime: ${{ env.RUNTIME }}
+          services: "off"
+
+      - name: Render screen snapshots
+        id: tests
+        timeout-minutes: 10
+        run: |
+          xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
+          [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
+          TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" \
+            xcodebuild test-without-building \
+            -xctestrun "$xctestrun" \
+            -destination "id=$UDID" \
+            -only-testing:Snapshots \
+            -resultBundlePath "$OUT/Snapshots.xcresult" 2>&1 | tee "$OUT/xcodebuild-snapshots.log"
+
+      - name: Hand the pictures to the comparison
+        if: always() && steps.tests.outcome != 'skipped'
+        uses: ./.github/actions/hand-over-pictures
+        with:
+          app: ios
+          pass: snapshots
+
+      - name: Save the pictures, result bundle and logs to the run
+        if: always()
+        uses: ./.github/actions/save-to-run
+        with:
+          name: ios-screens-snapshots
+
   pass:
     needs: plan
     if: >-
@@ -74,20 +143,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Light and dark share one job, since the account runs only five macOS jobs at once.
+        # Static light and dark matrices render in `snapshots`; PR UI tests keep interactive flows and audits.
         include: >-
           ${{ fromJSON(github.event.label.name == 'screens'
-          && '[{"name":"light-and-dark","theme":"light","dark":"too","services":"off"}]'
+          && '[{"name":"ui-tests","theme":"light","services":"off","screens":"no"}]'
           || '[{"name":"largest-text","theme":"light","text":"largest"},{"name":"safari","theme":"light","safari":"only","services":"for-safari"}]') }}
-    # The references are recorded on this runner: a new image, or another runner, needs a new set first.
     runs-on: xcode-27
-    timeout-minutes: 50
+    timeout-minutes: 40
     env:
       THEME: ${{ matrix.theme }}
       TEXT: ${{ matrix.text || 'default' }}
-      DARK: ${{ matrix.dark || 'no' }}
       SAFARI: ${{ matrix.safari || 'skip' }}
       SERVICES: ${{ matrix.services || 'on' }}
+      SCREENS: ${{ matrix.screens || 'yes' }}
       # Every test that leaves for Safari goes here, to run only at night: Safari's first launch on a simulator
       # just booted has taken over a minute, so they fail most often, seldom for a reason in the PR.
       LEAVE_FOR_SAFARI: >-
@@ -138,51 +206,11 @@ jobs:
           BOPPIN_SCREENS_RUN=YES
 
       - name: Boot the simulator
-        run: |
-          # An image may also hold a runtime of the same name built for one device model only.
-          xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
-          runtime="$(jq -r --arg name "$RUNTIME" --arg device "$DEVICE" \
-            '[.runtimes[] | select(.name == $name and .isAvailable and any(.supportedDeviceTypes[]?; .name == $device))][0].identifier // empty' \
-            "$RUNNER_TEMP/runtimes.json")"
-          [ -n "$runtime" ] || { echo "::error::No $RUNTIME simulator for the $DEVICE on this runner"; xcrun simctl list runtimes; exit 1; }
-          echo "Runtime: $runtime"
-          udid="$(xcrun simctl create boppin-screens "$DEVICE" "$runtime")"
-          # The simulator's launchd reads this file when it starts and leaves the services it names off, which took
-          # the job from 34 minutes to 22. The names are from the MIT-licensed simslim (MobAI-App/simslim), whose
-          # licence is in ios/simulator-services-off.LICENSE.
-          if [ "$SERVICES" != on ]; then
-            # Safari, its extensions and Maps need theirs. With all of them on, Settings' list of apps, where a Safari
-            # extension is turned on, was still empty after 40 s.
-            needed='^$'
-            [ "$SERVICES" != for-safari ] || needed='maps|navd|geo|extension|safari|webkit|linkd|searchd|suggestd'
-            grep -viE "$needed" ios/simulator-services-off.txt > "$RUNNER_TEMP/services-off.txt"
-            store="/private/var/tmp/com.apple.CoreSimulator.SimDevice.$udid"
-            mkdir -p "$store"
-            chmod 700 "$store"
-            {
-              echo '<?xml version="1.0" encoding="UTF-8"?>'
-              echo '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">'
-              echo '<plist version="1.0">'
-              echo '<dict>'
-              while read -r label; do
-                [ -z "$label" ] || printf '\t<key>%s</key>\n\t<true/>\n' "$label"
-              done < "$RUNNER_TEMP/services-off.txt"
-              echo '</dict>'
-              echo '</plist>'
-            } > "$store/disabled.plist"
-            plutil -lint "$store/disabled.plist"
-          fi
-          xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid" -b
-          xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
-            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
-          echo "UDID=$udid" >> "$GITHUB_ENV"
-          if [ "$SERVICES" != on ]; then
-            perl -e 'alarm 60; exec @ARGV' xcrun simctl spawn "$udid" launchctl print-disabled system > "$RUNNER_TEMP/disabled.txt" 2>&1 || true
-            off="$(grep -c '=> disabled' "$RUNNER_TEMP/disabled.txt" || true)"
-            echo "Services the simulator's launchd holds off: $off"
-            [ "$off" -ge 100 ] || echo "::warning title=Screens::The simulator's launchd holds $off services off, not the $(grep -c . "$RUNNER_TEMP/services-off.txt") it was given from ios/simulator-services-off.txt: the job runs as slowly as without the file."
-          fi
+        uses: ./.github/actions/boot-ios-simulator
+        with:
+          device: ${{ env.DEVICE }}
+          runtime: ${{ env.RUNTIME }}
+          services: ${{ env.SERVICES }}
 
       # Safari's first launch on a simulator just booted has taken longer than a test waits for it.
       - name: Open Safari once
@@ -218,11 +246,12 @@ jobs:
       - name: UI tests
         id: tests
         # Below the job's own limit, since a job that runs into that saves nothing.
-        timeout-minutes: 40
+        timeout-minutes: 30
         run: |
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
           [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
           chosen=()
+          [ "$SAFARI" = only ] || chosen+=("-skip-testing:Snapshots")
           for test in $LEAVE_FOR_SAFARI; do
             # Renamed, the test would run on every PR, and the nightly run would miss it without failing.
             grep -q "func $test()" ios/UITests/ScreensTests.swift \
@@ -235,36 +264,32 @@ jobs:
           size=large
           [ "$TEXT" != largest ] || size=accessibility-extra-extra-extra-large
           xcrun simctl ui "$UDID" content_size "$size"
+          # Not from inside a test: on iOS 27.2 that left the app light.
+          xcrun simctl ui "$UDID" appearance "$THEME"
           ended() { grep -o -E "$2" "$1" | grep -o -E "test[A-Za-z0-9_]+" | sort -u || true; }
-          # One theme after the other: switched around each picture, `simctl ui appearance` stalled for up to two
-          # minutes (#325).
-          passes=("$THEME")
-          [ "$DARK" != too ] || passes+=(dark)
-          for theme in "${passes[@]}"; do
-            pass=""
-            pictures_only=NO
-            if [ "$DARK" = too ] && [ "$theme" = dark ]; then pass="-dark"; pictures_only=YES; fi
-            log="$OUT/xcodebuild$pass.log"
-            # Not from inside a test: on iOS 27.2 that left the app light.
-            xcrun simctl ui "$UDID" appearance "$theme"
-            # xcodebuild hands TEST_RUNNER_ variables to the tests without the prefix, and refuses a result bundle
-            # that is already there.
-            TEST_RUNNER_THEME="$theme" TEST_RUNNER_TEXT_SIZE="$TEXT" TEST_RUNNER_PICTURES_ONLY="$pictures_only" TEST_RUNNER_AUDIT=YES \
-              TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" \
-              TEST_RUNNER_STAND_IN="$STAND_IN" \
-              xcodebuild test-without-building \
-              -xctestrun "$xctestrun" \
-              -destination "id=$UDID" \
-              "${chosen[@]}" \
-              -test-timeouts-enabled YES \
-              -default-test-execution-time-allowance 240 \
-              -retry-tests-on-failure \
-              -test-iterations 2 \
-              -resultBundlePath "$OUT/Screens$pass.xcresult" 2>&1 | tee "$log" || status=$?
-            # A test stopped at its time allowance, or whose runner died, may have no "failed" line of its own.
-            again="$(comm -12 <(ended "$log" "Test Case '[^']+' failed|Restarting after unexpected exit, crash, or test timeout in [^;]+") <(ended "$log" "Test Case '[^']+' passed") | xargs)"
-            [ -z "$again" ] || echo "::warning title=Screens::Failed, then passed when run once more ($theme): $again"
-          done
+          log="$OUT/xcodebuild.log"
+          # xcodebuild hands TEST_RUNNER_ variables to the tests without the prefix.
+          test_env=(
+            TEST_RUNNER_THEME="$THEME"
+            TEST_RUNNER_TEXT_SIZE="$TEXT"
+            TEST_RUNNER_AUDIT=YES
+            TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at"
+            TEST_RUNNER_STAND_IN="$STAND_IN"
+          )
+          [ "$SCREENS" != yes ] || test_env+=(TEST_RUNNER_SCREENS_DIR="$OUT/screens")
+          env "${test_env[@]}" \
+            xcodebuild test-without-building \
+            -xctestrun "$xctestrun" \
+            -destination "id=$UDID" \
+            "${chosen[@]}" \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 240 \
+            -retry-tests-on-failure \
+            -test-iterations 2 \
+            -resultBundlePath "$OUT/Screens.xcresult" 2>&1 | tee "$log" || status=$?
+          # A test stopped at its time allowance, or whose runner died, may have no "failed" line of its own.
+          again="$(comm -12 <(ended "$log" "Test Case '[^']+' failed|Restarting after unexpected exit, crash, or test timeout in [^;]+") <(ended "$log" "Test Case '[^']+' passed") | xargs)"
+          [ -z "$again" ] || echo "::warning title=Screens::Failed, then passed when run once more ($THEME): $again"
           exit "${status:-0}"
 
       - name: Hand the pictures to the comparison
@@ -273,6 +298,7 @@ jobs:
         with:
           app: ios
           pass: ${{ matrix.name }}
+          if-no-files-found: ignore
 
       - name: Save the pictures, result bundles and logs to the run
         if: always()
@@ -281,7 +307,7 @@ jobs:
           name: ios-screens-${{ matrix.name }}
 
   compare:
-    needs: [plan, pass]
+    needs: [plan, snapshots, pass]
     # A nightly run compares nothing: the references are a PR run's pictures, so a screen a PR changed would fail
     # every night until someone recorded it again.
     if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.plan.outputs.affected != 'false' }}
@@ -319,7 +345,7 @@ jobs:
         with:
           named: ${{ steps.references.outputs.named }}
           references: ${{ steps.references.outputs.folder }}
-          passes: ${{ needs.pass.result }}
+          passes: ${{ (needs.snapshots.result == 'success' && needs.pass.result == 'success') && 'success' || (needs.snapshots.result != 'success' && needs.snapshots.result || needs.pass.result) }}
           reused-run: ${{ env.REUSED_RUN }}
 
       - name: Save the screens and diffs to the run

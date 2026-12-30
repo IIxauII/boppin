@@ -130,6 +130,7 @@ jobs:
           [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
           # Catching's tests need the stand-in chat and the simulator iOS Screens' Safari job sets up for them.
           skipped=(
+            -skip-testing:Snapshots
             -skip-testing:UITests/ScreensTests/testASongLinkFromAnotherAppIsCaughtInSafariAndOpensTheSavedMusicApp
             -skip-testing:UITests/ScreensTests/testACaughtLinkThatGivesNoSongLeavesItsPageInSafari
             -skip-testing:UITests/ScreensTests/testTheRowFollowsAllowExtensionInSettings

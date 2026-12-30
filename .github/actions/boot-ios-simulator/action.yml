@@ -1,0 +1,68 @@
+name: Boot an iOS simulator
+description: >-
+  Creates and boots an iOS simulator for the named device and runtime, optionally holding unused launchd services off
+  from ios/simulator-services-off.txt, fixes its status bar, and exports UDID.
+inputs:
+  device:
+    description: "Simulator device name, for example iPhone 17"
+    required: true
+  runtime:
+    description: "Simulator runtime name, for example iOS 27.2"
+    required: true
+  services:
+    description: "on, off, or for-safari"
+    required: false
+    default: "on"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        DEVICE: ${{ inputs.device }}
+        RUNTIME: ${{ inputs.runtime }}
+        SERVICES: ${{ inputs.services }}
+      run: |
+        # An image may also hold a runtime of the same name built for one device model only.
+        xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
+        runtime="$(jq -r --arg name "$RUNTIME" --arg device "$DEVICE" \
+          '[.runtimes[] | select(.name == $name and .isAvailable and any(.supportedDeviceTypes[]?; .name == $device))][0].identifier // empty' \
+          "$RUNNER_TEMP/runtimes.json")"
+        [ -n "$runtime" ] || { echo "::error::No $RUNTIME simulator for the $DEVICE on this runner"; xcrun simctl list runtimes; exit 1; }
+        echo "Runtime: $runtime"
+        udid="$(xcrun simctl create boppin-screens "$DEVICE" "$runtime")"
+        # The simulator's launchd reads this file when it starts and leaves the services it names off, which took
+        # the job from 34 minutes to 22. The names are from the MIT-licensed simslim (MobAI-App/simslim), whose
+        # licence is in ios/simulator-services-off.LICENSE.
+        if [ "$SERVICES" != on ]; then
+          # Safari, its extensions and Maps need theirs. With all of them on, Settings' list of apps, where a Safari
+          # extension is turned on, was still empty after 40 s.
+          needed='^$'
+          [ "$SERVICES" != for-safari ] || needed='maps|navd|geo|extension|safari|webkit|linkd|searchd|suggestd'
+          grep -viE "$needed" ios/simulator-services-off.txt > "$RUNNER_TEMP/services-off.txt"
+          store="/private/var/tmp/com.apple.CoreSimulator.SimDevice.$udid"
+          mkdir -p "$store"
+          chmod 700 "$store"
+          {
+            echo '<?xml version="1.0" encoding="UTF-8"?>'
+            echo '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">'
+            echo '<plist version="1.0">'
+            echo '<dict>'
+            while read -r label; do
+              [ -z "$label" ] || printf '\t<key>%s</key>\n\t<true/>\n' "$label"
+            done < "$RUNNER_TEMP/services-off.txt"
+            echo '</dict>'
+            echo '</plist>'
+          } > "$store/disabled.plist"
+          plutil -lint "$store/disabled.plist"
+        fi
+        xcrun simctl boot "$udid"
+        xcrun simctl bootstatus "$udid" -b
+        xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+          --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+        echo "UDID=$udid" >> "$GITHUB_ENV"
+        if [ "$SERVICES" != on ]; then
+          perl -e 'alarm 60; exec @ARGV' xcrun simctl spawn "$udid" launchctl print-disabled system > "$RUNNER_TEMP/disabled.txt" 2>&1 || true
+          off="$(grep -c '=> disabled' "$RUNNER_TEMP/disabled.txt" || true)"
+          echo "Services the simulator's launchd holds off: $off"
+          [ "$off" -ge 100 ] || echo "::warning title=Screens::The simulator's launchd holds $off services off, not the $(grep -c . "$RUNNER_TEMP/services-off.txt") it was given from ios/simulator-services-off.txt: the job runs as slowly as without the file."
+        fi

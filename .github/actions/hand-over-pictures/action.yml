@@ -10,6 +10,10 @@ inputs:
   pass:
     description: "The pass's job name, its matrix name"
     required: true
+  if-no-files-found:
+    description: "What upload-artifact does when a pass produced no pictures"
+    required: false
+    default: warn
 runs:
   using: composite
   steps:
@@ -21,4 +25,4 @@ runs:
         path: |
           out/screens/
           out/looked-at/
-        if-no-files-found: warn
+        if-no-files-found: ${{ inputs.if-no-files-found }}

@@ -42,7 +42,7 @@ struct ShareCardForScreens: View {
     }
 }
 
-private struct Backdrop: View {
+struct Backdrop: View {
     var body: some View {
         VStack(spacing: 12) {
             ForEach(0..<8, id: \.self) { _ in

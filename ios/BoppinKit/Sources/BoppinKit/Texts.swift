@@ -161,10 +161,14 @@ public enum Texts {
         }
     }
 
+    public static func localized(_ resource: LocalizedStringResource, locale: Locale) -> String {
+        var localized = resource
+        localized.locale = locale
+        return String(localized: localized)
+    }
+
     private static func string(_ key: String.LocalizationValue, locale: Locale, _ values: [String] = []) -> String {
-        var resource = text(key)
-        resource.locale = locale
-        let format = String(localized: resource)
+        let format = localized(text(key), locale: locale)
         return values.isEmpty ? format : String(format: format, locale: locale, arguments: values.map { $0 as CVarArg })
     }
 

@@ -507,7 +507,7 @@ final class ScreensTests: XCTestCase {
         sleep(until: 3, after: shown)
         XCTAssertTrue(close.exists, "the card stopped waiting within 3 s")
         expectNoWords(on: waiting)
-        lookAt("share-card-waiting-de")
+        if takesScreens { lookAt("share-card-waiting-de") }
         waiting.terminate()
 
         let refused = shareCard("paste/v1/bops/not-a-source-music-app", in: .german)
@@ -517,14 +517,14 @@ final class ScreensTests: XCTestCase {
             tryAgain.tap()
         }
         XCTAssertTrue(refusal.appears(within: answered), "no refusal in German, or one with its hint")
-        lookAt("share-card-refusal-de")
+        if takesScreens { lookAt("share-card-refusal-de") }
         refused.terminate()
 
         let didNotOpen = shareCardDidNotOpen(in: .german)
         XCTAssertTrue(
             didNotOpen.staticTexts["Etwas ist schiefgelaufen"].appears(within: 10), "no Something went wrong in German")
         XCTAssertTrue(didNotOpen.buttons["Schließen"].exists, "no Close in German")
-        lookAt("share-card-did-not-open-de")
+        if takesScreens { lookAt("share-card-did-not-open-de") }
     }
 
     /// Counts the time the questions since `start` took: one took 7 s on the runner, and a full 3 s after it reached
@@ -1343,8 +1343,13 @@ final class ScreensTests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
     }
 
+    private var takesScreens: Bool {
+        ProcessInfo.processInfo.environment["SCREENS_DIR"] != nil
+    }
+
     @MainActor private func capture(_ screen: String, of app: XCUIApplication) {
-        let name = take(screen, into: "SCREENS_DIR")
+        let name = screenName(screen)
+        if takesScreens { keepScreen(name, in: "SCREENS_DIR") }
         switch ProcessInfo.processInfo.environment["AUDIT"] {
         case "YES": audit(app, screen: name, largestText: largestText)
         case "CLIPPED_TEXT": audit(app, screen: name, largestText: largestText, only: AccessibilityAudit.clippedText)
@@ -1353,13 +1358,11 @@ final class ScreensTests: XCTestCase {
     }
 
     @MainActor private func lookAt(_ screen: String) {
-        take(screen, into: "LOOKED_AT_DIR")
+        keepScreen(screenName(screen), in: "LOOKED_AT_DIR")
     }
 
-    @MainActor @discardableResult private func take(_ screen: String, into folder: String) -> String {
-        let name = "ios-\(screen)\(largestText ? "-largest-text" : "")-\(theme)"
-        keepScreen(name, in: folder)
-        return name
+    private func screenName(_ screen: String) -> String {
+        "ios-\(screen)\(largestText ? "-largest-text" : "")-\(theme)"
     }
 }
 

@@ -44,6 +44,7 @@ private struct CatchingSwitch: View {
     @Environment(SavedMusicApp.self) private var saved
     @Environment(Catching.self) private var catching
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) private var locale
 
     var body: some View {
         let works = catching.canBeSwitched(openingIn: saved.musicApp)
@@ -52,7 +53,7 @@ private struct CatchingSwitch: View {
                 Text(Texts.catchingTitle)
                     .asTitle()
                     .foregroundStyle(works ? Look.Colours.fg : Look.Colours.muted)
-                Text(verbatim: Texts.catchingWhat(openingIn: saved.musicApp))
+                Text(verbatim: Texts.catchingWhat(openingIn: saved.musicApp, locale: locale))
                     .asLine()
             }
         }
@@ -75,6 +76,7 @@ private struct SetupStep: View {
     let isDone: Bool
     let shows: Shows
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.locale) private var locale
 
     var body: some View {
         // Beside the mark, at the largest text sizes a long German word has no room on one line.
@@ -88,14 +90,18 @@ private struct SetupStep: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(shows.title)
                         .asTitle()
-                        .accessibilityLabel(Text(verbatim: "\(number). \(String(localized: shows.title))"))
+                        .accessibilityLabel(
+                            Text(verbatim: "\(number). \(Texts.localized(shows.title, locale: locale))")
+                        )
                         .accessibilityValue(isDone ? Text(Texts.done) : Text(verbatim: ""))
                     if !isDone {
                         Text(shows.how)
                             .asLine()
                             // VoiceOver would read each > of a path aloud.
                             .accessibilityLabel(
-                                Text(verbatim: String(localized: shows.how).replacing(" > ", with: ", ")))
+                                Text(
+                                    verbatim: Texts.localized(shows.how, locale: locale).replacing(" > ", with: ", "))
+                            )
                     }
                 }
                 .accessibilityElement(children: .combine)

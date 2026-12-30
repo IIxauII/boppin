@@ -26,6 +26,8 @@ export type Plan = { path: "reuse"; run: number; commit: string; why: string } |
 
 // Any other job of the Screens workflows counts as a pass, which must have pictures; `affected` stays for older runs.
 const NOT_A_PASS = ["affected", "plan", "compare"];
+// In a run with a `snapshots` pass, UI-test passes only upload pictures when they take `looked-at` shots.
+const PICTURES_OPTIONAL = /^(?:emulator-|ui-tests(?:-|$))/u;
 // The step's name in both Screens workflows.
 const COMPARISON_STEP = "Compare with the references";
 
@@ -79,9 +81,12 @@ function whyNotReused(run: Run, app: App): string | undefined {
   const failed = passes.find((job) => job.conclusion !== "success");
   if (failed !== undefined)
     return `run ${run.id}'s ${failed.name} ${failed.conclusion === null ? "hasn't ended" : `ended in ${failed.conclusion}`}`;
-  const missing = passes.find(
-    (job) => !run.artifacts.some((artifact) => artifact.name === picturesOf(job.name) && !artifact.expired),
-  );
+  const hasSnapshots = passes.some((job) => job.name === "snapshots");
+  const missing = passes.find((job) => {
+    const artifact = run.artifacts.find((each) => each.name === picturesOf(job.name));
+    if (artifact !== undefined) return artifact.expired;
+    return !(hasSnapshots && PICTURES_OPTIONAL.test(job.name));
+  });
   if (missing !== undefined) return `run ${run.id}'s ${picturesOf(missing.name)} has expired or was never saved`;
   return undefined;
 }
