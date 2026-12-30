@@ -48,4 +48,8 @@ final class HeldCalls<Answer: Sendable>: Sendable {
     var pending: Int {
         held.withLock { $0.waiting.count }
     }
+
+    func isPending(_ number: Int) -> Bool {
+        held.withLock { $0.waiting[number] != nil }
+    }
 }

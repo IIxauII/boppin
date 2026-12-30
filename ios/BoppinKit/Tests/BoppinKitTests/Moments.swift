@@ -12,6 +12,7 @@ final class Moments: Sendable {
     private struct Timeline {
         var time = Duration.zero
         var lastID = 0
+        var started = 0
         var waiting: [Waiting] = []
         var cancelled: Set<Int> = []
     }
@@ -29,6 +30,7 @@ final class Moments: Sendable {
                     if now.cancelled.contains(id) {
                         wake.resume(throwing: CancellationError())
                     } else {
+                        now.started += 1
                         now.waiting.append(Waiting(id: id, until: now.time + duration, wake: wake))
                     }
                 }
@@ -46,7 +48,7 @@ final class Moments: Sendable {
         }
     }
 
-    func pass(to time: Duration) {
+    @discardableResult func pass(to time: Duration) -> Int {
         let woken = timeline.withLock { now in
             now.time = time
             let woken = now.waiting.filter { $0.until <= time }
@@ -54,6 +56,11 @@ final class Moments: Sendable {
             return woken
         }
         for waiting in woken { waiting.wake.resume() }
+        return woken.count
+    }
+
+    var sleepCount: Int {
+        timeline.withLock { $0.started }
     }
 
     var waiting: [Duration] {
@@ -67,6 +74,9 @@ enum IntoTheWait {
 }
 
 @MainActor func eventually(_ done: @MainActor () -> Bool) async -> Bool {
+    for _ in 0..<64 where !done() {
+        await Task.yield()
+    }
     for _ in 0..<5000 where !done() {
         try? await Task.sleep(for: .milliseconds(1))
     }
