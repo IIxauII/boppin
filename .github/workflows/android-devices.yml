@@ -124,32 +124,13 @@ jobs:
           ref: ${{ env.SHA }}
           persist-credentials: false
 
-      # Finds the cache Android Build saved only while both list the same cache-dependency-path.
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: gradle
-          cache-dependency-path: |
-            android/*.gradle.kts
-            android/app/*.gradle.kts
-            android/gradle.properties
-            android/gradle/libs.versions.toml
-            android/gradle/wrapper/gradle-wrapper.properties
+      - name: Set up Java and Gradle
+        uses: ./.github/actions/setup-gradle
 
       - name: Name the commit the pictures are of
         uses: ./.github/actions/name-commit
         with:
           folders: screens
-
-      # Android Build checks this too, but this job may run the jar first.
-      - name: The Gradle wrapper's jar is the one Gradle published
-        working-directory: android
-        run: |
-          version="$(sed -n 's|^distributionUrl=.*/gradle-\(.*\)-bin\.zip$|\1|p' gradle/wrapper/gradle-wrapper.properties)"
-          [ -n "$version" ] || { echo "::error::gradle-wrapper.properties names no Gradle version"; exit 1; }
-          published="$(curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$version-wrapper.jar.sha256")"
-          echo "$published  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
 
       - name: Start the stand-in server
         uses: ./.github/actions/stand-in
