@@ -220,22 +220,7 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
-          # System UI can ANR during boot before hide_error_dialogs is set; clear any open ANR dialog.
           adb shell settings put global hide_error_dialogs 1
-          anr="$(adb shell dumpsys window 2>/dev/null | tr -d '\r' | sed -n 's/.*Application Not Responding: \([a-zA-Z0-9_.]*\).*/\1/p' | sort -u || true)"
-          if [ -n "$anr" ]; then
-            old_ui="$(adb shell pidof com.android.systemui 2>/dev/null | tr -d '\r' || true)"
-            while IFS= read -r pkg; do
-              [ -z "$pkg" ] || adb shell am crash "$pkg" || true
-            done <<< "$anr"
-            if grep -qx com.android.systemui <<< "$anr"; then
-              for _ in $(seq 15); do
-                now_ui="$(adb shell pidof com.android.systemui 2>/dev/null | tr -d '\r' || true)"
-                [ -z "$now_ui" ] || [ "$now_ui" = "$old_ui" ] || break
-                sleep 1
-              done
-            fi
-          fi
           adb shell logcat -G 2M
 
       - name: The emulator reaches the stand-in and nothing on the internet
@@ -251,6 +236,24 @@ jobs:
           if adb shell "echo | nc -w 5 boppin.de 443" > /dev/null 2>&1; then
             echo "::error::The emulator reached boppin.de: it is meant to resolve no name"
             exit 1
+          fi
+
+      # Boot-time ANRs started before hide_error_dialogs can finish dumping traces and open a dialog during the checks above.
+      - name: Clear any boot error dialogs
+        run: |
+          anr="$(adb shell dumpsys window 2>/dev/null | tr -d '\r' | sed -n 's/.*Application Not Responding: \([a-zA-Z0-9_.]*\).*/\1/p' | sort -u || true)"
+          [ -n "$anr" ] || exit 0
+          echo "Clearing ANR dialogs: $anr"
+          old_ui="$(adb shell pidof com.android.systemui 2>/dev/null | tr -d '\r' || true)"
+          while IFS= read -r pkg; do
+            [ -z "$pkg" ] || adb shell am crash "$pkg" || true
+          done <<< "$anr"
+          if grep -qx com.android.systemui <<< "$anr"; then
+            for _ in $(seq 15); do
+              now_ui="$(adb shell pidof com.android.systemui 2>/dev/null | tr -d '\r' || true)"
+              [ -z "$now_ui" ] || [ "$now_ui" = "$old_ui" ] || break
+              sleep 1
+            done
           fi
 
       # screenrecord stops each file at 3 minutes, so a loop starts the next.
