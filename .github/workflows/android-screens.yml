@@ -91,8 +91,8 @@ jobs:
       - name: Gather the pictures and reports
         if: always() && steps.tests.outcome != 'skipped'
         run: |
-          cp android/app/build/outputs/snapshots/screens/*.png "$OUT/screens/" 2>/dev/null || true
-          cp android/app/build/outputs/snapshots/looked-at/*.png "$OUT/looked-at/" 2>/dev/null || true
+          cp android/app/build/outputs/snapshots/testDebugUnitTest/screens/*.png "$OUT/screens/" 2>/dev/null || true
+          cp android/app/build/outputs/snapshots/testDebugUnitTest/looked-at/*.png "$OUT/looked-at/" 2>/dev/null || true
           cp -R android/app/build/reports/tests/testDebugUnitTest "$OUT/report" || true
           ls "$OUT/screens" "$OUT/looked-at"
 
