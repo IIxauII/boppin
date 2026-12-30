@@ -25,17 +25,23 @@ env:
   SHA: ${{ github.event.pull_request.head.sha }}
 
 jobs:
-  # If this job fails, the screens are still taken: the jobs after it ask for `!= 'false'`, not `== 'true'`.
-  affected:
+  # If this job fails, the screens are still taken: the jobs after it ask for `!= 'false'` and `!= 'reuse'`.
+  plan:
     if: github.event.label.name == 'screens'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
-      android: ${{ steps.affected.outputs.affected }}
+      affected: ${{ steps.affected.outputs.affected }}
+      path: ${{ steps.plan.outputs.path }}
+      run: ${{ steps.plan.outputs.run }}
+      commit: ${{ steps.plan.outputs.commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 2
           persist-credentials: false
 
       - name: Whether the PR affects the Android boppin app
@@ -46,34 +52,17 @@ jobs:
           doing: Taking the screens
           not-doing: No screens taken
 
-  plan:
-    needs: affected
-    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.android != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    continue-on-error: true
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      path: ${{ steps.plan.outputs.path }}
-      run: ${{ steps.plan.outputs.run }}
-      commit: ${{ steps.plan.outputs.commit }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ env.SHA }}
-          persist-credentials: false
-
       - name: Reuse a run's pictures, or take them
         id: plan
+        if: steps.affected.outputs.affected != 'false'
+        continue-on-error: true
         uses: ./.github/actions/screens-plan
         with:
           app: android
 
   pass:
-    needs: [affected, plan]
-    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.android != 'false' && needs.plan.outputs.path != 'reuse' }}
+    needs: plan
+    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.plan.outputs.affected != 'false' && needs.plan.outputs.path != 'reuse' }}
     name: ${{ matrix.name }}
     strategy:
       fail-fast: false
@@ -423,9 +412,9 @@ jobs:
           name: android-screens-${{ matrix.name }}
 
   compare:
-    needs: [affected, plan, pass]
+    needs: [plan, pass]
     # After a failed pass too, to compare the screens it took, and after skipped ones, with another run's pictures.
-    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.android != 'false' }}
+    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.plan.outputs.affected != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

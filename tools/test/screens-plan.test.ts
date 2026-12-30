@@ -22,7 +22,7 @@ function run(
     return { name, conclusion: changed === undefined ? usual : changed, failedSteps };
   };
   const jobs = [
-    job("affected", "success"),
+    job("plan", "success"),
     ...passes.map((name) => job(name, "success")),
     job("compare", "failure", ["Compare with the references"]),
   ];
@@ -43,7 +43,6 @@ function reusing(
   return {
     id,
     jobs: [
-      { name: "affected", conclusion: "success", failedSteps: [] },
       { name: "plan", conclusion: "success", failedSteps: [] },
       // GitHub lists the skipped passes as one job.
       { name: "matrix.name", conclusion: "skipped", failedSteps: [] },
@@ -79,6 +78,26 @@ describe("a Screens run's plan to reuse pictures", () => {
   it("reuses a run whatever its comparison ended in", () => {
     const passed = run(7, { jobs: { compare: "success" } });
     expect(planScreens("ios", HEAD, REFERENCES, look({ onReferences: [passed] }))).toMatchObject({
+      path: "reuse",
+      run: 7,
+    });
+  });
+
+  it("reuses a run whose merged plan job failed when every pass still succeeded", () => {
+    const fallback = run(7, { jobs: { plan: "failure" } });
+    expect(planScreens("ios", HEAD, REFERENCES, look({ onReferences: [fallback] }))).toMatchObject({
+      path: "reuse",
+      run: 7,
+    });
+  });
+
+  it("still reuses an earlier run that had separate affected and plan jobs", () => {
+    const base = run(7);
+    const earlier: Run = {
+      ...base,
+      jobs: [{ name: "affected", conclusion: "success", failedSteps: [] }, ...base.jobs],
+    };
+    expect(planScreens("ios", HEAD, REFERENCES, look({ onReferences: [earlier] }))).toMatchObject({
       path: "reuse",
       run: 7,
     });
