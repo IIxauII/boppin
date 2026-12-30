@@ -1,12 +1,10 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { afterAll, expect } from "vitest";
+import { expect } from "vitest";
 import type { Fetcher } from "../src/lib/types";
-import { listenTo, looksEnded } from "./bops";
+import { listenTo } from "./bops";
 import { HEALTHY, madeId, recordedFetcher, testRouter, textPost } from "./helpers";
 import { SPOTIFY_LINK } from "./song-links";
-
-afterAll(() => looksEnded());
 
 export const ORIGIN = "https://boppin.test";
 

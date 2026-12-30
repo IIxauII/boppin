@@ -23,6 +23,7 @@ import itunesLookupJson from "./fixtures/itunes-lookup.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import spotifyHtml from "./fixtures/spotify-track.html?raw";
 import { withAnswersChecked } from "./answer-schemas";
+import { markLooksUsed } from "./bops";
 import { linesBase } from "./lines";
 import { recordedResponse, type Recorded, type Routes } from "./recorded";
 
@@ -54,6 +55,7 @@ export function testLooksFor(
   fetcher: Fetcher,
   options: TestLooksOptions,
 ): { looks: Looks; store: BopStore; sourceMusicApps: readonly SourceMusicApp[] } {
+  markLooksUsed();
   const { now, log: logTo } = options;
   const lines = linesBase(env);
   const parts = lookParts(env, {

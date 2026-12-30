@@ -1,21 +1,22 @@
 import { env } from "cloudflare:workers";
 import { expect } from "vitest";
 import type { MusicAppLink, Recording } from "@boppin/bop";
-import { listenTo } from "../bops";
+import { listenTo, testStart } from "../bops";
 
-export const T0 = Date.now();
+export const ID = "Ab3dE9xZ";
 export const LOOK = 35_000;
-export const RECORDING: Recording = {
-  id: "Ab3dE9xZ",
+export { testStart as t0 } from "../bops";
+export const recording = (): Recording => ({
+  id: ID,
   isrc: "GBARL0600786",
   title: "Never Gonna Give You Up",
   artist: "Rick Astley",
   album: null,
   durationMs: 213_573,
   artworkUrl: null,
-  createdAt: T0,
-  checkedAt: T0,
-};
+  createdAt: testStart(),
+  checkedAt: testStart(),
+});
 export const SPOTIFY: MusicAppLink = {
   musicApp: "spotify",
   trackId: "4uLU6hMCjMI75M1A2tKUQC",
@@ -29,10 +30,12 @@ export const APPLE: MusicAppLink = {
   match: "fuzzy",
 };
 
-const { id: _id, createdAt: _createdAt, ...details } = RECORDING;
-export const DETAILS = details;
+export const details = () => {
+  const { id: _id, createdAt: _createdAt, ...rest } = recording();
+  return rest;
+};
 
-export const object = () => env.BOPS.getByName(RECORDING.id);
+export const object = () => env.BOPS.getByName(ID);
 
 export const lock = (now: number, dueIfCheckedBy = now) => ({
   now,
@@ -42,7 +45,7 @@ export const lock = (now: number, dueIfCheckedBy = now) => ({
 });
 
 export const liveRequest = () =>
-  new Request(`https://boppin.test/api/v1/bops/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } });
+  new Request(`https://boppin.test/api/v1/bops/${ID}/live`, { headers: { Upgrade: "websocket" } });
 
 export async function connect(): Promise<{ readonly messages: readonly unknown[]; readonly closed: Promise<void> }> {
   const response = await object().fetch(liveRequest());
