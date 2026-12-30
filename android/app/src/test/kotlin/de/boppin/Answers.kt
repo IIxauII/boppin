@@ -51,8 +51,10 @@ object Answers {
 
     fun bop(path: String): Bop = (paste(path) as? PasteOutcome.Made ?: error("$path refused")).bop
 
-    fun suggestions(file: String): SuggestionsOutcome =
-        serving(response("paste/answers/saved/v1/suggestions/$file")) { api, _ -> api.suggestions("blinding lights") }
+    fun suggestions(file: String): SuggestionsOutcome = suggestionsAt("paste/answers/saved/v1/suggestions/$file")
+
+    fun suggestionsAt(path: String): SuggestionsOutcome =
+        serving(response(path)) { api, _ -> api.suggestions("blinding lights") }
 
     fun suggestionsRefusal(file: String): Refusal =
         (suggestions(file) as? SuggestionsOutcome.Refused ?: error("$file found songs")).refusal

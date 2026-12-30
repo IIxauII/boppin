@@ -19,7 +19,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
 import org.junit.Assert.assertFalse
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -53,18 +52,12 @@ class ListingScreensTest {
     }
 
     @Test
-    fun songSearchInEnglish() = songSearch("en")
+    fun songSearchAndBopPageInEnglish() = checksIn("en")
 
     @Test
-    fun songSearchInGerman() = songSearch("de")
+    fun songSearchAndBopPageInGerman() = checksIn("de")
 
-    @Test
-    fun bopPageInEnglish() = bopPage("en")
-
-    @Test
-    fun bopPageInGerman() = bopPage("de")
-
-    private fun songSearch(language: String) {
+    private fun checksIn(language: String) {
         start(language)
         val box = compose.onNodeWithTag("paste-box")
         box.performClick()
@@ -81,22 +74,19 @@ class ListingScreensTest {
         }
         assertFalse("dragging the Suggestions left the keyboard up", keyboardUp())
         compose.onNode(hasText("Blade Runner Blues")).assertExists()
-        compose.capture("listing-song-search-$language")
-    }
+        compose.checkScreen("listing-song-search-$language")
 
-    private fun bopPage(language: String) {
-        start(language)
+        compose.onNodeWithTag("clear").performClick()
         compose.paste("bop/v1/bops/store-listing-song")
         compose.waitUntilAtLeastOneExists(hasText("Blade Runner Blues"), ANSWER_TIMEOUT_MILLIS)
         compose.waitUntilDoesNotExist(hasTestTag("paste-box"), 5_000)
         compose.onNodeWithText(compose.activity.getString(R.string.moreMusicApps)).performScrollTo()
         val tidal = compose.activity.getString(R.string.searchIn, "Tidal")
         compose.onNode(hasContentDescription(tidal)).assertDoesNotExist()
-        compose.capture("listing-bop-page-$language")
+        compose.checkScreen("listing-bop-page-$language")
     }
 
     private fun start(language: String) {
-        assumeTrue("the store listing's screens are light", theme == "light")
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         FirstOpen(app, SavedMusicApp(app)).slidesOpened()
         showBoppinIn(language)

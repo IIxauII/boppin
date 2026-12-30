@@ -54,6 +54,11 @@ class LibsPathArgumentProvider(@get:Internal val libsDir: Directory) : CommandLi
     override fun asArguments() = listOf("-Dboppin.libs=${libsDir.asFile.absolutePath}")
 }
 
+class SnapshotsDirArgumentProvider(@get:OutputDirectory val snapshotsDir: Provider<Directory>) :
+    CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dboppin.snapshotsDir=${snapshotsDir.get().asFile.absolutePath}")
+}
+
 abstract class DownloadTestRunnerTask : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NONE)
@@ -78,6 +83,7 @@ tasks.withType<Test>().configureEach {
         PathSensitivity.RELATIVE
     )
     jvmArgumentProviders.add(LibsPathArgumentProvider(repoLibs))
+    jvmArgumentProviders.add(SnapshotsDirArgumentProvider(layout.buildDirectory.dir("outputs/snapshots/$name")))
 }
 
 // Android's test runner fetches these only when the UI tests start, after the build step and its tries, where Maven

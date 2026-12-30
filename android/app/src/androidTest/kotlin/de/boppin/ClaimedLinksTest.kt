@@ -15,7 +15,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -52,7 +51,6 @@ class ClaimedLinksTest {
 
     @Test
     fun aClaimedLinkTappedInAChatAutoOpensTheSavedMusicAppsRealLink() {
-        assumeFalse("a dark pass takes pictures alone", picturesOnly)
         tapTheLinkInAChat()
         assertNotNull(
             "Deezer didn't open its real link",
@@ -62,7 +60,6 @@ class ClaimedLinksTest {
 
     @Test
     fun backAfterAutoOpenShowsTheChatTheLinkWasTappedIn() {
-        assumeFalse("a dark pass takes pictures alone", picturesOnly)
         tapTheLinkInAChat()
         assertNotNull(
             "Deezer didn't open",
@@ -75,7 +72,6 @@ class ClaimedLinksTest {
 
     @Test
     fun aClaimedLinkLeftWithBackIsNotOpenedAgainFromRecents() {
-        assumeFalse("a dark pass takes pictures alone", picturesOnly)
         tapInAChat(LINK)
         val song = By.text("Never Gonna Give You Up")
         assertNotNull("no Bop page", device.wait(Until.findObject(song), ANSWER_TIMEOUT_MILLIS))
@@ -93,7 +89,6 @@ class ClaimedLinksTest {
 
     @Test
     fun onlyABopsShortLinkIsClaimed() {
-        assumeFalse("a dark pass takes pictures alone", picturesOnly)
         assertTrue(LINK, opensInBoppin(LINK))
         for (query in listOf("utm=chat", "waited=1")) assertTrue(query, opensInBoppin("$LINK?$query"))
         for (address in listOf("$LINK/more", "https://boppin.de/privacy")) {
@@ -107,7 +102,6 @@ class ClaimedLinksTest {
 
     @Test
     fun fromAndroid15AnAddressWithItsBrowserMeaningIsLeftToTheBrowser() {
-        assumeFalse("a dark pass takes pictures alone", picturesOnly)
         val leftOut = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
         for (name in listOf("music-app", "made", "show")) {
             assertEquals(name, !leftOut, opensInBoppin("$LINK?$name=deezer"))

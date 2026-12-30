@@ -276,7 +276,7 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handov
     var spinning by remember { mutableStateOf(false) }
     var copies by remember { mutableIntStateOf(0) }
     val ownTurntable = remember { Turntable() }
-    val out = remember { Animatable(if (BuildConfig.SCREENS_RUN || handover != null) SleeveSizes.OUT else 0f) }
+    val out = remember { Animatable(if (isScreensRun || handover != null) SleeveSizes.OUT else 0f) }
     LaunchedEffect(Unit) {
         out.animateTo(
             SleeveSizes.OUT,
@@ -399,7 +399,7 @@ sealed interface CoverLoad {
 internal fun coverLoad(url: String?, place: CoverTries.Place, pixels: Int = COVER_PIXELS): CoverLoad {
     if (url == null || !isCoverUrl(url)) return CoverLoad.Missing
     // Covers come from the music apps' servers, not the stand-in: a Screens run draws its own, so its pictures compare.
-    if (BuildConfig.SCREENS_RUN) {
+    if (isScreensRun) {
         return if (screensRunShowsNoCover) {
             CoverLoad.Missing
         } else {

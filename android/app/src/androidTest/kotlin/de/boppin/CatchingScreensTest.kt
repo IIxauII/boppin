@@ -3,11 +3,13 @@ package de.boppin
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -18,7 +20,6 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.After
 import org.junit.Assert.assertNotNull
-import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -55,51 +56,25 @@ class CatchingScreensTest {
     }
 
     @Test
-    @LargestText
     @DeezerSaved
-    fun switchingItOn() = capturesTheCard()
+    fun catchingSettingsStatesInEnglish() = checksCatchingStates()
 
     @Test
-    @LargestText
     @DeezerSaved
     @InGerman
-    fun switchingItOnInGerman() = capturesTheCard()
+    fun catchingSettingsStatesInGerman() = checksCatchingStates()
 
     @Test
-    @LargestText
-    @DeezerSaved
-    fun someMissing() = capturesSomeMissing()
-
-    @Test
-    @LargestText
-    @DeezerSaved
-    @InGerman
-    fun someMissingInGerman() = capturesSomeMissing()
-
-    @Test
-    @LargestText
-    @DeezerSaved
-    fun on() = capturesItOn()
-
-    @Test
-    @LargestText
-    @DeezerSaved
-    @InGerman
-    fun onInGerman() = capturesItOn()
-
-    @Test
-    @LargestText
     @InGerman
     fun withNoSavedMusicAppInGerman() {
         openSettings()
         switch().assertIsNotEnabled()
-        captures("none-saved")
+        checkState("none-saved")
     }
 
     @Test
     @DeezerSaved
     fun itGoesOnOnTheWayBackFromAndroidsPageAndOffInBoppin() {
-        assumeFalse("a dark pass takes pictures alone", picturesOnly)
         val device = UiDevice.getInstance(instrumentation)
         openSettings()
         switch().performClick()
@@ -118,7 +93,6 @@ class CatchingScreensTest {
     @Test
     @DeezerSaved
     fun aMusicAppSwitchedOffInAndroidsSettingsKeepsNoAddress() {
-        assumeFalse("a dark pass takes pictures alone", picturesOnly)
         addEveryAddressButYouTubeMusics()
         shell("pm disable-user --user 0 $YOUTUBE_MUSIC")
         try {
@@ -129,27 +103,25 @@ class CatchingScreensTest {
         }
     }
 
-    private fun capturesTheCard() {
+    private fun checksCatchingStates() {
         openSettings()
         switch().performClick()
         compose.waitUntilAtLeastOneExists(hasText(compose.text(R.string.catchingAddAll)), 5_000)
-        captures("allow")
+        checkState("allow")
         compose.onNodeWithText(compose.text(R.string.notNow)).performScrollTo().assertIsDisplayed()
-    }
+        closeSettings()
 
-    private fun capturesSomeMissing() {
         for (host in MusicAppLinkHosts.BY_MUSIC_APP.getValue("apple")) addAddress(boppin, host)
         openSettings()
         compose.onNodeWithText(compose.text(R.string.catchingAddMissing)).performScrollTo().assertIsDisplayed()
-        captures("some-missing")
-    }
+        checkState("some-missing")
+        closeSettings()
 
-    private fun capturesItOn() {
         addEveryAddressButYouTubeMusics()
         openSettings()
         compose.onNode(isToggleable() and isOn()).assertIsDisplayed()
         compose.onNodeWithText(compose.text(R.string.catchingAddMissing)).assertDoesNotExist()
-        captures("on")
+        checkState("on")
     }
 
     private fun addEveryAddressButYouTubeMusics() {
@@ -161,7 +133,12 @@ class CatchingScreensTest {
         checkShownIn(language.language, compose.activity)
     }
 
-    private fun captures(name: String) = compose.capture("settings-links-$name-${language.language}")
+    private fun closeSettings() {
+        compose.onNodeWithContentDescription(compose.text(R.string.back)).performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription(Boppin.NAME), 5_000)
+    }
+
+    private fun checkState(name: String) = compose.checkScreen("settings-links-$name-${language.language}")
 
     private fun switch() = compose.onNode(hasText(compose.text(R.string.catchingTitle)) and isToggleable())
 }

@@ -10,6 +10,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.DEFAULT_ARGS_KEY
@@ -39,17 +40,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent {
-            BoppinTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize().paperGrain(),
-                    color = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.onBackground
-                ) {
-                    PasteScreen(pasteBox.box, settings)
-                }
-            }
-        }
+        setContent { MainSurface { PasteScreen(pasteBox.box, settings) } }
         if (savedInstanceState == null) open(intent)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { pasteBox.box.autoOpens.collect(::autoOpen) }
@@ -128,5 +119,17 @@ class MainActivity : ComponentActivity() {
         fun pickingAMusicApp(context: Context): Intent = Intent(PICK_A_MUSIC_APP)
             .setClass(context, MainActivity::class.java)
             .putExtra(EXTRA_INTERNAL_TOKEN, internalToken)
+    }
+}
+
+@Composable
+internal fun MainSurface(content: @Composable () -> Unit) {
+    BoppinTheme {
+        Surface(
+            modifier = Modifier.fillMaxSize().paperGrain(),
+            color = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            content = content
+        )
     }
 }

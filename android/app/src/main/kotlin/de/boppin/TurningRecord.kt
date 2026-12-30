@@ -62,7 +62,7 @@ fun TurningRecord(
     turns: Boolean = true
 ) {
     val context = LocalContext.current
-    var still by remember { mutableStateOf(BuildConfig.SCREENS_RUN || animationsOff(context)) }
+    var still by remember { mutableStateOf(isScreensRun || animationsOff(context)) }
     var tapped by remember { mutableStateOf(false) }
     var degrees by remember { mutableFloatStateOf(turntable.degrees.toFloat()) }
     val goal by rememberUpdatedState(Turntable.turnsPerMinute(waiting = waiting, tapped = playing || tapped))

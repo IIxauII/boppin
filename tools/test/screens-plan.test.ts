@@ -1,67 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { type App, type Job, type Lookups, planScreens, type Run } from "../screens-plan.ts";
+import { type Lookups, planScreens, type Run } from "../screens-plan.ts";
+import { androidLook, HEAD, look, REFERENCES, reusing, run } from "./screens-plan-fixtures.ts";
 
-const HEAD = "b".repeat(40);
-const REFERENCES = "a".repeat(40);
-const PASSES = ["light", "dark"];
 const SHARDED_ANDROID_PASSES = ["light-1", "light-2", "dark-1", "dark-2", "wide", "largest-text-1", "largest-text-2"];
-
-function run(
-  id: number,
-  change: {
-    readonly jobs?: Readonly<Record<string, string | null>>;
-    readonly expired?: readonly string[];
-    readonly unsaved?: readonly string[];
-    readonly passes?: readonly string[];
-  } = {},
-  app: App = "ios",
-): Run {
-  const passes = change.passes ?? PASSES;
-  const job = (name: string, usual: string, failedSteps: readonly string[] = []): Job => {
-    const changed = change.jobs?.[name];
-    return { name, conclusion: changed === undefined ? usual : changed, failedSteps };
-  };
-  const jobs = [
-    job("plan", "success"),
-    ...passes.map((name) => job(name, "success")),
-    job("compare", "failure", ["Compare with the references"]),
-  ];
-  const artifacts = passes
-    .filter((name) => change.unsaved?.includes(name) !== true)
-    .flatMap((name) => [
-      { name: `${app}-screens-pictures-${name}`, expired: change.expired?.includes(name) ?? false },
-      { name: `${app}-screens-${name}`, expired: false },
-    ]);
-  return { id, jobs, artifacts: [...artifacts, { name: `${app}-screens`, expired: false }] };
-}
-
-function reusing(
-  id: number,
-  compare: string,
-  failedSteps: readonly string[] = compare === "failure" ? ["Compare with the references"] : [],
-): Run {
-  return {
-    id,
-    jobs: [
-      { name: "plan", conclusion: "success", failedSteps: [] },
-      // GitHub lists the skipped passes as one job.
-      { name: "matrix.name", conclusion: "skipped", failedSteps: [] },
-      { name: "compare", conclusion: compare, failedSteps },
-    ],
-    artifacts: [{ name: "ios-screens", expired: false }],
-  };
-}
-
-function look(found: {
-  readonly changed?: readonly string[];
-  readonly onReferences?: readonly Run[];
-  readonly onHead?: readonly Run[];
-}): Lookups {
-  return {
-    changed: () => found.changed ?? ["ios/references.txt"],
-    runsOn: (commit) => (commit === REFERENCES ? (found.onReferences ?? []) : (found.onHead ?? [])),
-  };
-}
 
 describe("a Screens run's plan to reuse pictures", () => {
   it("reuses the pictures of the references' commit when only ios/references.txt differs from it", () => {
@@ -130,7 +71,6 @@ describe("a Screens run's plan, between the two boppin apps", () => {
 
 const androidRun = (change: Parameters<typeof run>[1] = {}) =>
   run(7, { ...change, passes: SHARDED_ANDROID_PASSES }, "android");
-const androidLook = (onReferences: readonly Run[]) => look({ changed: ["android/references.txt"], onReferences });
 
 describe("a Screens run's plan with sharded passes", () => {
   it("reuses a run when every sharded pass succeeded and saved its pictures", () => {

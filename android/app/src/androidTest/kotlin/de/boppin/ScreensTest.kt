@@ -50,37 +50,85 @@ class ScreensTest {
     @Before
     fun reachTheStandIn() = letTheAppReachTheStandIn()
 
-    @Before
-    fun theEmulatorIsAtTheLargestText() {
-        if (!largestText) return
-        val fontScale = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.fontScale
-        check(fontScale >= 2f) { "the pass at the largest text size runs at font scale $fontScale, not 2" }
-    }
-
     @Test
     fun theStandInServesTheSavedAnswers() {
-        if (picturesOnly) return
         val request = Request.Builder().url("${BuildConfig.API_BASE}/api/v1/music-apps").build()
         OkHttpClient().newCall(request).execute().use { assertEquals(200, it.code) }
     }
 
     @Test
-    @LargestText
-    @WideWindow
-    fun thePasteBoxEmpty() {
+    fun pasteBoxAndBopPageAccessibility() {
         compose.onNodeWithContentDescription(Boppin.NAME).assertIsDisplayed()
-        compose.capture("paste-box")
+        compose.checkScreen("paste-box")
+
+        compose.paste("paste/v1/bops/not-a-source-music-app")
+        compose.waitUntilAtLeastOneExists(hasText("Tidal links", substring = true), ANSWER_TIMEOUT_MILLIS)
+        compose.onNode(hasText("Try again")).assertDoesNotExist()
+        compose.checkScreen("paste-box-refusal")
+
+        compose.onNodeWithTag("clear").performClick()
+        compose.paste("paste/v1/bops/look-failed")
+        compose.waitUntilAtLeastOneExists(hasText("Try again"), ANSWER_TIMEOUT_MILLIS)
+        compose.checkScreen("paste-box-refusal-try-again")
+
+        compose.onNodeWithTag("clear").performClick()
+        compose.paste("bop/v1/bops/new-song")
+        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
+        compose.waitUntilDoesNotExist(hasTestTag("paste-box"), 5_000)
+        compose.onNode(hasContentDescription("Copy link")).assertIsDisplayed()
+        compose.onNode(hasContentDescription("Share")).assertIsDisplayed()
+        assertEquals("records on the Bop page", 1, compose.onAllNodesWithTag("record").fetchSemanticsNodes().size)
+        compose.checkScreen("bop-page-maker")
+
+        backToTheFirstScreen()
+        compose.paste("bop/v1/bops/unknown-music-app")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Napster"), ANSWER_TIMEOUT_MILLIS)
+        compose.onNode(hasContentDescription("Deezer", substring = true)).assertDoesNotExist()
+        compose.onNodeWithText("More apps").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), 5_000)
+        compose.onNodeWithText("Privacy and terms").performScrollTo()
+        compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        compose.checkScreen("bop-page-more-apps")
     }
 
     @Test
-    @LargestText
-    @WideWindow
+    fun claimedLinkScreensAccessibility() {
+        compose.openClaimedLink("HeldRead")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
+        compose.onNode(hasText("Opening in", substring = true)).assertDoesNotExist()
+        compose.checkScreen("claimed-link-waiting")
+        shell("input keyevent KEYCODE_BACK")
+        compose.waitUntilDoesNotExist(hasTestTag("claimed-link"), 5_000)
+
+        compose.openClaimedLink("NoAnswer")
+        compose.waitUntilAtLeastOneExists(hasText("Try again"), ANSWER_TIMEOUT_MILLIS)
+        compose.waitUntilDoesNotExist(hasTestTag("claimed-link"), 5_000)
+        compose.onNodeWithTag("paste-box").assert(hasText(""))
+        compose.checkScreen("claimed-link-refused-no-connection")
+
+        compose.openClaimedLink("AAAAAAAA")
+        compose.waitUntilAtLeastOneExists(
+            hasText("That boppin link doesn't exist any more.", substring = true),
+            ANSWER_TIMEOUT_MILLIS
+        )
+        compose.waitUntilDoesNotExist(hasTestTag("claimed-link"), 5_000)
+        compose.onNode(hasText("Try again")).assertDoesNotExist()
+        compose.checkScreen("claimed-link-refused-missing-bop")
+
+        compose.openClaimedLink("Ab3dE9xZ")
+        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
+        compose.waitUntilDoesNotExist(hasTestTag("claimed-link"), 5_000)
+        compose.onNode(hasContentDescription("Copy link")).assertIsDisplayed()
+        assertEquals("records on the Bop page", 1, compose.onAllNodesWithTag("record").fetchSemanticsNodes().size)
+        compose.checkScreen("bop-page-receiver")
+    }
+
+    @Test
     fun aWaitWithThePasteBoxHoldingThePaste() {
         compose.paste("bop/v1/bops/answers-after-20-s")
         compose.waitUntilAtLeastOneExists(waitSaying("bopping"), ANSWER_TIMEOUT_MILLIS)
         compose.onNode(hasText("bopping", substring = true)).assertDoesNotExist()
-        compose.capture("paste-box-wait")
-        if (picturesOnly) return
+        compose.checkScreen("paste-box-wait")
 
         shell("input keyevent KEYCODE_BACK")
         compose.waitUntilDoesNotExist(waitSaying("bopping"), 5_000)
@@ -89,8 +137,6 @@ class ScreensTest {
     }
 
     @Test
-    @LargestText
-    @WideWindow
     fun aWaitWithAPickedSuggestionsCoverAsTheLabel() {
         val box = compose.onNodeWithTag("paste-box")
         box.performClick()
@@ -100,115 +146,23 @@ class ScreensTest {
         compose.onNodeWithText("Never Gonna Give You Up").performClick()
         compose.waitUntilAtLeastOneExists(waitSaying("bopping"), ANSWER_TIMEOUT_MILLIS)
         compose.waitForTheKeyboardToGo()
-        compose.capture("paste-box-wait-pick")
-        if (picturesOnly) return
+        compose.checkScreen("paste-box-wait-pick")
 
         shell("input keyevent KEYCODE_BACK")
         compose.waitUntilDoesNotExist(waitSaying("bopping"), 5_000)
     }
 
     @Test
-    @LargestText
-    fun aRefusalAboveThePasteBox() {
-        compose.paste("paste/v1/bops/not-a-source-music-app")
-        compose.waitUntilAtLeastOneExists(hasText("Tidal links", substring = true), ANSWER_TIMEOUT_MILLIS)
-        compose.onNode(hasText("Try again")).assertDoesNotExist()
-        compose.capture("paste-box-refusal")
-    }
-
-    @Test
-    @LargestText
-    fun aRefusalWithTryAgain() {
-        compose.paste("paste/v1/bops/look-failed")
-        compose.waitUntilAtLeastOneExists(hasText("Try again"), ANSWER_TIMEOUT_MILLIS)
-        compose.capture("paste-box-refusal-try-again")
-    }
-
-    @Test
-    @LargestText
-    @WideWindow
-    fun theMakersBopPage() {
-        compose.paste("bop/v1/bops/new-song")
-        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
-        compose.waitUntilDoesNotExist(hasTestTag("paste-box"), 5_000)
-        compose.onNode(hasContentDescription("Copy link")).assertIsDisplayed()
-        compose.onNode(hasContentDescription("Share")).assertIsDisplayed()
-        assertEquals("records on the Bop page", 1, compose.onAllNodesWithTag("record").fetchSemanticsNodes().size)
-        compose.capture("bop-page-maker")
-    }
-
-    @Test
-    @LargestText
-    @WideWindow
-    fun aClaimedLinksWaitWithoutASavedMusicApp() {
-        compose.openClaimedLink("HeldRead")
-        compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
-        compose.onNode(hasText("Opening in", substring = true)).assertDoesNotExist()
-        compose.capture("claimed-link-waiting")
-    }
-
-    @Test
-    @LargestText
-    fun theFirstScreenAfterAClaimedLinkFoundNoConnection() {
-        compose.openClaimedLink("NoAnswer")
-        compose.waitUntilAtLeastOneExists(hasText("Try again"), ANSWER_TIMEOUT_MILLIS)
-        compose.waitUntilDoesNotExist(hasTestTag("claimed-link"), 5_000)
-        compose.onNodeWithTag("paste-box").assert(hasText(""))
-        compose.capture("claimed-link-refused-no-connection")
-    }
-
-    @Test
-    @LargestText
-    fun theFirstScreenAfterAClaimedLinksBopIsMissing() {
-        compose.openClaimedLink("AAAAAAAA")
-        compose.waitUntilAtLeastOneExists(
-            hasText("That boppin link doesn't exist any more.", substring = true),
-            ANSWER_TIMEOUT_MILLIS
-        )
-        compose.waitUntilDoesNotExist(hasTestTag("claimed-link"), 5_000)
-        compose.onNode(hasText("Try again")).assertDoesNotExist()
-        compose.capture("claimed-link-refused-missing-bop")
-    }
-
-    @Test
-    @LargestText
-    @WideWindow
-    fun theReceiversBopPage() {
-        compose.openClaimedLink("Ab3dE9xZ")
-        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
-        compose.waitUntilDoesNotExist(hasTestTag("claimed-link"), 5_000)
-        compose.onNode(hasContentDescription("Copy link")).assertIsDisplayed()
-        assertEquals("records on the Bop page", 1, compose.onAllNodesWithTag("record").fetchSemanticsNodes().size)
-        compose.capture("bop-page-receiver")
-    }
-
-    @Test
-    @LargestText
     fun thePasteBoxWithSuggestions() {
         val box = compose.onNodeWithTag("paste-box")
         box.performClick()
         compose.waitForTheKeyboard()
         box.performTextInput("vangelis blade")
         compose.waitUntilAtLeastOneExists(hasText("Blade Runner Blues"), ANSWER_TIMEOUT_MILLIS)
-        compose.capture("paste-box-suggestions")
-        if (picturesOnly) return
+        compose.checkScreen("paste-box-suggestions")
 
         compose.onNodeWithText("Love Theme").performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasContentDescription("Copy link"), ANSWER_TIMEOUT_MILLIS)
-    }
-
-    @Test
-    @LargestText
-    fun theBopPageWithMoreAppsOpen() {
-        compose.paste("bop/v1/bops/unknown-music-app")
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Napster"), ANSWER_TIMEOUT_MILLIS)
-        compose.onNode(hasContentDescription("Deezer", substring = true)).assertDoesNotExist()
-        compose.onNodeWithText("More apps").performScrollTo().performClick()
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), 5_000)
-        compose.onNodeWithText("Privacy and terms").performScrollTo()
-        // To the very end, so the picture is the same however far a scroll carries.
-        compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
-        compose.capture("bop-page-more-apps")
     }
 
     @Test
@@ -223,12 +177,11 @@ class ScreensTest {
         compose.onNode(hasText("Open links in")).assertIsDisplayed()
         compose.onNode(hasText("Ask each time")).assertIsDisplayed()
         compose.onNode(hasText("Privacy and terms")).assertIsDisplayed()
-        compose.capture("settings")
+        compose.checkScreen("settings")
 
         compose.onNodeWithText("Open links in").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Tidal"), ANSWER_TIMEOUT_MILLIS)
-        compose.capture("settings-open-links-in")
-        if (picturesOnly) return
+        compose.checkScreen("settings-open-links-in")
         compose.onNodeWithText("Tidal").performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
         compose.onNode(hasText("Tidal")).assertIsDisplayed()
@@ -255,7 +208,6 @@ class ScreensTest {
 
     @Test
     fun settingsFromThePasteScreen() {
-        if (picturesOnly) return
         compose.openSettings()
         compose.onNodeWithText("Open links in").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Tidal"), ANSWER_TIMEOUT_MILLIS)
@@ -270,29 +222,26 @@ class ScreensTest {
     }
 
     @Test
-    @LargestText
     @NewPerson
-    fun theFirstOpenSlides() = capturesTheFirstOpenSlides()
+    fun theFirstOpenSlides() = checksTheFirstOpenSlides()
 
     @Test
-    @LargestText
     @NewPerson
     @InGerman
-    fun theFirstOpenSlidesInGerman() = capturesTheFirstOpenSlides()
+    fun theFirstOpenSlidesInGerman() = checksTheFirstOpenSlides()
 
-    private fun capturesTheFirstOpenSlides() {
+    private fun checksTheFirstOpenSlides() {
         checkShownIn(language.language, compose.activity)
         compose.waitUntilAtLeastOneExists(hasText(compose.text(R.string.howToShare)), 5_000)
         compose.onNodeWithText(compose.text(R.string.howToShareTapBoppin)).assertExists()
-        compose.capture("first-open-how-to-share-${language.language}")
+        compose.checkScreen("first-open-how-to-share-${language.language}")
         compose.onNodeWithText(compose.text(R.string.next)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(compose.text(R.string.whereLinksOpen)), 5_000)
         compose.waitUntilAtLeastOneExists(hasText("Deezer"), ANSWER_TIMEOUT_MILLIS)
-        compose.capture("first-open-where-links-open-${language.language}")
+        compose.checkScreen("first-open-where-links-open-${language.language}")
         compose.onNodeWithText("Deezer").performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText(compose.text(R.string.sentASongTitle)), 5_000)
-        compose.capture("first-open-sent-a-song-${language.language}")
-        if (picturesOnly) return
+        compose.checkScreen("first-open-sent-a-song-${language.language}")
 
         compose.onNodeWithText(compose.text(R.string.setUp)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(compose.text(R.string.catchingAllowInSettings)), 5_000)
@@ -300,23 +249,20 @@ class ScreensTest {
     }
 
     @Test
-    @LargestText
-    fun howToShare() = capturesHowToShare()
+    fun howToShare() = checksHowToShare()
 
     @Test
-    @LargestText
     @InGerman
-    fun howToShareInGerman() = capturesHowToShare()
+    fun howToShareInGerman() = checksHowToShare()
 
-    private fun capturesHowToShare() {
+    private fun checksHowToShare() {
         checkShownIn(language.language, compose.activity)
         compose.openSettings()
         compose.onNodeWithText(compose.text(R.string.howToShare)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(compose.text(R.string.done)), 5_000)
         val sentASong = compose.onNode(hasText(compose.text(R.string.catchingTitle), substring = true))
         sentASong.performScrollTo()
-        compose.capture("how-to-share-${language.language}")
-        if (picturesOnly) return
+        compose.checkScreen("how-to-share-${language.language}")
 
         sentASong.performFirstLinkClick()
         compose.waitUntilAtLeastOneExists(hasText(compose.text(R.string.catchingTitle)) and isToggleable(), 5_000)
@@ -324,7 +270,6 @@ class ScreensTest {
 
     @Test
     fun howToShareFromTheBopPageAndSettings() {
-        if (picturesOnly) return
         compose.paste("bop/v1/bops/new-song")
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
         compose.onNodeWithText("How to share").performScrollTo().performClick()
@@ -342,7 +287,6 @@ class ScreensTest {
     }
 
     @Test
-    @LargestText
     fun nextTimeIsAskedOnceOnComingBackFromAMusicApp() {
         compose.paste("bop/v1/bops/new-song")
         compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), ANSWER_TIMEOUT_MILLIS)
@@ -351,8 +295,7 @@ class ScreensTest {
         compose.onNode(hasContentDescription("Open in Deezer")).performScrollTo().performClick()
         leaveAndComeBack()
         compose.waitUntilAtLeastOneExists(question, 10_000)
-        compose.capture("next-time")
-        if (picturesOnly) return
+        compose.checkScreen("next-time")
         compose.onNodeWithText("Not now").performClick()
         compose.waitUntilDoesNotExist(question, 5_000)
 
