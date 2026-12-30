@@ -1,30 +1,23 @@
-name: Select Xcode
+name: Select Xcode 26
 description: >-
-  Picks the newest stable Xcode of the given major version installed on the macOS runner and exports DEVELOPER_DIR for
-  later steps, so workflows stay on the runner's newest minor update without breaking when an older point release is
-  retired from the image.
-inputs:
-  major:
-    description: "The Xcode major version to select, such as 26"
-    required: false
-    default: "26"
+  Picks the newest stable Xcode 26.x installed on the macOS runner and exports DEVELOPER_DIR for later steps, so
+  workflows stay on the runner's newest minor update without breaking when an older point release is retired from the
+  image.
 runs:
   using: composite
   steps:
     - shell: bash
-      env:
-        MAJOR: ${{ inputs.major }}
       run: |
         shopt -s nullglob
         candidates=()
-        for app in "/Applications/Xcode_${MAJOR}.app" "/Applications/Xcode_${MAJOR}."*.app; do
+        for app in /Applications/Xcode_26.app /Applications/Xcode_26.*.app; do
           [ -d "$app/Contents/Developer" ] && [ ! -L "$app" ] || continue
           base="$(basename "$app" .app)"
-          [[ "$base" =~ ^Xcode_[0-9]+(\.[0-9]+)*$ ]] || continue
+          [[ "$base" =~ ^Xcode_26(\.[0-9]+)*$ ]] || continue
           candidates+=("$app")
         done
         if [ "${#candidates[@]}" -eq 0 ]; then
-          echo "::error::No stable Xcode $MAJOR.x installed under /Applications"
+          echo "::error::No stable Xcode 26.x installed under /Applications"
           ls -la /Applications
           exit 1
         fi

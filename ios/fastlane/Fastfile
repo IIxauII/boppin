@@ -1,4 +1,4 @@
-# xcodebuild builds and signs directly; fastlane only uploads and submits (#21).
+# Keep signing out of fastlane's gems and avoid its xcodeproj parser on objectVersion 77 (#21).
 default_platform(:ios)
 
 import("../../.github/fastlane/shared.rb")

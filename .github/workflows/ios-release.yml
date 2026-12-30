@@ -181,14 +181,8 @@ jobs:
       - name: Select the newest Xcode 26
         uses: ./.github/actions/select-xcode
 
-      # xcodebuild compiles Localizable.xcstrings; Xcode 26's swift test copies it raw.
       - name: Unit tests
-        working-directory: ios/BoppinKit
-        run: >-
-          xcodebuild test
-          -scheme BoppinKit
-          -destination 'platform=macOS'
-          -derivedDataPath "$RUNNER_TEMP/BoppinKitDerivedData"
+        uses: ./.github/actions/ios-unit-tests
 
       # Signed ad hoc because an unsigned archive loses the entitlements, Associated Domains among them (#21).
       - name: Archive the boppin app
