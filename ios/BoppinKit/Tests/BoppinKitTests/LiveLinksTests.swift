@@ -243,11 +243,10 @@ private final class FakeSocket: Sendable {
     }
 }
 
-private func fakeClock(at seconds: Double = 1, timesOut: Bool = false) -> LiveBop.Clock {
+private func fakeClock(at seconds: Double = 1) -> LiveBop.Clock {
     LiveBop.Clock(
         elapsed: { seconds },
         wait: { _ in
-            if timesOut { return }
             try? await Task.sleep(for: .seconds(3600))
         }
     )
@@ -350,9 +349,14 @@ private struct LiveMessagesCase: Decodable {
 }
 
 @MainActor @Test(.timeLimit(.minutes(1))) func listeningStopsAfter35sThoughTheSocketStaysOpen() async throws {
+    let time = PageTime()
     let socket = FakeSocket([try saved("link")], holdsOpen: true)
-    let (page, _) = try await newSongPage(on: socket, clock: fakeClock(timesOut: true))
-    await page.listen()
+    let (page, _) = try await newSongPage(on: socket, clock: time.clock())
+    let listening = Task { await page.listen() }
+    defer { listening.cancel() }
+    #expect(await eventually { time.waitedFor && socket.requests.count == 1 })
+    time.pass(to: Look.Rules.liveLinksFor)
+    await listening.value
     #expect(!page.listening)
     #expect(socket.closed)
 }
