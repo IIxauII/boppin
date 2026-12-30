@@ -1,0 +1,37 @@
+name: Select Xcode
+description: >-
+  Picks the newest stable Xcode of the given major version installed on the macOS runner and exports DEVELOPER_DIR for
+  later steps, so workflows stay on the runner's newest minor update without breaking when an older point release is
+  retired from the image.
+inputs:
+  major:
+    description: "The Xcode major version to select, such as 26"
+    required: false
+    default: "26"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        MAJOR: ${{ inputs.major }}
+      run: |
+        shopt -s nullglob
+        candidates=()
+        for app in "/Applications/Xcode_${MAJOR}.app" "/Applications/Xcode_${MAJOR}."*.app; do
+          [ -d "$app/Contents/Developer" ] && [ ! -L "$app" ] || continue
+          base="$(basename "$app" .app)"
+          [[ "$base" =~ ^Xcode_[0-9]+(\.[0-9]+)*$ ]] || continue
+          candidates+=("$app")
+        done
+        if [ "${#candidates[@]}" -eq 0 ]; then
+          echo "::error::No stable Xcode $MAJOR.x installed under /Applications"
+          ls -la /Applications
+          exit 1
+        fi
+        xcode="$(printf '%s\n' "${candidates[@]}" | jq -R . | jq -rs \
+          'sort_by(capture("Xcode_(?<v>[0-9.]+)\\.app$").v | split(".") | map(tonumber)) | last')"
+        developer_dir="$xcode/Contents/Developer"
+        echo "DEVELOPER_DIR=$developer_dir" >> "$GITHUB_ENV"
+        echo "Selected $developer_dir"
+        DEVELOPER_DIR="$developer_dir" xcodebuild -version
+        DEVELOPER_DIR="$developer_dir" xcrun --sdk iphonesimulator --show-sdk-version
