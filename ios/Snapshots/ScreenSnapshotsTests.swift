@@ -8,6 +8,7 @@ import XCTest
 @MainActor final class ScreenSnapshotsTests: XCTestCase {
     private var host: SnapshotHost!
     private var tempSuites: [String] = []
+    private var activeTasks: [Task<Void, Never>] = []
 
     override func setUp() async throws {
         try await super.setUp()
@@ -16,6 +17,8 @@ import XCTest
     }
 
     override func tearDown() async throws {
+        for task in activeTasks { task.cancel() }
+        activeTasks.removeAll()
         host.tearDown()
         host = nil
         for suite in tempSuites {
@@ -209,12 +212,16 @@ import XCTest
         let heldLink = try XCTUnwrap(ClaimedLink(URL(string: "https://boppin.de/s/HeldRead")!))
         let heldOpening = ClaimedLinkOpening(
             heldLink, savedMusicApp: nil, api: Answers.neverAnsweringAPI(), openMusicApp: { _ in })
-        let waitTask = Task { await waitingBox.open(heldOpening) }
-        await yieldUntil { waitingBox.state == .bopping && waitingBox.claimed != nil }
-        try await host.capture("claimed-link-waiting", into: .screens, theme: theme) {
-            self.appEnvironment { PasteScreen(box: waitingBox) }
-        }
-        waitTask.cancel()
+        try await host.capture(
+            "claimed-link-waiting", into: .screens, theme: theme,
+            afterLayout: {
+                self.activeTasks.append(Task { await waitingBox.open(heldOpening) })
+                await self.yieldUntil { waitingBox.state == .bopping && waitingBox.claimed != nil }
+            },
+            content: {
+                self.appEnvironment { PasteScreen(box: waitingBox) }
+            }
+        )
 
         let noConnectionBox = PasteBox(api: Answers.failingAPI())
         let noAnswerLink = try XCTUnwrap(ClaimedLink(URL(string: "https://boppin.de/s/NoAnswer")!))
@@ -247,7 +254,7 @@ import XCTest
         }
         try await host.capture("settings-open-links-in", into: .screens, theme: theme) {
             self.appEnvironment(saved: saved, catching: catching) {
-                self.pushed(MusicAppPicker(list: list))
+                self.pushed(MusicAppPicker(list: list).navigationBarTitleDisplayMode(.inline))
             }
         }
     }

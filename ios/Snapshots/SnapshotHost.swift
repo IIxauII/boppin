@@ -70,6 +70,7 @@ import XCTest
         language: Language = .english,
         largestText: Bool = false,
         scroll: Scroll = .none,
+        afterLayout: (@MainActor () async -> Void)? = nil,
         file: StaticString = #filePath,
         line: UInt = #line,
         @ViewBuilder content: () -> Content
@@ -100,25 +101,31 @@ import XCTest
         defer { window.rootViewController = nil }
 
         try await settle()
+        if let afterLayout {
+            await afterLayout()
+            try await settle()
+        }
         hideScrollIndicators(in: window)
         if scroll == .bottom {
-            scrollToBottom(in: window)
-            try await settle()
+            try await scrollToBottom(in: window)
             hideScrollIndicators(in: window)
         }
 
         let format = UIGraphicsImageRendererFormat()
         format.scale = window.screen.scale
         format.opaque = true
+        // tools/compare/png.ts reads 8-bit PNGs; `.automatic` emits 16-bit PNGs on wide-colour screens.
+        format.preferredRange = .standard
         let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
-        guard let png = image.pngData(), png.count > Self.pngSignature.count,
+        guard let png = image.pngData(), png.count > 24,
             Array(png.prefix(Self.pngSignature.count)) == Self.pngSignature
         else {
             XCTFail("couldn't encode PNG for \(name)", file: file, line: line)
             return
         }
+        XCTAssertEqual(png[24], 8, "PNG for \(name) is not 8-bit", file: file, line: line)
 
         if let folder = ProcessInfo.processInfo.environment[destination.envKey] {
             let directory = URL(fileURLWithPath: folder)
@@ -145,12 +152,17 @@ import XCTest
         }
     }
 
-    private func scrollToBottom(in root: UIView) {
-        let candidates = scrollViews(in: root).filter { $0.contentSize.height > $0.bounds.height + 1 }
-        guard let target = candidates.max(by: { $0.contentSize.height < $1.contentSize.height }) else { return }
-        let minY = -target.adjustedContentInset.top
-        let maxY = max(minY, target.contentSize.height - target.bounds.height + target.adjustedContentInset.bottom)
-        target.setContentOffset(CGPoint(x: target.contentOffset.x, y: maxY), animated: false)
+    private func scrollToBottom(in root: UIView) async throws {
+        // List (UICollectionView) refines estimated off-screen cell heights as it scrolls.
+        for _ in 0..<6 {
+            let candidates = scrollViews(in: root).filter { $0.contentSize.height > $0.bounds.height + 1 }
+            guard let target = candidates.max(by: { $0.contentSize.height < $1.contentSize.height }) else { return }
+            let minY = -target.adjustedContentInset.top
+            let maxY = max(minY, target.contentSize.height - target.bounds.height + target.adjustedContentInset.bottom)
+            if abs(target.contentOffset.y - maxY) < 1 { return }
+            target.setContentOffset(CGPoint(x: target.contentOffset.x, y: maxY), animated: false)
+            try await settle()
+        }
     }
 
     private func scrollViews(in view: UIView) -> [UIScrollView] {
