@@ -31,7 +31,7 @@ What holds for both apps is stated here, never in one app's file.
 
 - `mise run check` builds neither app: only their Build workflows do, on GitHub's runners.
 - Put the `screens` label on a PR that affects an app once, on its last commit with the checks green. The iOS run holds one of five Mac runners that every PR's iOS Build waits for.
-- A new screen gets a `capture` in `ScreensTests.swift` or `ScreensTest.kt`. If it reads the API or moves on its own, it reads `BuildSettings` or `BuildConfig`, so a Screens run holds it still.
+- A new screen gets a `capture` in `ScreensTests.swift` or a snapshot in `ScreenSnapshotsTest.kt`. If it reads the API or moves on its own, it reads `BuildSettings` or `isScreensRun`, so a Screens run holds it still.
 - The wordmark and the faders are copies of `LOGO` and `FADERS` in `website/src/`. Change all three builds together.
 - No share sheet entry writes the clipboard: copying is the Second share sheet's own Copy.
 - Text that steps back takes the look's `muted`, never a system colour, which can fail the contrast check.

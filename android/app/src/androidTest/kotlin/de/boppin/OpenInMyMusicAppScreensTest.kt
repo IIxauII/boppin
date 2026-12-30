@@ -13,7 +13,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import org.junit.After
-import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -39,12 +38,10 @@ class OpenInMyMusicAppScreensTest {
     fun endTheShare() = openInMyMusicApp.close()
 
     @Test
-    @LargestText
     fun theWaitForTheSavedMusicApp() {
         waitForAnAnswerThatTakes20Seconds()
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).assertCountEquals(0)
-        compose.capture("open-in-my-music-app-wait")
-        if (picturesOnly) return
+        compose.checkScreen("open-in-my-music-app-wait")
 
         compose.onNodeWithContentDescription("Close").performClick()
         openInMyMusicApp.assertItEnded()
@@ -52,7 +49,6 @@ class OpenInMyMusicAppScreensTest {
 
     @Test
     fun backEndsIt() {
-        assumeFalse("a dark pass takes pictures alone", picturesOnly)
         waitForAnAnswerThatTakes20Seconds()
         device.pressBack()
         openInMyMusicApp.assertItEnded()
@@ -60,30 +56,26 @@ class OpenInMyMusicAppScreensTest {
 
     @Test
     fun homeEndsIt() {
-        assumeFalse("a dark pass takes pictures alone", picturesOnly)
         waitForAnAnswerThatTakes20Seconds()
         device.pressHome()
         openInMyMusicApp.assertItEnded()
     }
 
     @Test
-    @LargestText
     fun aRefusal() {
         openInMyMusicApp.share("paste/v1/bops/not-a-source-music-app")
         compose.waitUntilAtLeastOneExists(hasText("Tidal links can't be converted yet."), ANSWER_TIMEOUT_MILLIS)
-        compose.capture("open-in-my-music-app-refusal")
-        if (picturesOnly) return
+        compose.checkScreen("open-in-my-music-app-refusal")
 
         compose.onNodeWithText("Close").performClick()
         openInMyMusicApp.assertItEnded()
     }
 
     @Test
-    @LargestText
     fun aRefusalWithTryAgain() {
         openInMyMusicApp.share("paste/v1/bops/look-failed")
         compose.waitUntilAtLeastOneExists(hasText("Try again"), ANSWER_TIMEOUT_MILLIS)
-        compose.capture("open-in-my-music-app-refusal-try-again")
+        compose.checkScreen("open-in-my-music-app-refusal-try-again")
     }
 
     private fun waitForAnAnswerThatTakes20Seconds() {

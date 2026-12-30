@@ -78,6 +78,10 @@ tasks.withType<Test>().configureEach {
         PathSensitivity.RELATIVE
     )
     jvmArgumentProviders.add(LibsPathArgumentProvider(repoLibs))
+    val snapshotsDir =
+        providers.gradleProperty("boppin.snapshotsDir")
+            .orElse(layout.buildDirectory.dir("outputs/snapshots").map { it.asFile.absolutePath })
+    systemProperty("boppin.snapshotsDir", snapshotsDir.get())
 }
 
 // Android's test runner fetches these only when the UI tests start, after the build step and its tries, where Maven

@@ -235,7 +235,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     val focus = LocalFocusManager.current
     LaunchedEffect(waiting) { if (waiting) focus.clearFocus() }
     BackHandler(enabled = waiting) { box.back() }
-    val recordIn = remember { Animatable(if (BuildConfig.SCREENS_RUN) 1f else 0f) }
+    val recordIn = remember { Animatable(if (isScreensRun) 1f else 0f) }
     LaunchedEffect(Unit) {
         recordIn.animateTo(
             1f,
@@ -468,7 +468,7 @@ private class FlyingRecord(start: RecordGoal.Place) {
         this.still = still
         goal = to
         val total = kind.millis(still).toFloat()
-        if (BuildConfig.SCREENS_RUN) return elapsed.snapTo(total)
+        if (isScreensRun) return elapsed.snapTo(total)
         elapsed.snapTo(0f)
         val spec = tween<Float>(durationMillis = total.toInt(), easing = LinearEasing)
         elapsed.animate(total, spec, still)
@@ -501,7 +501,7 @@ private class ClaimedLinkScreenMotion {
 
     suspend fun show(on: Boolean, still: Boolean) {
         val to = if (on) 1f else 0f
-        if (BuildConfig.SCREENS_RUN) return shown.snapTo(to)
+        if (isScreensRun) return shown.snapTo(to)
         this.still = still
         shown.animate(
             to,
@@ -602,7 +602,7 @@ private fun FirstScreenForeground(
             val refused = state as? PasteBox.State.Refused
             if (refused != null) {
                 val context = LocalContext.current
-                val noteIn = remember(refused) { Animatable(if (BuildConfig.SCREENS_RUN) 1f else 0f) }
+                val noteIn = remember(refused) { Animatable(if (isScreensRun) 1f else 0f) }
                 LaunchedEffect(noteIn) {
                     noteIn.animate(
                         1f,
@@ -717,7 +717,7 @@ private fun PasteField(
             textStyle = TextStyle(color = if (held) colours.muted else ink, fontSize = Look.Measures.pasteBoxText),
             singleLine = true,
             // A blink caught at a different moment would fail the Screens comparison.
-            cursorBrush = SolidColor(if (BuildConfig.SCREENS_RUN) Color.Transparent else ink),
+            cursorBrush = SolidColor(if (isScreensRun) Color.Transparent else ink),
             keyboardOptions =
                 KeyboardOptions(
                     capitalization = KeyboardCapitalization.None,
