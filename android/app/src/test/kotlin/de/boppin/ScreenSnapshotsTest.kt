@@ -2,12 +2,10 @@ package de.boppin
 
 import android.content.Context
 import android.content.pm.verify.domain.DomainVerificationUserState.DOMAIN_STATE_VERIFIED
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -15,8 +13,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -237,6 +233,7 @@ class ScreenSnapshotsTest {
     }
 
     private fun captureWideMatrix(pass: Pass): Set<String> {
+        assertConfig(pass)
         val taken = mutableSetOf<String>()
         taken += capturePasteBox(pass)
         taken += capturePasteBoxWait(pass)
@@ -248,7 +245,7 @@ class ScreenSnapshotsTest {
     }
 
     private fun captureEnglishMatrix(pass: Pass, includeSettings: Boolean, includeListing: Boolean): Set<String> {
-        assertLocale(pass.language)
+        assertConfig(pass)
         val taken = mutableSetOf<String>()
         taken += captureWideMatrix(pass)
         taken += capturePasteBoxRefusal(pass)
@@ -278,7 +275,7 @@ class ScreenSnapshotsTest {
     }
 
     private fun captureGermanMatrix(pass: Pass, includeListing: Boolean): Set<String> {
-        assertLocale(pass.language)
+        assertConfig(pass)
         val taken = mutableSetOf<String>()
         taken += captureFirstOpenSlides(pass)
         taken += captureHowToShare(pass)
@@ -583,16 +580,7 @@ class ScreenSnapshotsTest {
     }
 
     private fun showMainSurface(pass: Pass, imePx: Int = 0, content: @Composable () -> Unit) {
-        mount(pass, imePx) {
-            BoppinTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize().paperGrain(),
-                    color = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.onBackground,
-                    content = content
-                )
-            }
-        }
+        mount(pass, imePx) { MainSurface(content) }
     }
 
     private fun showShareCard(pass: Pass, content: @Composable () -> Unit) {
@@ -681,9 +669,11 @@ class ScreenSnapshotsTest {
         if (slidesShown) FirstOpen(app, SavedMusicApp(app)).slidesOpened()
     }
 
-    private fun assertLocale(language: String) {
-        val shown = compose.activity.resources.configuration.locales[0].language
-        assertEquals("snapshot locale", language, shown)
+    private fun assertConfig(pass: Pass) {
+        val config = compose.activity.resources.configuration
+        assertEquals("snapshot locale", pass.language, config.locales[0].language)
+        val night = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        assertEquals("snapshot theme", pass.theme == "dark", night)
     }
 
     private fun text(id: Int): String = compose.activity.getString(id)

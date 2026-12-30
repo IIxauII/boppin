@@ -135,45 +135,33 @@ jobs:
       matrix:
         include:
           - name: emulator-1
-            shards: 12
             shard: 0
           - name: emulator-2
-            shards: 12
             shard: 1
           - name: emulator-3
-            shards: 12
             shard: 2
           - name: emulator-4
-            shards: 12
             shard: 3
           - name: emulator-5
-            shards: 12
             shard: 4
           - name: emulator-6
-            shards: 12
             shard: 5
           - name: emulator-7
-            shards: 12
             shard: 6
           - name: emulator-8
-            shards: 12
             shard: 7
           - name: emulator-9
-            shards: 12
             shard: 8
           - name: emulator-10
-            shards: 12
             shard: 9
           - name: emulator-11
-            shards: 12
             shard: 10
           - name: emulator-12
-            shards: 12
             shard: 11
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      SHARDS: ${{ matrix.shards }}
+      SHARDS: "12"
       SHARD: ${{ matrix.shard }}
       # Android Screens, Devices, Live Test and Recordings name the same image and phone: change them together.
       IMAGE: system-images;android-37.0;google_apis;x86_64

@@ -40,7 +40,7 @@ fun lookAt(screen: String) {
 
 fun lookAtOnceStill(screen: String) {
     val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    val picture = stillPicture({ checkNotNull(automation.takeScreenshot()) { "no picture of $screen" } }) { it }
+    val picture = stillPicture { checkNotNull(automation.takeScreenshot()) { "no picture of $screen" } }
     save(picture, "looked-at-android-$screen-$theme.png")
 }
 
@@ -63,7 +63,7 @@ private fun ComponentActivity.waitForAFrameOnScreen() {
 }
 
 /** Two the same aren't enough: a stalled frame has stood on the emulator's screen for most of a second. */
-private inline fun stillPicture(take: () -> Bitmap, changing: (last: Bitmap) -> Bitmap): Bitmap {
+private inline fun stillPicture(take: () -> Bitmap): Bitmap {
     var last = take()
     var same = 1
     repeat(30) {
@@ -78,5 +78,5 @@ private inline fun stillPicture(take: () -> Bitmap, changing: (last: Bitmap) -> 
             same = 1
         }
     }
-    return changing(last)
+    return last
 }
