@@ -220,7 +220,22 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
+          # System UI can ANR during boot before hide_error_dialogs is set; clear any open ANR dialog.
           adb shell settings put global hide_error_dialogs 1
+          anr="$(adb shell dumpsys window 2>/dev/null | tr -d '\r' | sed -n 's/.*Application Not Responding: \([a-zA-Z0-9_.]*\).*/\1/p' | sort -u || true)"
+          if [ -n "$anr" ]; then
+            old_ui="$(adb shell pidof com.android.systemui 2>/dev/null | tr -d '\r' || true)"
+            while IFS= read -r pkg; do
+              [ -z "$pkg" ] || adb shell am crash "$pkg" || true
+            done <<< "$anr"
+            if grep -qx com.android.systemui <<< "$anr"; then
+              for _ in $(seq 15); do
+                now_ui="$(adb shell pidof com.android.systemui 2>/dev/null | tr -d '\r' || true)"
+                [ -z "$now_ui" ] || [ "$now_ui" = "$old_ui" ] || break
+                sleep 1
+              done
+            fi
+          fi
           adb shell logcat -G 2M
 
       - name: The emulator reaches the stand-in and nothing on the internet
