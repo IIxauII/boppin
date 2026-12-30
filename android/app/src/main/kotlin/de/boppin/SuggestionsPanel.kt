@@ -205,7 +205,7 @@ private fun NoteText(note: PasteBox.Note) {
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite }
         )
-        if (note == PasteBox.Note.Finding && !BuildConfig.SCREENS_RUN) {
+        if (note == PasteBox.Note.Finding && !isScreensRun) {
             CircularProgressIndicator(
                 Modifier.size(Look.Measures.spinner),
                 color = muted,
