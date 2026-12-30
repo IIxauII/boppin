@@ -33,15 +33,16 @@ function write(file: string, text: string): void {
   writeFileSync(join(android, file), text);
 }
 
-function tried(...tries: readonly Try[]) {
+function triedWith(initial: readonly string[], ...tries: readonly Try[]) {
   const asked: (readonly string[])[] = [];
   const said: string[] = [];
   const waited: { seconds: number; beforeTry: number }[] = [];
   const status = testsWithSecondTry(
     android,
     "Screens",
-    (only) => {
-      asked.push(only);
+    initial,
+    (args) => {
+      asked.push(args);
       const now = tries[asked.length - 1];
       if (now === undefined) throw new Error("Gradle ran once too often");
       for (const folder of [RESULTS, PICTURES, REPORT]) rmSync(join(android, folder), { recursive: true, force: true });
@@ -62,6 +63,8 @@ function tried(...tries: readonly Try[]) {
     existsSync(join(android, file)) ? readFileSync(join(android, file), "utf8") : undefined;
   return { status, asked, said, read, waited };
 }
+
+const tried = (...tries: readonly Try[]) => triedWith([], ...tries);
 
 describe("the Android UI tests with a second try", () => {
   it("runs them once when every test passes", () => {
@@ -99,6 +102,33 @@ describe("the Android UI tests with a second try", () => {
   });
 });
 
+describe("sharded Android UI tests with a second try", () => {
+  it("drops the shard arguments on a second try so a failed test isn't skipped by its shard index", () => {
+    const initial = [
+      "-Pboppin.apiBase=http://10.0.2.2:8787",
+      "-Pandroid.testInstrumentationRunnerArguments.theme=light",
+      "-Pandroid.testInstrumentationRunnerArguments.numShards=4",
+      "-Pandroid.testInstrumentationRunnerArguments.shardIndex=2",
+      "-Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.LargestText",
+    ];
+    const { status, asked } = triedWith(
+      initial,
+      { status: 1, cases: [failed("theBopPage")], pictures: {} },
+      { status: 0, cases: [passed("theBopPage")], pictures: {} },
+    );
+    expect(status).toBe(0);
+    expect(asked).toEqual([
+      initial,
+      [
+        "-Pboppin.apiBase=http://10.0.2.2:8787",
+        "-Pandroid.testInstrumentationRunnerArguments.theme=light",
+        "-Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.LargestText",
+        "-Pandroid.testInstrumentationRunnerArguments.class=de.boppin.ScreensTest#theBopPage",
+      ],
+    ]);
+  });
+});
+
 describe("an Android UI test that doesn't pass its second try", () => {
   it("fails on a test that fails twice, and still names one that passed then", () => {
     const { status, said } = tried(
@@ -133,15 +163,20 @@ describe("Gradle failing with no failed test", () => {
   });
 
   it("runs Gradle once more, after the wait it has in common with the build, when it ended before any test ran, and goes on from there", () => {
-    const { status, asked, said, waited } = tried(
+    const initial = [
+      "-Pandroid.testInstrumentationRunnerArguments.numShards=4",
+      "-Pandroid.testInstrumentationRunnerArguments.shardIndex=1",
+    ];
+    const { status, asked, said, waited } = triedWith(
+      initial,
       { status: 1, cases: [], pictures: {} },
       { status: 1, cases: [passed("thePasteBoxEmpty"), failed("theBopPage")], pictures: {} },
       { status: 0, cases: [passed("theBopPage")], pictures: {} },
     );
     expect(status).toBe(0);
     expect(asked).toEqual([
-      [],
-      [],
+      initial,
+      initial,
       ["-Pandroid.testInstrumentationRunnerArguments.class=de.boppin.ScreensTest#theBopPage"],
     ]);
     expect(said[0]).toBe(
