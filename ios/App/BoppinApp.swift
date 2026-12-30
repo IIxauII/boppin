@@ -9,6 +9,9 @@ struct BoppinApp: App {
     @State private var catching = Self.catchingAtLaunch()
 
     init() {
+        #if DEBUG
+        PaperGrain.prepareForAudit()
+        #endif
         let saved = Self.savedMusicAppAtLaunch()
         _savedMusicApp = State(initialValue: saved)
         _firstOpen = State(initialValue: Self.firstOpenAtLaunch(saved: saved))
