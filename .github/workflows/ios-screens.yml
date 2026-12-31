@@ -65,7 +65,7 @@ jobs:
         with:
           app: ios
 
-  # Static screen matrices render in one hosted unit-test launch without cold-launching the app per screen.
+  # Static screen matrices render in one hosted unit-test launch without cold-launching the boppin app per screen.
   snapshots:
     needs: plan
     if: >-

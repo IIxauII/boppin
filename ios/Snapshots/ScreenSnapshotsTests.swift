@@ -35,8 +35,8 @@ import XCTest
         for theme in SnapshotHost.Theme.allCases {
             try await capturePasteScreens(fixtures, theme: theme, largestText: false, into: .screens)
             try await captureBopPages(fixtures, theme: theme, largestText: false, into: .screens)
-            try await captureShareCards(fixtures, theme: theme, largestText: false, into: .screens)
-            try await captureClaimedLinks(fixtures, theme: theme)
+            try await captureShareCards(theme: theme, largestText: false, into: .screens)
+            try await captureClaimedLinks(theme: theme)
             try await captureSettings(fixtures, theme: theme)
         }
 
@@ -51,7 +51,7 @@ import XCTest
             try await captureListingScreens(fixtures, language: language)
         }
 
-        try await captureGermanShareCards(fixtures)
+        try await captureGermanShareCards()
         try await captureLargestTextMatrix(fixtures)
 
         XCTAssertEqual(host.recordedScreens, Self.expectedComparedScreens)
@@ -72,10 +72,7 @@ import XCTest
             self.appEnvironment { PasteScreen(box: refused) }
         }
 
-        let waiting = PasteBox(makeBop: { _ in
-            try? await Task.sleep(for: .seconds(600))
-            return .refused(.notBoppinsAnswer)
-        })
+        let waiting = makeWaitingBox()
         let waitTask = Task { await waiting.arrived("https://stand-in.test/bop/v1/bops/answers-after-20-s") }
         await yieldUntil { waiting.state == .bopping }
         try await host.capture("paste-box-waiting", into: destination, theme: theme, largestText: largestText) {
@@ -89,10 +86,7 @@ import XCTest
             self.appEnvironment { PasteScreen(box: notAnswering) }
         }
 
-        let waitingPick = PasteBox(makeBop: { _ in
-            try? await Task.sleep(for: .seconds(600))
-            return .refused(.notBoppinsAnswer)
-        })
+        let waitingPick = makeWaitingBox()
         let pickSong = try XCTUnwrap(fixtures.heldPickSuggestions.first)
         let pickTask = Task { await waitingPick.pick(pickSong.link, cover: pickSong.cover) }
         await yieldUntil { waitingPick.state == .bopping }
@@ -141,12 +135,10 @@ import XCTest
     }
 
     private func captureShareCards(
-        _ fixtures: Fixtures, theme: SnapshotHost.Theme, largestText: Bool, into destination: SnapshotHost.Destination
+        theme: SnapshotHost.Theme, largestText: Bool, into destination: SnapshotHost.Destination
     ) async throws {
-        let waitingCard = ShareCard(api: Answers.neverAnsweringAPI())
-        try await host.capture("share-card-waiting", into: destination, theme: theme, largestText: largestText) {
-            self.shareCardShell(card: waitingCard)
-        }
+        try await captureBasicShareCards(
+            suffix: "", into: destination, theme: theme, language: .english, largestText: largestText)
 
         let notAnsweringCard = ShareCard(api: Answers.notAnsweringAPI())
         await notAnsweringCard.bop("https://stand-in.test/bop/v1/bops/answers-after-20-s")
@@ -154,29 +146,14 @@ import XCTest
             self.shareCardShell(card: notAnsweringCard)
         }
 
-        let refusedCard = ShareCard(
-            api: try Answers.api(answering: "paste/answers/saved/v1/bops/not-a-source-music-app.json"))
-        await refusedCard.bop("https://stand-in.test/paste/v1/bops/not-a-source-music-app")
-        try await host.capture("share-card-refusal", into: destination, theme: theme, largestText: largestText) {
-            self.shareCardShell(card: refusedCard)
-        }
-
-        try await host.capture("share-card-did-not-open", into: destination, theme: theme, largestText: largestText) {
-            ZStack {
-                Backdrop()
-                ShareCardView(didNotOpen: ShareCardStage(up: true), leave: {})
-            }
-        }
-
-        let deezer = MusicApp(id: "deezer", name: "Deezer")
-        let waitingSending = SendingOn(savedMusicApp: deezer, api: Answers.neverAnsweringAPI(), ended: { _ in })
+        let waitingSending = SendingOn(savedMusicApp: Self.deezer, api: Answers.neverAnsweringAPI(), ended: { _ in })
         try await host.capture(
             "open-in-my-music-app-waiting", into: destination, theme: theme, largestText: largestText
         ) {
             self.shareCardShell(card: waitingSending)
         }
 
-        let notAnsweringSending = SendingOn(savedMusicApp: deezer, api: Answers.notAnsweringAPI(), ended: { _ in })
+        let notAnsweringSending = SendingOn(savedMusicApp: Self.deezer, api: Answers.notAnsweringAPI(), ended: { _ in })
         notAnsweringSending.send("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
         await yieldUntil { notAnsweringSending.refusal != nil }
         try await host.capture(
@@ -186,20 +163,38 @@ import XCTest
         }
     }
 
-    private func captureGermanShareCards(_ fixtures: Fixtures) async throws {
+    private func captureGermanShareCards() async throws {
+        try await captureBasicShareCards(
+            suffix: "-de", into: .lookedAt, theme: .light, language: .german, largestText: false)
+    }
+
+    private func captureBasicShareCards(
+        suffix: String,
+        into destination: SnapshotHost.Destination,
+        theme: SnapshotHost.Theme,
+        language: SnapshotHost.Language,
+        largestText: Bool
+    ) async throws {
         let waitingCard = ShareCard(api: Answers.neverAnsweringAPI())
-        try await host.capture("share-card-waiting-de", into: .lookedAt, theme: .light, language: .german) {
+        try await host.capture(
+            "share-card-waiting\(suffix)", into: destination, theme: theme, language: language, largestText: largestText
+        ) {
             self.shareCardShell(card: waitingCard)
         }
 
         let refusedCard = ShareCard(
             api: try Answers.api(answering: "paste/answers/saved/v1/bops/not-a-source-music-app.json"))
         await refusedCard.bop("https://stand-in.test/paste/v1/bops/not-a-source-music-app")
-        try await host.capture("share-card-refusal-de", into: .lookedAt, theme: .light, language: .german) {
+        try await host.capture(
+            "share-card-refusal\(suffix)", into: destination, theme: theme, language: language, largestText: largestText
+        ) {
             self.shareCardShell(card: refusedCard)
         }
 
-        try await host.capture("share-card-did-not-open-de", into: .lookedAt, theme: .light, language: .german) {
+        try await host.capture(
+            "share-card-did-not-open\(suffix)", into: destination, theme: theme, language: language,
+            largestText: largestText
+        ) {
             ZStack {
                 Backdrop()
                 ShareCardView(didNotOpen: ShareCardStage(up: true), leave: {})
@@ -207,7 +202,7 @@ import XCTest
         }
     }
 
-    private func captureClaimedLinks(_ fixtures: Fixtures, theme: SnapshotHost.Theme) async throws {
+    private func captureClaimedLinks(theme: SnapshotHost.Theme) async throws {
         let waitingBox = PasteBox(api: Answers.neverAnsweringAPI())
         let heldLink = try XCTUnwrap(ClaimedLink(URL(string: "https://boppin.de/s/HeldRead")!))
         let heldOpening = ClaimedLinkOpening(
@@ -266,7 +261,6 @@ import XCTest
         largestText: Bool,
         into destination: SnapshotHost.Destination
     ) async throws {
-        let deezer = MusicApp(id: "deezer", name: "Deezer")
         let noSaved = makeSaved()
         let listNoSaved = await makeLoadedMusicAppsList(fixtures.musicApps, telling: noSaved)
         let catchingOff = await makeCatching(sites: nil)
@@ -288,69 +282,24 @@ import XCTest
             }
         }
 
-        let withDeezer = makeSaved(deezer)
+        let withDeezer = makeSaved(Self.deezer)
         let listWithDeezer = await makeLoadedMusicAppsList(fixtures.musicApps, telling: withDeezer)
 
-        try await host.capture(
-            "catching-setup-off-\(language.rawValue)", into: destination, theme: theme, language: language,
-            largestText: largestText
-        ) {
-            self.appEnvironment(saved: withDeezer, catching: catchingOff) {
-                self.pushed(CatchingSetup())
-            }
-        }
-        if largestText {
-            try await host.capture(
-                "catching-setup-off-end-\(language.rawValue)", into: destination, theme: theme, language: language,
-                largestText: true, scroll: .bottom
-            ) {
-                self.appEnvironment(saved: withDeezer, catching: catchingOff) {
-                    self.pushed(CatchingSetup())
-                }
-            }
-        }
+        try await captureCatchingSetup(
+            "off", catching: catchingOff, saved: withDeezer, language: language, theme: theme, largestText: largestText,
+            into: destination)
 
         let includeIntermediate = theme == .light || largestText
         if includeIntermediate {
             let oneStepLeft = await makeCatching(sites: "none")
-            try await host.capture(
-                "catching-setup-one-step-left-\(language.rawValue)", into: destination, theme: theme,
-                language: language, largestText: largestText
-            ) {
-                self.appEnvironment(saved: withDeezer, catching: oneStepLeft) {
-                    self.pushed(CatchingSetup())
-                }
-            }
-            if largestText {
-                try await host.capture(
-                    "catching-setup-one-step-left-end-\(language.rawValue)", into: destination, theme: theme,
-                    language: language, largestText: true, scroll: .bottom
-                ) {
-                    self.appEnvironment(saved: withDeezer, catching: oneStepLeft) {
-                        self.pushed(CatchingSetup())
-                    }
-                }
-            }
+            try await captureCatchingSetup(
+                "one-step-left", catching: oneStepLeft, saved: withDeezer, language: language, theme: theme,
+                largestText: largestText, into: destination)
 
             let someSites = await makeCatching(sites: "some")
-            try await host.capture(
-                "catching-setup-some-sites-\(language.rawValue)", into: destination, theme: theme, language: language,
-                largestText: largestText
-            ) {
-                self.appEnvironment(saved: withDeezer, catching: someSites) {
-                    self.pushed(CatchingSetup())
-                }
-            }
-            if largestText {
-                try await host.capture(
-                    "catching-setup-some-sites-end-\(language.rawValue)", into: destination, theme: theme,
-                    language: language, largestText: true, scroll: .bottom
-                ) {
-                    self.appEnvironment(saved: withDeezer, catching: someSites) {
-                        self.pushed(CatchingSetup())
-                    }
-                }
-            }
+            try await captureCatchingSetup(
+                "some-sites", catching: someSites, saved: withDeezer, language: language, theme: theme,
+                largestText: largestText, into: destination)
         }
 
         let catchingOn = await makeCatching(sites: "every")
@@ -426,7 +375,7 @@ import XCTest
             }
         }
 
-        let withDeezer = makeSaved(MusicApp(id: "deezer", name: "Deezer"))
+        let withDeezer = makeSaved(Self.deezer)
         let listWithDeezer = await makeLoadedMusicAppsList(fixtures.musicApps, telling: withDeezer)
         try await host.capture(
             "first-open-sent-a-song-\(language.rawValue)", into: destination, theme: theme, language: language,
@@ -479,13 +428,49 @@ import XCTest
     private func captureLargestTextMatrix(_ fixtures: Fixtures) async throws {
         try await capturePasteScreens(fixtures, theme: .light, largestText: true, into: .lookedAt)
         try await captureBopPages(fixtures, theme: .light, largestText: true, into: .lookedAt)
-        try await captureShareCards(fixtures, theme: .light, largestText: true, into: .lookedAt)
+        try await captureShareCards(theme: .light, largestText: true, into: .lookedAt)
         for language in [SnapshotHost.Language.english, .german] {
             try await captureCatchingScreens(
                 fixtures, language: language, theme: .light, largestText: true, into: .lookedAt)
             try await captureFirstOpenAndHowToShare(
                 fixtures, language: language, theme: .light, largestText: true, into: .lookedAt)
         }
+    }
+
+    private func captureCatchingSetup(
+        _ name: String,
+        catching: Catching,
+        saved: SavedMusicApp,
+        language: SnapshotHost.Language,
+        theme: SnapshotHost.Theme,
+        largestText: Bool,
+        into destination: SnapshotHost.Destination
+    ) async throws {
+        try await host.capture(
+            "catching-setup-\(name)-\(language.rawValue)", into: destination, theme: theme, language: language,
+            largestText: largestText
+        ) {
+            self.appEnvironment(saved: saved, catching: catching) {
+                self.pushed(CatchingSetup())
+            }
+        }
+        if largestText {
+            try await host.capture(
+                "catching-setup-\(name)-end-\(language.rawValue)", into: destination, theme: theme, language: language,
+                largestText: true, scroll: .bottom
+            ) {
+                self.appEnvironment(saved: saved, catching: catching) {
+                    self.pushed(CatchingSetup())
+                }
+            }
+        }
+    }
+
+    private func makeWaitingBox() -> PasteBox {
+        PasteBox(makeBop: { _ in
+            try? await Task.sleep(for: .seconds(600))
+            return .refused(.notBoppinsAnswer)
+        })
     }
 
     private func shareCardShell(card: any OnTheShareCard) -> some View {
@@ -551,6 +536,8 @@ import XCTest
             try? await Task.sleep(for: .milliseconds(5))
         }
     }
+
+    private static let deezer = MusicApp(id: "deezer", name: "Deezer")
 
     private static let localizedPasses: [(SnapshotHost.Language, SnapshotHost.Theme)] = [
         (.english, .light),
