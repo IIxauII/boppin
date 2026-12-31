@@ -1,0 +1,3141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>boppin — QR Sleeve Prototype (#592)</title>
+<!--
+  PROTOTYPE, throwaway. Never merged into main.
+  Four structurally distinct QR Sleeve variants (A Palette Ink on Paper, B Dark-Cover Adaptive / Inverted,
+  C Art-blended Halftone Window, D Art-blended Frosted Veil), switchable via ?variant=a|b|c|d, the floating bottom bar,
+  or Left/Right arrow keys. Includes in-place pixel/gaussian transitions, Tap & Copied behaviour modes, a 6-cover real
+  camera-scannable test grid (ISO/IEC 18004 V3-Q, 29x29, 25% EC), and an early export card study.
+  Built with boppin.de's exact look tokens from libs/look/ and website/src/styles/.
+
+  Settled 2026-12-31 by the owner (defaults pre-selected below):
+  - Visual style: Variant C (Art-blended Halftone), Dots modules, 0 mod (Full-bleed) edge, Adaptive Glass inner
+    contrast (luminance-adaptive finder rings, translucent light sub-dots, zero white border or cover wash), and
+    Ink / Paper monochrome fallback (follows light/dark theme) for empty Sleeves.
+  - Cover-to-QR transition: Halftone Dither with Stationary (zero shift) art framing (Instant under Reduce Motion).
+  - Sleeve tap & Copied: Copy on open, flashing Copied below the Sleeve edge (clear of the QR); closing never copies.
+  - Out of scope by owner decision (settled in #593): Composed PNG export image and Share-as-QR flow.
+
+  For https://github.com/IIxauII/boppin/issues/592 (under Map #589).
+-->
+<style>
+/* ===== Workbench Chrome ===== */
+:root {
+  color-scheme: light dark;
+  --wb-bg: #f4f4f1;
+  --wb-card: #ffffff;
+  --wb-ink: #151518;
+  --wb-muted: #5f6068;
+  --wb-line: #dadad4;
+  --wb-pill-bg: #151518;
+  --wb-pill-fg: #ffffff;
+  --wb-accent: #1d4ed8;
+  --wb-accent-bg: #e8eefc;
+  --wb-ok: #0a683b;
+  --wb-ok-bg: #dcf4e6;
+  --wb-warn: #8a4b00;
+  --wb-warn-bg: #fef0d5;
+  --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-wb-theme="light"]) {
+    --wb-bg: #0f1013;
+    --wb-card: #18191e;
+    --wb-ink: #f1f1f4;
+    --wb-muted: #9c9da6;
+    --wb-line: #2d2f37;
+    --wb-pill-bg: #f1f1f4;
+    --wb-pill-fg: #111114;
+    --wb-accent: #8cb2ff;
+    --wb-accent-bg: #1b2742;
+    --wb-ok: #6ee0a4;
+    --wb-ok-bg: #123322;
+    --wb-warn: #f8be68;
+    --wb-warn-bg: #3a260a;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  padding: 0 0 96px;
+  background: var(--wb-bg);
+  color: var(--wb-ink);
+  font: 400 14px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4, p, ul { margin: 0; }
+button, input { font: inherit; color: inherit; }
+code {
+  font: 400 0.9em var(--mono);
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
+}
+
+.wb { max-width: 1320px; margin: 0 auto; padding: 24px 20px 0; }
+.wb-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; }
+.wb-tag {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--wb-accent-bg);
+  color: var(--wb-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.wb-top h1 { margin-top: 8px; font-size: 26px; line-height: 1.15; letter-spacing: -0.02em; }
+.wb-top p { margin-top: 6px; max-width: 76ch; color: var(--wb-muted); }
+
+/* Controls Panel */
+.controls {
+  margin-top: 18px;
+  padding: 14px 16px;
+  background: var(--wb-card);
+  border: 1px solid var(--wb-line);
+  border-radius: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+}
+.ctrl-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ctrl-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--wb-muted);
+  margin-right: 2px;
+}
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  background: color-mix(in srgb, var(--wb-ink) 5%, transparent);
+  border: 1px solid var(--wb-line);
+  border-radius: 9px;
+  padding: 2px;
+  gap: 2px;
+}
+.seg button, .seg label.upload-btn {
+  border: 0;
+  background: transparent;
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--wb-muted);
+  transition: background-color 0.12s, color 0.12s;
+}
+.seg button:hover, .seg label.upload-btn:hover { color: var(--wb-ink); }
+.seg button[aria-pressed="true"] {
+  background: var(--wb-card);
+  color: var(--wb-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+.upload-btn input { display: none; }
+
+/* Sections */
+.section-head { margin: 30px 0 12px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.section-head h2 { font-size: 19px; letter-spacing: -0.015em; }
+.section-head p { color: var(--wb-muted); font-size: 13.5px; }
+
+/* Main Stage */
+.stage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 390px);
+  gap: 20px;
+  align-items: start;
+}
+.stage-grid.desktop-mode {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 960px) {
+  .stage-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.stage-card {
+  background: var(--wb-card);
+  border: 1px solid var(--wb-line);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.device-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.device-frame {
+  width: 100%;
+  max-width: 412px;
+  border-radius: 28px;
+  border: 1px solid var(--wb-line);
+  overflow: hidden;
+  box-shadow: 0 14px 40px rgba(0,0,0,0.12);
+  transition: max-width 0.25s ease, border-radius 0.25s ease;
+}
+.device-frame.desktop {
+  max-width: 100%;
+  border-radius: 14px;
+}
+.device-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-family: var(--mono);
+  background: color-mix(in srgb, var(--wb-ink) 5%, var(--wb-card));
+  border-bottom: 1px solid var(--wb-line);
+  color: var(--wb-muted);
+}
+.device-chrome .url-pill {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.device-chrome .quick-toggle {
+  border: 1px solid var(--wb-line);
+  background: var(--wb-card);
+  color: var(--wb-ink);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.device-chrome .quick-toggle:hover { background: color-mix(in srgb, var(--wb-ink) 6%, var(--wb-card)); }
+
+/* ===== Exact boppin.de Bop Page Look (libs/look/ + website/src/styles/) ===== */
+.bop-surface {
+  --bg: #ffffff;
+  --fg: #000000;
+  --muted: #5c5c5c;
+  --line: rgba(0,0,0,0.12);
+  --line-strong: rgba(0,0,0,0.28);
+  --fill: rgba(0,0,0,0.04);
+  --fill-strong: rgba(0,0,0,0.08);
+  --sleeve: #f2f2f2;
+  --vinyl: #0b0b0b;
+  --groove: rgba(255,255,255,0.07);
+  --rim: transparent;
+  --label: #ffffff;
+  --label-ink: #0b0b0b;
+  --dust: #ffffff;
+  --meta-rule: var(--line);
+  --round-button-edge: var(--line-strong);
+  --music-app-edge: var(--line-strong);
+  --highlighted-row: var(--fill-strong);
+  --pressed-row: var(--fill-strong);
+  --empty-sleeve-ground: var(--sleeve);
+  --empty-sleeve-record: var(--vinyl);
+  --empty-sleeve-label: var(--label);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0 0 0 -0.067'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --paper: var(--grain) var(--bg);
+  background: var(--bg) var(--grain);
+  color: var(--fg);
+  font: 400 16px/1.5 var(--font);
+  position: relative;
+  overflow: hidden;
+}
+.bop-surface[data-bop-theme="dark"] {
+  --bg: #000000;
+  --fg: #ffffff;
+  --muted: #9a9a9a;
+  --line: rgba(255,255,255,0.14);
+  --line-strong: rgba(255,255,255,0.32);
+  --fill: rgba(255,255,255,0.06);
+  --fill-strong: rgba(255,255,255,0.11);
+  --sleeve: #161616;
+  --vinyl: #0b0b0b;
+  --groove: rgba(255,255,255,0.08);
+  --rim: rgba(255,255,255,0.2);
+  --label: #ffffff;
+  --label-ink: #0b0b0b;
+  --dust: #ffffff;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.16 0 0 0 -0.053'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.bop-page-wrap {
+  width: 100%;
+  max-width: 468px;
+  margin: 0 auto;
+  padding: 28px 20px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+}
+.device-frame.desktop .bop-page-wrap {
+  max-width: 1040px;
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 400px);
+  justify-content: center;
+  align-content: center;
+  align-items: center;
+  column-gap: 120px;
+  padding: 44px 32px 20px;
+}
+
+/* Sleeve & Record (exact website/src/styles/bop-page.ts + record.ts) */
+.cover {
+  position: relative;
+  isolation: isolate;
+  width: min(76%, 300px);
+  margin: 0 auto;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transform: translateX(-10%) perspective(1000px) rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg));
+}
+.device-frame.desktop .cover {
+  width: 100%;
+  max-width: 340px;
+  transform: perspective(1000px) rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg));
+}
+
+.cover .disc {
+  position: absolute;
+  z-index: -1;
+  top: 3%;
+  left: 3%;
+  width: 94%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translateX(26%);
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  background:
+    radial-gradient(circle closest-side, var(--vinyl) 42%, transparent 42.4% 61%, var(--vinyl) 61.3% 62.4%, transparent 62.7% 79%, var(--vinyl) 79.3% 80.1%, transparent 80.4% 95.5%, var(--vinyl) 96%),
+    repeating-radial-gradient(circle closest-side, var(--groove) 0 1px, transparent 1px 3px),
+    var(--vinyl);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+.cover .disc::after {
+  content: "";
+  position: absolute;
+  inset: 48.6%;
+  border-radius: 50%;
+  background: var(--vinyl);
+}
+.cover.spinning .disc { transform: translateX(42%); }
+.device-frame.desktop .cover:hover .disc { transform: translateX(42%); }
+
+.platter { position: absolute; inset: 0; border-radius: 50%; }
+.dust { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  mix-blend-mode: color-dodge;
+  background: conic-gradient(from -35deg, transparent 0 2%, #aaaaaa 8%, transparent 15%, transparent 49%, #969696 58%, transparent 66% 100%);
+  -webkit-mask: radial-gradient(closest-side, transparent 37%, #000 38% 95.5%, transparent 96%);
+  mask: radial-gradient(closest-side, transparent 37%, #000 38% 95.5%, transparent 96%);
+}
+.disc-label {
+  position: absolute;
+  inset: 32%;
+  width: 36%;
+  height: 36%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--label);
+}
+.lbl-bg { fill: var(--label); }
+.lbl-line { fill: none; stroke: var(--label-ink); stroke-width: 2; stroke-linecap: round; }
+.lbl-ring { fill: none; stroke: var(--label-ink); stroke-width: 1; opacity: 0.25; }
+
+/* Sleeve Unified Single-Canvas Stage (In-Place Pixel / Gaussian Morphs) */
+.sleeve-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  background: var(--empty-sleeve-ground);
+}
+.sleeve-stage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Copied pill below Sleeve (Option C — strictly clear of quiet zone!) */
+.cover .copied-below {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: calc(100% + 10px);
+  transform: translateX(-50%);
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease, transform 0.18s ease;
+}
+.cover .copied-below.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Song Meta & PassOn */
+.info { position: relative; }
+.meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  text-align: left;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--meta-rule);
+}
+.meta .title {
+  grid-column: 1 / -1;
+  font-size: clamp(28px, 6.8vw, 38px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.device-frame.desktop .meta .title { font-size: 40px; }
+.meta .artist { grid-column: 1; margin-top: 8px; font-size: 19px; line-height: 1.3; }
+.meta .album { grid-column: 1; margin-top: 4px; font-size: 15px; color: var(--muted); }
+
+.pass-on {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  align-self: center;
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 0 14px;
+  position: relative;
+}
+.pass-on .copy, .pass-on .share-wrap { position: relative; display: flex; }
+.round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--round-button-edge);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+.round:hover { background: var(--fill-strong); }
+.round.filled { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.round.filled:hover { opacity: 0.85; }
+
+.pass-on .said {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.16s ease, transform 0.18s ease;
+}
+.pass-on .said.show { opacity: 1; transform: translateY(0); }
+
+/* In-app Share Popover Menu (from #590) */
+.share-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  min-width: 196px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 20;
+}
+.share-menu[hidden] { display: none; }
+.share-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.share-menu button:hover { background: var(--fill-strong); }
+
+/* Music Apps List */
+.music-apps { display: grid; gap: 8px; margin-top: 20px; }
+.music-app {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 54px;
+  padding: 0 16px 0 14px;
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--fg);
+  border: 1px solid var(--music-app-edge);
+  font-size: 16.5px;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+.music-app:hover { background: var(--highlighted-row); }
+.music-app .ic { flex: none; width: 24px; height: 24px; }
+.music-app .end { margin-left: auto; color: var(--muted); font-size: 16px; }
+
+.bop-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 16px 16px 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.bop-foot .wordmark { display: inline-flex; color: var(--fg); }
+.bop-foot .wordmark svg { width: 60px; height: 20px; fill: currentColor; }
+
+/* Telemetry & Variant Notes Column */
+.notes-col { display: flex; flex-direction: column; gap: 16px; }
+.variant-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.variant-head h3 { font-size: 20px; letter-spacing: -0.015em; }
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.badge.ok { background: var(--wb-ok-bg); color: var(--wb-ok); }
+.badge.warn { background: var(--wb-warn-bg); color: var(--wb-warn); }
+.variant-lede { margin-top: 6px; color: var(--wb-muted); font-size: 13.5px; }
+.notes-col h4 {
+  margin-top: 14px;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--wb-muted);
+}
+.notes-col ul { margin-top: 5px; padding-left: 1.2em; font-size: 13.5px; }
+.notes-col li + li { margin-top: 4px; }
+
+.telemetry {
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--wb-ink) 4%, transparent);
+  border: 1px solid var(--wb-line);
+  display: grid;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.tel-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tel-k { color: var(--wb-muted); }
+.tel-v { font-family: var(--mono); font-weight: 600; text-align: right; }
+.swatches { display: inline-flex; align-items: center; gap: 6px; }
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+.swatch i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(128,128,128,0.4);
+}
+.event-log {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--wb-line);
+  color: var(--wb-muted);
+  font-size: 12.5px;
+}
+.event-log b { color: var(--wb-ink); }
+
+/* ===== Section 2: 6-Cover Camera Test Grid ===== */
+.camera-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 14px;
+}
+.cam-tile {
+  background: var(--wb-card);
+  border: 1.5px solid var(--wb-line);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s, transform 0.14s;
+}
+.cam-tile:hover { border-color: color-mix(in srgb, var(--wb-ink) 45%, transparent); }
+.cam-tile.active { border-color: var(--wb-accent); box-shadow: 0 0 0 1px var(--wb-accent); }
+.cam-qr-box {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid rgba(128,128,128,0.2);
+}
+.cam-qr-box canvas { width: 100%; height: 100%; display: block; }
+.cam-meta { display: flex; align-items: center; gap: 8px; }
+.cam-thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  flex: none;
+  object-fit: cover;
+  border: 1px solid var(--wb-line);
+  background: #f2f2f2;
+}
+.cam-info { min-width: 0; flex: 1; }
+.cam-title { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.cam-sub { font-family: var(--mono); font-size: 11px; color: var(--wb-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ===== Section 3: Composed Export Image Studio ===== */
+.export-studio {
+  background: var(--wb-card);
+  border: 1px solid var(--wb-line);
+  border-radius: 16px;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .export-studio { grid-template-columns: minmax(0, 1fr); }
+}
+.export-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.export-preview-canvas {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid var(--wb-line);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.14);
+  display: block;
+}
+.export-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.wb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--wb-line);
+  background: var(--wb-card);
+  color: var(--wb-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wb-btn.primary { background: var(--wb-pill-bg); color: var(--wb-pill-fg); border-color: var(--wb-pill-bg); }
+.wb-btn:hover { opacity: 0.88; }
+
+.export-thumbs {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.export-thumb-btn {
+  border: 1.5px solid var(--wb-line);
+  background: color-mix(in srgb, var(--wb-ink) 3%, transparent);
+  border-radius: 11px;
+  padding: 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.export-thumb-btn.active { border-color: var(--wb-accent); box-shadow: 0 0 0 1px var(--wb-accent); }
+.export-thumb-btn canvas { width: 100%; height: auto; border-radius: 6px; display: block; }
+.export-thumb-btn span { font-size: 11.5px; font-weight: 600; color: var(--wb-muted); text-align: center; }
+.export-thumb-btn.active span { color: var(--wb-ink); }
+
+/* ===== Floating Bottom Variant Switcher Bar (prototype/UI.md) ===== */
+.switcher-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: var(--wb-pill-bg);
+  color: var(--wb-pill-fg);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.32), 0 0 0 1px rgba(128,128,128,0.22);
+  max-width: calc(100vw - 24px);
+}
+.switcher-bar button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--wb-pill-fg) 14%, transparent);
+  color: var(--wb-pill-fg);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.switcher-bar button:hover { background: color-mix(in srgb, var(--wb-pill-fg) 24%, transparent); }
+.switcher-label {
+  padding: 0 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.switcher-hint {
+  font-size: 11px;
+  opacity: 0.65;
+  margin-left: 6px;
+  font-family: var(--mono);
+}
+@media (max-width: 520px) {
+  .switcher-hint { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="wb">
+  <header class="wb-top">
+    <div>
+      <span class="wb-tag">Prototype · #592 · Throwaway</span>
+      <h1>QR Code on the Bop Page's Sleeve</h1>
+      <p>
+        Switch between four QR Sleeve styles with the bottom bar (or <code>←</code> / <code>→</code>), tap the Sleeve on the live Bop page to test transitions and copy behaviour, sweep a phone camera across the 6-cover test sheet (every code encodes a real 28-byte <code>https://boppin.de/s/…</code> V3-Q symbol), and export real 1080px PNG cards.
+      </p>
+    </div>
+  </header>
+
+  <!-- Global Test Controls -->
+  <section class="controls" aria-label="Prototype controls">
+    <div class="ctrl-group">
+      <span class="ctrl-label">Cover</span>
+      <div class="seg" data-opt="cover" id="cover-seg">
+        <button type="button" data-v="bright">Bright</button>
+        <button type="button" data-v="dark">Dark</button>
+        <button type="button" data-v="pastel">Pastel</button>
+        <button type="button" data-v="mono">Mono</button>
+        <button type="button" data-v="busy">Busy</button>
+        <button type="button" data-v="empty">Empty</button>
+        <label class="upload-btn" title="Test any local album cover image">+ Image<input type="file" id="cover-upload" accept="image/*"></label>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Theme</span>
+      <div class="seg" data-opt="theme">
+        <button type="button" data-v="light">Light</button>
+        <button type="button" data-v="dark">Dark</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Viewport</span>
+      <div class="seg" data-opt="viewport">
+        <button type="button" data-v="phone">Phone</button>
+        <button type="button" data-v="desktop">Desktop</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Modules</span>
+      <div class="seg" data-opt="shape">
+        <button type="button" data-v="square">Square</button>
+        <button type="button" data-v="rounded">Rounded</button>
+        <button type="button" data-v="dots">Dots</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Border / Quiet Zone</span>
+      <div class="seg" data-opt="quiet">
+        <button type="button" data-v="0">0 mod (Full-bleed)</button>
+        <button type="button" data-v="halo">Full-bleed + Finder Halo</button>
+        <button type="button" data-v="1">1 mod</button>
+        <button type="button" data-v="2">2 mod</button>
+        <button type="button" data-v="4">4 mod (ISO)</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Inner White (C)</span>
+      <div class="seg" data-opt="innerStyle">
+        <button type="button" data-v="solid">Solid Zones</button>
+        <button type="button" data-v="minimal">Finders Only</button>
+        <button type="button" data-v="adaptive">Adaptive Glass</button>
+        <button type="button" data-v="raw">Pure Raw Art</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Empty Fallback</span>
+      <div class="seg" data-opt="emptyStyle">
+        <button type="button" data-v="theme">Ink / Paper</button>
+        <button type="button" data-v="alwaysLight">Always Light</button>
+        <button type="button" data-v="sleeve">Sleeve Grey</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Art Framing</span>
+      <div class="seg" data-opt="artFrame">
+        <button type="button" data-v="stationary">Stationary (zero shift)</button>
+        <button type="button" data-v="inset">Inset (full cover)</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Transition</span>
+      <div class="seg" data-opt="trans">
+        <button type="button" data-v="crystallize">Pixel Crystallize</button>
+        <button type="button" data-v="gaussian">Gaussian Focus</button>
+        <button type="button" data-v="ripple">Organic Ripple</button>
+        <button type="button" data-v="mosaic">Halftone Dither</button>
+        <button type="button" data-v="instant">Instant</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Sleeve Tap</span>
+      <div class="seg" data-opt="tapMode">
+        <button type="button" data-v="qrOnly">QR only</button>
+        <button type="button" data-v="copyOnBtn">Copy → Copy btn</button>
+        <button type="button" data-v="copyBelow">Copy → below Sleeve</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 1: Live Interactive Bop Page -->
+  <div class="section-head">
+    <h2>1. Live Bop Page — Tap the Sleeve &amp; Share Button</h2>
+    <p>Record slides 26% → 42% and speeds up 2 → 16 rpm on tap. Desktop hover peeks the Record without toggling QR.</p>
+  </div>
+
+  <section class="stage-grid" id="stage-grid">
+    <div class="stage-card device-wrap">
+      <div class="device-frame" id="device-frame">
+        <div class="device-chrome">
+          <span class="url-pill" id="chrome-url">boppin.de/s/BR1GHT01</span>
+          <button type="button" class="quick-toggle" id="quick-qr-toggle">Show QR</button>
+        </div>
+        <div class="bop-surface" id="bop-surface" data-bop-theme="light">
+          <main class="bop-page-wrap">
+            <div class="cover" id="live-sleeve" title="Tap to show QR code">
+              <div class="disc" aria-hidden="true">
+                <div class="platter" id="live-platter">
+                  <canvas class="dust" id="live-dust"></canvas>
+                  <div id="live-disc-label-host"></div>
+                </div>
+                <div class="sheen"></div>
+              </div>
+              <div class="sleeve-stage">
+                <canvas id="live-sleeve-canvas" width="600" height="600"></canvas>
+              </div>
+              <span class="copied-below" id="sleeve-copied-below" role="status">Copied</span>
+            </div>
+
+            <div class="info">
+              <div class="meta">
+                <h1 class="title" id="live-title">Solar Flare</h1>
+                <p class="artist" id="live-artist">Neon Coast</p>
+                <p class="album" id="live-album">High Noon</p>
+                <div class="pass-on">
+                  <span class="copy">
+                    <button class="round filled" type="button" id="btn-copy" aria-label="Copy link" title="Copy link">
+                      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="9" y="9" width="11" height="11" rx="2.5"></rect>
+                        <path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"></path>
+                      </svg>
+                    </button>
+                    <span class="said" id="copy-said" role="status">Copied</span>
+                  </span>
+                  <span class="share-wrap">
+                    <button class="round" type="button" id="btn-share" aria-label="Share" title="Share" aria-haspopup="menu" aria-expanded="false">
+                      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 15V3.5M8 7.5l4-4 4 4"></path>
+                        <path d="M7 11.5H6A1.5 1.5 0 0 0 4.5 13v6A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5h-1"></path>
+                      </svg>
+                    </button>
+                    <div class="share-menu" id="share-menu" role="menu" hidden>
+                      <button type="button" role="menuitem" id="menu-share-link">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                        Share link
+                      </button>
+                      <button type="button" role="menuitem" id="menu-share-qr">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6"/></svg>
+                        Share as QR code
+                      </button>
+                    </div>
+                  </span>
+                </div>
+              </div>
+
+              <div class="music-apps" id="music-apps-list"></div>
+            </div>
+          </main>
+
+          <footer class="bop-foot">
+            <span class="wordmark" id="foot-wordmark"></span>
+            <span>Share a song</span>
+            <span>Privacy</span>
+          </footer>
+        </div>
+      </div>
+    </div>
+
+    <aside class="stage-card notes-col">
+      <div>
+        <div class="variant-head">
+          <h3 id="var-title">A · Palette Ink on Paper</h3>
+          <span class="badge ok" id="var-badge">Universal</span>
+        </div>
+        <p class="variant-lede" id="var-lede"></p>
+      </div>
+
+      <div class="telemetry" id="telemetry">
+        <div class="tel-row"><span class="tel-k">QR Payload</span><span class="tel-v" id="tel-url"></span></div>
+        <div class="tel-row"><span class="tel-k">Matrix / EC</span><span class="tel-v" id="tel-spec">V3-Q · 29×29 · 25%</span></div>
+        <div class="tel-row"><span class="tel-k">Colours</span><span class="swatches" id="tel-swatches"></span></div>
+        <div class="tel-row"><span class="tel-k">WCAG Contrast</span><span class="tel-v" id="tel-contrast"></span></div>
+        <div class="tel-row"><span class="tel-k">Polarity</span><span class="tel-v" id="tel-polarity"></span></div>
+        <div class="event-log" id="event-log"><b>Ready.</b> Tap the Sleeve above to test the transition and copy rule.</div>
+      </div>
+
+      <div>
+        <h4>How it works</h4>
+        <ul id="var-how"></ul>
+        <h4>Strengths</h4>
+        <ul id="var-pro"></ul>
+        <h4>Trade-offs &amp; Platform notes</h4>
+        <ul id="var-con"></ul>
+      </div>
+    </aside>
+  </section>
+
+  <!-- Section 2: 6-Cover Camera Test Sheet -->
+  <div class="section-head">
+    <h2>2. Real Phone Camera Test Sheet — All 6 Covers</h2>
+    <p>Point your phone camera straight across all six codes below. Each encodes a unique short link so you can confirm which cover decoded.</p>
+  </div>
+  <section class="camera-grid" id="camera-grid"></section>
+
+  <!-- Section 3: Composed Export Image Studio -->
+  <div class="section-head">
+    <h2>3. Composed Export Image (Share → Share as QR code)</h2>
+    <p>Rendered live to a real offscreen <code>&lt;canvas&gt;</code> with boppin's outlined <code>WORDMARK_SHAPES</code>. Scan right off the screen or download the 1080px PNG.</p>
+  </div>
+
+  <section class="export-studio" id="export-studio">
+    <div class="export-preview-wrap">
+      <canvas class="export-preview-canvas" id="export-canvas" width="1080" height="1350"></canvas>
+    </div>
+
+    <div>
+      <div class="controls" style="margin-top:0;padding:12px;">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Layout</span>
+          <div class="seg" data-opt="exportLayout">
+            <button type="button" data-v="sleeveRecord">1 · Sleeve + Record (4:5)</button>
+            <button type="button" data-v="poster">2 · Editorial Poster (4:5)</button>
+            <button type="button" data-v="square">3 · Compact Square (1:1)</button>
+          </div>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Framing</span>
+          <div class="seg" data-opt="exportFrame">
+            <button type="button" data-v="tinted">Cover-tinted</button>
+            <button type="button" data-v="light">Paper Light</button>
+            <button type="button" data-v="dark">Paper Dark</button>
+          </div>
+        </div>
+      </div>
+
+      <p style="margin-top:12px;color:var(--wb-muted);font-size:13.5px;" id="export-desc"></p>
+
+      <div class="export-actions">
+        <button type="button" class="wb-btn primary" id="btn-export-download">Download PNG</button>
+        <button type="button" class="wb-btn" id="btn-export-share">Share PNG (Web Share API)</button>
+      </div>
+
+      <div class="export-thumbs" id="export-thumbs">
+        <button type="button" class="export-thumb-btn" data-layout="sleeveRecord">
+          <canvas id="thumb-sleeveRecord" width="270" height="338"></canvas>
+          <span>1 · Sleeve + Record</span>
+        </button>
+        <button type="button" class="export-thumb-btn" data-layout="poster">
+          <canvas id="thumb-poster" width="270" height="338"></canvas>
+          <span>2 · Editorial Poster</span>
+        </button>
+        <button type="button" class="export-thumb-btn" data-layout="square">
+          <canvas id="thumb-square" width="270" height="270"></canvas>
+          <span>3 · Compact Square</span>
+        </button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Floating Bottom Switcher Bar (prototype/UI.md) -->
+<nav class="switcher-bar" aria-label="Variant switcher">
+  <button type="button" id="sw-prev" aria-label="Previous variant">←</button>
+  <span class="switcher-label" id="sw-label">A · Palette Ink on Paper</span>
+  <span class="switcher-hint" id="sw-count">1/4</span>
+  <button type="button" id="sw-next" aria-label="Next variant">→</button>
+</nav>
+
+<script>
+(() => {
+  "use strict";
+
+  /* =========================================================================
+     1. EXACT ISO/IEC 18004 QR ENCODER (Byte Mode, V1-V6, EC Level Q)
+     Mathematically verified against ISO Annex C format bits & GF(256) RS.
+     ========================================================================= */
+  const QR_SPECS = {
+    1: { size: 21, total: 26, ec: 13, g1b: 1, g1d: 13, g2b: 0, g2d: 0, aligns: [] },
+    2: { size: 25, total: 44, ec: 22, g1b: 1, g1d: 22, g2b: 0, g2d: 0, aligns: [6, 18] },
+    3: { size: 29, total: 70, ec: 18, g1b: 2, g1d: 17, g2b: 0, g2d: 0, aligns: [6, 22] },
+    4: { size: 33, total: 100, ec: 26, g1b: 2, g1d: 24, g2b: 0, g2d: 0, aligns: [6, 26] },
+    5: { size: 37, total: 134, ec: 18, g1b: 2, g1d: 15, g2b: 2, g2d: 16, aligns: [6, 30] },
+    6: { size: 41, total: 172, ec: 24, g1b: 4, g1d: 19, g2b: 0, g2d: 0, aligns: [6, 34] },
+  };
+
+  function gfMul(a, b) {
+    let r = 0;
+    for (let i = 0; i < 8; i++) {
+      if (b & 1) r ^= a;
+      const hi = a & 0x80;
+      a = (a << 1) & 0xff;
+      if (hi) a ^= 0x1d;
+      b >>= 1;
+    }
+    return r;
+  }
+
+  function rsGen(deg) {
+    let poly = [1];
+    let root = 1;
+    for (let d = 0; d < deg; d++) {
+      const next = new Array(poly.length + 1).fill(0);
+      for (let i = 0; i < poly.length; i++) {
+        next[i] ^= poly[i];
+        next[i + 1] ^= gfMul(poly[i], root);
+      }
+      poly = next;
+      root = gfMul(root, 2);
+    }
+    return poly;
+  }
+
+  function rsRem(data, deg) {
+    const gen = rsGen(deg);
+    const rem = new Array(deg).fill(0);
+    for (const b of data) {
+      const factor = b ^ rem[0];
+      rem.shift();
+      rem.push(0);
+      for (let i = 0; i < deg; i++) rem[i] ^= gfMul(gen[i + 1], factor);
+    }
+    return rem;
+  }
+
+  function formatBitsQ(mask) {
+    const data = (0b11 << 3) | mask;
+    let rem = data << 10;
+    for (let i = 4; i >= 0; i--) {
+      if ((rem >> (i + 10)) & 1) rem ^= 0x537 << i;
+    }
+    return ((data << 10) | rem) ^ 0x5412;
+  }
+
+  function maskFn(m, r, c) {
+    switch (m) {
+      case 0: return (r + c) % 2 === 0;
+      case 1: return r % 2 === 0;
+      case 2: return c % 3 === 0;
+      case 3: return (r + c) % 3 === 0;
+      case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+      case 5: return ((r * c) % 2) + ((r * c) % 3) === 0;
+      case 6: return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0;
+      default: return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+    }
+  }
+
+  function penaltyScore(grid, size) {
+    let score = 0;
+    // Rule 1: runs of 5+
+    for (let r = 0; r < size; r++) {
+      let runH = 1, runV = 1;
+      for (let c = 1; c < size; c++) {
+        if (grid[r][c] === grid[r][c - 1]) runH++;
+        else { if (runH >= 5) score += 3 + (runH - 5); runH = 1; }
+        if (grid[c][r] === grid[c - 1][r]) runV++;
+        else { if (runV >= 5) score += 3 + (runV - 5); runV = 1; }
+      }
+      if (runH >= 5) score += 3 + (runH - 5);
+      if (runV >= 5) score += 3 + (runV - 5);
+    }
+    // Rule 2: 2x2 blocks
+    for (let r = 0; r < size - 1; r++) {
+      for (let c = 0; c < size - 1; c++) {
+        const v = grid[r][c];
+        if (v === grid[r][c + 1] && v === grid[r + 1][c] && v === grid[r + 1][c + 1]) score += 3;
+      }
+    }
+    // Rule 3: finder-like patterns
+    const p1 = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0];
+    const p2 = [0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1];
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c <= size - 11; c++) {
+        let mh1 = true, mh2 = true, mv1 = true, mv2 = true;
+        for (let k = 0; k < 11; k++) {
+          const vh = grid[r][c + k] ? 1 : 0;
+          const vv = grid[c + k][r] ? 1 : 0;
+          if (vh !== p1[k]) mh1 = false;
+          if (vh !== p2[k]) mh2 = false;
+          if (vv !== p1[k]) mv1 = false;
+          if (vv !== p2[k]) mv2 = false;
+        }
+        if (mh1 || mh2) score += 40;
+        if (mv1 || mv2) score += 40;
+      }
+    }
+    // Rule 4: dark balance
+    let dark = 0;
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (grid[r][c]) dark++;
+    const pct = (dark * 100) / (size * size);
+    score += Math.floor(Math.abs(pct - 50) / 5) * 10;
+    return score;
+  }
+
+  const qrCache = new Map();
+  function encodeQR(text) {
+    if (qrCache.has(text)) return qrCache.get(text);
+    const raw = new TextEncoder().encode(text);
+    let ver = 3;
+    for (let v = 1; v <= 6; v++) {
+      const sp = QR_SPECS[v];
+      const dataCW = sp.g1b * sp.g1d + sp.g2b * sp.g2d;
+      if (12 + raw.length * 8 <= dataCW * 8) { ver = v; break; }
+    }
+    const sp = QR_SPECS[ver];
+    const size = sp.size;
+    const dataCW = sp.g1b * sp.g1d + sp.g2b * sp.g2d;
+    const bits = [];
+    const push = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+    push(0b0100, 4);
+    push(raw.length, 8);
+    for (const b of raw) push(b, 8);
+    const capBits = dataCW * 8;
+    for (let i = 0; i < Math.min(4, capBits - bits.length); i++) bits.push(0);
+    while (bits.length % 8 !== 0) bits.push(0);
+    const cws = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let byte = 0;
+      for (let k = 0; k < 8; k++) byte = (byte << 1) | bits[i + k];
+      cws.push(byte);
+    }
+    const pads = [0xec, 0x11];
+    for (let pi = 0; cws.length < dataCW; pi++) cws.push(pads[pi & 1]);
+
+    const blocks = [];
+    let off = 0;
+    for (let i = 0; i < sp.g1b; i++) {
+      const d = cws.slice(off, off + sp.g1d); off += sp.g1d;
+      blocks.push([d, rsRem(d, sp.ec)]);
+    }
+    for (let i = 0; i < sp.g2b; i++) {
+      const d = cws.slice(off, off + sp.g2d); off += sp.g2d;
+      blocks.push([d, rsRem(d, sp.ec)]);
+    }
+
+    const stream = [];
+    const maxD = Math.max(...blocks.map((b) => b[0].length));
+    for (let i = 0; i < maxD; i++) for (const [d] of blocks) if (i < d.length) stream.push(d[i]);
+    for (let i = 0; i < sp.ec; i++) for (const [, r] of blocks) stream.push(r[i]);
+
+    const isFn = Array.from({ length: size }, () => new Array(size).fill(false));
+    const isFinder = Array.from({ length: size }, () => new Array(size).fill(false));
+    const base = Array.from({ length: size }, () => new Array(size).fill(false));
+    const setFn = (r, c, dark, finder = false) => {
+      isFn[r][c] = true;
+      base[r][c] = dark;
+      if (finder) isFinder[r][c] = true;
+    };
+
+    for (let i = 0; i < size; i++) { setFn(6, i, i % 2 === 0); setFn(i, 6, i % 2 === 0); }
+    for (const [fr, fc] of [[3, 3], [3, size - 4], [size - 4, 3]]) {
+      for (let dr = -4; dr <= 4; dr++) {
+        for (let dc = -4; dc <= 4; dc++) {
+          const rr = fr + dr, cc = fc + dc;
+          if (rr >= 0 && rr < size && cc >= 0 && cc < size) {
+            const dist = Math.max(Math.abs(dr), Math.abs(dc));
+            setFn(rr, cc, dist !== 2 && dist !== 4, dist <= 3);
+          }
+        }
+      }
+    }
+    for (const r of sp.aligns) {
+      for (const c of sp.aligns) {
+        if ((r === 6 && c === 6) || (r === 6 && c === size - 7) || (r === size - 7 && c === 6)) continue;
+        for (let dr = -2; dr <= 2; dr++) {
+          for (let dc = -2; dc <= 2; dc++) {
+            setFn(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+          }
+        }
+      }
+    }
+    for (let i = 0; i < 9; i++) { if (i !== 6) { isFn[8][i] = true; isFn[i][8] = true; } }
+    for (let i = 0; i < 8; i++) { isFn[8][size - 1 - i] = true; isFn[size - 1 - i][8] = true; }
+    setFn(size - 8, 8, true);
+
+    const sbits = [];
+    for (const b of stream) for (let k = 7; k >= 0; k--) sbits.push((b >> k) & 1);
+    let bi = 0, upward = true;
+    for (let right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let step = 0; step < size; step++) {
+        const r = upward ? size - 1 - step : step;
+        for (const c of [right, right - 1]) {
+          if (!isFn[r][c]) {
+            base[r][c] = bi < sbits.length ? Boolean(sbits[bi]) : false;
+            bi++;
+          }
+        }
+      }
+      upward = !upward;
+    }
+
+    let bestGrid = null, bestScore = Infinity, bestMask = 0;
+    for (let m = 0; m < 8; m++) {
+      const g = base.map((row) => row.slice());
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (!isFn[r][c] && maskFn(m, r, c)) g[r][c] = !g[r][c];
+        }
+      }
+      const fb = formatBitsQ(m);
+      for (let i = 0; i < 6; i++) g[i][8] = Boolean((fb >> i) & 1);
+      g[7][8] = Boolean((fb >> 6) & 1);
+      g[8][8] = Boolean((fb >> 7) & 1);
+      g[8][7] = Boolean((fb >> 8) & 1);
+      for (let i = 9; i < 15; i++) g[8][14 - i] = Boolean((fb >> i) & 1);
+      for (let i = 0; i < 8; i++) g[8][size - 1 - i] = Boolean((fb >> i) & 1);
+      for (let i = 8; i < 15; i++) g[size - 15 + i][8] = Boolean((fb >> i) & 1);
+      g[size - 8][8] = true;
+
+      const sc = penaltyScore(g, size);
+      if (sc < bestScore) { bestScore = sc; bestGrid = g; bestMask = m; }
+    }
+
+    const res = { version: ver, size, mask: bestMask, modules: bestGrid, isFn, isFinder };
+    qrCache.set(text, res);
+    return res;
+  }
+
+  /* =========================================================================
+     2. BOPPIN ASSETS (Wordmark, Music App Marks, Record Label SVG)
+     ========================================================================= */
+  const WORDMARK_VIEW_BOX = "0 -838 3030 988";
+  const WORDMARK_PATH_1 = "M308 12q-56 0-97-24-42-24-65-67l-3 79h-143v-710h150v250q21-37 62-62 41-26 96-26 68 0 118 35 50 34 78 97 27 63 27 148 0 85-27 148-28 63-78 98-50 34-118 34zm-42-115q50 0 81-43 30-44 30-122 0-78-30-121-30-44-80-44-37 0-63 20-27 19-40 56-14 37-14 89 0 51 14 88 13 37 40 57 26 20 62 20zm561 115q-82 0-143-34-61-35-95-98-34-63-34-148 0-85 34-147 34-63 95-98 61-35 143-35 82 0 143 35 61 35 95 98 34 62 34 147 0 85-34 148-34 63-95 98-61 34-143 34zm0-115q56 0 87-43 31-44 31-122 0-78-31-121-31-44-87-44-56 0-87 44-31 43-31 121 0 78 31 122 31 43 87 43zm325 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm321 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm552 103v-536h135l3 87q7-17 17-31 24-36 61-52 37-16 81-16 58 0 99 25 40 25 62 71 21 45 21 107v345h-150v-295q0-43-7-73-7-30-25-45-18-16-50-16-47 0-72 35-25 34-25 99v295zm-231 0v-536h150v536z";
+  const WORDMARK_PATH_2 = "M2275-718a120 120 0 1 0 240 0a120 120 0 1 0-240 0zm20 0a100 100 0 1 0 200 0a100 100 0 1 0-200 0zm6 0a94 94 0 1 0 188 0a94 94 0 1 0-188 0zm28 0a66 66 0 1 0 132 0a66 66 0 1 0-132 0zm8 0a58 58 0 1 0 116 0a58 58 0 1 0-116 0zm34 0a24 24 0 1 0 48 0a24 24 0 1 0-48 0z";
+
+  document.getElementById("foot-wordmark").innerHTML =
+    `<svg viewBox="${WORDMARK_VIEW_BOX}" aria-hidden="true"><path d="${WORDMARK_PATH_1}"/><path fill-rule="evenodd" d="${WORDMARK_PATH_2}"/></svg>`;
+
+  const MUSIC_APPS = [
+    { name: "Spotify", fill: "#1ed760", body: '<circle cx="12" cy="12" r="10" fill="#000"/><path d="M12 0c-6.6 0-12 5.4-12 12s5.4 12 12 12 12-5.4 12-12-5.3-12-12-12zm5.5 17.3c-.2.4-.7.5-1 .2-2.8-1.7-6.4-2.1-10.6-1.1-.4.1-.8-.2-.9-.5-.1-.4.2-.8.5-.9 4.6-1 8.5-.6 11.6 1.3.4.2.5.7.3 1zm1.4-3.3c-.3.4-.8.6-1.3.3-3.2-2-8.2-2.6-11.9-1.4-.5.1-1-.1-1.1-.6-.1-.5.1-1 .6-1.1 4.4-1.3 9.8-.6 13.5 1.6.4.2.5.8.2 1.2zm.1-3.4c-3.8-2.2-10.2-2.4-13.8-1.3-.6.2-1.2-.2-1.4-.7-.2-.6.2-1.2.7-1.4 4.3-1.3 11.3-1 15.7 1.6.5.3.7 1 .4 1.6-.3.4-1 .6-1.6.3z"/>' },
+    { name: "Apple Music", fill: "#fa243c", body: '<path d="M24 6.1a9.2 9.2 0 00-.2-2.2c-.3-1.3-1.1-2.3-2.2-3a5 5 0 00-1.9-.7 10.5 10.5 0 00-1.6-.1h-12c-.2 0-.3 0-.5 0-.7 0-1.5.1-2.2.4-1.3.5-2.3 1.5-2.9 2.8-.2.4-.3.9-.4 1.4-.1.4-.1.8-.1 1.2v12.3c0 .1 0 .3 0 .4.1.8.2 1.6.5 2.4.7 1.4 1.7 2.4 3.2 2.8.4.1.9.2 1.3.2.6.1 1.1.1 1.7.1h11a12.5 12.5 0 00 1.6-.1c.8-.1 1.6-.3 2.3-.8a5 5 0 00 1.9-2.2c.2-.4.3-.9.4-1.3.1-.7.1-1.4.1-2V6.1zm-6.4 4v5.7c0 .4-.1.8-.2 1.2-.3.6-.8 1-1.4 1.1-.3.1-.7.2-1.1.2-.9 0-1.8-.6-1.9-1.5a1.9 1.9 0 01 1-2c.3-.2.7-.2 1-.3.4-.1.8-.2 1.1-.2.3-.1.5-.2.5-.5v-5.6c0-.1-.1-.2-.3-.2-.2 0-.3 0-.5.1l-4.6 1-1.4.3c-.3.1-.4.2-.4.6v7.8c0 .4 0 .8-.2 1.2-.3.6-.8 1-1.4 1.2-.3.1-.7.2-1.1.2-1 0-1.8-.6-1.9-1.5-.1-.8.2-1.7 1.2-2.1.4-.1.7-.2 1.1-.3l.9-.2c.4-.1.6-.3.6-.7V9.3c.1-.3.3-.4.5-.5l.8-.2 2.2-.4 2.3-.5 2-.4.7-.1c.3 0 .5.2.6.5v2.4z"/>' },
+    { name: "YouTube Music", fill: "#f00", body: '<path d="M12 0c-6.6 0-12 5.4-12 12s5.4 12 12 12 12-5.4 12-12-5.4-12-12-12zm0 19.1c-3.9 0-7.1-3.2-7.1-7.1s3.2-7.1 7.1-7.1 7.1 3.2 7.1 7.1-3.2 7.1-7.1 7.1zm0-13.3c-3.4 0-6.2 2.8-6.2 6.2s2.8 6.2 6.2 6.2 6.2-2.8 6.2-6.2-2.8-6.2-6.2-6.2zm-2.3 9.7v-7l6.1 3.5-6.1 3.5z"/>' },
+    { name: "Tidal", fill: "currentColor", body: '<path d="M12 4l-4 4-4-4-4 4 4 4 4-4 4 4-4 4 4 4 4-4-4-4 4-4-4-4zm4 4 4-4 4 4-4 4z"/>' },
+    { name: "Deezer", fill: "#a238ff", body: '<path d="M.7 10c.4 0 .7-1.3.7-2.8 0-1.5-.3-2.8-.7-2.8-.4 0-.7 1.3-.7 2.8s.3 2.8.7 2.8zm20.3-8.4c-.4 0-.7.8-.9 2.1-.3-2.3-.9-3.7-1.6-3.7-.8 0-1.5 2-1.8 5-.3-2.2-.8-3.5-1.3-3.5-.7 0-1.4 2.7-1.6 6.5-.4-1.9-1.1-3.1-1.8-3.1s-1.3 1.2-1.8 3.1c-.2-3.8-.9-6.5-1.6-6.5-.5 0-1 1.4-1.3 3.5-.4-3-1-5-1.8-5-.7 0-1.2 1.4-1.6 3.7-.2-1.3-.5-2.1-.9-2.1-.7 0-1.2 2.8-1.2 6.3 0 3.5.5 6.3 1.2 6.3.3 0 .5-.5.7-1.3.3 2.9 1 4.9 1.8 4.9.6 0 1.1-1.2 1.5-3.1.3 3.6.9 6.2 1.6 6.2.5 0 .9-1 1.2-2.7.3 3.4 1.2 5.8 2.2 5.8 1 0 1.9-2.4 2.2-5.8.3 1.7.7 2.7 1.2 2.7.7 0 1.4-2.6 1.6-6.2.4 1.9.9 3.1 1.5 3.1.8 0 1.5-2 1.8-4.9.2.8.5 1.3.7 1.3.7 0 1.2-2.8 1.2-6.3 0-3.5-.6-6.3-1.2-6.3zm2.3 8.4c.4 0 .7-1.3.7-2.8 0-1.5-.3-2.8-.7-2.8-.4 0-.7 1.3-.7 2.8s.3 2.8.7 2.8z"/>' },
+  ];
+  document.getElementById("music-apps-list").innerHTML = MUSIC_APPS.map((m) =>
+    `<a class="music-app" href="#noop" onclick="return false">
+      <svg class="ic" viewBox="0 0 24 24" fill="${m.fill}" aria-hidden="true">${m.body}</svg>
+      <span class="name">${m.name}</span>
+      <span class="end" aria-hidden="true">↗</span>
+    </a>`
+  ).join("");
+
+  const RECORD_LABEL_SVG =
+    `<svg class="disc-label" viewBox="0 0 200 200"><circle class="lbl-bg" cx="100" cy="100" r="100"/><circle class="lbl-ring" cx="100" cy="100" r="84"/><path class="lbl-line" d="M100 30v34"/></svg>`;
+
+  /* =========================================================================
+     3. PROCEDURAL HIGH-RES ALBUM COVERS (6 Archetypes, 100% CORS-Safe)
+     ========================================================================= */
+  function makeRng(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = Math.imul(s + 0x6d2b79f5, 1);
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function addFilmGrain(ctx, w, h, amount, seed) {
+    const img = ctx.getImageData(0, 0, w, h);
+    const d = img.data;
+    const rng = makeRng(seed);
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (rng() - 0.5) * amount;
+      d[i] = Math.max(0, Math.min(255, d[i] + n));
+      d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+      d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  function paintCover(key) {
+    if (key === "empty") return null;
+    const S = 600;
+    const cv = document.createElement("canvas");
+    cv.width = S; cv.height = S;
+    const ctx = cv.getContext("2d");
+
+    if (key === "bright") {
+      // Electric Citrus / Cobalt Sunburst
+      const bg = ctx.createLinearGradient(0, 0, S, S);
+      bg.addColorStop(0, "#ffe428");
+      bg.addColorStop(0.55, "#ff9100");
+      bg.addColorStop(1, "#ff2a6d");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, S, S);
+      // Big radiant sun
+      const sun = ctx.createRadialGradient(210, 210, 20, 210, 210, 260);
+      sun.addColorStop(0, "#fffbe0");
+      sun.addColorStop(0.5, "#ffd400");
+      sun.addColorStop(1, "rgba(255,145,0,0)");
+      ctx.fillStyle = sun;
+      ctx.fillRect(0, 0, S, S);
+      // Crisp cobalt architectural arcs
+      ctx.fillStyle = "#0046e8";
+      ctx.beginPath();
+      ctx.arc(460, 440, 230, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff5b8";
+      ctx.beginPath();
+      ctx.arc(460, 440, 118, 0, Math.PI * 2);
+      ctx.fill();
+      // Diagonal warm ribbon
+      ctx.strokeStyle = "#ff2a6d";
+      ctx.lineWidth = 42;
+      ctx.beginPath();
+      ctx.moveTo(-40, 470);
+      ctx.quadraticCurveTo(250, 260, 640, 120);
+      ctx.stroke();
+      addFilmGrain(ctx, S, S, 18, 101);
+    } else if (key === "dark") {
+      // Midnight Static — deep indigo/obsidian + plum/crimson nebula
+      const bg = ctx.createRadialGradient(340, 230, 20, 300, 300, 440);
+      bg.addColorStop(0, "#2f1b68");
+      bg.addColorStop(0.45, "#110d28");
+      bg.addColorStop(1, "#05060b");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, S, S);
+      // Crimson horizon glow
+      const glow = ctx.createRadialGradient(420, 460, 10, 420, 460, 250);
+      glow.addColorStop(0, "rgba(218, 34, 96, 0.72)");
+      glow.addColorStop(0.6, "rgba(110, 16, 68, 0.25)");
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, S, S);
+      // Concentric eclipse silhouette rings
+      ctx.strokeStyle = "rgba(175, 148, 255, 0.34)";
+      for (let r = 85; r <= 235; r += 26) {
+        ctx.lineWidth = r === 137 ? 4 : 1.5;
+        ctx.beginPath();
+        ctx.arc(285, 290, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#06070d";
+      ctx.beginPath();
+      ctx.arc(285, 290, 74, 0, Math.PI * 2);
+      ctx.fill();
+      addFilmGrain(ctx, S, S, 24, 202);
+    } else if (key === "pastel") {
+      // Apricot Haze — soft powdery lilac, blush, mint
+      const bg = ctx.createLinearGradient(0, 0, S, S);
+      bg.addColorStop(0, "#fbe3eb");
+      bg.addColorStop(0.5, "#e5defb");
+      bg.addColorStop(1, "#d8f2e7");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, S, S);
+      const blobs = [
+        [150, 180, 220, "rgba(247, 190, 210, 0.7)"],
+        [450, 190, 210, "rgba(196, 184, 244, 0.75)"],
+        [310, 440, 250, "rgba(182, 232, 212, 0.75)"],
+        [170, 430, 160, "rgba(255, 216, 186, 0.75)"],
+      ];
+      for (const [x, y, r, col] of blobs) {
+        const g = ctx.createRadialGradient(x, y, 10, x, y, r);
+        g.addColorStop(0, col);
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, S, S);
+      }
+      ctx.strokeStyle = "rgba(255,255,255,0.75)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(300, 300, 150, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.42)";
+      ctx.beginPath();
+      ctx.arc(300, 300, 92, 0, Math.PI * 2);
+      ctx.fill();
+      addFilmGrain(ctx, S, S, 16, 303);
+    } else if (key === "mono") {
+      // Silver Halide — stark architectural B&W chiaroscuro
+      const bg = ctx.createLinearGradient(0, 0, S, S);
+      bg.addColorStop(0, "#f5f5f5");
+      bg.addColorStop(0.5, "#686868");
+      bg.addColorStop(1, "#0d0d0d");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, S, S);
+      ctx.save();
+      ctx.translate(300, 300);
+      ctx.rotate(-0.42);
+      for (let i = -420; i <= 420; i += 44) {
+        ctx.fillStyle = (Math.floor(i / 44) % 2 === 0) ? "#111111" : "#f4f4f4";
+        ctx.fillRect(i, -460, 22, 920);
+      }
+      ctx.restore();
+      // Central stark circle inverting tone
+      ctx.fillStyle = "#101010";
+      ctx.beginPath();
+      ctx.arc(300, 300, 155, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#f2f2f2";
+      ctx.beginPath();
+      ctx.arc(265, 275, 95, 0, Math.PI * 2);
+      ctx.fill();
+      addFilmGrain(ctx, S, S, 34, 404);
+    } else if (key === "busy") {
+      // Polyphonic Riot — high-frequency multi-colour collage torture test
+      const palette = ["#e6194b", "#f58231", "#ffe119", "#3cb44b", "#0082c8", "#911eb4", "#111111", "#ffffff"];
+      const rng = makeRng(505);
+      const cell = 30;
+      for (let y = 0; y < S; y += cell) {
+        for (let x = 0; x < S; x += cell) {
+          ctx.fillStyle = palette[Math.floor(rng() * palette.length)];
+          ctx.fillRect(x, y, cell, cell);
+          const kind = Math.floor(rng() * 3);
+          ctx.fillStyle = palette[Math.floor(rng() * palette.length)];
+          if (kind === 0) {
+            ctx.beginPath();
+            ctx.moveTo(x, y); ctx.lineTo(x + cell, y); ctx.lineTo(x, y + cell);
+            ctx.fill();
+          } else if (kind === 1) {
+            ctx.beginPath();
+            ctx.arc(x + cell / 2, y + cell / 2, cell * 0.36, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillRect(x + 6, y + 6, cell - 12, cell - 12);
+          }
+        }
+      }
+      // Sharp diagonal stripes across center
+      ctx.save();
+      ctx.translate(300, 300);
+      ctx.rotate(0.5);
+      for (let i = -380; i <= 380; i += 24) {
+        ctx.fillStyle = (Math.floor(i / 24) % 2 === 0) ? "rgba(0,0,0,0.75)" : "rgba(255,255,255,0.85)";
+        ctx.fillRect(i, -120, 9, 240);
+      }
+      ctx.restore();
+    }
+    return cv;
+  }
+
+  const COVERS = {
+    bright: { id: "BR1GHT01", label: "Bright", title: "Solar Flare", artist: "Neon Coast", album: "High Noon", canvas: paintCover("bright") },
+    dark:   { id: "DARK0002", label: "Dark",   title: "Subterranean Echo", artist: "Velvet Static", album: "Night Tapes", canvas: paintCover("dark") },
+    pastel: { id: "PASTEL03", label: "Pastel", title: "Apricot Haze", artist: "Soft Serve", album: "Sunday Drift", canvas: paintCover("pastel") },
+    mono:   { id: "MONO0004", label: "Mono",   title: "Silver Halide", artist: "K. Lindqvist", album: "Contact Sheet", canvas: paintCover("mono") },
+    busy:   { id: "BUSY0005", label: "Busy",   title: "Polyphonic Riot", artist: "The Mosaic Club", album: "Cut & Paste", canvas: paintCover("busy") },
+    empty:  { id: "EMPTY006", label: "Empty",  title: "Untitled Demo (Tape 4)", artist: "Unknown Artist", album: null, canvas: null },
+  };
+  const COVER_ORDER = ["bright", "dark", "pastel", "mono", "busy", "empty"];
+
+  /* =========================================================================
+     4. COLOUR EXTRACTION & WCAG CONTRAST MATH (mirrors libs/look/src/values.ts)
+     ========================================================================= */
+  function srgbLin(v) {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  }
+  function relLum(rgb) {
+    return 0.2126 * srgbLin(rgb[0]) + 0.7152 * srgbLin(rgb[1]) + 0.0722 * srgbLin(rgb[2]);
+  }
+  function contrastRatio(a, b) {
+    const l1 = relLum(a), l2 = relLum(b);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  function rgbToHex([r, g, b]) {
+    return "#" + [r, g, b].map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, "0")).join("");
+  }
+  function hexToRgb(h) {
+    return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  }
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0;
+    const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+        case g: h = (b - r) / d + 2; break;
+        default: h = (r - g) / d + 4;
+      }
+      h /= 6;
+    }
+    return [h * 360, s, l];
+  }
+  function hslToRgb(h, s, l) {
+    h = ((h % 360) + 360) % 360 / 360;
+    if (s === 0) { const v = Math.round(l * 255); return [v, v, v]; }
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const hue2 = (t) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    return [Math.round(hue2(h + 1 / 3) * 255), Math.round(hue2(h) * 255), Math.round(hue2(h - 1 / 3) * 255)];
+  }
+
+  const paletteCache = new WeakMap();
+  function extractCoverPalette(coverCanvas) {
+    if (!coverCanvas) return null;
+    if (paletteCache.has(coverCanvas)) return paletteCache.get(coverCanvas);
+    const s = 32;
+    const tmp = document.createElement("canvas");
+    tmp.width = s; tmp.height = s;
+    const ctx = tmp.getContext("2d");
+    ctx.drawImage(coverCanvas, 0, 0, s, s);
+    const data = ctx.getImageData(0, 0, s, s).data;
+
+    // 24 hue buckets + luminance stats
+    const buckets = Array.from({ length: 24 }, () => ({ w: 0, r: 0, g: 0, b: 0, s: 0 }));
+    let lumSum = 0, satSum = 0, count = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const lum = relLum([r, g, b]);
+      const [h, sat, l] = rgbToHsl(r, g, b);
+      lumSum += lum;
+      satSum += sat;
+      count++;
+      if (sat > 0.14 && l > 0.08 && l < 0.94) {
+        const bi = Math.floor((h / 360) * 24) % 24;
+        // Weight vibrant mid-tone pixels highest
+        const weight = (0.3 + sat * 1.4) * (1 - Math.abs(l - 0.5) * 0.9);
+        buckets[bi].w += weight;
+        buckets[bi].r += r * weight;
+        buckets[bi].g += g * weight;
+        buckets[bi].b += b * weight;
+        buckets[bi].s += sat * weight;
+      }
+    }
+    const meanLum = lumSum / count;
+    const meanSat = satSum / count;
+    let best = buckets[0];
+    for (const b of buckets) if (b.w > best.w) best = b;
+
+    const isMono = meanSat < 0.08 || best.w < 12;
+    const domRgb = isMono
+      ? [34, 34, 34]
+      : [best.r / best.w, best.g / best.w, best.b / best.w];
+    const [domH, domS] = rgbToHsl(domRgb[0], domRgb[1], domRgb[2]);
+
+    const result = {
+      isMono,
+      isDark: meanLum < 0.22,
+      meanLum,
+      domRgb,
+      domHex: rgbToHex(domRgb),
+      hue: domH,
+      sat: isMono ? 0 : Math.min(0.85, Math.max(0.28, domS)),
+    };
+    paletteCache.set(coverCanvas, result);
+    return result;
+  }
+
+  function resolveScheme(variant, coverObj, theme, emptyStyle) {
+    // Empty Sleeve fallback (monochrome from libs/look/src/look/colours.ts)
+    if (!coverObj.canvas) {
+      let bgRgb, fgRgb, inverted = false;
+      if (emptyStyle === "alwaysLight") {
+        bgRgb = [255, 255, 255]; fgRgb = [0, 0, 0];
+      } else if (emptyStyle === "sleeve") {
+        if (theme === "dark") { bgRgb = [22, 22, 22]; fgRgb = [255, 255, 255]; inverted = true; }
+        else { bgRgb = [242, 242, 242]; fgRgb = [0, 0, 0]; }
+      } else {
+        if (theme === "dark") { bgRgb = [0, 0, 0]; fgRgb = [255, 255, 255]; inverted = true; }
+        else { bgRgb = [255, 255, 255]; fgRgb = [0, 0, 0]; }
+      }
+      return {
+        bgRgb, fgRgb, domRgb: fgRgb,
+        cardBgRgb: theme === "dark" ? [22, 22, 22] : [242, 242, 242],
+        inverted,
+        mode: "empty",
+        contrast: contrastRatio(fgRgb, bgRgb),
+      };
+    }
+
+    const pal = extractCoverPalette(coverObj.canvas);
+
+    if (variant === "b" && pal.isDark) {
+      // Variant B inverted polarity on dark covers (>= 10.5:1)
+      const bgSat = pal.isMono ? 0 : Math.min(0.55, pal.sat * 0.72);
+      const fgSat = pal.isMono ? 0 : Math.min(0.32, pal.sat * 0.45);
+      const bgRgb = hslToRgb(pal.hue, bgSat, 0.09);
+      let fgL = 0.90;
+      let fgRgb = hslToRgb(pal.hue, fgSat, fgL);
+      while (contrastRatio(fgRgb, bgRgb) < 10.5 && fgL < 0.99) {
+        fgL += 0.02;
+        fgRgb = hslToRgb(pal.hue, fgSat, fgL);
+      }
+      return {
+        bgRgb, fgRgb, domRgb: pal.domRgb,
+        cardBgRgb: hslToRgb(pal.hue, bgSat, 0.14),
+        inverted: true,
+        mode: "palette-inverted",
+        contrast: contrastRatio(fgRgb, bgRgb),
+      };
+    }
+
+    // Dark-on-light palette derivation (Variant A, B-light, C, D)
+    const paperL = variant === "b" ? 0.93 : 0.96;
+    const paperS = pal.isMono ? 0 : Math.min(variant === "b" ? 0.46 : 0.34, pal.sat * 0.55);
+    const bgRgb = pal.isMono ? [255, 255, 255] : hslToRgb(pal.hue, paperS, paperL);
+
+    // Darkening pure yellow (42..72 deg) in HSL turns muddy olive; warm it gently toward deep amber/espresso.
+    const inkHue = (!pal.isMono && pal.hue >= 42 && pal.hue <= 72)
+      ? 24 + ((pal.hue - 42) / 30) * 14
+      : pal.hue;
+    let inkL = pal.isMono ? 0.04 : 0.24;
+    const inkS = pal.isMono ? 0 : Math.min(0.82, pal.sat * 0.92);
+    let fgRgb = pal.isMono ? [11, 11, 11] : hslToRgb(inkHue, inkS, inkL);
+    const targetContrast = variant === "d" ? 9.5 : 8.0;
+    while (contrastRatio(fgRgb, bgRgb) < targetContrast && inkL > 0.03) {
+      inkL -= 0.02;
+      fgRgb = hslToRgb(inkHue, inkS, inkL);
+    }
+
+    const cardBgRgb = pal.isMono ? [242, 242, 242] : hslToRgb(pal.hue, Math.min(0.42, pal.sat * 0.5), 0.91);
+    return {
+      bgRgb, fgRgb, domRgb: pal.domRgb, cardBgRgb,
+      inverted: false,
+      mode: variant === "c" ? "art-halftone" : variant === "d" ? "art-veil" : "palette",
+      contrast: contrastRatio(fgRgb, bgRgb),
+    };
+  }
+
+  /* =========================================================================
+     5. QR RENDERER (Supports A/B/C/D, Square/Rounded/Dots, Quiet Zone 3/4)
+     ========================================================================= */
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  const lumSampleCanvas = document.createElement("canvas");
+  lumSampleCanvas.width = 6; lumSampleCanvas.height = 6;
+  function sampleRegionLum(coverCanvas, x, y, boxSize, rx, ry, rw, rh) {
+    if (!coverCanvas) return 0.5;
+    const sx = clamp01((rx - x) / boxSize) * coverCanvas.width;
+    const sy = clamp01((ry - y) / boxSize) * coverCanvas.height;
+    const sw = Math.max(1, (rw / boxSize) * coverCanvas.width);
+    const sh = Math.max(1, (rh / boxSize) * coverCanvas.height);
+    const sctx = lumSampleCanvas.getContext("2d");
+    sctx.drawImage(coverCanvas, sx, sy, sw, sh, 0, 0, 6, 6);
+    const d = sctx.getImageData(0, 0, 6, 6).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += relLum([d[i], d[i + 1], d[i + 2]]);
+    return sum / 36;
+  }
+
+  function addRoundRectSubpath(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function drawFinderPattern(ctx, ox, oy, cell, fg, bg, shape, midAlpha = 1) {
+    const radOuter = shape === "square" ? 0 : cell * 1.35;
+    const radMid   = shape === "square" ? 0 : cell * 0.85;
+    const radInner = shape === "square" ? 0 : (shape === "dots" ? cell * 1.5 : cell * 0.65);
+
+    // 1. Hollow 7x7 outer dark ring (evenodd leaves the 5x5 middle transparent to artwork!)
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    addRoundRectSubpath(ctx, ox, oy, cell * 7, cell * 7, radOuter);
+    addRoundRectSubpath(ctx, ox + cell, oy + cell, cell * 5, cell * 5, radMid);
+    ctx.fill("evenodd");
+
+    // 2. Optional 5x5 light middle ring (solid, adaptive translucent, or skipped in Pure Raw Art)
+    if (midAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha *= clamp01(midAlpha);
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      addRoundRectSubpath(ctx, ox + cell, oy + cell, cell * 5, cell * 5, radMid);
+      addRoundRectSubpath(ctx, ox + cell * 2, oy + cell * 2, cell * 3, cell * 3, radInner);
+      ctx.fill("evenodd");
+      ctx.restore();
+    }
+
+    // 3. Solid 3x3 dark center square
+    ctx.fillStyle = fg;
+    roundRectPath(ctx, ox + cell * 2, oy + cell * 2, cell * 3, cell * 3, radInner);
+    ctx.fill();
+  }
+
+  function finderMidAlphaFor(innerStyle, isArtC, coverCanvas, x, y, boxSize, ox, oy, cell) {
+    if (!isArtC || innerStyle === "solid" || innerStyle === "minimal") return 1;
+    if (innerStyle === "raw") return 0;
+    // Adaptive Glass: barely visible over bright art, firmer lift over dark art
+    const lum = sampleRegionLum(coverCanvas, x, y, boxSize, ox, oy, cell * 7, cell * 7);
+    return Math.max(0.22, Math.min(0.86, 0.88 - lum * 0.92));
+  }
+
+  function drawCoverRegion(ctx, coverCanvas, x, y, boxSize, gx, gy, gridPx, artFrame) {
+    if (artFrame === "stationary") {
+      const sx = ((gx - x) / boxSize) * coverCanvas.width;
+      const sy = ((gy - y) / boxSize) * coverCanvas.height;
+      const sw = (gridPx / boxSize) * coverCanvas.width;
+      const sh = (gridPx / boxSize) * coverCanvas.height;
+      ctx.drawImage(coverCanvas, sx, sy, sw, sh, gx, gy, gridPx, gridPx);
+    } else {
+      ctx.drawImage(coverCanvas, gx, gy, gridPx, gridPx);
+    }
+  }
+
+  function drawEmptySleeveCanvas(ctx, x, y, boxSize, theme) {
+    const ground = theme === "dark" ? "#161616" : "#f2f2f2";
+    const cx = x + boxSize / 2, cy = y + boxSize / 2, r = boxSize / 2;
+    ctx.fillStyle = ground;
+    ctx.fillRect(x, y, boxSize, boxSize);
+    ctx.fillStyle = "#0b0b0b";
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.84, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.60, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#0b0b0b";
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.052, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function quietMetrics(x, y, boxSize, n, quiet) {
+    const halo = quiet === "halo";
+    const inset = halo ? 1 : Number(quiet);
+    const totalMods = n + inset * 2;
+    const cell = boxSize / totalMods;
+    return {
+      halo,
+      inset,
+      cell,
+      gx: x + inset * cell,
+      gy: y + inset * cell,
+      gridPx: n * cell,
+    };
+  }
+
+  function drawFinderHalos(ctx, gx, gy, n, cell, bgHex, shape, alpha = 1) {
+    if (alpha <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = clamp01(alpha);
+    ctx.fillStyle = bgHex;
+    const r = shape === "square" ? cell * 0.45 : cell * 1.75;
+    const corners = [
+      [gx - cell, gy - cell],
+      [gx + (n - 8) * cell, gy - cell],
+      [gx - cell, gy + (n - 8) * cell],
+    ];
+    for (const [hx, hy] of corners) {
+      roundRectPath(ctx, hx, hy, cell * 9, cell * 9, r);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawStyledQR(ctx, x, y, boxSize, qr, coverCanvas, scheme, opts) {
+    const { variant, shape, quiet, artFrame = "stationary", innerStyle = "adaptive" } = opts;
+    const n = qr.size;
+    const { halo, inset, cell, gx, gy, gridPx } = quietMetrics(x, y, boxSize, n, quiet);
+    const isArtC = Boolean(coverCanvas && variant === "c");
+
+    const bgHex = rgbToHex(scheme.bgRgb);
+    const fgHex = rgbToHex(scheme.fgRgb);
+    const coverWash = innerStyle === "solid" ? 0.20 : innerStyle === "minimal" ? 0.10 : 0;
+
+    ctx.save();
+    // 1. Base ground (solid quiet-zone background)
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(x, y, boxSize, boxSize);
+
+    // 2. Art-blended backgrounds (Variants C & D only, when cover exists)
+    if (isArtC) {
+      if (halo || inset === 0) {
+        ctx.drawImage(coverCanvas, x, y, boxSize, boxSize);
+        if (coverWash > 0) {
+          ctx.fillStyle = `rgba(255,255,255,${coverWash})`;
+          ctx.fillRect(x, y, boxSize, boxSize);
+        }
+      } else {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(gx, gy, gridPx, gridPx);
+        ctx.clip();
+        drawCoverRegion(ctx, coverCanvas, x, y, boxSize, gx, gy, gridPx, artFrame);
+        if (coverWash > 0) {
+          ctx.fillStyle = `rgba(255,255,255,${coverWash + 0.02})`;
+          ctx.fillRect(gx, gy, gridPx, gridPx);
+        }
+        ctx.restore();
+      }
+    } else if (coverCanvas && variant === "d") {
+      ctx.save();
+      ctx.beginPath();
+      if (halo || inset === 0) ctx.rect(x, y, boxSize, boxSize);
+      else ctx.rect(gx, gy, gridPx, gridPx);
+      ctx.clip();
+      ctx.filter = `blur(${Math.max(4, Math.round(boxSize * 0.018))}px)`;
+      if (halo || inset === 0 || artFrame === "stationary") {
+        ctx.drawImage(coverCanvas, x, y, boxSize, boxSize);
+      } else {
+        ctx.drawImage(coverCanvas, gx - cell * 2, gy - cell * 2, gridPx + cell * 4, gridPx + cell * 4);
+      }
+      ctx.filter = "none";
+      ctx.fillStyle = `rgba(${scheme.bgRgb[0]},${scheme.bgRgb[1]},${scheme.bgRgb[2]},0.76)`;
+      if (halo || inset === 0) ctx.fillRect(x, y, boxSize, boxSize);
+      else ctx.fillRect(gx, gy, gridPx, gridPx);
+      ctx.restore();
+    }
+
+    // 3. Finder halos (in full-bleed halo mode) + solid function zones (only in innerStyle="solid")
+    if (halo && coverCanvas && (variant === "c" || variant === "d")) {
+      const haloAlpha = isArtC && innerStyle === "raw" ? 0 : isArtC && innerStyle === "adaptive" ? 0.72 : 1;
+      drawFinderHalos(ctx, gx, gy, n, cell, bgHex, shape, haloAlpha);
+    }
+    if (isArtC && innerStyle === "solid") {
+      ctx.fillStyle = bgHex;
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (qr.isFn[r][c]) {
+            ctx.fillRect(gx + c * cell - 0.3, gy + r * cell - 0.3, cell + 0.6, cell + 0.6);
+          }
+        }
+      }
+    }
+
+    // 4. Draw modules
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (qr.isFinder[r][c]) continue;
+        const dark = qr.modules[r][c];
+        const mx = gx + c * cell;
+        const my = gy + r * cell;
+
+        // In Variant C: solid mode keeps function cells full-size; minimal/adaptive/raw use sleek sub-dots everywhere!
+        const useSubDot = isArtC && (innerStyle !== "solid" || !qr.isFn[r][c]);
+        if (useSubDot) {
+          if (!dark && innerStyle === "raw") continue; // Zero white dots in Pure Raw Art!
+          const subRatio = innerStyle === "raw" ? 0.62 : innerStyle === "adaptive" ? 0.56 : 0.54;
+          const sw = cell * subRatio;
+          const pad = (cell - sw) / 2;
+          ctx.save();
+          if (!dark && innerStyle === "adaptive") ctx.globalAlpha = 0.74;
+          ctx.fillStyle = dark ? fgHex : bgHex;
+          if (shape === "dots") {
+            ctx.beginPath();
+            ctx.arc(mx + cell / 2, my + cell / 2, (cell * (subRatio + 0.06)) / 2, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (shape === "rounded") {
+            roundRectPath(ctx, mx + pad, my + pad, sw, sw, sw * 0.3);
+            ctx.fill();
+          } else {
+            ctx.fillRect(mx + pad, my + pad, sw, sw);
+          }
+          ctx.restore();
+          continue;
+        }
+
+        if (!dark) continue;
+        ctx.fillStyle = fgHex;
+        if (shape === "dots" && !qr.isFn[r][c]) {
+          ctx.beginPath();
+          ctx.arc(mx + cell / 2, my + cell / 2, (cell * 0.84) / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (shape === "rounded") {
+          const up = r > 0 && qr.modules[r - 1][c] && !qr.isFinder[r - 1][c];
+          const dn = r < n - 1 && qr.modules[r + 1][c] && !qr.isFinder[r + 1][c];
+          const lt = c > 0 && qr.modules[r][c - 1] && !qr.isFinder[r][c - 1];
+          const rt = c < n - 1 && qr.modules[r][c + 1] && !qr.isFinder[r][c + 1];
+          const rad = cell * 0.36;
+          const tl = (!up && !lt) ? rad : 0;
+          const tr = (!up && !rt) ? rad : 0;
+          const br = (!dn && !rt) ? rad : 0;
+          const bl = (!dn && !lt) ? rad : 0;
+          const eps = 0.25;
+          const x0 = mx - (lt ? eps : 0), y0 = my - (up ? eps : 0);
+          const w0 = cell + (lt ? eps : 0) + (rt ? eps : 0);
+          const h0 = cell + (up ? eps : 0) + (dn ? eps : 0);
+          ctx.beginPath();
+          ctx.moveTo(x0 + tl, y0);
+          ctx.lineTo(x0 + w0 - tr, y0);
+          if (tr) ctx.quadraticCurveTo(x0 + w0, y0, x0 + w0, y0 + tr);
+          ctx.lineTo(x0 + w0, y0 + h0 - br);
+          if (br) ctx.quadraticCurveTo(x0 + w0, y0 + h0, x0 + w0 - br, y0 + h0);
+          ctx.lineTo(x0 + bl, y0 + h0);
+          if (bl) ctx.quadraticCurveTo(x0, y0 + h0, x0, y0 + h0 - bl);
+          ctx.lineTo(x0, y0 + tl);
+          if (tl) ctx.quadraticCurveTo(x0, y0, x0 + tl, y0);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.fillRect(mx - 0.15, my - 0.15, cell + 0.3, cell + 0.3);
+        }
+      }
+    }
+
+    // 5. Three 7x7 finder patterns (solid, adaptive translucent glass, or hollow pure raw art)
+    const fOrigins = [
+      [gx, gy],
+      [gx + (n - 7) * cell, gy],
+      [gx, gy + (n - 7) * cell],
+    ];
+    for (const [fx, fy] of fOrigins) {
+      const mAlpha = finderMidAlphaFor(innerStyle, isArtC, coverCanvas, x, y, boxSize, fx, fy, cell);
+      drawFinderPattern(ctx, fx, fy, cell, fgHex, bgHex, shape, mAlpha);
+    }
+
+    ctx.restore();
+  }
+
+  /* =========================================================================
+     5B. IN-PLACE PIXEL / GAUSSIAN MORPH ENGINE (No image switch!)
+     ========================================================================= */
+  const morphLayerA = document.createElement("canvas");
+  morphLayerA.width = 600; morphLayerA.height = 600;
+  const morphLayerB = document.createElement("canvas");
+  morphLayerB.width = 600; morphLayerB.height = 600;
+  const pixelBuf = document.createElement("canvas");
+  pixelBuf.width = 29; pixelBuf.height = 29;
+
+  function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+  function smoothstep(e0, e1, x) {
+    const u = clamp01((x - e0) / (e1 - e0));
+    return u * u * (3 - 2 * u);
+  }
+  function cellHash(r, c) {
+    let h = Math.imul(r * 374761393 + c * 668265263, 1274126177);
+    h = (h ^ (h >>> 13)) >>> 0;
+    return (h % 1000) / 1000;
+  }
+
+  function drawQuietZoneMatte(ctx, S, gx, gy, gridPx, bgHex, alpha) {
+    if (alpha <= 0.001) return;
+    ctx.save();
+    ctx.globalAlpha = clamp01(alpha);
+    ctx.fillStyle = bgHex;
+    // Four perimeter bars leaving the inner art window untouched!
+    ctx.fillRect(0, 0, S, gy + 0.5);
+    ctx.fillRect(0, gy + gridPx - 0.5, S, S - (gy + gridPx) + 0.5);
+    ctx.fillRect(0, gy, gx + 0.5, gridPx);
+    ctx.fillRect(gx + gridPx - 0.5, gy, S - (gx + gridPx) + 0.5, gridPx);
+    ctx.restore();
+  }
+
+  function drawAnimatedModules(ctx, gx, gy, cell, qr, coverCanvas, scheme, opts, progressFn) {
+    const { variant, shape, innerStyle = "adaptive" } = opts;
+    const n = qr.size;
+    const bgHex = rgbToHex(scheme.bgRgb);
+    const fgHex = rgbToHex(scheme.fgRgb);
+    const isArtC = Boolean(coverCanvas && variant === "c");
+    const boxSize = ctx.canvas.width;
+
+    // 1. Solid function background zones (only when innerStyle === "solid")
+    if (isArtC && innerStyle === "solid") {
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (!qr.isFn[r][c]) continue;
+          const p = progressFn(r, c, true);
+          if (p <= 0.01) continue;
+          ctx.globalAlpha = p;
+          ctx.fillStyle = bgHex;
+          ctx.fillRect(gx + c * cell - 0.3, gy + r * cell - 0.3, cell + 0.6, cell + 0.6);
+        }
+      }
+    }
+
+    // 2. Modules (sub-dots for C, full modules for A/B/D)
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (qr.isFinder[r][c]) continue;
+        const dark = qr.modules[r][c];
+        const useSubDot = isArtC && (innerStyle !== "solid" || !qr.isFn[r][c]);
+        if (!useSubDot && !dark) continue;
+        if (useSubDot && !dark && innerStyle === "raw") continue;
+        const p = progressFn(r, c, qr.isFn[r][c]);
+        if (p <= 0.01) continue;
+
+        const mx = gx + c * cell;
+        const my = gy + r * cell;
+        const cx = mx + cell / 2;
+        const cy = my + cell / 2;
+        const sc = 0.25 + 0.75 * p;
+
+        ctx.globalAlpha = useSubDot && !dark && innerStyle === "adaptive" ? p * 0.74 : p;
+        if (useSubDot) {
+          const subRatio = innerStyle === "raw" ? 0.62 : innerStyle === "adaptive" ? 0.56 : 0.54;
+          const sw = cell * subRatio * sc;
+          ctx.fillStyle = dark ? fgHex : bgHex;
+          if (shape === "dots") {
+            ctx.beginPath();
+            ctx.arc(cx, cy, (cell * (subRatio + 0.06) * sc) / 2, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (shape === "rounded") {
+            roundRectPath(ctx, cx - sw / 2, cy - sw / 2, sw, sw, sw * 0.3);
+            ctx.fill();
+          } else {
+            ctx.fillRect(cx - sw / 2, cy - sw / 2, sw, sw);
+          }
+        } else if (dark) {
+          ctx.fillStyle = fgHex;
+          const sw = cell * sc;
+          if (shape === "dots" && !qr.isFn[r][c]) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, (cell * 0.84 * sc) / 2, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (shape === "rounded") {
+            roundRectPath(ctx, cx - sw / 2, cy - sw / 2, sw, sw, sw * 0.32);
+            ctx.fill();
+          } else {
+            ctx.fillRect(cx - sw / 2, cy - sw / 2, sw, sw);
+          }
+        }
+      }
+    }
+
+    // 3. Finders (smoothly resolve in place around their centers, honoring innerStyle)
+    const finderCenters = [[3, 3], [3, n - 4], [n - 4, 3]];
+    const useHalo = opts.quiet === "halo" && Boolean(coverCanvas && (variant === "c" || variant === "d")) && !(isArtC && innerStyle === "raw");
+    for (const [fr, fc] of finderCenters) {
+      const p = progressFn(fr, fc, true);
+      if (p <= 0.01) continue;
+      const ox = gx + (fc - 3) * cell;
+      const oy = gy + (fr - 3) * cell;
+      const fcx = ox + cell * 3.5;
+      const fcy = oy + cell * 3.5;
+      const sc = 0.65 + 0.35 * p;
+      ctx.save();
+      ctx.globalAlpha = p;
+      ctx.translate(fcx, fcy);
+      ctx.scale(sc, sc);
+      ctx.translate(-fcx, -fcy);
+      if (useHalo) {
+        ctx.save();
+        if (isArtC && innerStyle === "adaptive") ctx.globalAlpha *= 0.72;
+        ctx.fillStyle = bgHex;
+        roundRectPath(ctx, ox - cell, oy - cell, cell * 9, cell * 9, shape === "square" ? cell * 0.45 : cell * 1.75);
+        ctx.fill();
+        ctx.restore();
+      }
+      const mAlpha = finderMidAlphaFor(innerStyle, isArtC, coverCanvas, 0, 0, boxSize, ox, oy, cell);
+      drawFinderPattern(ctx, ox, oy, cell, fgHex, bgHex, shape, mAlpha);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function renderLiveSleeveMorph(t) {
+    const canvas = document.getElementById("live-sleeve-canvas");
+    const S = canvas.width;
+    const ctx = canvas.getContext("2d");
+    const coverObj = currentCover();
+    const url = shortUrlFor(coverObj);
+    const qr = encodeQR(url);
+    const scheme = resolveScheme(state.variant, coverObj, state.theme, state.emptyStyle);
+    const bgHex = rgbToHex(scheme.bgRgb);
+
+    // Exact resting states: t == 0 (pure cover) or t == 1 (100% crisp scannable QR)
+    if (t <= 0.001) {
+      ctx.clearRect(0, 0, S, S);
+      if (coverObj.canvas) ctx.drawImage(coverObj.canvas, 0, 0, S, S);
+      else drawEmptySleeveCanvas(ctx, 0, 0, S, state.theme);
+      return;
+    }
+    if (t >= 0.999) {
+      drawStyledQR(ctx, 0, 0, S, qr, coverObj.canvas, scheme, state);
+      return;
+    }
+
+    const n = qr.size;
+    const { halo, inset, cell, gx, gy, gridPx } = quietMetrics(0, 0, S, n, state.quiet);
+    const fullBleedArt = halo || inset === 0;
+    const mid = Math.sin(Math.PI * t); // 0 -> 1 -> 0 organic bell curve
+    const e = smoothstep(0, 1, t);
+
+    // 1. Paint stationary or smoothly-insetting base artwork
+    ctx.save();
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, S, S);
+
+    // Full-bleed modes keep artwork 100% pinned edge-to-edge (zero shift, zero border crop)
+    const doInset = !fullBleedArt && state.artFrame === "inset";
+    const artX = doInset ? gx * e : 0;
+    const artY = doInset ? gy * e : 0;
+    const artW = doInset ? S + (gridPx - S) * e : S;
+
+    const blurCover = state.trans === "crystallize" ? mid * 4.5
+      : state.trans === "gaussian" ? mid * 5.0
+      : state.trans === "ripple" ? mid * 2.5
+      : state.trans === "mosaic" ? mid * 2.0 : 0;
+
+    if (coverObj.canvas) {
+      if (blurCover > 0.1) ctx.filter = `blur(${blurCover.toFixed(1)}px)`;
+      ctx.drawImage(coverObj.canvas, artX, artY, artW, artW);
+      ctx.filter = "none";
+
+      // Pixel quantization shimmer aligned to the 29x29 QR grid during crystallize / mosaic!
+      if ((state.trans === "crystallize" || state.trans === "mosaic") && mid > 0.02) {
+        const pctx = pixelBuf.getContext("2d");
+        pctx.clearRect(0, 0, n, n);
+        if (fullBleedArt || state.artFrame === "stationary") {
+          const sx = (gx / S) * coverObj.canvas.width;
+          const sy = (gy / S) * coverObj.canvas.height;
+          const sw = (gridPx / S) * coverObj.canvas.width;
+          pctx.drawImage(coverObj.canvas, sx, sy, sw, sw, 0, 0, n, n);
+        } else {
+          pctx.drawImage(coverObj.canvas, 0, 0, n, n);
+        }
+        ctx.save();
+        ctx.globalAlpha = mid * (state.trans === "crystallize" ? 0.62 : 0.42);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(pixelBuf, 0, 0, n, n, gx, gy, gridPx, gridPx);
+        ctx.restore();
+      }
+    } else {
+      drawEmptySleeveCanvas(ctx, artX, artY, artW, state.theme);
+    }
+
+    // 2. Smoothly blend surface tint / quiet zone matte (skipped when full-bleed!)
+    const coverWash = state.innerStyle === "solid" ? 0.20 : state.innerStyle === "minimal" ? 0.10 : 0;
+    if (coverObj.canvas && state.variant === "c") {
+      if (fullBleedArt) {
+        if (coverWash > 0) {
+          ctx.fillStyle = `rgba(255,255,255,${(coverWash * e).toFixed(3)})`;
+          ctx.fillRect(0, 0, S, S);
+        }
+      } else {
+        if (coverWash > 0) {
+          ctx.fillStyle = `rgba(255,255,255,${((coverWash + 0.02) * e).toFixed(3)})`;
+          ctx.fillRect(gx, gy, gridPx, gridPx);
+        }
+        const qzAlpha = smoothstep(0.05, 0.85, t);
+        if (state.trans === "gaussian" || state.trans === "crystallize") {
+          const qzBlur = (1 - qzAlpha) * 12;
+          if (qzBlur > 0.2) ctx.filter = `blur(${qzBlur.toFixed(1)}px)`;
+          drawQuietZoneMatte(ctx, S, gx, gy, gridPx, bgHex, qzAlpha);
+          ctx.filter = "none";
+          drawQuietZoneMatte(ctx, S, gx, gy, gridPx, bgHex, smoothstep(0.45, 0.98, t));
+        } else {
+          drawQuietZoneMatte(ctx, S, gx, gy, gridPx, bgHex, qzAlpha);
+        }
+      }
+    } else if (coverObj.canvas && state.variant === "d") {
+      const veilBlur = Math.max(4, Math.round(S * 0.018)) * e;
+      ctx.save();
+      ctx.beginPath();
+      if (fullBleedArt) ctx.rect(0, 0, S, S);
+      else ctx.rect(gx, gy, gridPx, gridPx);
+      ctx.clip();
+      ctx.filter = `blur(${veilBlur.toFixed(1)}px)`;
+      if (fullBleedArt || state.artFrame === "stationary") ctx.drawImage(coverObj.canvas, 0, 0, S, S);
+      else ctx.drawImage(coverObj.canvas, artX, artY, artW, artW);
+      ctx.filter = "none";
+      ctx.fillStyle = `rgba(${scheme.bgRgb[0]},${scheme.bgRgb[1]},${scheme.bgRgb[2]},${(0.76 * e).toFixed(3)})`;
+      if (fullBleedArt) ctx.fillRect(0, 0, S, S);
+      else ctx.fillRect(gx, gy, gridPx, gridPx);
+      ctx.restore();
+      if (!fullBleedArt) drawQuietZoneMatte(ctx, S, gx, gy, gridPx, bgHex, smoothstep(0.08, 0.88, t));
+    } else {
+      ctx.fillStyle = bgHex;
+      ctx.globalAlpha = smoothstep(0.05, 0.82, t);
+      ctx.fillRect(0, 0, S, S);
+      ctx.globalAlpha = 1;
+    }
+
+    // 3. Draw QR modules emerging organically into focus!
+    const lctx = morphLayerA.getContext("2d");
+    lctx.clearRect(0, 0, S, S);
+
+    if (state.trans === "gaussian") {
+      // Pure Gaussian Focus: whole QR layer resolves cleanly from blur(14px) -> blur(0px)
+      const q = smoothstep(0.08, 0.96, t);
+      drawAnimatedModules(lctx, gx, gy, cell, qr, coverObj.canvas, scheme, state, () => 1);
+      const blurPx = (1 - q) * 14;
+      ctx.save();
+      ctx.globalAlpha = q;
+      if (blurPx > 0.15) ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+      ctx.drawImage(morphLayerA, 0, 0);
+      ctx.restore();
+    } else if (state.trans === "crystallize") {
+      // Pixel Crystallize: finders & pixels resolve with subtle per-cell stagger + shrinking gaussian bloom
+      const qBlur = (1 - smoothstep(0.22, 0.96, t)) * 7.5;
+      drawAnimatedModules(lctx, gx, gy, cell, qr, coverObj.canvas, scheme, state, (r, c, isFn) => {
+        if (isFn) return smoothstep(0.10, 0.72, t);
+        const jitter = cellHash(r, c) * 0.34;
+        return smoothstep(0.16 + jitter, 0.62 + jitter, t);
+      });
+      ctx.save();
+      if (qBlur > 0.15) ctx.filter = `blur(${qBlur.toFixed(1)}px)`;
+      ctx.drawImage(morphLayerA, 0, 0);
+      ctx.restore();
+    } else if (state.trans === "ripple") {
+      // Organic Ripple: radial center-out bloom with tiny organic scatter
+      const maxDist = Math.hypot(n / 2, n / 2);
+      drawAnimatedModules(ctx, gx, gy, cell, qr, coverObj.canvas, scheme, state, (r, c) => {
+        const d = Math.hypot(r - (n - 1) / 2, c - (n - 1) / 2) / maxDist;
+        const j = (cellHash(r, c) - 0.5) * 0.12;
+        const start = clamp01(d * 0.52 + j);
+        return smoothstep(start, Math.min(1, start + 0.44), t);
+      });
+    } else if (state.trans === "mosaic") {
+      // Halftone Dither: organic pseudo-random pixel clusters coalesce across the cover
+      const qBlur = (1 - smoothstep(0.4, 0.96, t)) * 3.5;
+      drawAnimatedModules(lctx, gx, gy, cell, qr, coverObj.canvas, scheme, state, (r, c, isFn) => {
+        const h = isFn ? cellHash(r, c) * 0.25 : cellHash(r, c) * 0.62;
+        return smoothstep(h, h + 0.34, t);
+      });
+      ctx.save();
+      if (qBlur > 0.15) ctx.filter = `blur(${qBlur.toFixed(1)}px)`;
+      ctx.drawImage(morphLayerA, 0, 0);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  /* =========================================================================
+     6. COMPOSED EXPORT IMAGE RENDERER (Offscreen Canvas -> Real PNG)
+     ========================================================================= */
+  const WM_P1 = new Path2D(WORDMARK_PATH_1);
+  const WM_P2 = new Path2D(WORDMARK_PATH_2);
+
+  function drawWordmark(ctx, x, y, height, color) {
+    // ViewBox: 0 -838 3030 988 -> scale by height / 988
+    const scale = height / 988;
+    ctx.save();
+    ctx.translate(x, y + 838 * scale);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = color;
+    ctx.fill(WM_P1);
+    ctx.fill(WM_P2, "evenodd");
+    ctx.restore();
+  }
+
+  function wrapText(ctx, text, maxW, maxLines) {
+    const words = text.split(/\s+/);
+    const lines = [];
+    let cur = "";
+    for (const w of words) {
+      const test = cur ? cur + " " + w : w;
+      if (ctx.measureText(test).width <= maxW) cur = test;
+      else {
+        if (cur) lines.push(cur);
+        cur = w;
+        if (lines.length === maxLines - 1) break;
+      }
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    if (lines.length === maxLines) {
+      let last = lines[maxLines - 1];
+      while (last.length > 1 && ctx.measureText(last).width > maxW) last = last.slice(0, -1);
+      if (lines.join(" ").length < text.length) lines[maxLines - 1] = last.replace(/\s+\S*$/, "") + "…";
+    }
+    return lines;
+  }
+
+  function drawExportVinyl(ctx, cx, cy, r, coverCanvas) {
+    ctx.save();
+    // Vinyl disc
+    ctx.fillStyle = "#0b0b0b";
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    // Subtle grooves
+    ctx.strokeStyle = "rgba(255,255,255,0.08)";
+    ctx.lineWidth = Math.max(1, r * 0.006);
+    for (let gr = r * 0.44; gr < r * 0.94; gr += r * 0.032) {
+      ctx.beginPath(); ctx.arc(cx, cy, gr, 0, Math.PI * 2); ctx.stroke();
+    }
+    // Sheen wedge
+    ctx.strokeStyle = "rgba(255,255,255,0.07)";
+    ctx.lineWidth = r * 0.46;
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.68, -0.7, -0.35); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.68, 2.4, 2.75); ctx.stroke();
+    // Centre label (real cover or white label)
+    const lr = r * 0.36;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, lr, 0, Math.PI * 2); ctx.clip();
+    if (coverCanvas) {
+      ctx.drawImage(coverCanvas, cx - lr, cy - lr, lr * 2, lr * 2);
+    } else {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(cx - lr, cy - lr, lr * 2, lr * 2);
+      ctx.strokeStyle = "rgba(11,11,11,0.25)";
+      ctx.lineWidth = Math.max(1, r * 0.006);
+      ctx.beginPath(); ctx.arc(cx, cy, lr * 0.84, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+    // Spindle hole
+    ctx.fillStyle = "#0b0b0b";
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.032, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function renderExportCard(canvas, layout, frameMode, coverObj, qr, scheme, opts) {
+    const W = 1080;
+    const H = layout === "square" ? 1080 : 1350;
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    const ctx = canvas.getContext("2d");
+
+    // Determine card palette
+    let cardBg, ink, muted, hairline;
+    if (frameMode === "light") {
+      cardBg = "#ffffff"; ink = "#000000"; muted = "#5c5c5c"; hairline = "rgba(0,0,0,0.12)";
+    } else if (frameMode === "dark") {
+      cardBg = "#0b0b0c"; ink = "#ffffff"; muted = "#9a9a9a"; hairline = "rgba(255,255,255,0.15)";
+    } else {
+      // Cover-tinted framing
+      cardBg = rgbToHex(scheme.cardBgRgb);
+      const darkCard = relLum(scheme.cardBgRgb) < 0.25;
+      ink = darkCard ? "#ffffff" : rgbToHex(scheme.fgRgb);
+      muted = darkCard ? "rgba(255,255,255,0.68)" : "rgba(0,0,0,0.58)";
+      hairline = darkCard ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.12)";
+    }
+
+    ctx.fillStyle = cardBg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle paper grain dots (deterministic, lightweight)
+    const rng = makeRng(777);
+    ctx.fillStyle = relLum(hexToRgb(cardBg)) < 0.25 ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.025)";
+    for (let i = 0; i < 1600; i++) ctx.fillRect(rng() * W, rng() * H, 2, 2);
+
+    const exportQrOpts = { ...opts }; // Uses selected border / quiet-zone mode on the Sleeve (card margin frames it)
+
+    if (layout === "sleeveRecord") {
+      // Layout 1: Sleeve + Peeking Record (4:5, 1080x1350)
+      const sleeveSize = 680;
+      const sx = 96;
+      const sy = 128;
+      // Record peeking out 36% behind Sleeve with real cover on label
+      const discR = (sleeveSize * 0.94) / 2;
+      drawExportVinyl(ctx, sx + sleeveSize * 0.5 + sleeveSize * 0.34, sy + sleeveSize / 2, discR, coverObj.canvas);
+      // Drop shadow + crisp QR Sleeve
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.22)";
+      ctx.shadowBlur = 38;
+      ctx.shadowOffsetY = 14;
+      roundRectPath(ctx, sx, sy, sleeveSize, sleeveSize, 12);
+      ctx.fillStyle = rgbToHex(scheme.bgRgb);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      roundRectPath(ctx, sx, sy, sleeveSize, sleeveSize, 12);
+      ctx.clip();
+      drawStyledQR(ctx, sx, sy, sleeveSize, qr, coverObj.canvas, scheme, exportQrOpts);
+      ctx.restore();
+
+      // Song info below
+      const tx = 96;
+      let ty = sy + sleeveSize + 92;
+      ctx.fillStyle = ink;
+      ctx.font = '700 62px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const titleLines = wrapText(ctx, coverObj.title, W - 192, 2);
+      for (const line of titleLines) { ctx.fillText(line, tx, ty); ty += 70; }
+      ctx.fillStyle = muted;
+      ctx.font = '500 38px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(coverObj.artist, tx, ty + 6);
+
+      // Footer rule + wordmark + short URL
+      const fy = H - 122;
+      ctx.fillStyle = hairline;
+      ctx.fillRect(96, fy - 28, W - 192, 2);
+      drawWordmark(ctx, 96, fy + 4, 42, ink);
+      ctx.fillStyle = muted;
+      ctx.font = '500 28px ui-monospace, SFMono-Regular, Menlo, monospace';
+      const shortTxt = `boppin.de/s/${coverObj.id}`;
+      ctx.fillText(shortTxt, W - 96 - ctx.measureText(shortTxt).width, fy + 38);
+
+    } else if (layout === "poster") {
+      // Layout 2: Editorial Poster (4:5, 1080x1350, maximum QR size)
+      const sleeveSize = 860;
+      const sx = (W - sleeveSize) / 2;
+      const sy = 96;
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.12)";
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 8;
+      roundRectPath(ctx, sx, sy, sleeveSize, sleeveSize, 16);
+      ctx.fillStyle = rgbToHex(scheme.bgRgb);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      roundRectPath(ctx, sx, sy, sleeveSize, sleeveSize, 16);
+      ctx.clip();
+      drawStyledQR(ctx, sx, sy, sleeveSize, qr, coverObj.canvas, scheme, exportQrOpts);
+      ctx.restore();
+
+      // Thin editorial frame line
+      ctx.strokeStyle = hairline;
+      ctx.lineWidth = 2;
+      roundRectPath(ctx, sx, sy, sleeveSize, sleeveSize, 16);
+      ctx.stroke();
+
+      // Bottom metadata lockup: title+artist left, wordmark right
+      const tx = sx;
+      let ty = sy + sleeveSize + 86;
+      ctx.fillStyle = ink;
+      ctx.font = '700 58px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const titleLines = wrapText(ctx, coverObj.title, 620, 2);
+      for (const line of titleLines) { ctx.fillText(line, tx, ty); ty += 66; }
+      ctx.fillStyle = muted;
+      ctx.font = '500 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(coverObj.album ? `${coverObj.artist} · ${coverObj.album}` : coverObj.artist, tx, ty + 8);
+
+      // Wordmark bottom-right
+      const wmH = 44;
+      const wmW = (3030 / 988) * wmH;
+      drawWordmark(ctx, W - sx - wmW, H - 120, wmH, ink);
+
+    } else {
+      // Layout 3: Compact Square (1:1, 1080x1080)
+      const sleeveSize = 680;
+      const sx = (W - sleeveSize) / 2;
+      const sy = 80;
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.14)";
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 8;
+      roundRectPath(ctx, sx, sy, sleeveSize, sleeveSize, 14);
+      ctx.fillStyle = rgbToHex(scheme.bgRgb);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      roundRectPath(ctx, sx, sy, sleeveSize, sleeveSize, 14);
+      ctx.clip();
+      drawStyledQR(ctx, sx, sy, sleeveSize, qr, coverObj.canvas, scheme, exportQrOpts);
+      ctx.restore();
+
+      // Centered title + artist + subtle wordmark
+      ctx.textAlign = "center";
+      ctx.fillStyle = ink;
+      ctx.font = '700 50px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const tLine = wrapText(ctx, coverObj.title, 880, 1)[0] || coverObj.title;
+      ctx.fillText(tLine, W / 2, sy + sleeveSize + 76);
+      ctx.fillStyle = muted;
+      ctx.font = '500 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(coverObj.artist, W / 2, sy + sleeveSize + 124);
+      ctx.textAlign = "left";
+
+      const wmH = 34;
+      const wmW = (3030 / 988) * wmH;
+      drawWordmark(ctx, (W - wmW) / 2, H - 82, wmH, ink);
+    }
+  }
+
+  /* =========================================================================
+     7. VARIANT METADATA & STATE
+     ========================================================================= */
+  const VARIANTS = {
+    a: {
+      short: "A · Palette Ink on Paper",
+      title: "A · Palette Ink on Light Paper",
+      badge: "Universal · Recommended",
+      badgeClass: "ok",
+      lede: "Cover colours tint a crisp light paper ground and deep ink modules (clamped ≥ 8:1 WCAG). The real cover stays visible on the spinning Record's centre label.",
+      how: [
+        "Samples cover at 32×32, picks dominant chromatic hue, derives pale paper ground (L ≈ 96%) and deep ink (L ≤ 24%) clamped to ≥ 8:1.",
+        "Always dark-on-light, even for dark covers, matching boppin's tactile print aesthetic.",
+        "Works identically in SSR monochrome on boppin.de before JS upgrades the tint.",
+      ],
+      pro: [
+        "Highest real-world scan reliability across iOS Camera, Android ML Kit, and strict ZXing decoders.",
+        "Zero cover visual noise interfering with quiet zone or adaptive binarization.",
+        "Palette-only export PNGs never taint web &lt;canvas&gt; even without proxying cover pixels.",
+      ],
+      con: [
+        "Dark covers switch to a light-tinted square on flip (more visual contrast jump than Variant B).",
+        "Cover art is seen only on the Record's centre label while QR is open.",
+      ],
+    },
+    b: {
+      short: "B · Dark-Cover Adaptive",
+      title: "B · Palette-Derived (Inverted on Dark Covers)",
+      badge: "Test dark-cover scanning",
+      badgeClass: "warn",
+      lede: "Richer cover-tinted paper on light/pastel covers, and flips polarity (light tinted modules on deep dark cover ground, ≥ 10.5:1) when the album cover is dark.",
+      how: [
+        "Detects cover mean luminance < 0.22 (e.g. Dark cover) and switches to reflectance-reversed QR with a solid dark 4-module quiet zone.",
+        "Light, bright, and pastel covers keep dark-on-light polarity with slightly richer tinted ground (L ≈ 93%).",
+      ],
+      pro: [
+        "Dark albums keep their moody atmosphere instead of flashing a bright white square.",
+        "iOS native Camera and modern Android ML Kit scan high-contrast inverted QRs reliably.",
+      ],
+      con: [
+        "Older ZXing-based third-party Android scanners reject inverted QR codes by default (#591 finding).",
+        "Dark grounds show stronger screen reflection/glare outdoors.",
+      ],
+    },
+    c: {
+      short: "C · Art Halftone Window",
+      title: "C · Art-Blended Halftone Sub-Modules",
+      badge: "Test on Busy cover",
+      badgeClass: "warn",
+      lede: "Full album artwork remains visible inside the QR Sleeve: data modules use Chu-style high-contrast center sub-dots (54% width) framed by solid finders and quiet zone.",
+      how: [
+        "Clips the real cover inside the 29×29 module box while keeping a solid cover-tinted 4-module quiet zone outside.",
+        "Finder patterns, separators, timing lines, and alignment pattern render at 100% solid contrast.",
+        "Each data module punches a crisp dark or light center sub-dot over the artwork.",
+      ],
+      pro: [
+        "Most recognizable album art — immediately looks like a styled vinyl Sleeve, not a generic barcode.",
+        "Every build (Canvas, Core Graphics, Android Canvas with software bitmap) can draw it.",
+      ],
+      con: [
+        "Requires CORS-clean pixels on boppin.de (needs Worker cover proxy for Bandcamp & QQ Music).",
+        "Smaller effective module dots reduce scan distance and tolerance on visually busy covers.",
+      ],
+    },
+    d: {
+      short: "D · Frosted Cover Veil",
+      title: "D · Art-Blended Frosted Veil + Crisp Ink",
+      badge: "Soft art hybrid",
+      badgeClass: "ok",
+      lede: "Softly blurred, light-veiled cover art glows behind full-size solid cover-tinted QR modules, keeping colour mood and silhouette without shrinking module dots.",
+      how: [
+        "Draws blurred cover art inside the 29×29 grid under a 76% cover-tinted light veil so background luminance stays high everywhere.",
+        "Prints full-size solid cover-tinted dark modules (≥ 9.5:1 against paper) and solid quiet zone.",
+      ],
+      pro: [
+        "Full-size modules scan faster and farther than halftone sub-dots on busy covers.",
+        "Simpler rendering pipeline across Web, iOS, and Android than per-cell halftoning.",
+      ],
+      con: [
+        "Still requires cover pixel access for PNG export on boppin.de (Bandcamp/QQ proxy needed).",
+        "Cover details are abstracted into a soft glow rather than crisp artwork.",
+      ],
+    },
+  };
+  const VARIANT_ORDER = ["a", "b", "c", "d"];
+
+  const EXPORT_DESCS = {
+    sleeveRecord: "4:5 portrait (1080×1350). Mirrors the Bop page's signature silhouette — the vinyl Record peeks out behind the QR Sleeve carrying the real cover on its centre label.",
+    poster: "4:5 portrait (1080×1350). Pure Swiss-editorial print poster — maximizes the QR Sleeve width (860px) for effortless scanning across a room or on Stories.",
+    square: "1:1 square (1080×1080). Balanced chat-friendly thumbnail (WhatsApp, Telegram, Messages) with centered title, artist, and boppin wordmark.",
+  };
+
+  const state = {
+    variant: "c",
+    cover: "bright",
+    theme: "light",
+    viewport: "phone",
+    shape: "dots",
+    quiet: "0",
+    innerStyle: "adaptive",
+    emptyStyle: "theme",
+    artFrame: "stationary",
+    trans: "mosaic",
+    tapMode: "copyBelow",
+    exportLayout: "sleeveRecord",
+    exportFrame: "tinted",
+    qrOpen: false,
+  };
+
+  let morphT = 0;
+  let morphTarget = 0;
+  let morphRaf = 0;
+  let morphLast = 0;
+  const MORPH_MS = 620;
+
+  function stepMorph(now) {
+    const dt = Math.min(50, now - morphLast);
+    morphLast = now;
+    const delta = dt / MORPH_MS;
+    if (morphTarget > morphT) morphT = Math.min(1, morphT + delta);
+    else if (morphTarget < morphT) morphT = Math.max(0, morphT - delta);
+    renderLiveSleeveMorph(morphT);
+    if (Math.abs(morphTarget - morphT) > 0.001) {
+      morphRaf = requestAnimationFrame(stepMorph);
+    } else {
+      morphT = morphTarget;
+      renderLiveSleeveMorph(morphT);
+      morphRaf = 0;
+    }
+  }
+
+  function animateMorphTo(target) {
+    morphTarget = target;
+    if (state.trans === "instant") {
+      cancelAnimationFrame(morphRaf);
+      morphRaf = 0;
+      morphT = target;
+      renderLiveSleeveMorph(morphT);
+      return;
+    }
+    if (!morphRaf) {
+      morphLast = performance.now();
+      morphRaf = requestAnimationFrame(stepMorph);
+    }
+  }
+
+  // Read initial ?variant= or #variant
+  const params = new URLSearchParams(location.search);
+  const initVar = (params.get("variant") || location.hash.slice(1) || "").toLowerCase();
+  if (VARIANTS[initVar]) state.variant = initVar;
+
+  /* =========================================================================
+     8. LIVE TURNTABLE MOTION (mirrors website/src/browser/record.ts + dust.ts)
+     ========================================================================= */
+  const liveSleeve = document.getElementById("live-sleeve");
+  const livePlatter = document.getElementById("live-platter");
+  const liveDust = document.getElementById("live-dust");
+
+  function drawRecordDust() {
+    const size = livePlatter.offsetWidth || 260;
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    liveDust.width = Math.round(size * ratio);
+    liveDust.height = liveDust.width;
+    const ctx = liveDust.getContext("2d");
+    const rng = makeRng(7);
+    const mid = size / 2;
+    const inner = mid * 0.4, outer = mid * 0.95;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.strokeStyle = "#ffffff";
+    ctx.fillStyle = "#ffffff";
+    ctx.globalAlpha = 0.12;
+    ctx.lineWidth = 0.5;
+    const sr = inner + (0.25 + rng() * 0.6) * (outer - inner);
+    const sa = rng() * Math.PI * 2;
+    ctx.beginPath(); ctx.arc(mid, mid, sr, sa, sa + 0.05 + rng() * 0.05); ctx.stroke();
+    const count = Math.round((Math.PI * (outer * outer - inner * inner)) / 4400);
+    for (let i = 0; i < count; i++) {
+      const fm = Math.sqrt(inner * inner + rng() * (outer * outer - inner * inner));
+      const ang = rng() * Math.PI * 2;
+      ctx.globalAlpha = 0.1 + rng() * 0.22;
+      ctx.beginPath();
+      ctx.arc(mid + fm * Math.cos(ang), mid + fm * Math.sin(ang), 0.3 + Math.pow(rng(), 5) * 0.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  let hovered = false;
+  let rpm = 2;
+  let angle = 0;
+  let lastT = performance.now();
+  function tickRecord(now) {
+    const dt = Math.min(50, now - lastT);
+    lastT = now;
+    const targetRpm = state.qrOpen ? 16 : (hovered && state.viewport === "desktop" ? 5 : 2);
+    const tau = targetRpm > rpm ? 600 : 1200;
+    rpm += (targetRpm - rpm) * (1 - Math.exp(-dt / tau));
+    angle = (angle + (rpm * 360 * dt) / 60000) % 360;
+    livePlatter.style.transform = `rotate(${angle.toFixed(2)}deg)`;
+    requestAnimationFrame(tickRecord);
+  }
+  requestAnimationFrame(tickRecord);
+
+  liveSleeve.addEventListener("pointerenter", () => { hovered = true; });
+  liveSleeve.addEventListener("pointerleave", () => {
+    hovered = false;
+    liveSleeve.style.removeProperty("--lean-x");
+    liveSleeve.style.removeProperty("--lean-y");
+  });
+  liveSleeve.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") return;
+    const r = liveSleeve.getBoundingClientRect();
+    const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+    const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    liveSleeve.style.setProperty("--lean-x", `${(-ny * 5).toFixed(2)}deg`);
+    liveSleeve.style.setProperty("--lean-y", `${(nx * 5).toFixed(2)}deg`);
+  });
+
+  /* =========================================================================
+     9. COPY & FLASH HELPERS
+     ========================================================================= */
+  let flashTimerA = 0, flashTimerB = 0;
+  const copySaid = document.getElementById("copy-said");
+  const sleeveCopiedBelow = document.getElementById("sleeve-copied-below");
+  const eventLog = document.getElementById("event-log");
+
+  function logEvent(title, detail) {
+    eventLog.innerHTML = `<b>${title}</b> ${detail}`;
+  }
+
+  async function writeClipboard(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function flashPill(el, timerKind) {
+    el.classList.add("show");
+    if (timerKind === "btn") {
+      clearTimeout(flashTimerA);
+      flashTimerA = setTimeout(() => el.classList.remove("show"), 1600);
+    } else {
+      clearTimeout(flashTimerB);
+      flashTimerB = setTimeout(() => el.classList.remove("show"), 1600);
+    }
+  }
+
+  /* =========================================================================
+     10. FULL RENDER PIPELINE
+     ========================================================================= */
+  function currentCover() { return COVERS[state.cover]; }
+  function shortUrlFor(c) { return `https://boppin.de/s/${c.id}`; }
+
+  function renderLiveBopPage() {
+    const coverObj = currentCover();
+    const url = shortUrlFor(coverObj);
+    const qr = encodeQR(url);
+    const scheme = resolveScheme(state.variant, coverObj, state.theme, state.emptyStyle);
+
+    // Viewport & theme
+    document.getElementById("stage-grid").classList.toggle("desktop-mode", state.viewport === "desktop");
+    document.getElementById("device-frame").classList.toggle("desktop", state.viewport === "desktop");
+    document.getElementById("bop-surface").setAttribute("data-bop-theme", state.theme);
+    document.getElementById("chrome-url").textContent = `boppin.de/s/${coverObj.id}`;
+    document.getElementById("quick-qr-toggle").textContent = state.qrOpen ? "Show Cover" : "Show QR";
+
+    // Song meta
+    document.getElementById("live-title").textContent = coverObj.title;
+    document.getElementById("live-artist").textContent = coverObj.artist;
+    const albEl = document.getElementById("live-album");
+    albEl.textContent = coverObj.album || "";
+    albEl.style.display = coverObj.album ? "" : "none";
+
+    // Record centre label
+    const labelHost = document.getElementById("live-disc-label-host");
+    if (coverObj.canvas) {
+      const dataUrl = coverObj.canvas.toDataURL("image/png");
+      labelHost.innerHTML = `<img class="disc-label" src="${dataUrl}" alt="">`;
+    } else {
+      labelHost.innerHTML = RECORD_LABEL_SVG;
+    }
+
+    // Unified Sleeve morph canvas
+    renderLiveSleeveMorph(morphT);
+
+    // Sleeve state classes (Record slide & hover)
+    liveSleeve.classList.toggle("qr-open", state.qrOpen);
+    liveSleeve.classList.toggle("spinning", state.qrOpen);
+    liveSleeve.title = state.qrOpen ? "Tap to show cover" : "Tap to show QR code";
+
+    // Variant info & telemetry
+    const V = VARIANTS[state.variant];
+    document.getElementById("var-title").textContent = V.title;
+    const badge = document.getElementById("var-badge");
+    badge.textContent = V.badge;
+    badge.className = `badge ${V.badgeClass}`;
+    document.getElementById("var-lede").textContent = V.lede;
+    document.getElementById("var-how").innerHTML = V.how.map((x) => `<li>${x}</li>`).join("");
+    document.getElementById("var-pro").innerHTML = V.pro.map((x) => `<li>${x}</li>`).join("");
+    document.getElementById("var-con").innerHTML = V.con.map((x) => `<li>${x}</li>`).join("");
+
+    document.getElementById("tel-url").textContent = url;
+    document.getElementById("tel-spec").textContent = `V${qr.version}-Q · ${qr.size}×${qr.size} · mask ${qr.mask} · ${state.quiet === "halo" ? "Halo" : "QZ " + state.quiet}`;
+    const fgHex = rgbToHex(scheme.fgRgb), bgHex = rgbToHex(scheme.bgRgb);
+    document.getElementById("tel-swatches").innerHTML =
+      `<span class="swatch"><i style="background:${fgHex}"></i>${fgHex}</span>` +
+      `<span class="swatch"><i style="background:${bgHex}"></i>${bgHex}</span>`;
+    const cVal = scheme.contrast.toFixed(1);
+    const cGrade = scheme.contrast >= 7 ? "✓ Grade A" : (scheme.contrast >= 4.5 ? "✓ Pass" : "⚠ Low");
+    document.getElementById("tel-contrast").textContent = `${cVal}:1 (${cGrade})`;
+    document.getElementById("tel-polarity").textContent = scheme.inverted ? "Inverted (light on dark)" : "Dark on light";
+
+    // Switcher bar
+    const idx = VARIANT_ORDER.indexOf(state.variant);
+    document.getElementById("sw-label").textContent = V.short;
+    document.getElementById("sw-count").textContent = `${idx + 1}/${VARIANT_ORDER.length}`;
+
+    drawRecordDust();
+  }
+
+  function renderCameraGrid() {
+    const grid = document.getElementById("camera-grid");
+    grid.innerHTML = "";
+    for (const key of COVER_ORDER) {
+      const c = COVERS[key];
+      const url = shortUrlFor(c);
+      const qr = encodeQR(url);
+      const scheme = resolveScheme(state.variant, c, state.theme, state.emptyStyle);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cam-tile" + (state.cover === key ? " active" : "");
+      btn.addEventListener("click", () => {
+        state.cover = key;
+        renderAll();
+        logEvent(`Switched to ${c.label} cover.`, `Scanning payload is now ${url}.`);
+      });
+
+      const qrBox = document.createElement("div");
+      qrBox.className = "cam-qr-box";
+      const cv = document.createElement("canvas");
+      cv.width = 440; cv.height = 440;
+      drawStyledQR(cv.getContext("2d"), 0, 0, 440, qr, c.canvas, scheme, state);
+      qrBox.appendChild(cv);
+
+      const meta = document.createElement("div");
+      meta.className = "cam-meta";
+      if (c.canvas) {
+        const img = document.createElement("img");
+        img.className = "cam-thumb";
+        img.src = c.canvas.toDataURL("image/png");
+        img.alt = "";
+        meta.appendChild(img);
+      } else {
+        const emptyBox = document.createElement("div");
+        emptyBox.className = "cam-thumb";
+        emptyBox.style.background = "radial-gradient(circle closest-side,#0b0b0b 0 6%,#fff 7% 58%,#0b0b0b 59% 84%,transparent 85%),#f2f2f2";
+        meta.appendChild(emptyBox);
+      }
+
+      const info = document.createElement("div");
+      info.className = "cam-info";
+      const cStr = scheme.contrast.toFixed(1) + ":1";
+      const polBadge = scheme.inverted ? "INV" : "D/L";
+      info.innerHTML =
+        `<div class="cam-title"><span>${c.label}</span><span class="badge ${scheme.inverted ? "warn" : "ok"}">${cStr} · ${polBadge}</span></div>` +
+        `<div class="cam-sub">boppin.de/s/${c.id}</div>`;
+      meta.appendChild(info);
+
+      btn.appendChild(qrBox);
+      btn.appendChild(meta);
+      grid.appendChild(btn);
+    }
+  }
+
+  function renderExportStudio() {
+    const coverObj = currentCover();
+    const url = shortUrlFor(coverObj);
+    const qr = encodeQR(url);
+    const scheme = resolveScheme(state.variant, coverObj, state.theme, state.emptyStyle);
+
+    const mainCanvas = document.getElementById("export-canvas");
+    renderExportCard(mainCanvas, state.exportLayout, state.exportFrame, coverObj, qr, scheme, state);
+    document.getElementById("export-desc").textContent = EXPORT_DESCS[state.exportLayout];
+
+    // Render 3 layout thumbnails
+    for (const lay of ["sleeveRecord", "poster", "square"]) {
+      const tmp = document.createElement("canvas");
+      renderExportCard(tmp, lay, state.exportFrame, coverObj, qr, scheme, state);
+      const th = document.getElementById("thumb-" + lay);
+      const tctx = th.getContext("2d");
+      tctx.clearRect(0, 0, th.width, th.height);
+      tctx.drawImage(tmp, 0, 0, th.width, th.height);
+    }
+    document.querySelectorAll(".export-thumb-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.layout === state.exportLayout);
+    });
+  }
+
+  function syncControlButtons() {
+    document.querySelectorAll(".seg[data-opt]").forEach((seg) => {
+      const k = seg.dataset.opt;
+      seg.querySelectorAll("button[data-v]").forEach((b) => {
+        b.setAttribute("aria-pressed", String(String(state[k]) === b.dataset.v));
+      });
+    });
+  }
+
+  function renderAll() {
+    syncControlButtons();
+    renderLiveBopPage();
+    renderCameraGrid();
+    renderExportStudio();
+  }
+
+  /* =========================================================================
+     11. INTERACTIONS (Sleeve Tap, Copy, Share Menu, Export, Switcher)
+     ========================================================================= */
+  function toggleSleeveQR(source) {
+    const wasOpen = state.qrOpen;
+    state.qrOpen = !wasOpen;
+    animateMorphTo(state.qrOpen ? 1 : 0);
+    renderLiveBopPage();
+
+    const url = shortUrlFor(currentCover());
+    if (!wasOpen) {
+      // Opening QR
+      if (state.tapMode === "qrOnly") {
+        logEvent("Opened QR.", "Sleeve tap is QR-only — nothing copied; use the Copy button.");
+      } else if (state.tapMode === "copyOnBtn") {
+        void writeClipboard(url);
+        flashPill(copySaid, "btn");
+        logEvent("Opened QR + copied link.", "Flashed Copied on the Copy button (clear of QR modules).");
+      } else if (state.tapMode === "copyBelow") {
+        void writeClipboard(url);
+        flashPill(sleeveCopiedBelow, "sleeve");
+        logEvent("Opened QR + copied link.", "Flashed Copied 10px below Sleeve bottom edge (clear of quiet zone).");
+      }
+    } else {
+      // Closing QR (settled rule in Map #589: returning to cover NEVER copies again)
+      logEvent("Returned to cover.", "Closing QR never copies the link again.");
+    }
+  }
+
+  liveSleeve.addEventListener("click", () => toggleSleeveQR("sleeve"));
+  document.getElementById("quick-qr-toggle").addEventListener("click", () => toggleSleeveQR("chrome"));
+
+  document.getElementById("btn-copy").addEventListener("click", () => {
+    const url = shortUrlFor(currentCover());
+    void writeClipboard(url);
+    flashPill(copySaid, "btn");
+    logEvent("Copied via Copy button.", `${url}`);
+  });
+
+  // In-app Share popover menu (#590)
+  const btnShare = document.getElementById("btn-share");
+  const shareMenu = document.getElementById("share-menu");
+  function setShareMenu(open) {
+    shareMenu.hidden = !open;
+    btnShare.setAttribute("aria-expanded", String(open));
+  }
+  btnShare.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setShareMenu(shareMenu.hidden);
+  });
+  document.addEventListener("click", (e) => {
+    if (!shareMenu.hidden && !e.target.closest(".share-wrap")) setShareMenu(false);
+  });
+  document.getElementById("menu-share-link").addEventListener("click", async () => {
+    setShareMenu(false);
+    const c = currentCover();
+    const url = shortUrlFor(c);
+    if (navigator.share) {
+      try { await navigator.share({ title: `${c.title} – ${c.artist}`, url }); logEvent("Shared link.", "Native share sheet completed."); return; } catch {}
+    }
+    logEvent("Share link tapped.", `Would open OS share sheet with ${url}.`);
+  });
+  document.getElementById("menu-share-qr").addEventListener("click", () => {
+    setShareMenu(false);
+    document.getElementById("export-studio").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    logEvent("Share as QR code tapped.", "Scrolled to Composed Export Image — click Download or Share PNG.");
+  });
+
+  // Export PNG Download & Web Share
+  function exportFilename() {
+    const c = currentCover();
+    return `boppin-${c.id}-${state.variant}-${state.exportLayout}.png`;
+  }
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  document.getElementById("btn-export-download").addEventListener("click", () => {
+    const cv = document.getElementById("export-canvas");
+    cv.toBlob((blob) => {
+      if (!blob) return;
+      const fn = exportFilename();
+      triggerDownload(blob, fn);
+      logEvent("Downloaded PNG.", `${fn} (${cv.width}×${cv.height})`);
+    }, "image/png");
+  });
+  document.getElementById("btn-export-share").addEventListener("click", () => {
+    const cv = document.getElementById("export-canvas");
+    cv.toBlob(async (blob) => {
+      if (!blob) return;
+      const fn = exportFilename();
+      const file = new File([blob], fn, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file] });
+          logEvent("Shared PNG via Web Share API.", fn);
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") { logEvent("Share cancelled.", "User dismissed OS share sheet."); return; }
+        }
+      }
+      triggerDownload(blob, fn);
+      logEvent("Web Share files unavailable here.", `Fell back to downloading ${fn} (as specified in #590).`);
+    }, "image/png");
+  });
+
+  // Export thumbnail clicks
+  document.querySelectorAll(".export-thumb-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.exportLayout = b.dataset.layout;
+      syncControlButtons();
+      renderExportStudio();
+    });
+  });
+
+  // Segmented control clicks
+  document.querySelectorAll(".seg[data-opt]").forEach((seg) => {
+    seg.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-v]");
+      if (!btn) return;
+      const k = seg.dataset.opt;
+      state[k] = btn.dataset.v;
+      if (k === "trans") {
+        // Replay the transition from Cover -> QR so comparing morph styles is one click
+        state.qrOpen = true;
+        morphT = 0;
+        animateMorphTo(1);
+      }
+      renderAll();
+    });
+  });
+
+  // Custom cover image upload
+  document.getElementById("cover-upload").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const cv = document.createElement("canvas");
+        cv.width = 600; cv.height = 600;
+        const ctx = cv.getContext("2d");
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2, sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, 600, 600);
+        const name = file.name.replace(/\.[^.]+$/, "").slice(0, 28) || "Custom Cover";
+        COVERS.custom = { id: "CUST0M07", label: "Custom", title: name, artist: "Uploaded Cover", album: "Local Test", canvas: cv };
+        if (!COVER_ORDER.includes("custom")) {
+          COVER_ORDER.push("custom");
+          const b = document.createElement("button");
+          b.type = "button"; b.dataset.v = "custom"; b.textContent = "Custom";
+          document.getElementById("cover-seg").insertBefore(b, document.querySelector(".upload-btn"));
+        }
+        state.cover = "custom";
+        renderAll();
+        logEvent("Loaded custom cover.", `Extracted palette & generated live V3-Q QR for ${name}.`);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Variant Switcher (Floating bar + URL ?variant= + Arrow keys)
+  function setVariant(v) {
+    if (!VARIANTS[v]) return;
+    state.variant = v;
+    try {
+      const u = new URL(location.href);
+      u.searchParams.set("variant", v);
+      history.replaceState(null, "", u.toString());
+    } catch {}
+    renderAll();
+  }
+  function stepVariant(delta) {
+    const i = VARIANT_ORDER.indexOf(state.variant);
+    setVariant(VARIANT_ORDER[(i + delta + VARIANT_ORDER.length) % VARIANT_ORDER.length]);
+  }
+  document.getElementById("sw-prev").addEventListener("click", () => stepVariant(-1));
+  document.getElementById("sw-next").addEventListener("click", () => stepVariant(1));
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, textarea, [contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "ArrowLeft") { e.preventDefault(); stepVariant(-1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); stepVariant(1); }
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
