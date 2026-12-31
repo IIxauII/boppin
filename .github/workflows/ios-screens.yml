@@ -143,15 +143,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Static light and dark matrices render in `snapshots`; PR UI tests shard interactive flows across 3 slots (4 total with `snapshots`).
+        # Keep PR screens to 4 macOS slots (snapshots + 3 UI shards) so at least 1 of GitHub Free's 5 stays free for iOS Build.
         include: >-
           ${{ fromJSON(github.event.label.name == 'screens'
-          && '[{"name":"ui-tests-1","theme":"light","services":"off","screens":"no","shard":1},{"name":"ui-tests-2","theme":"light","services":"off","screens":"no","shard":2},{"name":"ui-tests-3","theme":"light","services":"off","screens":"no","shard":3}]'
-          || '[{"name":"largest-text","theme":"light","text":"largest"},{"name":"safari","theme":"light","safari":"only","services":"for-safari"}]') }}
+          && '[{"name":"ui-tests-1","services":"off","screens":"no","shard":1},{"name":"ui-tests-2","services":"off","screens":"no","shard":2},{"name":"ui-tests-3","services":"off","screens":"no","shard":3}]'
+          || '[{"name":"largest-text","text":"largest"},{"name":"safari","safari":"only","services":"for-safari"}]') }}
     runs-on: xcode-27
     timeout-minutes: 40
     env:
-      THEME: ${{ matrix.theme }}
+      THEME: ${{ matrix.theme || 'light' }}
       TEXT: ${{ matrix.text || 'default' }}
       SAFARI: ${{ matrix.safari || 'skip' }}
       SERVICES: ${{ matrix.services || 'on' }}
@@ -261,7 +261,7 @@ jobs:
           else
             [ "$SAFARI" = only ] || chosen+=("-skip-testing:Snapshots")
             for test in $LEAVE_FOR_SAFARI; do
-              # Renamed, the test would run on every PR, and the nightly run would miss it without failing.
+              # Renamed, the nightly run would miss it without failing.
               grep -q "func $test()" ios/UITests/ScreensTests.swift \
                 || { echo "::error::ios/UITests/ScreensTests.swift has no $test: this workflow's LEAVE_FOR_SAFARI names it"; exit 1; }
               case "$SAFARI" in

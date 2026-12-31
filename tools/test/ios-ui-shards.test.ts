@@ -1,18 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { onlyTestingArgs, shardProblems } from "../ios-ui-shards.ts";
+import { onlyTestingArgs } from "../ios-ui-shards.ts";
+import { shardProblems } from "./ios-ui-shards-check.ts";
 
 const SWIFT = `
-final class ScreensTests: XCTestCase {
-    @MainActor func testAlpha() {}
-    @MainActor func testBeta() throws {}
-    func testGamma() async throws {}
-    private func testHelper() {}
-}
-`;
-
-const SWIFT_WITH_SAFARI = `
 final class ScreensTests: XCTestCase {
     @MainActor func testAlpha() {}
     @MainActor func testBeta() throws {}
@@ -20,6 +12,7 @@ final class ScreensTests: XCTestCase {
     @MainActor func testSafariFlow() throws {}
     @MainActor func testSecondSafariFlow() throws {}
     private func testHelper() {}
+    static func testStaticHelper() {}
 }
 `;
 
@@ -29,8 +22,8 @@ const WORKFLOW = `
       matrix:
         include: >-
           \${{ fromJSON(github.event.label.name == 'screens'
-          && '[{"name":"ui-tests-1","theme":"light","services":"off","screens":"no","shard":1},{"name":"ui-tests-2","theme":"light","services":"off","screens":"no","shard":2}]'
-          || '[{"name":"largest-text","theme":"light","text":"largest"},{"name":"safari","theme":"light","safari":"only","services":"for-safari"}]') }}
+          && '[{"name":"ui-tests-1","services":"off","screens":"no","shard":1},{"name":"ui-tests-2","services":"off","screens":"no","shard":2}]'
+          || '[{"name":"largest-text","text":"largest"},{"name":"safari","safari":"only","services":"for-safari"}]') }}
       LEAVE_FOR_SAFARI: >-
         testSafariFlow
         testSecondSafariFlow
@@ -38,7 +31,7 @@ const WORKFLOW = `
 `;
 
 const UI_TEST_FILES = {
-  "ScreensTests.swift": SWIFT_WITH_SAFARI,
+  "ScreensTests.swift": SWIFT,
   "LiveTests.swift": "final class LiveTests: XCTestCase { func testLiveOnly() {} }",
   "Helpers.swift": "extension XCTestCase { func helper() {} }",
 };
@@ -112,31 +105,32 @@ describe("iOS UI test shard workflow and suite checks", () => {
     const problems = shardProblems({
       uiTestFiles: {
         ...UI_TEST_FILES,
-        "ExtraTests.swift": "final class ExtraTests: XCTestCase { func testSneaky() {} }",
+        "Sub/ExtraTests.swift": "final class ExtraTests: XCTestCase { func testSneaky() {} }",
       },
       workflow: WORKFLOW,
       shards: SHARDS,
     });
-    expect(problems).toEqual([expect.stringContaining("ExtraTests.swift")]);
+    expect(problems).toEqual([expect.stringContaining("Sub/ExtraTests.swift")]);
   });
 
-  it("fails when the workflow matrix shards do not match the shard list", () => {
-    const missingShardInWorkflow = WORKFLOW.replace(
-      ',{"name":"ui-tests-2","theme":"light","services":"off","screens":"no","shard":2}',
-      "",
-    );
-    expect(shardProblems({ uiTestFiles: UI_TEST_FILES, workflow: missingShardInWorkflow, shards: SHARDS })).toEqual([
+  it("fails when the workflow matrix shards or job names are mismatched or duplicated", () => {
+    const missingShard = WORKFLOW.replace(',{"name":"ui-tests-2","services":"off","screens":"no","shard":2}', "");
+    expect(shardProblems({ uiTestFiles: UI_TEST_FILES, workflow: missingShard, shards: SHARDS })).toEqual([
       expect.stringContaining("shard"),
+    ]);
+    const badName = WORKFLOW.replace('"ui-tests-2"', '"other-2"');
+    expect(shardProblems({ uiTestFiles: UI_TEST_FILES, workflow: badName, shards: SHARDS })).toEqual([
+      expect.stringContaining("ui-tests-<n>"),
     ]);
   });
 
   it("fails when the workflow exceeds the 4-slot macOS concurrency budget", () => {
     const tooManyShards = WORKFLOW.replace(
-      '{"name":"ui-tests-2","theme":"light","services":"off","screens":"no","shard":2}',
+      '{"name":"ui-tests-2","services":"off","screens":"no","shard":2}',
       '{"name":"ui-tests-2","shard":2},{"name":"ui-tests-3","shard":3},{"name":"ui-tests-4","shard":4}',
     );
     const fourShards = [["testAlpha"], ["testBeta"], ["testGamma"], ["testDelta"]];
-    const fourSwift = SWIFT_WITH_SAFARI.replace("private func testHelper() {}", "func testDelta() {}\n");
+    const fourSwift = SWIFT.replace("private func testHelper() {}", "func testDelta() {}\n");
     const problems = shardProblems({
       uiTestFiles: { ...UI_TEST_FILES, "ScreensTests.swift": fourSwift },
       workflow: tooManyShards,
@@ -151,7 +145,7 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 it("the repo's iOS UI test shards cover every non-Safari test in ios/UITests exactly once", () => {
   const uiTestsDir = `${ROOT}ios/UITests/`;
   const uiTestFiles = Object.fromEntries(
-    readdirSync(uiTestsDir)
+    readdirSync(uiTestsDir, { recursive: true, encoding: "utf8" })
       .filter((file) => file.endsWith(".swift"))
       .map((file) => [file, readFileSync(`${uiTestsDir}${file}`, "utf8")]),
   );
