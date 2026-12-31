@@ -26,8 +26,8 @@ export type Plan = { path: "reuse"; run: number; commit: string; why: string } |
 
 // Any other job of the Screens workflows counts as a pass, which must have pictures; `affected` stays for older runs.
 const NOT_A_PASS = ["affected", "plan", "compare"];
-// In a run with a `snapshots` pass, emulator shards only upload pictures when they take `looked-at` shots.
-const PICTURES_OPTIONAL = /^emulator-/u;
+// In a run with a `snapshots` pass, UI-test passes only upload pictures when they take `looked-at` shots.
+const PICTURES_OPTIONAL = /^(?:emulator-|ui-tests(?:-|$))/u;
 // The step's name in both Screens workflows.
 const COMPARISON_STEP = "Compare with the references";
 

@@ -70,6 +70,13 @@
 			remoteGlobalIDString = B0BB1E000000000000000008;
 			remoteInfo = StandInChat;
 		};
+		B0BB1E0B0000000000000009 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B0BB1E000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0BB1E000000000000000001;
+			remoteInfo = Boppin;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -102,6 +109,7 @@
 		B0BB1E020000000000000016 /* OpenMusicApp.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = OpenMusicApp.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B0BB1E020000000000000017 /* SafariExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SafariExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B0BB1E020000000000000018 /* StandInChat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StandInChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B0BB1E020000000000000019 /* Snapshots.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Snapshots.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -230,6 +238,11 @@
 			path = OpenCall;
 			sourceTree = "<group>";
 		};
+		B0BB1E030000000000000010 /* Snapshots */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Snapshots;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -295,6 +308,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B0BB1E080000000000000009 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -311,6 +331,7 @@
 				B0BB1E030000000000000007 /* SafariExtension */,
 				B0BB1E030000000000000008 /* StandInChat */,
 				B0BB1E030000000000000003 /* UITests */,
+				B0BB1E030000000000000010 /* Snapshots */,
 				B0BB1E010000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -336,6 +357,7 @@
 				B0BB1E020000000000000017 /* SafariExtension.appex */,
 				B0BB1E020000000000000018 /* StandInChat.app */,
 				B0BB1E020000000000000013 /* UITests.xctest */,
+				B0BB1E020000000000000019 /* Snapshots.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -535,6 +557,29 @@
 			productReference = B0BB1E020000000000000018 /* StandInChat.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B0BB1E000000000000000009 /* Snapshots */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0BB1E0F0000000000000009 /* Build configuration list for PBXNativeTarget "Snapshots" */;
+			buildPhases = (
+				B0BB1E070000000000000009 /* Sources */,
+				B0BB1E080000000000000009 /* Frameworks */,
+				B0BB1E090000000000000009 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B0BB1E0C0000000000000009 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B0BB1E030000000000000010 /* Snapshots */,
+			);
+			name = Snapshots;
+			packageProductDependencies = (
+			);
+			productName = Snapshots;
+			productReference = B0BB1E020000000000000019 /* Snapshots.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -545,6 +590,9 @@
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					B0BB1E000000000000000003 = {
+						TestTargetID = B0BB1E000000000000000001;
+					};
+					B0BB1E000000000000000009 = {
 						TestTargetID = B0BB1E000000000000000001;
 					};
 				};
@@ -574,6 +622,7 @@
 				B0BB1E000000000000000007 /* SafariExtension */,
 				B0BB1E000000000000000008 /* StandInChat */,
 				B0BB1E000000000000000003 /* UITests */,
+				B0BB1E000000000000000009 /* Snapshots */,
 			);
 		};
 /* End PBXProject section */
@@ -629,6 +678,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B0BB1E090000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0BB1E090000000000000009 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -694,6 +750,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B0BB1E070000000000000009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -731,6 +794,11 @@
 			isa = PBXTargetDependency;
 			target = B0BB1E000000000000000008 /* StandInChat */;
 			targetProxy = B0BB1E0B0000000000000008 /* PBXContainerItemProxy */;
+		};
+		B0BB1E0C0000000000000009 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0BB1E000000000000000001 /* Boppin */;
+			targetProxy = B0BB1E0B0000000000000009 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -925,6 +993,28 @@
 			};
 			name = Release;
 		};
+		B0BB1E0D0000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID).snapshots";
+				PRODUCT_NAME = Snapshots;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Boppin.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Boppin";
+			};
+			name = Debug;
+		};
+		B0BB1E0E0000000000000009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BOPPIN_BUNDLE_ID).snapshots";
+				PRODUCT_NAME = Snapshots;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Boppin.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Boppin";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1005,6 +1095,15 @@
 			buildConfigurations = (
 				B0BB1E0D0000000000000008 /* Debug */,
 				B0BB1E0E0000000000000008 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B0BB1E0F0000000000000009 /* Build configuration list for PBXNativeTarget "Snapshots" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0BB1E0D0000000000000009 /* Debug */,
+				B0BB1E0E0000000000000009 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

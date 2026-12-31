@@ -123,6 +123,7 @@ public struct ShareCardView: View {
 private struct Card: View {
     let shows: ShareCardView.Shows
     let close: () -> Void
+    @Environment(\.locale) private var locale
 
     static let corner = Look.Measures.shareCardCorner
 
@@ -132,14 +133,15 @@ private struct Card: View {
             case .sharing(let card, let tryAgain):
                 if card.refusal != nil {
                     RefusedOnTheCard(
-                        said: card.words(), canTryAgain: card.canTryAgain, tryAgain: tryAgain, close: close)
+                        said: card.words(locale: locale), canTryAgain: card.canTryAgain, tryAgain: tryAgain,
+                        close: close)
                 } else {
                     Waiting(close: close)
                 }
             case .didNotOpen:
                 RefusedOnTheCard(
-                    said: String(localized: Texts.failedTitle), canTryAgain: false, tryAgain: {}, close: close,
-                    announced: true)
+                    said: Texts.localized(Texts.failedTitle, locale: locale), canTryAgain: false, tryAgain: {},
+                    close: close, announced: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

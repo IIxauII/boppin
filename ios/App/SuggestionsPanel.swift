@@ -5,6 +5,7 @@ import UIKit
 struct SuggestionsPanel: View {
     let panel: PasteBox.Panel
     let pick: (String, URL?) -> Void
+    @Environment(\.locale) private var locale
 
     var body: some View {
         Group {
@@ -30,7 +31,8 @@ struct SuggestionsPanel: View {
                             .frame(width: Look.Measures.suggestionCover, height: Look.Measures.suggestionCover)
                             .accessibilityHidden(true)
                         RowText(
-                            title: String(localized: isrc ? Texts.songSearchIsrcRow : Texts.songSearchLinkRow),
+                            title: Texts.localized(
+                                isrc ? Texts.songSearchIsrcRow : Texts.songSearchLinkRow, locale: locale),
                             artist: link, album: nil)
                     }
                 }
@@ -134,9 +136,10 @@ private struct RowText: View {
 
 private struct NoteText: View {
     let note: PasteBox.Note
+    @Environment(\.locale) private var locale
 
     var body: some View {
-        let said = Texts.says(note)
+        let said = Texts.says(note, locale: locale)
         HStack(spacing: 10) {
             Text(said)
                 .scaledFont(size: Look.Measures.suggestionsNote, relativeTo: .subheadline)

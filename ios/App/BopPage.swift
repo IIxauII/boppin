@@ -6,21 +6,27 @@ struct BopPage: View {
     @State private var liveBop: LiveBop
     let maker: Bool
     let landing: Bool
+    let moreAppsOpen: Bool
     @State private var shownCover: Image?
     @Environment(SavedMusicApp.self) private var saved
     @Environment(FirstOpen.self) private var firstOpen
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.scenePhase) private var scenePhase
 
-    init(bop: Bop, looking: Bool, askedAt: LiveBop.Clock, maker: Bool, landing: Bool = false) {
+    init(
+        bop: Bop, looking: Bool, askedAt: LiveBop.Clock, maker: Bool, landing: Bool = false, moreAppsOpen: Bool = false
+    ) {
         let api = BoppinAPI(base: BuildSettings.main.apiBase)
-        self.init(liveBop: LiveBop(bop, looking: looking, api: api, clock: askedAt), maker: maker, landing: landing)
+        self.init(
+            liveBop: LiveBop(bop, looking: looking, api: api, clock: askedAt), maker: maker, landing: landing,
+            moreAppsOpen: moreAppsOpen)
     }
 
-    init(liveBop: LiveBop, maker: Bool, landing: Bool = false) {
+    init(liveBop: LiveBop, maker: Bool, landing: Bool = false, moreAppsOpen: Bool = false) {
         _liveBop = State(initialValue: liveBop)
         self.maker = maker
         self.landing = landing
+        self.moreAppsOpen = moreAppsOpen
     }
 
     var body: some View {
@@ -63,7 +69,7 @@ struct BopPage: View {
                     VStack(spacing: Look.Measures.musicAppsGap) {
                         ForEach(order.shown, id: \.id) { MusicAppRow(link: $0) }
                         if !order.more.isEmpty {
-                            MoreMusicApps(links: order.more, marks: order.marksOnMore)
+                            MoreMusicApps(links: order.more, marks: order.marksOnMore, initiallyOpen: moreAppsOpen)
                         }
                     }
                     .padding(.top, Look.Measures.musicAppsTop)
@@ -110,6 +116,7 @@ private struct CoverAndRecord: View {
     @State private var copies = 0
     @State private var recordOut: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.locale) private var locale
     @Environment(RecordHandOver.self) private var handOver: RecordHandOver?
     @Environment(Covers.self) private var covers: Covers?
 
@@ -155,7 +162,10 @@ private struct CoverAndRecord: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(bop.album.map { Texts.coverOf(album: $0) } ?? Texts.coverArtFor(song: bop.title))
+        .accessibilityLabel(
+            bop.album.map { Texts.coverOf(album: $0, locale: locale) }
+                ?? Texts.coverArtFor(song: bop.title, locale: locale)
+        )
         .accessibilityAddTraits(.isImage)
         .accessibilityAction(named: Text(Texts.copyLink), tapped)
         .accessibilityHidden(bop.cover == nil)
@@ -209,6 +219,7 @@ private struct MusicAppRow: View {
     @ScaledMetric(relativeTo: .body) private var mark: CGFloat = Look.Measures.musicAppMark
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.locale) private var locale
     @Environment(FirstOpen.self) private var firstOpen
 
     var body: some View {
@@ -240,7 +251,9 @@ private struct MusicAppRow: View {
                 RoundedRectangle(cornerRadius: Look.Measures.musicAppRadius).strokeBorder(Look.Colours.musicAppEdge))
         }
         .buttonStyle(RowStyle(radius: Look.Measures.musicAppRadius))
-        .accessibilityLabel(link.real ? Texts.openIn(link.name) : Texts.searchIn(link.name))
+        .accessibilityLabel(
+            link.real ? Texts.openIn(link.name, locale: locale) : Texts.searchIn(link.name, locale: locale)
+        )
         // A Link opens through this action, so the tap is seen without taking the link's trait from VoiceOver.
         .environment(
             \.openURL,
@@ -312,10 +325,17 @@ struct MusicAppMark: View {
 private struct MoreMusicApps: View {
     let links: [MusicAppLink]
     let marks: [MusicAppLink]
-    @State private var open = false
+    @State private var open: Bool
     @ScaledMetric(relativeTo: .body) private var mark: CGFloat = Look.Measures.moreAppsMark
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.locale) private var locale
+
+    init(links: [MusicAppLink], marks: [MusicAppLink], initiallyOpen: Bool = false) {
+        self.links = links
+        self.marks = marks
+        _open = State(initialValue: initiallyOpen)
+    }
 
     var body: some View {
         VStack(spacing: Look.Measures.musicAppsGap) {
@@ -363,7 +383,9 @@ private struct MoreMusicApps: View {
             .buttonStyle(RowStyle(radius: Look.Measures.musicAppRadius))
             .accessibilityLabel(Text(Texts.moreMusicApps))
             .accessibilityValue(
-                Text(verbatim: "\(links.count), \(String(localized: open ? Texts.expanded : Texts.collapsed))"))
+                Text(
+                    verbatim:
+                        "\(links.count), \(Texts.localized(open ? Texts.expanded : Texts.collapsed, locale: locale))"))
             if open {
                 ForEach(links, id: \.id) { MusicAppRow(link: $0) }
             }

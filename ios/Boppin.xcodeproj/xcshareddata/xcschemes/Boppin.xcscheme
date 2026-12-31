@@ -12,6 +12,9 @@
          <TestableReference skipped = "NO">
             <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "B0BB1E000000000000000003" BuildableName = "UITests.xctest" BlueprintName = "UITests" ReferencedContainer = "container:Boppin.xcodeproj"/>
          </TestableReference>
+         <TestableReference skipped = "NO">
+            <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "B0BB1E000000000000000009" BuildableName = "Snapshots.xctest" BlueprintName = "Snapshots" ReferencedContainer = "container:Boppin.xcodeproj"/>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction buildConfiguration = "Debug">

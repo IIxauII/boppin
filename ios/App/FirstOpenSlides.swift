@@ -6,7 +6,17 @@ struct FirstOpenSlides: View {
     let done: () -> Void
     @Environment(FirstOpen.self) private var firstOpen
     @Environment(SavedMusicApp.self) private var saved
-    @State private var list = MusicAppsList(api: BoppinAPI(base: BuildSettings.main.apiBase))
+    @State private var list: MusicAppsList
+
+    init(
+        slide: Binding<FirstOpenSlide>,
+        list: MusicAppsList = MusicAppsList(api: BoppinAPI(base: BuildSettings.main.apiBase)),
+        done: @escaping () -> Void
+    ) {
+        _slide = slide
+        _list = State(initialValue: list)
+        self.done = done
+    }
 
     var body: some View {
         Group {
@@ -24,7 +34,10 @@ struct FirstOpenSlides: View {
                 }
             }
         }
-        .task { await list.load(telling: saved) }
+        .task {
+            guard list.reads == 0 else { return }
+            await list.load(telling: saved)
+        }
         .onChange(of: FirstOpen.skipsWhereLinksOpen(list.listed)) { _, skipped in
             if skipped && slide == .whereLinksOpen { done() }
         }
@@ -63,19 +76,26 @@ private struct SentASongSlide: View {
     let musicApp: String
     let done: () -> Void
     @State private var settingUp = false
+    @Environment(\.locale) private var locale
 
     var body: some View {
         // In a stack of its own, so the setup page opens over whatever page is under the slides.
         NavigationStack {
             Slide(title: Texts.sentASongTitle) {
                 VStack(spacing: 16) {
-                    WayToOpen(name: Texts.openInMyMusicAppTitle, how: Texts.sentASongShareIt(openingIn: musicApp)) {
+                    WayToOpen(
+                        name: Texts.openInMyMusicAppTitle,
+                        how: Texts.sentASongShareIt(openingIn: musicApp, locale: locale)
+                    ) {
                         ShareSheetActions { ShareSheetAction.openInMyMusicApp }
                             .asAPicture()
                             // The heading above says the same name.
                             .accessibilityHidden(true)
                     }
-                    WayToOpen(name: Texts.catchingTitle, how: Texts.sentASongTapTheLink(openingIn: musicApp)) {}
+                    WayToOpen(
+                        name: Texts.catchingTitle,
+                        how: Texts.sentASongTapTheLink(openingIn: musicApp, locale: locale)
+                    ) {}
                 }
             } bottom: {
                 VStack(spacing: 8) {
@@ -266,11 +286,12 @@ private struct FirstOpenSlidesCover: ViewModifier {
 /// Screens audit's contrast and clipped text checks.
 struct NextTimeCard: View {
     @Environment(FirstOpen.self) private var firstOpen
+    @Environment(\.locale) private var locale
 
     var body: some View {
         if let musicApp = firstOpen.asking {
             let shape = RoundedRectangle(cornerRadius: Look.Measures.buttonRadius)
-            let question = Texts.nextTimeQuestion(musicApp.name)
+            let question = Texts.nextTimeQuestion(musicApp.name, locale: locale)
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: question)

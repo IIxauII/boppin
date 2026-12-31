@@ -374,11 +374,12 @@ private struct PasteField: View {
     @Bindable var box: PasteBox
     let greyed: Bool
     var focused: FocusState<Bool>.Binding
+    @Environment(\.locale) private var locale
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Look.Measures.pasteBoxRadius)
         HStack(spacing: 8) {
-            TextField(String(localized: Texts.pasteBoxPlaceholder), text: $box.text)
+            TextField(Texts.localized(Texts.pasteBoxPlaceholder, locale: locale), text: $box.text)
                 .focused(focused)
                 // Not disabled, which brought the box back from the Bop page with the keyboard up (iOS Devices run
                 // 49673970892).
@@ -448,11 +449,12 @@ private struct RefusalNote: View {
     let refusal: Refusal
     let canTryAgain: Bool
     let tryAgain: () -> Void
+    @Environment(\.locale) private var locale
 
     var body: some View {
         VStack(spacing: Look.Measures.tryAgainGap) {
             if !refusal.isNoAnswer {
-                Text(Texts.says(refusal))
+                Text(Texts.says(refusal, locale: locale))
                     .scaledFont(size: Look.Measures.noteText, relativeTo: .subheadline)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)

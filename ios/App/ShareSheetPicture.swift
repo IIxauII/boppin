@@ -2,6 +2,8 @@ import BoppinKit
 import SwiftUI
 
 struct ShareSheetPicture: View {
+    @Environment(\.locale) private var locale
+
     var body: some View {
         VStack(spacing: 0) {
             Color.clear.frame(height: 36)
@@ -27,7 +29,7 @@ struct ShareSheetPicture: View {
             Color.clear
                 .contentShape(Rectangle())
                 .accessibilityElement()
-                .accessibilityLabel(Texts.howToSharePicture())
+                .accessibilityLabel(Texts.howToSharePicture(locale: locale))
                 .accessibilityAddTraits(.isImage)
         }
     }
