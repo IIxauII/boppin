@@ -23,7 +23,7 @@ const clockAndShareSheet = async (context: BrowserContext) => {
 };
 const copySaid = (page: Page) => page.locator("#copy-said");
 const coverSaid = (page: Page) => page.locator(".cover .copied");
-const coverBubblePlace = (page: Page) =>
+const sleeveBubblePlace = (page: Page) =>
   coverSaid(page).evaluate(async (said) => {
     await Promise.all(said.getAnimations().map((animation) => animation.finished.catch(() => {})));
     const at = said.getBoundingClientRect();
@@ -199,7 +199,7 @@ test('a click on the cover copies the short link, says "Copied" centered below t
   const before = { says: await coverSaid(page).textContent(), out: await recordIsOut(page) };
   await page.click(".cover");
   await expect(coverSaid(page)).toHaveText("Copied");
-  const bubble = await coverBubblePlace(page);
+  const bubble = await sleeveBubblePlace(page);
   const during = { copied: await clipboard(page), out: await recordIsOut(page) };
   await page.clock.runFor(1700);
   const after = await coverSaid(page).textContent();
@@ -231,7 +231,7 @@ test('a copy the browser refuses says "Couldn\'t copy" centered below the sleeve
   await stopClock(page);
   await page.click(".cover");
   await expect(coverSaid(page)).toHaveText("Couldn't copy");
-  const bubble = await coverBubblePlace(page);
+  const bubble = await sleeveBubblePlace(page);
   await page.click(COPY_LINK);
   await expect(copySaid(page)).toHaveText("Couldn't copy");
   await page.clock.runFor(1700);

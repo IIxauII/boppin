@@ -772,12 +772,12 @@ private fun CopiedBubble(copies: Int, modifier: Modifier) {
             fontWeight = FontWeight.SemiBold,
             modifier =
                 Modifier
+                    .semantics { liveRegion = LiveRegionMode.Polite }
                     .background(MaterialTheme.colorScheme.onBackground, CircleShape)
                     .padding(
                         horizontal = Look.Measures.copiedPaddingHorizontal,
                         vertical = Look.Measures.copiedPaddingVertical
                     )
-                    .semantics { liveRegion = LiveRegionMode.Polite }
         )
     }
 }
