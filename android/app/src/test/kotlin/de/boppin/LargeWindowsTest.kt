@@ -116,6 +116,32 @@ class LargeWindowsTest {
     }
 
     @Test
+    @Config(sdk = [32])
+    fun tappingTheSleeveShowsCopiedCenteredBelowTheSleeveBeforeAndroid13() {
+        bopPageAt(400.dp)
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Cover of Whenever You Need Somebody").performClick()
+        compose.mainClock.advanceTimeBy(Look.Times.copiedIn.toLong() + 100L)
+        val sleeve = cover
+        val copied = compose.onNodeWithText("Copied").getUnclippedBoundsInRoot()
+        assertTrue("copied at ${copied.top}, sleeve ending at ${sleeve.bottom}", copied.top >= sleeve.bottom)
+        assertEquals(Look.Measures.copiedBelowSleeve.value, (copied.top - sleeve.bottom).value, 1f)
+        assertEquals(((sleeve.left + sleeve.right) / 2).value, ((copied.left + copied.right) / 2).value, 1f)
+    }
+
+    @Test
+    @Config(sdk = [33])
+    fun tappingTheSleeveShowsNoCopiedBubbleFromAndroid13() {
+        bopPageAt(400.dp)
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Cover of Whenever You Need Somebody").performClick()
+        compose.mainClock.advanceTimeBy(Look.Times.copiedIn.toLong() + 100L)
+        compose.onNodeWithText("Copied").assertDoesNotExist()
+    }
+
+    @Test
     fun theMarksInMoreAppsStartInLineWithTheMusicAppsMarksAboveEachOverTheOneBefore() {
         bopPageAt(400.dp)
         val marks = compose.onAllNodesWithTag("mark", useUnmergedTree = true)

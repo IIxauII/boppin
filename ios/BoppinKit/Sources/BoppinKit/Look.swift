@@ -137,7 +137,7 @@ public enum Look {
         public static let copiedText: CGFloat = 14
         public static let copiedPaddingHorizontal: CGFloat = 14
         public static let copiedPaddingVertical: CGFloat = 7
-        public static let copiedAboveSleeve: CGFloat = 14
+        public static let copiedBelowSleeve: CGFloat = 10
         public static let copiedAboveCopy: CGFloat = 8
         public static let copiedRise: CGFloat = 6
         public static let slideStepMark: CGFloat = 44
@@ -173,6 +173,7 @@ public enum Look {
         public static let slideOut: Double = 0.9
         public static let slideOutDelay: Double = 0.15
         public static let tap: Double = 0.5
+        public static let qrMorph: Double = 0.62
         public static let landing: Double = 0.7
         public static let landingBounceFrom: Double = 0.385
         public static let landingBounce: Double = 0.65

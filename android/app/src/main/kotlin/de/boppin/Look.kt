@@ -231,7 +231,7 @@ object Look {
         val copiedText = 14.sp
         val copiedPaddingHorizontal = 14.dp
         val copiedPaddingVertical = 7.dp
-        val copiedAboveSleeve = 14.dp
+        val copiedBelowSleeve = 10.dp
         val copiedAboveCopy = 8.dp
         val copiedRise = 6.dp
         val slideStepMark = 44.dp
@@ -267,6 +267,7 @@ object Look {
         val slideOut = 900
         val slideOutDelay = 150
         val tap = 500
+        val qrMorph = 620
         val landing = 700
         val landingBounceFrom = 385
         val landingBounce = 650

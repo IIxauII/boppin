@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { contrast as exportedContrast, luminance, type Rgb } from "@boppin/look/contrast";
 import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES } from "../src/look.ts";
 import { RULES } from "../src/rules.ts";
 import { contrast, over, type Value } from "../src/values.ts";
@@ -23,7 +24,39 @@ describe("the artist on the highlighted Suggestion", () => {
 
   it("read at 4.27:1 in light with the old #6e6e6e, as measured", () => {
     const row = over(COLOURS.fillStrong.light, COLOURS.bg.light);
-    expect(contrast({ r: 110, g: 110, b: 110, a: 1 }, row)).toBeCloseTo(4.27, 1);
+    expect(contrast({ r: 110, g: 110, b: 110 }, row)).toBeCloseTo(4.27, 1);
+  });
+});
+
+describe("WCAG relative luminance and contrast helpers", () => {
+  const black: Rgb = { r: 0, g: 0, b: 0 };
+  const white: Rgb = { r: 255, g: 255, b: 255 };
+
+  it("computes WCAG 2.2 relative luminance for sRGB channels", () => {
+    expect(luminance(black)).toBe(0);
+    expect(luminance(white)).toBe(1);
+    expect(luminance({ r: 255, g: 0, b: 0 })).toBeCloseTo(0.2126, 4);
+    expect(luminance({ r: 0, g: 255, b: 0 })).toBeCloseTo(0.7152, 4);
+    expect(luminance({ r: 0, g: 0, b: 255 })).toBeCloseTo(0.0722, 4);
+  });
+
+  it("computes symmetric WCAG 2.2 contrast ratios for opaque Rgb colours", () => {
+    expect(exportedContrast(black, white)).toBe(21);
+    expect(exportedContrast(white, black)).toBe(21);
+    expect(exportedContrast({ r: 128, g: 128, b: 128 }, { r: 128, g: 128, b: 128 })).toBe(1);
+    expect(exportedContrast({ r: 118, g: 118, b: 118 }, white)).toBeCloseTo(4.54, 2);
+  });
+});
+
+describe("the Sleeve QR look tokens", () => {
+  it("places Sleeve Copied 10 below the sleeve's bottom edge within the gap above the title", () => {
+    expect(MEASURES.copiedBelowSleeve.value).toBe(10);
+    expect("copiedAboveSleeve" in MEASURES).toBe(false);
+    expect(MEASURES.copiedBelowSleeve.value).toBeLessThan(MEASURES.bopPageGap.value);
+  });
+
+  it("sets the Sleeve QR morph duration to 620 ms", () => {
+    expect(TIMES.qrMorph.value).toBe(620);
   });
 });
 

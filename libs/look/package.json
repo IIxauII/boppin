@@ -8,6 +8,7 @@
   "sideEffects": false,
   "exports": {
     "./asset-catalog": "./scripts/asset-catalog.ts",
+    "./contrast": "./src/contrast.ts",
     "./png": "./scripts/png.ts",
     "./region": "./scripts/region.ts",
     "./rules": "./src/rules.ts"

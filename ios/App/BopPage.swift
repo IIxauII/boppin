@@ -41,6 +41,7 @@ struct BopPage: View {
             VStack(spacing: 0) {
                 CoverAndRecord(bop: bop, passOn: passOn, landing: landing, shown: $shownCover)
                     .padding(.bottom, Look.Measures.bopPageGap)
+                    .zIndex(1)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(bop.title)
                         .scaledFont(size: Look.Measures.title, weight: .bold, relativeTo: .largeTitle)
@@ -155,7 +156,7 @@ private struct CoverAndRecord: View {
                 Sleeve(art: art)
                     .frame(width: side, height: side)
             }
-            .copiedFlash(after: copies, place: .overSleeve)
+            .copiedFlash(after: copies, place: .belowSleeve)
             .contentShape(Rectangle())
             .onTapGesture(perform: tapped)
             .offset(x: -side * Look.Measures.sleeveLeftOfMiddle)
@@ -462,7 +463,7 @@ private struct PassOnButtons: View {
 }
 
 private enum CopiedPlace {
-    case overSleeve, aboveCopy
+    case belowSleeve, aboveCopy
 }
 
 private struct CopiedFlash: ViewModifier {
@@ -472,11 +473,11 @@ private struct CopiedFlash: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .overlay(alignment: place == .overSleeve ? .bottom : .top) {
+            .overlay(alignment: place == .belowSleeve ? .bottom : .top) {
                 if shown {
                     switch place {
-                    case .overSleeve:
-                        CopiedBubble().offset(y: -Look.Measures.copiedAboveSleeve)
+                    case .belowSleeve:
+                        CopiedBubble().alignmentGuide(.bottom) { $0[.top] - Look.Measures.copiedBelowSleeve }
                     case .aboveCopy:
                         CopiedBubble().alignmentGuide(.top) { $0[.bottom] + Look.Measures.copiedAboveCopy }
                     }
