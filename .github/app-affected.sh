@@ -26,7 +26,7 @@ reads=(
   "^mise\.(toml|lock)$"
 )
 # An iOS unit test holds the Claimed links rule against this file.
-[ "$app" != ios ] || reads+=("^website/public/\.well-known/apple-app-site-association$")
+[ "$app" != ios ] || reads+=("^website/public/\.well-known/apple-app-site-association$" "^tools/ios-ui-shard(-args|s)\.ts$")
 [ "$app" != android ] || reads+=("^tools/(android-debug-build\.sh|gradle-again-seconds\.txt|(android-ui-tests|second-try|ui-test-failures)\.ts)$")
 
 # Rename detection lists a moved file under its new path alone, so one moved out of the app's folder would go unseen.

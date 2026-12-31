@@ -143,10 +143,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Static light and dark matrices render in `snapshots`; PR UI tests keep interactive flows and audits.
+        # Static light and dark matrices render in `snapshots`; PR UI tests shard interactive flows across 3 slots (4 total with `snapshots`).
         include: >-
           ${{ fromJSON(github.event.label.name == 'screens'
-          && '[{"name":"ui-tests","theme":"light","services":"off","screens":"no"}]'
+          && '[{"name":"ui-tests-1","theme":"light","services":"off","screens":"no","shard":1},{"name":"ui-tests-2","theme":"light","services":"off","screens":"no","shard":2},{"name":"ui-tests-3","theme":"light","services":"off","screens":"no","shard":3}]'
           || '[{"name":"largest-text","theme":"light","text":"largest"},{"name":"safari","theme":"light","safari":"only","services":"for-safari"}]') }}
     runs-on: xcode-27
     timeout-minutes: 40
@@ -156,6 +156,7 @@ jobs:
       SAFARI: ${{ matrix.safari || 'skip' }}
       SERVICES: ${{ matrix.services || 'on' }}
       SCREENS: ${{ matrix.screens || 'yes' }}
+      SHARD: ${{ matrix.shard || '' }}
       # Every test that leaves for Safari goes here, to run only at night: Safari's first launch on a simulator
       # just booted has taken over a minute, so they fail most often, seldom for a reason in the PR.
       LEAVE_FOR_SAFARI: >-
@@ -251,16 +252,24 @@ jobs:
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
           [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
           chosen=()
-          [ "$SAFARI" = only ] || chosen+=("-skip-testing:Snapshots")
-          for test in $LEAVE_FOR_SAFARI; do
-            # Renamed, the test would run on every PR, and the nightly run would miss it without failing.
-            grep -q "func $test()" ios/UITests/ScreensTests.swift \
-              || { echo "::error::ios/UITests/ScreensTests.swift has no $test: this workflow's LEAVE_FOR_SAFARI names it"; exit 1; }
-            case "$SAFARI" in
-              skip) chosen+=("-skip-testing:UITests/ScreensTests/$test") ;;
-              only) chosen+=("-only-testing:UITests/ScreensTests/$test") ;;
-            esac
-          done
+          if [ -n "$SHARD" ]; then
+            shard_args="$(node tools/ios-ui-shard-args.ts "$SHARD")"
+            while IFS= read -r arg; do
+              [ -z "$arg" ] || chosen+=("$arg")
+            done <<< "$shard_args"
+            [ "${#chosen[@]}" -gt 0 ] || { echo "::error::No UI tests selected for shard $SHARD"; exit 1; }
+          else
+            [ "$SAFARI" = only ] || chosen+=("-skip-testing:Snapshots")
+            for test in $LEAVE_FOR_SAFARI; do
+              # Renamed, the test would run on every PR, and the nightly run would miss it without failing.
+              grep -q "func $test()" ios/UITests/ScreensTests.swift \
+                || { echo "::error::ios/UITests/ScreensTests.swift has no $test: this workflow's LEAVE_FOR_SAFARI names it"; exit 1; }
+              case "$SAFARI" in
+                skip) chosen+=("-skip-testing:UITests/ScreensTests/$test") ;;
+                only) chosen+=("-only-testing:UITests/ScreensTests/$test") ;;
+              esac
+            done
+          fi
           size=large
           [ "$TEXT" != largest ] || size=accessibility-extra-extra-extra-large
           xcrun simctl ui "$UDID" content_size "$size"
