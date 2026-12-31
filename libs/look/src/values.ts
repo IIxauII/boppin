@@ -1,10 +1,10 @@
+import type { Rgb } from "./contrast.ts";
+export { contrast, luminance, type Rgb } from "./contrast.ts";
+
 export type Build = "website" | "ios" | "android";
 
 /** sRGB: channels from 0 to 255, opacity from 0 to 1. */
-export interface Rgba {
-  readonly r: number;
-  readonly g: number;
-  readonly b: number;
+export interface Rgba extends Rgb {
   readonly a: number;
 }
 
@@ -30,21 +30,6 @@ export function white(a: number): Rgba {
 export function over(top: Rgba, under: Rgba): Rgba {
   const mix = (t: number, u: number) => Math.round(t * top.a + u * (1 - top.a));
   return { r: mix(top.r, under.r), g: mix(top.g, under.g), b: mix(top.b, under.b), a: 1 };
-}
-
-const linear = (value: number) => {
-  const c = value / 255;
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-};
-
-function luminance({ r, g, b }: Rgba): number {
-  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-}
-
-/** WCAG 2.2's contrast ratio. Both colours have to be opaque. */
-export function contrast(one: Rgba, other: Rgba): number {
-  const luminances = [luminance(one), luminance(other)];
-  return (Math.max(...luminances) + 0.05) / (Math.min(...luminances) + 0.05);
 }
 
 export interface Colour {

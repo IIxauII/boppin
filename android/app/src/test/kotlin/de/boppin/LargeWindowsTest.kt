@@ -98,9 +98,17 @@ class LargeWindowsTest {
         )
     }
 
-    private val cover
-        get() = compose.onNodeWithContentDescription("Cover of Whenever You Need Somebody").getUnclippedBoundsInRoot()
+    private val sleeveNode get() = compose.onNodeWithContentDescription("Cover of Whenever You Need Somebody")
+    private val cover get() = sleeveNode.getUnclippedBoundsInRoot()
     private val title get() = compose.onNodeWithText("Never Gonna Give You Up").getUnclippedBoundsInRoot()
+
+    private fun tapSleeve() {
+        bopPageAt(400.dp)
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        sleeveNode.performClick()
+        compose.mainClock.advanceTimeBy(Look.Times.copiedIn.toLong() + 100L)
+    }
 
     @Test
     fun from880dpWideTheTitleStandsBesideTheCover() {
@@ -113,6 +121,24 @@ class LargeWindowsTest {
     fun narrowerTheTitleIsUnderTheCover() {
         bopPageAt(879.dp)
         assertTrue("title at ${title.top}, cover ending at ${cover.bottom}", title.top >= cover.bottom)
+    }
+
+    @Test
+    @Config(sdk = [32])
+    fun tappingTheSleeveShowsCopiedCenteredBelowTheSleeveBeforeAndroid13() {
+        tapSleeve()
+        val sleeve = cover
+        val copied = compose.onNodeWithText("Copied").getUnclippedBoundsInRoot()
+        assertTrue("copied at ${copied.top}, sleeve ending at ${sleeve.bottom}", copied.top >= sleeve.bottom)
+        assertEquals(Look.Measures.copiedBelowSleeve.value, (copied.top - sleeve.bottom).value, 1f)
+        assertEquals(((sleeve.left + sleeve.right) / 2).value, ((copied.left + copied.right) / 2).value, 1f)
+    }
+
+    @Test
+    @Config(sdk = [33])
+    fun tappingTheSleeveShowsNoCopiedBubbleFromAndroid13() {
+        tapSleeve()
+        compose.onNodeWithText("Copied").assertDoesNotExist()
     }
 
     @Test

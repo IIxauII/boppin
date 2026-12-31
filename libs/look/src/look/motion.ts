@@ -17,6 +17,7 @@ export const TIMES = {
   slideOut: time("The Bop page's record sliding half out of the sleeve.", 900),
   slideOutDelay: time("Before the Bop page's record slides out.", 150),
   tap: time("The record coming further out after a tap on the cover, and going back.", 500),
+  qrMorph: time("The sleeve turning into its QR code, and back.", 620),
   landing: time(
     "The record landing in the Bop page's sleeve, from where it waited to half out.",
     differs({ website: 600, apps: 700 }, "boppin.de's landing is a view transition between two pages (#305)."),

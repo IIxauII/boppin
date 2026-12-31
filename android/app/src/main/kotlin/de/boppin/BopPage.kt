@@ -202,7 +202,7 @@ private fun BopPageLayout(twoColumns: Boolean, modifier: Modifier, content: @Com
             val footerTop = infoTop + infoPlaced.height + gap
             val height = maxOf(constraints.minHeight, footerTop + footerPlaced.height)
             return@Layout layout(width, height) {
-                coverPlaced.place(left, gap)
+                coverPlaced.place(left, gap, zIndex = 1f)
                 infoPlaced.place(left, infoTop)
                 footerPlaced.place(left, footerTop)
             }
@@ -219,7 +219,7 @@ private fun BopPageLayout(twoColumns: Boolean, modifier: Modifier, content: @Com
         val height = maxOf(constraints.minHeight, top + row + bottom + footerPlaced.height)
         val rowTop = top + (height - footerPlaced.height - top - bottom - row) / 2
         layout(width, height) {
-            coverPlaced.place(left, rowTop + (row - coverPlaced.height) / 2)
+            coverPlaced.place(left, rowTop + (row - coverPlaced.height) / 2, zIndex = 1f)
             infoPlaced.place(left + column + gap, rowTop + (row - infoPlaced.height) / 2)
             footerPlaced.place(0, height - footerPlaced.height)
         }
@@ -343,8 +343,8 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handov
             )
             CopiedBubble(
                 copies,
-                Modifier.align(Alignment.BottomCenter).offset(y = -Look.Measures.copiedAboveSleeve).wrapContentSize(
-                    unbounded = true
+                Modifier.align(Alignment.BottomCenter).wrapContentSize(unbounded = true).below(
+                    Look.Measures.copiedBelowSleeve
                 )
             )
         }
@@ -742,6 +742,11 @@ private fun Modifier.above(gap: Dp): Modifier = layout { measurable, constraints
     layout(placeable.width, placeable.height) { placeable.place(0, -placeable.height - gap.roundToPx()) }
 }
 
+private fun Modifier.below(gap: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height) { placeable.place(0, placeable.height + gap.roundToPx()) }
+}
+
 /** From Android 13 the system itself shows what was copied, and the bubble would say it twice. */
 @Composable
 private fun CopiedBubble(copies: Int, modifier: Modifier) {
@@ -767,12 +772,12 @@ private fun CopiedBubble(copies: Int, modifier: Modifier) {
             fontWeight = FontWeight.SemiBold,
             modifier =
                 Modifier
+                    .semantics { liveRegion = LiveRegionMode.Polite }
                     .background(MaterialTheme.colorScheme.onBackground, CircleShape)
                     .padding(
                         horizontal = Look.Measures.copiedPaddingHorizontal,
                         vertical = Look.Measures.copiedPaddingVertical
                     )
-                    .semantics { liveRegion = LiveRegionMode.Polite }
         )
     }
 }

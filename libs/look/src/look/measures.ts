@@ -184,7 +184,7 @@ export const MEASURES = {
   copiedText: text("Copied, semibold.", 14),
   copiedPaddingHorizontal: length("Beside Copied's word.", 14),
   copiedPaddingVertical: length("Above and below Copied's word.", 7),
-  copiedAboveSleeve: length("Copied over the sleeve: from the sleeve's bottom.", 14),
+  copiedBelowSleeve: length("Copied below the sleeve: from the sleeve's bottom.", 10),
   copiedAboveCopy: length("Copied over Copy: from Copy's top.", 8),
   copiedRise: length("How far Copied rises as it shows.", 6),
 

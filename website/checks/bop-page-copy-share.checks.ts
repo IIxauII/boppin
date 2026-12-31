@@ -1,4 +1,5 @@
 import type { BrowserContext, Page } from "@playwright/test";
+import { MEASURES } from "../src/rules/look";
 import {
   CLIPBOARD_ALLOWED,
   COPY_LINK,
@@ -22,6 +23,18 @@ const clockAndShareSheet = async (context: BrowserContext) => {
 };
 const copySaid = (page: Page) => page.locator("#copy-said");
 const coverSaid = (page: Page) => page.locator(".cover .copied");
+const sleeveBubblePlace = (page: Page) =>
+  coverSaid(page).evaluate(async (said) => {
+    await Promise.all(said.getAnimations().map((animation) => animation.finished.catch(() => {})));
+    const at = said.getBoundingClientRect();
+    const sleeve = document.querySelector(".cover .art")!.getBoundingClientRect();
+    return {
+      below: at.top >= sleeve.bottom,
+      gap: Math.round(at.top - sleeve.bottom),
+      centered: Math.abs(at.left + at.width / 2 - (sleeve.left + sleeve.width / 2)) <= 1,
+      inView: at.left >= 0 && at.right <= innerWidth && at.bottom <= innerHeight,
+    };
+  });
 const recordIsOut = (page: Page) => page.locator(".cover").evaluate((cover) => cover.classList.contains("spinning"));
 
 test('Copy and Share are buttons named "Copy link" and "Share", and "Copied" shows in a bubble just above Copy, in a status region', async ({
@@ -177,7 +190,7 @@ test('"Copy link" says "Copied" for 1.6 s', async ({ openBopPage, site }) => {
   });
 });
 
-test('a click on the cover copies the short link, says "Copied" on the cover for 1.6 s, and slides the record out; a second click slides it back', async ({
+test('a click on the cover copies the short link, says "Copied" centered below the sleeve for 1.6 s, and slides the record out; a second click slides it back', async ({
   openBopPage,
   site,
 }) => {
@@ -186,6 +199,7 @@ test('a click on the cover copies the short link, says "Copied" on the cover for
   const before = { says: await coverSaid(page).textContent(), out: await recordIsOut(page) };
   await page.click(".cover");
   await expect(coverSaid(page)).toHaveText("Copied");
+  const bubble = await sleeveBubblePlace(page);
   const during = { copied: await clipboard(page), out: await recordIsOut(page) };
   await page.clock.runFor(1700);
   const after = await coverSaid(page).textContent();
@@ -196,6 +210,7 @@ test('a click on the cover copies the short link, says "Copied" on the cover for
     after: "",
     outAgain: false,
   });
+  expect(bubble).toEqual({ below: true, gap: MEASURES.copiedBelowSleeve, centered: true, inView: true });
 });
 
 const refuseCopies = (context: BrowserContext) =>
@@ -203,7 +218,7 @@ const refuseCopies = (context: BrowserContext) =>
     Clipboard.prototype.writeText = () => Promise.reject(new Error("refused"));
   });
 
-test('a copy the browser refuses says "Couldn\'t copy" on the cover and at the Copy button, then both go, with no error', async ({
+test('a copy the browser refuses says "Couldn\'t copy" centered below the sleeve and at the Copy button, then both go, with no error', async ({
   openBopPage,
 }) => {
   const { page, problems } = await openBopPage({
@@ -216,6 +231,7 @@ test('a copy the browser refuses says "Couldn\'t copy" on the cover and at the C
   await stopClock(page);
   await page.click(".cover");
   await expect(coverSaid(page)).toHaveText("Couldn't copy");
+  const bubble = await sleeveBubblePlace(page);
   await page.click(COPY_LINK);
   await expect(copySaid(page)).toHaveText("Couldn't copy");
   await page.clock.runFor(1700);
@@ -224,6 +240,7 @@ test('a copy the browser refuses says "Couldn\'t copy" on the cover and at the C
     button: "",
     problems: [],
   });
+  expect(bubble).toEqual({ below: true, gap: MEASURES.copiedBelowSleeve, centered: true, inView: true });
 });
 
 // An old browser, or a page not served over https, has no navigator.clipboard.

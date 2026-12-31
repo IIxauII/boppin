@@ -16,7 +16,7 @@ const SHADES = Object.entries(MARKS)
 
 export const BOP_PAGE_STYLES = `.bop-page-wrap{flex:1;width:100%;max-width:${px(M.bopPage)};margin:0 auto;padding:${px(M.bopPagePaddingTop)} ${px(M.bopPagePaddingHorizontal)} ${px(M.bopPagePaddingBottom)};
   display:flex;flex-direction:column;justify-content:center;gap:${px(M.bopPageGap)}}
-.cover{position:relative;isolation:isolate;width:min(${pc(M.sleeveShare)},${px(M.sleeveMost)});margin:0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent;
+.cover{position:relative;z-index:1;isolation:isolate;width:min(${pc(M.sleeveShare)},${px(M.sleeveMost)});margin:0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent;
   transform:translateX(-${pc(M.sleeveLeftOfMiddle)}) perspective(1000px) rotateX(var(--lean-x,0deg)) rotateY(var(--lean-y,0deg))}
 .cover .disc{position:absolute;z-index:-1;top:${pc(M.recordInSleeveInset)};left:${pc(M.recordInSleeveInset)};width:${pc(M.recordInSleeve)};transform:translateX(${pc(M.recordOut)});
   transition:transform ${s(T.tap)} ${CURVES.move};animation:slide ${s(T.slideOut)} ${s(T.slideOutDelay)} ${CURVES.move} backwards}
@@ -31,7 +31,7 @@ export const BOP_PAGE_STYLES = `.bop-page-wrap{flex:1;width:100%;max-width:${px(
 .cover.spinning .disc{transform:translateX(${pc(M.recordOutTapped)})}
 @media (hover:hover){.cover:hover .disc{transform:translateX(${pc(M.recordOutTapped)})}}
 @keyframes slide{from{transform:translateX(0)}}
-.cover .copied{position:absolute;z-index:1;left:50%;bottom:${px(M.copiedAboveSleeve)};transform:translateX(-50%);padding:${px(M.copiedPaddingVertical)} ${px(M.copiedPaddingHorizontal)};border-radius:999px;
+.cover .copied{position:absolute;z-index:1;left:50%;top:calc(100% + ${px(M.copiedBelowSleeve)});transform:translateX(-50%);padding:${px(M.copiedPaddingVertical)} ${px(M.copiedPaddingHorizontal)};border-radius:999px;
   background:var(--fg);color:var(--bg);font-size:${px(M.copiedText)};font-weight:600;white-space:nowrap;pointer-events:none;animation:rise ${s(T.copiedIn)} ease-out}
 /* Hidden by opacity, not display, so screen readers keep the status region and read what lands in it. */
 .cover .copied:empty{opacity:0}
